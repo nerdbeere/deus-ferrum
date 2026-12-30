@@ -69,4 +69,18 @@ fn main() {
             break;
         }
     }
+    println!("\ncommander  level  K/D/A      damage by Q, W, E, R, attack, drones, army");
+    for player in 0..per_team * 2 {
+        let tally = game.world.tally(player);
+        let level = PlayerView::new(&game.world, player).progress.level;
+        let score = format!("{}/{}/{}", tally.kills, tally.deaths, tally.assists);
+        let kind = format!(
+            "{:?}",
+            Kind::COMMANDERS[(player / 2 + player % 2) % Kind::COMMANDERS.len()]
+        );
+        println!(
+            "{kind:9}  {level:5}  {score:9}  {:.0?}  casts {:?}",
+            tally.damage, tally.casts
+        );
+    }
 }

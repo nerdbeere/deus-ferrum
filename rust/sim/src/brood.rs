@@ -3,9 +3,10 @@
 //! Brood builds drones all the time. They escort it, and it sends them ahead; without them
 //! it is almost harmless, and when it dies they die with it.
 
-use crate::combat::{EffectKind, NOBODY};
+use crate::combat::EffectKind;
 use crate::hero::{Ability, Zone};
 use crate::kinds::Kind;
+use crate::stats::Cause;
 use crate::status::Status;
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -46,7 +47,7 @@ impl World {
             let Some(i) = self.players[player].commander.and_then(|id| self.find(id)) else {
                 for id in drones {
                     let k = self.slot(id) as u32;
-                    self.combat.damage.push((k, f32::MAX, NOBODY));
+                    self.combat.damage.push((k, f32::MAX, Cause::NOBODY));
                 }
                 continue;
             };
@@ -63,7 +64,7 @@ impl World {
             for &id in drones.iter().skip(self.most_drones(player)) {
                 let k = self.slot(id);
                 let loss = self.bodies[k].kind.stats().health * DECAY * DT;
-                self.combat.damage.push((k as u32, loss, NOBODY));
+                self.combat.damage.push((k as u32, loss, Cause::NOBODY));
             }
             let is_swarming = self.players[player].hero.swarming > 0.0;
             if self.tick.is_multiple_of(RECALL_INTERVAL) && !is_swarming {

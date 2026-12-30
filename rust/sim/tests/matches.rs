@@ -390,6 +390,7 @@ fn a_core_is_safe_until_its_guards_fall_and_only_they_return() {
 #[test]
 fn only_the_guards_of_the_core_return() {
     let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
+    game.apply(1, Command::AutoAttack(true));
     run(&mut game, 0.1);
     let core = game.world.map().core(1);
     raze_bastions(&mut game, 500.0);

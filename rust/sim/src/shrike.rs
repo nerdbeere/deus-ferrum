@@ -7,6 +7,7 @@ use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::map::size_class;
+use crate::stats::Cause;
 use crate::status::Status;
 use crate::world::{Body, DT, UnitId, World};
 use glam::{Vec2, Vec3};
@@ -200,9 +201,11 @@ impl World {
                 } else {
                     1.0
                 };
-                self.combat
-                    .damage
-                    .push((unit, lance.damage * factor, lance.owner));
+                self.combat.damage.push((
+                    unit,
+                    lance.damage * factor,
+                    Cause::ability(lance.owner, 0),
+                ));
                 if let Some((status, ticks)) = lance.brand {
                     self.units[k].status.give(status, self.tick + ticks);
                 }
@@ -270,7 +273,7 @@ impl World {
                 at,
                 radius,
                 LANDING_DAMAGE * self.ability_power(player, 2),
-                player as u8,
+                Cause::ability(player as u8, 2),
                 6.0,
             );
             self.effect(EffectKind::Crash, at, 0.2, radius * 0.7, team);
@@ -317,6 +320,7 @@ impl World {
             radius: self.bodies[k].radius + 2.2,
             team: self.players[player].team,
             owner: player as u8,
+            slot: 3,
             victim: Some(victim),
             age: 0.0,
             duration: VERDICT_DELAY,
@@ -345,7 +349,7 @@ impl World {
         let lost = self.full_health(k) - self.units[k].health;
         self.combat
             .damage
-            .push((k as u32, zone.damage + VERDICT_SHARE * lost, zone.owner));
+            .push((k as u32, zone.damage + VERDICT_SHARE * lost, zone.cause()));
         self.combat.beams.push(Beam {
             from: Vec3::new(p.x, self.level[i] + 2.6, p.y),
             to: Vec3::new(q.x, self.level[k] + stats.height * 0.6, q.y),

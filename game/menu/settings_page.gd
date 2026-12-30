@@ -86,6 +86,7 @@ func open(tab: int) -> void:
 			_add_switch("sound/quiet_in_background", "Quiet in the background", "While another program is in front.")
 		2:
 			_add_switch("controls/hold_to_aim", "Hold to aim", "Hold an ability key to aim, release it to cast. Otherwise pressing it casts at once.")
+			_add_switch("controls/auto_attack", "Attack without an order", "Your commander shoots at whoever comes close while it stands around. Otherwise only after a right-click on an enemy or an attack move.")
 			_add_switch("controls/edge_pan", "Move the camera at the screen edge")
 			_add_slider("controls/pan_speed", "Camera speed", 0.4, 2.0)
 			_add_slider("controls/zoom_speed", "Zoom speed", 0.4, 2.0)

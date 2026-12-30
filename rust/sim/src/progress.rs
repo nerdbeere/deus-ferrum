@@ -214,8 +214,11 @@ mod tests {
         let effect = |kind: Kind, slot: usize, is_learned: bool| {
             let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
             let c = w.spawn(kind, 0, Vec2::new(40.0, 40.0)).unwrap();
-            let core = w.spawn(Kind::Core, 1, Vec2::new(52.0, 40.0)).unwrap();
+            let giant = w.spawn(Kind::Colossus, 1, Vec2::new(46.5, 40.0)).unwrap();
             let ally = w.spawn(Kind::RepairPad, 0, Vec2::new(40.0, 48.0)).unwrap();
+            // Unfinished, so it does not fight back.
+            let k = w.slot(giant);
+            w.units[k].build_left = 100.0;
             if is_learned {
                 w.players[0].progress.ranks[slot] = MAX_RANKS[slot];
             }
@@ -223,7 +226,7 @@ mod tests {
             if slot == 0 && kind == Kind::Brood {
                 w.cast(c, Ability::Clutch, Vec2::ZERO);
             }
-            w.cast(c, ability, Vec2::new(52.0, 40.0));
+            w.cast(c, ability, Vec2::new(46.5, 40.0));
             // Walking away, it does not shoot.
             w.order_move(&[c], Vec2::new(4.0, 40.0), false);
             let mut protected = 0;
@@ -233,7 +236,7 @@ mod tests {
                 protected += has(Status::Walled) + has(Status::Hastened);
             }
             let drones = w.ids().iter().filter(|&&id| w.kind(id) == Kind::Drone);
-            let damage = (1.0 - w.health(core)) * Kind::Core.stats().health;
+            let damage = (1.0 - w.health(giant)) * Kind::Colossus.stats().health;
             // More drones are all that this one is about.
             let damage = if ability == Ability::Clutch {
                 0.0

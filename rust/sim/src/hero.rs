@@ -10,10 +10,11 @@ use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
 use crate::kinds::{Kind, Structure};
 use crate::paragon::{ADVANCE_DAMAGE, MIRACLE_DELAY};
 use crate::shrike::{CLOAK_SECONDS, Leap};
+use crate::stats::Cause;
 use crate::status::Status;
 use crate::tempest::STORM_SECONDS;
 use crate::toll::{HAUL_DAMAGE, KNELL_DAMAGE, KNELL_DELAY, LAST_HOUR_SECONDS};
-use crate::world::{DT, TICK_RATE, UnitId, World};
+use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -249,11 +250,6 @@ pub const BUILD_RANGE: f32 = 18.0;
 pub const BASE_RADIUS: f32 = 48.0;
 pub const REPAIR_RADIUS: f32 = 14.0;
 const REPAIR_PER_SECOND: f32 = 70.0;
-/// In Lanes matches, commanders recover this part of their health per second at home,
-/// once nobody has hit them for a while.
-const HOME_REPAIR: f32 = 0.06;
-const HOME_RADIUS: f32 = 16.0;
-const HOME_CALM: u32 = 5 * TICK_RATE;
 
 pub(crate) struct Dash {
     pub direction: Vec2,
@@ -301,6 +297,13 @@ pub(crate) struct Hero {
     pub swarming: f32,
     /// Building that the commander is on its way to.
     pub plan: Option<(Kind, Vec2)>,
+    /// Whether it attacks on its own while it stands around without an order. Otherwise it
+    /// only does so after an order to attack.
+    pub auto_attack: bool,
+    /// Its last order was to attack.
+    pub is_engaged: bool,
+    /// Seconds until it is home, or 0 when it is not on its way.
+    pub recall: f32,
 }
 
 impl Hero {
@@ -330,6 +333,9 @@ impl Hero {
             assembly: 0.0,
             swarming: 0.0,
             plan: None,
+            auto_attack: true,
+            is_engaged: false,
+            recall: 0.0,
         }
     }
 
@@ -420,12 +426,20 @@ pub struct Zone {
     pub radius: f32,
     pub team: u8,
     pub owner: u8,
+    /// Ability that made it.
+    pub slot: u8,
     pub victim: Option<UnitId>,
     /// Seconds.
     pub age: f32,
     pub duration: f32,
     /// At the end, or per second for lava.
     pub damage: f32,
+}
+
+impl Zone {
+    pub(crate) fn cause(&self) -> Cause {
+        Cause::ability(self.owner, self.slot)
+    }
 }
 
 impl World {
@@ -498,8 +512,10 @@ impl World {
         let player = &mut self.players[owner as usize];
         let hero = &mut player.hero;
         hero.cloak = 0.0;
+        hero.recall = 0.0;
         hero.cooldowns[slot] = ability.cooldown() * player.progress.cooldown(slot);
         hero.since_cast = 0.0;
+        player.tally.casts[slot] += 1;
         let p = self.position[i];
         let offset = target - p;
         let direction = offset.normalize_or(Vec2::from_angle(self.heading[i]));
@@ -615,6 +631,7 @@ impl World {
                     radius: ability.radius(),
                     team,
                     owner,
+                    slot: slot as u8,
                     victim: None,
                     age: 0.0,
                     duration,
@@ -629,6 +646,7 @@ impl World {
                     radius: ability.radius(),
                     team,
                     owner,
+                    slot: slot as u8,
                     victim: None,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
@@ -660,6 +678,7 @@ impl World {
                     radius: ability.radius(),
                     team,
                     owner,
+                    slot: slot as u8,
                     victim: None,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
@@ -692,17 +711,10 @@ impl World {
                 self.players[player].hero.leap = None;
                 self.players[player].hero.cloak = 0.0;
                 self.players[player].hero.patience = 0.0;
+                self.players[player].hero.recall = 0.0;
                 continue;
             };
-            let home = self.map.base(self.bodies[i].team as usize);
-            if self.is_lanes
-                && self.position[i].distance(home) < HOME_RADIUS
-                && self.tick >= self.units[i].last_hit + HOME_CALM
-            {
-                let full = self.full_health(i);
-                let health = &mut self.units[i].health;
-                *health = (*health + full * HOME_REPAIR * DT).min(full);
-            }
+            self.update_recall(player, i);
             if let Some((kind, at)) = self.players[player].hero.plan
                 && self.position[i].distance(at) <= BUILD_RANGE
             {
@@ -753,7 +765,9 @@ impl World {
                 continue;
             }
             hit.push(self.ids[k]);
-            self.combat.damage.push((k as u32, dash_damage, body.owner));
+            self.combat
+                .damage
+                .push((k as u32, dash_damage, Cause::ability(body.owner, 2)));
             // Throw them out of the way, to the side they are on.
             let side = direction.perp() * direction.perp_dot(offset).signum();
             let throw = 26.0 / self.bodies[k].mass.sqrt();
@@ -810,7 +824,7 @@ impl World {
             for unit in burnt {
                 self.combat
                     .damage
-                    .push((unit, SLAG_DAMAGE * power, slag.owner));
+                    .push((unit, SLAG_DAMAGE * power, Cause::ability(slag.owner, 0)));
             }
             self.effect(EffectKind::Ember, b, 1.2, 0.8, team);
             let solid = self.is_solid(slag.shot.position);
@@ -818,7 +832,13 @@ impl World {
                 return true;
             }
             let at = heavy.unwrap_or(if solid { a } else { b });
-            let hits = self.blast(at, SLAG_BURST, SLAG_DAMAGE * power, slag.owner, 6.0);
+            let hits = self.blast(
+                at,
+                SLAG_BURST,
+                SLAG_DAMAGE * power,
+                Cause::ability(slag.owner, 0),
+                6.0,
+            );
             self.players[slag.owner as usize]
                 .hero
                 .add_heat((hits as f32 * 4.0).min(20.0));
@@ -829,6 +849,7 @@ impl World {
                 radius: 3.2,
                 team,
                 owner: slag.owner,
+                slot: 0,
                 victim: None,
                 age: 0.0,
                 duration: 2.5,
@@ -845,10 +866,10 @@ impl World {
         at: Vec2,
         radius: f32,
         damage: f32,
-        by: u8,
+        cause: Cause,
         throw: f32,
     ) -> usize {
-        let team = self.players[by as usize].team;
+        let team = self.players[cause.player as usize].team;
         let mut hits = 0;
         for k in 0..self.units.len() {
             let offset = self.position[k] - at;
@@ -856,7 +877,7 @@ impl World {
                 continue;
             }
             hits += 1;
-            self.combat.damage.push((k as u32, damage, by));
+            self.combat.damage.push((k as u32, damage, cause));
             if throw > 0.0 {
                 let push = throw * 3.0 / self.bodies[k].mass.sqrt();
                 self.knock[k] += offset.normalize_or_zero() * push.min(24.0);
@@ -896,15 +917,15 @@ impl World {
                     zone.position,
                     zone.radius,
                     zone.damage * DT,
-                    zone.owner,
+                    zone.cause(),
                     0.0,
                 );
             } else if zone.age >= zone.duration && zone.kind == ZoneKind::Falling {
-                self.blast(zone.position, zone.radius, zone.damage, zone.owner, 9.0);
+                self.blast(zone.position, zone.radius, zone.damage, zone.cause(), 9.0);
                 let (at, team) = (zone.position, zone.team);
                 self.effect(EffectKind::Crash, at, 0.2, zone.radius, team);
             } else if zone.age >= zone.duration {
-                let hits = self.blast(zone.position, zone.radius, zone.damage, zone.owner, 7.0);
+                let hits = self.blast(zone.position, zone.radius, zone.damage, zone.cause(), 7.0);
                 self.players[zone.owner as usize]
                     .hero
                     .add_heat((hits as f32 * 2.0).min(40.0));
@@ -943,6 +964,7 @@ impl World {
                 self.order_move(&[id], at, false);
             }
             self.players[player].hero.plan = Some((kind, at));
+            self.players[player].hero.recall = 0.0;
         }
     }
 
@@ -963,7 +985,7 @@ impl World {
             && (!kind.is_works()
                 || self.is_lanes && self.works_of(player).count() < crate::works::MAX_WORKS);
         let is_reserved =
-            |p: &Vec2| p.distance(at) < Kind::Bastion.stats().radius + kind.stats().radius + 1.0;
+            |&(p, radius): &(Vec2, f32)| p.distance(at) < radius + kind.stats().radius + 1.0;
         allowed
             && !self.reserved.iter().any(is_reserved)
             && self.price(player, kind).is_some_and(|metal| {

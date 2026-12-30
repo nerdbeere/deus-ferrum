@@ -6,6 +6,7 @@
 use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
 use crate::hero::{Ability, Hero, Zone};
 use crate::kinds::Kind;
+use crate::stats::{Cause, withstands_abilities};
 use crate::status::Status;
 use crate::world::{DT, World};
 use glam::{Vec2, Vec3};
@@ -30,8 +31,11 @@ const FLICKER_DAMAGE: f32 = 260.0;
 const FLICKER_CHARGE: f32 = 0.5;
 
 pub(crate) const STORM_SECONDS: f32 = 6.0;
-const STORM_DAMAGE: f32 = 420.0;
+const STORM_DAMAGE: f32 = 360.0;
 const STORM_INTERVAL: u32 = 5;
+/// The same enemy is not struck again for this many ticks. So the storm is terrible for a
+/// crowd, but does not kill whoever is alone in it.
+const STRUCK_TICKS: u32 = 30;
 
 /// The slow ball of lightning of `BallLightning`.
 pub(crate) struct Orb {
@@ -65,8 +69,8 @@ impl World {
     }
 
     /// Lightning from an enemy that was hit to those around it.
-    pub(crate) fn jump(&mut self, first: usize, jumps: u8, damage: f32, by: u8) {
-        let team = self.players[by as usize].team;
+    pub(crate) fn jump(&mut self, first: usize, jumps: u8, damage: f32, cause: Cause) {
+        let team = self.players[cause.player as usize].team;
         let mut hit = vec![first as u32];
         let mut from = first;
         let mut damage = damage;
@@ -81,7 +85,7 @@ impl World {
                 .min_by(|a, b| a.0.total_cmp(&b.0));
             let Some((_, unit)) = next else { return };
             damage *= JUMP_SHARE.sqrt();
-            self.combat.damage.push((unit, damage, by));
+            self.combat.damage.push((unit, damage, cause));
             let start = self.above(from);
             self.spark(start, unit as usize, team, 0.2);
             hit.push(unit);
@@ -136,7 +140,9 @@ impl World {
                 near.sort_by(|a, b| a.0.total_cmp(&b.0));
                 let damage = ORB_DAMAGE * self.ability_power(orb.owner as usize, 0);
                 for &(_, unit) in near.iter().take(ORB_TARGETS) {
-                    self.combat.damage.push((unit, damage, orb.owner));
+                    self.combat
+                        .damage
+                        .push((unit, damage, Cause::ability(orb.owner, 0)));
                     self.spark(orb.shot.position, unit as usize, team, 0.16);
                 }
             }
@@ -150,7 +156,7 @@ impl World {
         let radius = Ability::StaticField.radius();
         let by = self.bodies[i].owner;
         let damage = FIELD_DAMAGE * self.ability_power(by as usize, 1);
-        self.blast(p, radius, damage, by, 0.0);
+        self.blast(p, radius, damage, Cause::ability(by, 1), 0.0);
         self.bless(p, radius, 1 - team, Status::Slowed, FIELD_SECONDS);
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);
     }
@@ -161,7 +167,7 @@ impl World {
         let to = self.landing_place(i, to);
         let radius = Ability::Flicker.radius();
         let damage = FLICKER_DAMAGE * self.ability_power(player, 2);
-        self.blast(from, radius, damage, player as u8, 6.0);
+        self.blast(from, radius, damage, Cause::ability(player as u8, 2), 6.0);
         self.effect(EffectKind::Explosion, from, 1.0, radius * 0.5, team);
         self.position[i] = to;
         self.previous[i] = to;
@@ -182,18 +188,26 @@ impl World {
         }
         let (at, team) = (zone.position, zone.team);
         self.bless(at, zone.radius, 1 - team, Status::Slowed, 0.4);
+        let now = self.tick;
+        self.struck.retain(|&(_, tick)| tick + STRUCK_TICKS > now);
         let near: Vec<u32> = self
             .combat
             .near_line(at, at, zone.radius)
             .filter(|near| near.team != team)
             .filter(|near| near.position.distance(at) - near.radius < zone.radius)
+            .filter(|near| {
+                let id = self.ids[near.unit as usize];
+                self.struck.iter().all(|&(struck, _)| struck != id)
+                    && !withstands_abilities(self.bodies[near.unit as usize].kind)
+            })
             .map(|near| near.unit)
             .collect();
         let random = self.combat.random() * 0.5 + 0.5;
         let sky = |p: Vec2| Vec3::new(p.x - 4.0, 26.0, p.y - 2.0);
         if let Some(&unit) = near.get((random * near.len() as f32) as usize) {
             let damage = STORM_DAMAGE * self.ability_power(zone.owner as usize, 3);
-            self.combat.damage.push((unit, damage, zone.owner));
+            self.combat.damage.push((unit, damage, zone.cause()));
+            self.struck.push((self.ids[unit as usize], self.tick));
             let from = sky(self.position[unit as usize]);
             self.spark(from, unit as usize, team, 0.5);
         } else {

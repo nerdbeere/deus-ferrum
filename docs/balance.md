@@ -180,7 +180,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Ball Lightning | 9 s | 30 m at 11 m/s; 75 damage every 0.2 s to up to 7 enemies within 6 m |
 | Static Field | 13 s | 11 m, 260 damage, half speed for 3 s |
 | Flicker | 9 s | 16 m; 260 damage within 5 m of where it was, half a charge |
-| Storm | 48 s | 34 m, radius 12 m, 6 s; 420 damage 6 times per second |
+| Storm | 48 s | 34 m, radius 12 m, 6 s; 360 damage 6 times per second, but at most once per second to the same enemy (2,160 in total) |
 
 ## Commander: Toll
 
@@ -275,7 +275,21 @@ Commanders build them. They add their crew to every wave, right where they stand
 - From level n to the next it takes 150 + 100n. The highest level is 12.
 - Each level gives 7% health, 6% attack damage and one point.
 - A point makes an ability 22% stronger and its cooldown 8% shorter. Q, W and E have four ranks; R has three, from level 6 and 11.
-- At home, commanders recover 6% of their health per second, once nobody has hit them for 5 s.
+
+### The fountain
+
+- It lies 14 m behind the Core, with a radius of 7 m, in both modes with a Core. Nothing can be built on it.
+- Units of its own team recover 20% of their health per second, once nobody has hit them for 2 s. Enemies lose 15% per second.
+- The way home takes 6 s without moving, casting, shooting or being hit.
+- The Core itself no longer heals commanders.
+
+### Buildings and abilities
+
+Abilities do nothing to bastions, turrets and Cores. Attacks do, including everything that makes attacks stronger, and so do drones and the army. Works, factories, radar towers and repair pads can be hit by abilities.
+
+### Numbers for balancing
+
+Every finished match is added to `matches.csv` in the folder of the game's settings: one line per player with casts and damage by ability. The example `lanes` prints the same for matches between bots.
 
 ### The end
 

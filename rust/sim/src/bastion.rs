@@ -2,8 +2,8 @@
 //! shot, whoever comes with others is spared until the others are gone, and whoever hurts
 //! a commander next to one is next.
 
-use crate::combat::NOBODY;
 use crate::kinds::{Kind, Weapon};
+use crate::stats::Cause;
 use crate::world::{TICK_RATE, Unit, UnitId, World};
 
 /// Commanders take this much more from every shot.
@@ -85,11 +85,11 @@ impl World {
 
     /// A commander got hurt by another player's commander: its bastions take revenge,
     /// unless they already shoot at a commander.
-    pub(crate) fn call_bastions(&mut self, hurt: usize, by: u8) {
-        if by == NOBODY {
+    pub(crate) fn call_bastions(&mut self, hurt: usize, cause: Cause) {
+        if !cause.is_commander() {
             return;
         }
-        let Some(culprit) = self.players[by as usize].commander else {
+        let Some(culprit) = self.players[cause.player as usize].commander else {
             return;
         };
         let (p, team) = (self.position[hurt], self.bodies[hurt].team);

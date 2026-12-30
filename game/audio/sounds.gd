@@ -199,7 +199,8 @@ static func _name_of(kind: int, size: float) -> String:
 		GameSim.STOKE:
 			return "stoke"
 		GameSim.CRASH:
-			return "explosion_big"
+			# The small one is Toll, digging in.
+			return "explosion_big" if size > 2.8 else "place"
 		GameSim.ERUPTION:
 			return "eruption"
 		GameSim.COMMANDER_SHOT:

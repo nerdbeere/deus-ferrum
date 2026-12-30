@@ -2,8 +2,10 @@
 
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
-use hb_sim::view::{Known, PlayerView, UnitView};
-use hb_sim::{DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, UnitId, VISION_CELL, climb};
+use hb_sim::view::{Known, PlayerView, StatsView, UnitView};
+use hb_sim::{
+    DT, EffectKind, FOUNTAIN_RADIUS, Ground, Kind, Look, MAX_WARMTH, UnitId, VISION_CELL, climb,
+};
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
@@ -104,6 +106,7 @@ pub struct Snapshot {
     pub guard_return: [Option<f32>; 2],
     /// Bastions that shoot at our commander, and how hot the hottest is, from 0 to 1.
     pub hunters: u8,
+    pub stats: Vec<StatsView>,
     pub dread: f32,
     /// Radar contacts.
     pub blips: Vec<Vec2>,
@@ -141,6 +144,8 @@ struct Look3d {
     /// How the unit was in the last tick; `None` if it was not there.
     /// Height above the ground, for leaps.
     lift: f32,
+    /// How firmly it stands, which looks smoother than it is.
+    footing: f32,
     last: Option<UnitView>,
 }
 
@@ -156,6 +161,8 @@ pub struct SnapshotMaker {
     sight: Vec<f32>,
     radar: Vec<f32>,
     scorches: VecDeque<Scorch>,
+    /// Of both teams, if there are any.
+    fountains: Vec<Vec2>,
 }
 
 /// Half a step in meters. The unit meshes use the same values.
@@ -234,7 +241,13 @@ fn along(direction: Vec3, length: f32, width: f32) -> [Vec3; 3] {
 }
 
 impl SnapshotMaker {
-    pub fn new(ground: Arc<Ground>, map_size: Vec2, team: u8, player: u8) -> Self {
+    pub fn new(
+        ground: Arc<Ground>,
+        map_size: Vec2,
+        fountains: Vec<Vec2>,
+        team: u8,
+        player: u8,
+    ) -> Self {
         let columns = (map_size.x as usize).div_ceil(VISION_CELL);
         let cells = columns * (map_size.y as usize).div_ceil(VISION_CELL);
         Self {
@@ -247,6 +260,7 @@ impl SnapshotMaker {
             sight: vec![0.0; cells],
             radar: vec![0.0; cells],
             scorches: VecDeque::new(),
+            fountains,
         }
     }
 
@@ -314,6 +328,7 @@ impl SnapshotMaker {
         self.zones(known, &mut buffers[ZONES]);
         self.reaches(known, me, &mut buffers[ZONES]);
         self.locks(known, &mut buffers[SHOTS]);
+        self.recalls(known, &mut buffers[SHOTS]);
         self.wrecks(known, &mut buffers);
 
         let team = self.team as usize;
@@ -343,6 +358,7 @@ impl SnapshotMaker {
             bastions,
             is_core_guarded: swap(known.now.is_core_guarded, team == 1),
             guard_return: swap(known.now.guard_return, team == 1),
+            stats: known.stats.clone(),
             hunters: known
                 .now
                 .locks
@@ -383,6 +399,7 @@ impl SnapshotMaker {
                 reveal: 0.0,
                 up: Vec3::Y,
                 lift: 0.0,
+                footing: 0.0,
                 last: None,
             };
             self.looks.resize(id as usize + 1, new);
@@ -393,7 +410,9 @@ impl SnapshotMaker {
         let stats = kind.stats();
         let p = unit.position.get();
         let heading = unit.heading();
-        let last = look.last.unwrap_or(*unit);
+        // Whoever went home did not run there.
+        let is_near = |last: &UnitView| last.position.get().distance(unit.position.get()) < 25.0;
+        let last = look.last.filter(is_near).unwrap_or(*unit);
         look.last = is_visible.then_some(*unit);
         let (q, old_heading) = (last.position.get(), last.heading());
 
@@ -434,6 +453,11 @@ impl SnapshotMaker {
             let axes = [up.cross(z), up, z];
             let hero = known.hero(id);
             let heat = match hero {
+                Some(hero) if kind == Kind::Toll => {
+                    // Digs in as fast as it really does, but gets up in a moment.
+                    look.footing = hero.charge.max(look.footing - 0.14);
+                    look.footing
+                }
                 Some(hero) => hero.charge,
                 None if kind == Kind::Bastion => {
                     let mut locks = known.now.locks.iter();
@@ -668,6 +692,19 @@ impl SnapshotMaker {
     }
 
     fn zones(&self, known: &Known, out: &mut Vec<f32>) {
+        /// Kind of zone, after those of `ZoneKind` and the reach of bastions.
+        const FOUNTAIN: f32 = 9.0;
+        for (team, p) in self.fountains.iter().enumerate() {
+            let place = Vec3::new(p.x, self.ground.height(*p), p.y);
+            let axes = [
+                Vec3::X * FOUNTAIN_RADIUS,
+                Vec3::Y,
+                Vec3::Z * FOUNTAIN_RADIUS,
+            ];
+            let is_enemy = (team != self.team as usize) as u8 as f32;
+            let color = [FOUNTAIN, 0.0, is_enemy, 1.0];
+            push(out, axes, place, color, Vec3::ZERO, 0.0);
+        }
         for zone in &known.now.zones {
             let height = self.ground.height(zone.position);
             let place = Vec3::new(zone.position.x, height, zone.position.y);
@@ -708,6 +745,28 @@ impl SnapshotMaker {
                     locks.any(|l| l.bastion == unit.id && Some(l.victim) == me.commander);
                 let color = [REACH, strength, is_hunting as u8 as f32, 1.0];
                 push(out, axes, place, color, Vec3::ZERO, 0.0);
+            }
+        }
+    }
+
+    /// Light around commanders on their way home, which rises until they are gone.
+    fn recalls(&self, known: &Known, out: &mut Vec<f32>) {
+        for hero in &known.now.heroes {
+            let Some(unit) = known.unit(hero.unit).filter(|_| hero.recall > 0.0) else {
+                continue;
+            };
+            let p = unit.position.get();
+            let place = Vec3::new(p.x, self.ground.height(p), p.y);
+            let color = emission(unit.team == self.team) * (0.5 + 1.2 * hero.recall);
+            let time = known.now.tick as f32 * DT;
+            for k in 0..6 {
+                let angle = k as f32 / 6.0 * TAU + time * (1.0 + 3.0 * hero.recall);
+                let height = 1.0 + 7.0 * hero.recall;
+                let side = Vec3::new(angle.cos(), 0.0, angle.sin()) * 2.6;
+                let axes = along(Vec3::Y, height * 0.5, 0.09);
+                let color = [color.x, color.y, color.z, 0.0];
+                let middle = place + side + Vec3::Y * height * 0.5;
+                push(out, axes, middle, color, Vec3::ZERO, 0.0);
             }
         }
     }

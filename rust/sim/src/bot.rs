@@ -85,7 +85,14 @@ impl Bot {
         let health = world.health(id);
         self.is_retreating = health < if self.is_retreating { 0.85 } else { 0.35 };
         if self.is_retreating {
-            world.order_move(&[id], world.map().base(team), false);
+            // Take the short way if nobody is near.
+            let is_far = p.distance(world.home(team)) > 60.0;
+            if is_far && seen_enemies(world, team, p, 34.0).is_empty() {
+                world.recall_commander(self.player);
+            }
+            if world.recall_seconds(self.player) <= 0.0 {
+                world.order_move(&[id], world.home(team), false);
+            }
             return;
         }
         if world.players[self.player].hero.plan.is_some() {
@@ -368,7 +375,7 @@ pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
     }
     // Fall back to recover, like a careful player.
     if world.health(id) < 0.35 && !near.is_empty() {
-        let home = world.map().base(team);
+        let home = world.home(team);
         // Whatever the commander has to get away.
         world.cast(id, Ability::of(kind)[2], home);
         world.order_move(&[id], home, false);

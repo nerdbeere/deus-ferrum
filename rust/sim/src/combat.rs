@@ -8,6 +8,7 @@ use crate::economy::WRECK_SECONDS;
 use crate::grid::Grid;
 use crate::kinds::*;
 use crate::paragon::Fallen;
+use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
 use crate::toll::AGAINST_BUILDINGS;
 use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
@@ -39,8 +40,6 @@ const MELTDOWN_SPLASH: f32 = 4.0;
 const SCRAP_SPLASH: f32 = 2.8;
 /// The blast of a bastion's shot, which spares commanders.
 const JUDGEMENT_SPLASH: f32 = 2.4;
-/// Damage that no commander caused.
-pub(crate) const NOBODY: u8 = u8::MAX;
 const BELL_SPLASH: f32 = 3.6;
 /// Error of radar contacts in meters.
 const RADAR_ERROR: f32 = 3.0;
@@ -136,6 +135,7 @@ pub struct Projectile {
     power: f32,
     /// Enemies that lightning goes on to.
     jumps: u8,
+    cause: Cause,
 }
 
 impl Projectile {
@@ -155,6 +155,7 @@ impl Projectile {
             target: None,
             power: 1.0,
             jumps: 0,
+            cause: Cause::NOBODY,
         }
     }
 }
@@ -231,8 +232,7 @@ pub(crate) struct Combat {
     grid: Grid<Target>,
     /// Per team: the enemies it knows about.
     pub known: [Grid<(u32, Vec2)>; 2],
-    /// Who gets how much, and the player whose commander did it, or `NOBODY`.
-    pub damage: Vec<(u32, f32, u8)>,
+    pub damage: Vec<(u32, f32, Cause)>,
     random: u32,
 }
 
@@ -359,6 +359,7 @@ impl World {
         self.update_broods();
         self.update_zones();
         self.run_structures();
+        self.run_fountains();
         self.apply_damage();
         self.combat.beams.retain_mut(|beam| {
             beam.age += 1;
@@ -517,6 +518,12 @@ impl World {
             // Only a clear order gives it away.
             let stance = self.units[i].orders.front().map(|order| order.stance);
             target = target.filter(|_| stance.is_some_and(|stance| stance != Stance::Pass));
+        }
+        if kind.is_commander() {
+            let hero = &self.players[owner].hero;
+            if hero.recall > 0.0 || !hero.auto_attack && !hero.is_engaged {
+                target = None;
+            }
         }
         let Some(target) = target else {
             let heading = self.heading[i];
@@ -767,6 +774,14 @@ impl World {
         let tip = muzzle + Vec3::new(direction.x, 0.0, direction.y) * self.bodies[i].radius;
         let goal = Vec3::new(muzzle.x + offset.x, goal.y, muzzle.z + offset.y);
         let is_bastion = self.bodies[i].kind == Kind::Bastion;
+        let cause = Cause {
+            player: self.bodies[i].owner,
+            part: match self.bodies[i].kind {
+                kind if kind.is_commander() => ATTACK,
+                Kind::Drone => DRONES,
+                _ => ARMY,
+            },
+        };
         self.combat.effects.push(Effect {
             kind: EffectKind::Muzzle,
             position: tip,
@@ -787,11 +802,11 @@ impl World {
                     .trace(muzzle, goal, 0.1, |t| t.unit as usize != i)
                 {
                     Some((t, unit)) => {
-                        self.hit(muzzle.lerp(goal, t), Some(unit), weapon, team);
+                        self.hit(muzzle.lerp(goal, t), Some(unit), weapon, team, cause);
                         muzzle.lerp(goal, t)
                     }
                     None => {
-                        self.hit(goal, None, weapon, team);
+                        self.hit(goal, None, weapon, team, cause);
                         goal
                     }
                 };
@@ -859,6 +874,7 @@ impl World {
             target: self.units[i].gun.target,
             power,
             jumps,
+            cause,
         });
     }
 
@@ -883,11 +899,11 @@ impl World {
                 .trace(shot.position, next, 0.05, |t| t.unit != owner);
             if let Some((t, unit)) = met {
                 let place = shot.position.lerp(next, t);
-                self.hit(place, Some(unit), shot.weapon, shot.team);
+                self.hit(place, Some(unit), shot.weapon, shot.team, shot.cause);
                 return false;
             }
             if self.is_solid(next) {
-                self.hit(next, None, shot.weapon, shot.team);
+                self.hit(next, None, shot.weapon, shot.team, shot.cause);
                 return false;
             }
             shot.position = next;
@@ -931,19 +947,21 @@ impl World {
             }
             return true;
         }
-        self.hit(goal, Some(target as u32), shot.weapon, shot.team);
+        self.hit(
+            goal,
+            Some(target as u32),
+            shot.weapon,
+            shot.team,
+            shot.cause,
+        );
         let mut damage = shot.weapon.damage * shot.power;
         if shot.look == Look::Bell && !self.bodies[target].kind.is_mobile() {
             damage *= AGAINST_BUILDINGS;
         }
         let extra = damage - shot.weapon.damage;
-        let by = self
-            .find(shot.owner)
-            .filter(|&i| self.bodies[i].kind.is_commander())
-            .map_or(NOBODY, |i| self.bodies[i].owner);
-        self.combat.damage.push((target as u32, extra, by));
-        if shot.jumps > 0 && by != NOBODY {
-            self.jump(target, shot.jumps, damage, by);
+        self.combat.damage.push((target as u32, extra, shot.cause));
+        if shot.jumps > 0 {
+            self.jump(target, shot.jumps, damage, shot.cause);
         }
         // Unlike other explosions, those of commanders spare their allies.
         let burst = match shot.look {
@@ -964,7 +982,7 @@ impl World {
                     && edge < radius
                     && !is_spared
                 {
-                    hits.push((near.unit, damage, by));
+                    hits.push((near.unit, damage, shot.cause));
                 }
             }
             self.combat.damage = hits;
@@ -979,7 +997,7 @@ impl World {
         false
     }
 
-    fn hit(&mut self, place: Vec3, direct: Option<u32>, weapon: &Weapon, team: u8) {
+    fn hit(&mut self, place: Vec3, direct: Option<u32>, weapon: &Weapon, team: u8, cause: Cause) {
         let at = ground_plane(place);
         let factor = |kind: Kind| {
             if kind.is_light() {
@@ -992,7 +1010,7 @@ impl World {
             let kind = self.bodies[unit as usize].kind;
             self.combat
                 .damage
-                .push((unit, weapon.damage * factor(kind), NOBODY));
+                .push((unit, weapon.damage * factor(kind), cause));
         }
         if weapon.splash > 0.0 {
             let mut hits = std::mem::take(&mut self.combat.damage);
@@ -1007,7 +1025,7 @@ impl World {
                 let k = target.unit as usize;
                 let strength = 1.0 - 0.75 * (edge.max(0.0) / weapon.splash);
                 let damage = weapon.damage * strength * factor(self.bodies[k].kind);
-                hits.push((target.unit, damage, NOBODY));
+                hits.push((target.unit, damage, cause));
                 let push = weapon.damage * strength * 0.03 / self.bodies[k].mass;
                 self.knock[k] += (target.position - at).normalize_or_zero() * push.min(8.0);
             }
@@ -1029,12 +1047,14 @@ impl World {
     fn apply_damage(&mut self) {
         let mut damage = std::mem::take(&mut self.combat.damage);
         let mut dead = Vec::new();
-        for (unit, amount, by) in damage.drain(..) {
+        for (unit, amount, cause) in damage.drain(..) {
             let unit = unit as usize;
             if self.bodies[unit].kind.is_commander() {
-                self.call_bastions(unit, by);
+                self.call_bastions(unit, cause);
             }
-            if self.is_untouchable(unit) {
+            if self.is_untouchable(unit)
+                || cause.is_ability() && withstands_abilities(self.bodies[unit].kind)
+            {
                 continue;
             }
             let was_alive = self.units[unit].health > 0.0;
@@ -1043,20 +1063,24 @@ impl World {
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;
+                owner.hero.recall = 0.0;
                 owner.hero.absorb(amount)
             } else {
                 amount
             };
+            let left = self.units[unit].health.max(0.0);
+            self.record_damage(cause, unit, amount.min(left));
             self.units[unit].health -= amount;
             self.units[unit].last_hit = self.tick;
             if was_alive && self.units[unit].health <= 0.0 {
-                dead.push(unit);
+                dead.push((unit, cause));
             }
         }
         self.combat.damage = damage;
         // From the back, because removing a unit moves the last one into its place.
-        dead.sort_unstable_by(|a, b| b.cmp(a));
-        for i in dead {
+        dead.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+        for (i, cause) in dead {
+            self.record_death(cause, i);
             let (p, body) = (self.position[i], self.bodies[i]);
             self.combat.effects.push(Effect {
                 kind: EffectKind::Death,

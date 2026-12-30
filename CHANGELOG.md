@@ -7,6 +7,16 @@ What changes for players. Each release on GitHub shows its part of this file, an
 ### New
 
 - **Match options:** turn turrets and repair pads on or off, next to the fog of war.
+- **A fountain behind each Core** heals its own team quickly and burns enemies. It replaces the healing around the Core.
+- **Return home (D):** stand still for 6 seconds, and your commander is back at the fountain. Moving, casting and damage interrupt it.
+- **Statistics (hold Tab):** kills, deaths and assists of everyone, damage by ability, attacks and army, healing and more. Every finished match is also saved in `matches.csv`, next to the settings of the game.
+
+### Changed
+
+- **Abilities no longer hurt bastions, turrets and Cores.** Attacks still do, also when an ability makes them stronger.
+- **Your commander attacks only when told to:** with a right-click on an enemy or an attack move. "Attack without an order" in the settings brings the old behavior back.
+- **Tempest's Storm is weaker against single enemies:** nobody is struck more than once per second, and each strike does less.
+- **Toll digs in visibly:** it lowers its body, spreads its legs and drives spades into the ground. You can see when it is ready to fire far.
 
 ## 0.4.0 (30 December 2026)
 

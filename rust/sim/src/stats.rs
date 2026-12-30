@@ -1,0 +1,132 @@
+//! What everyone did in a match, and with which ability: to see how strong things are.
+
+use crate::kinds::Kind;
+use crate::world::{TICK_RATE, World};
+use serde::{Deserialize, Serialize};
+
+/// Parts of the damage: the abilities on Q, W, E and R, and these.
+pub const ATTACK: u8 = 4;
+pub const DRONES: u8 = 5;
+/// All other units of a player.
+pub const ARMY: u8 = 6;
+pub const PARTS: usize = 7;
+
+/// Whoever hurt a commander within this time helped to kill it.
+const ASSIST_TICKS: u32 = 10 * TICK_RATE;
+
+/// Who did damage, and with what.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Cause {
+    pub player: u8,
+    pub part: u8,
+}
+
+impl Cause {
+    pub const NOBODY: Cause = Cause {
+        player: u8::MAX,
+        part: ARMY,
+    };
+
+    pub fn ability(player: u8, slot: u8) -> Self {
+        Self { player, part: slot }
+    }
+
+    pub fn is_ability(self) -> bool {
+        self.player != u8::MAX && self.part < ATTACK
+    }
+
+    /// The commander itself, or what belongs to it.
+    pub fn is_commander(self) -> bool {
+        self.player != u8::MAX && self.part < ARMY
+    }
+}
+
+/// Only weapons can harm them, not the abilities of commanders.
+pub fn withstands_abilities(kind: Kind) -> bool {
+    matches!(kind, Kind::Bastion | Kind::Turret | Kind::Core)
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct Tally {
+    pub kills: u16,
+    pub deaths: u16,
+    pub assists: u16,
+    /// Units, and bastions, that it destroyed.
+    pub units: u16,
+    pub bastions: u8,
+    pub casts: [u16; 4],
+    /// Damage to enemies by part, without what was more than needed.
+    pub damage: [f32; PARTS],
+    /// How much of that went to commanders and to buildings.
+    pub to_commanders: f32,
+    pub to_buildings: f32,
+    /// Damage that the own commander took, after armor and shield.
+    pub taken: f32,
+    pub healed: f32,
+}
+
+impl Tally {
+    pub fn total(&self) -> f32 {
+        self.damage.iter().sum()
+    }
+}
+
+impl World {
+    pub fn tally(&self, player: usize) -> &Tally {
+        &self.players[player].tally
+    }
+
+    /// `amount` is what really was lost.
+    pub(crate) fn record_damage(&mut self, cause: Cause, victim: usize, amount: f32) {
+        let body = self.bodies[victim];
+        let is_commander = body.kind.is_commander();
+        if is_commander {
+            self.players[body.owner as usize].tally.taken += amount;
+        }
+        let Some(player) = self.players.get_mut(cause.player as usize) else {
+            return;
+        };
+        if player.team == body.team {
+            return;
+        }
+        let tally = &mut player.tally;
+        tally.damage[cause.part as usize] += amount;
+        if is_commander {
+            tally.to_commanders += amount;
+            if cause.is_commander() {
+                let now = self.tick;
+                let hurt_by = &mut self.players[body.owner as usize].hurt_by;
+                hurt_by.retain(|&(by, _)| by != cause.player);
+                hurt_by.push((cause.player, now));
+            }
+        } else if !body.kind.is_mobile() {
+            tally.to_buildings += amount;
+        }
+    }
+
+    pub(crate) fn record_death(&mut self, cause: Cause, victim: usize) {
+        let body = self.bodies[victim];
+        if body.kind.is_commander() {
+            let victim = &mut self.players[body.owner as usize];
+            victim.tally.deaths += 1;
+            let mut helpers = std::mem::take(&mut victim.hurt_by);
+            helpers.retain(|&(_, tick)| tick + ASSIST_TICKS >= self.tick);
+            // The last one to hurt it gets the kill, also if a bastion finished it.
+            let killer = helpers.pop();
+            if let Some((player, _)) = killer {
+                self.players[player as usize].tally.kills += 1;
+            }
+            for (player, _) in helpers {
+                self.players[player as usize].tally.assists += 1;
+            }
+        } else if let Some(player) = self.players.get_mut(cause.player as usize)
+            && player.team != body.team
+        {
+            if body.kind == Kind::Bastion {
+                player.tally.bastions += 1;
+            } else {
+                player.tally.units += 1;
+            }
+        }
+    }
+}

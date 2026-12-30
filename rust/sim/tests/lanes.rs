@@ -19,6 +19,7 @@ fn game(mode: Mode, is_bot: bool) -> Match {
         rules: Default::default(),
         seats: vec![seat(0), seat(1)],
     });
+    game.apply(0, Command::AutoAttack(true));
     run(&mut game, 0.1);
     game
 }

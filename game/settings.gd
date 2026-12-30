@@ -23,6 +23,7 @@ const DEFAULTS := {
 	"controls/pan_speed": 1.0,
 	"controls/zoom_speed": 1.0,
 	"controls/hold_to_aim": true,
+	"controls/auto_attack": false,
 }
 ## Description and default key of everything that has a key, by its place on the keyboard.
 const KEYS := {
@@ -33,6 +34,8 @@ const KEYS := {
 	"attack": ["Attack", KEY_A],
 	"stop": ["Stop", KEY_S],
 	"build": ["Build menu", KEY_B],
+	"recall": ["Return to the fountain", KEY_D],
+	"statistics": ["Statistics (hold)", KEY_TAB],
 	"item_1": ["Unit or building 1", KEY_Z],
 	"item_2": ["Unit or building 2", KEY_X],
 	"item_3": ["Unit or building 3", KEY_C],

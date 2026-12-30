@@ -2,6 +2,7 @@
 
 use crate::battle::Battle;
 use crate::bot::{Bot, closest_lane, lane_distance};
+use crate::fountain::FOUNTAIN_RADIUS;
 use crate::hero::Ability;
 use crate::kinds::Kind;
 use crate::maps::MapId;
@@ -122,6 +123,10 @@ pub enum Command {
     },
     Upgrade,
     CancelUpgrade,
+    /// Whether the commander attacks on its own while it stands around.
+    AutoAttack(bool),
+    /// Take the commander home.
+    Recall,
     /// Improve an ability, by its number from 0 to 3.
     Learn {
         slot: u8,
@@ -241,10 +246,18 @@ impl Match {
             if seat.commander.is_commander() {
                 world.players[player].hero.kind = seat.commander;
             }
+            // Players decide themselves whom to attack.
+            world.players[player].hero.auto_attack = seat.is_bot;
             world.spawn_commander(player);
         }
         let bots = (0..players).filter(|&i| setup.seats[i].is_bot);
-        world.reserved = guards.iter().map(|guard| guard.place).collect();
+        let bastion = Kind::Bastion.stats().radius;
+        world.reserved = guards.iter().map(|guard| (guard.place, bastion)).collect();
+        if setup.mode != Mode::Battle {
+            world.has_fountains = true;
+            let places = [0, 1].map(|team| (world.map().fountain(team), FOUNTAIN_RADIUS));
+            world.reserved.extend(places);
+        }
         Self {
             guards,
             bots: bots.map(|player| Bot::new(&world, player)).collect(),
@@ -279,6 +292,7 @@ impl Match {
     pub fn replace_by_bot(&mut self, player: usize) {
         if !self.setup.seats[player].is_bot {
             self.setup.seats[player].is_bot = true;
+            self.world.players[player].hero.auto_attack = true;
             self.bots.push(Bot::new(&self.world, player));
         }
     }
@@ -514,6 +528,10 @@ impl Match {
             Command::Stop { ids } => {
                 let ids = own(ids);
                 world.order_stop(&ids);
+                world.cancel_recall(player);
+                if world.commander(player).is_some_and(|id| ids.contains(&id)) {
+                    world.players[player].hero.is_engaged = false;
+                }
             }
             Command::Cast { ability, target } => {
                 if let (Some(id), Some(target)) = (world.commander(player), inside(target)) {
@@ -570,6 +588,8 @@ impl Match {
                 }
             }
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
+            Command::AutoAttack(on) => world.players[player].hero.auto_attack = on,
+            Command::Recall => world.recall_commander(player),
             Command::Learn { slot } => world.learn(player, slot as usize),
             Command::CancelUpgrade => world.cancel_upgrade(world.players[player].team as usize),
         }

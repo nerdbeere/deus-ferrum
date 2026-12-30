@@ -60,8 +60,10 @@ One commander per player, chosen from several types before the match. It is fast
 It plays like a champion in League of Legends:
 
 - **Movement:** full speed and any new direction at once. It walks exactly where the player clicks; allies make room.
-- **Auto-attacks:** single shots that follow their target and cannot miss. Attacking needs a stand, and walking away cancels it, so good players attack between steps.
+- **Auto-attacks:** single shots that follow their target and cannot miss. They need an order, a right-click on an enemy or an attack move; a setting lets a standing commander attack on its own. Attacking needs a stand, and walking away cancels it, so good players attack between steps.
 - **Abilities:** Q, W, E and the ultimate R, with cooldowns and no other cost. Holding the key shows a preview on the ground, releasing it casts. Right-click or Escape cancels.
+- **Abilities are for units:** they do nothing to bastions, turrets and Cores. Those fall to attacks and armies.
+- **Fountain:** behind the Core. It heals quickly and burns enemies. A commander that stands still for 6 s returns to it from anywhere.
 - **Passive:** something that gives each commander its own rhythm.
 - **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
 - **Reclaim:** automatically collects wrecks within a radius, even while fighting.

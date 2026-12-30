@@ -6,6 +6,7 @@
 use crate::combat::EffectKind;
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
+use crate::stats::Cause;
 use crate::status::Status;
 use crate::world::{DT, World};
 use glam::Vec2;
@@ -50,11 +51,20 @@ impl World {
             let is_firm = commander
                 .is_some_and(|i| self.units[i].orders.is_empty() || self.desired[i] == Vec2::ZERO);
             let hero = &mut self.players[player].hero;
+            let before = hero.anchor;
             hero.anchor = if is_firm {
-                (hero.anchor + DT / ANCHOR_SECONDS).min(1.0)
+                (before + DT / ANCHOR_SECONDS).min(1.0)
             } else {
                 0.0
             };
+            if before < 1.0
+                && hero.anchor >= 1.0
+                && let Some(i) = commander
+            {
+                // The spades hit the ground.
+                let (p, team) = (self.position[i], self.bodies[i].team);
+                self.effect(EffectKind::Crash, p, 0.1, 2.6, team);
+            }
         }
     }
 
@@ -63,7 +73,7 @@ impl World {
         let radius = Ability::Peal.radius();
         let by = self.bodies[i].owner;
         let damage = PEAL_DAMAGE * self.ability_power(by as usize, 1);
-        self.blast(p, radius, damage, by, PEAL_THROW);
+        self.blast(p, radius, damage, Cause::ability(by, 1), PEAL_THROW);
         self.bless(p, radius, 1 - team, Status::Slowed, PEAL_SECONDS);
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);
     }

@@ -181,7 +181,10 @@ pub struct World {
     /// Whether each team's Core cannot be hurt right now.
     pub(crate) is_core_guarded: [bool; TEAMS],
     /// Places where nothing may be built.
-    pub(crate) reserved: Vec<Vec2>,
+    pub(crate) reserved: Vec<(Vec2, f32)>,
+    pub(crate) has_fountains: bool,
+    /// Hit by a storm a moment ago.
+    pub(crate) struck: Vec<(UnitId, u32)>,
     pub(crate) slags: Vec<Slag>,
     pub(crate) lances: Vec<Lance>,
     pub(crate) orbs: Vec<Orb>,
@@ -245,6 +248,8 @@ impl World {
             winner: None,
             is_core_guarded: [false; TEAMS],
             reserved: Vec::new(),
+            has_fountains: false,
+            struck: Vec::new(),
             slags: Vec::new(),
             lances: Vec::new(),
             orbs: Vec::new(),
@@ -591,6 +596,8 @@ impl World {
         for player in &mut self.players {
             if player.commander.is_some_and(|id| ids.contains(&id)) {
                 player.hero.plan = None;
+                player.hero.recall = 0.0;
+                player.hero.is_engaged = stance != Stance::Pass;
             }
         }
         let movers: Vec<(usize, Kind, Vec2)> = ids

@@ -8,6 +8,11 @@ const STRIDE := 1.1
 ## Its charge is no heat, so it does not glow at the seams.
 const COLD_IRON := 6.0
 
+## Added to the parts, for `unit.gdshader`: they move when Toll digs in.
+const DIGS := 10.0
+## Spades that come down between the legs.
+const SPADE := 7.0
+
 static var _mesh: LowPoly
 
 
@@ -23,11 +28,24 @@ static func build() -> ArrayMesh:
 	_belfry()
 	_gun()
 	_anchor()
+	for i in 4:
+		_spade(i * 90.0)
 	return _mesh.commit()
 
 
 static func _paint(motion: float, color: float) -> void:
-	_mesh.uv = Vector2(motion, color)
+	_mesh.uv = Vector2(motion + DIGS, color)
+
+
+## Built as it stands in the ground.
+static func _spade(degrees: float) -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(degrees))
+	_paint(SPADE, COLD_IRON)
+	_mesh.beam(turn * Vector3(0.75, 1.35, 0), turn * Vector3(1.75, 0.75, 0), Vector2(0.3, 0.34), Vector2(0.9, 0.9))
+	_paint(SPADE, KilnMesh.BRASS)
+	_mesh.box(Transform3D(turn, turn * Vector3(1.75, 0.8, 0)), Vector3(0.4, 0.4, 0.5))
+	_paint(SPADE, KilnMesh.STEEL)
+	_mesh.beam(turn * Vector3(1.78, 0.95, 0), turn * Vector3(1.98, -0.35, 0), Vector2(0.26, 0.86), Vector2(0.5, 0.35))
 
 
 ## Like the piers of a bridge. Opposite corners move together.

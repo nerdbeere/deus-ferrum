@@ -117,7 +117,7 @@ fn it_flickers_past_cliffs_but_never_into_them() {
 fn the_storm_strikes_only_inside_of_it() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
-    let inside = spawn(&mut w, Kind::Core, 1, 70.0, 40.0);
+    let inside = spawn(&mut w, Kind::Factory, 1, 70.0, 40.0);
     let outside = spawn(&mut w, Kind::RepairPad, 1, 70.0, 60.0);
     w.cast(c, Ability::Storm, vec2(70.0, 40.0));
     w.order_move(&[c], vec2(30.0, 40.0), false);

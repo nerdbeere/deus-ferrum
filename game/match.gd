@@ -60,6 +60,8 @@ var _factory_count := 0
 var _army_size := 0
 var _next_wave := -1.0
 var _was_melting := false
+var _was_returning := false
+var _auto_attack := false
 var _hunters := 0
 var _level := 1
 var _works := 0
@@ -91,6 +93,7 @@ func _ready() -> void:
 	_hud.ability_clicked.connect(_aim)
 	_hud.attack_clicked.connect(_arm_attack)
 	_hud.learn_clicked.connect(_learn)
+	_hud.recall_clicked.connect(_recall)
 	_hud.stop_clicked.connect(func() -> void: sim.order_stop(selection))
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
@@ -228,6 +231,16 @@ func _report_changes() -> void:
 		Sounds.play_at("meltdown", sim.unit_position(sim.commander(), 1.0))
 	_was_melting = sim.is_melting_down()
 
+	var is_returning := sim.recall_left() > 0.0
+	if _was_returning and not is_returning and sim.commander() >= 0 and _commander_place(1.0).distance_to(sim.fountain(0)) < sim.fountain_radius():
+		_camera.jump_to(_commander_place(1.0))
+		Sounds.play_at("cloak", sim.unit_position(sim.commander(), 1.0))
+	_was_returning = is_returning
+	# It may be changed in the middle of a match.
+	if Settings.read("controls/auto_attack") != _auto_attack:
+		_auto_attack = Settings.read("controls/auto_attack")
+		sim.set_auto_attack(_auto_attack)
+
 	var hunters := sim.hunters()
 	if hunters > _hunters:
 		Sounds.play("hunted")
@@ -273,12 +286,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				_learn(action.trim_prefix("ability_").to_int() - 1)
 		elif action.begins_with("ability_"):
 			_press_ability(action.trim_prefix("ability_").to_int() - 1, event.pressed)
+		elif action == "statistics":
+			_hud.show_statistics(event.pressed)
 		elif event.pressed and action != "":
 			_do(action)
 		elif event.pressed and event.keycode == KEY_ESCAPE:
 			_go_back()
 		elif event.pressed:
 			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
+
+
+func _recall() -> void:
+	if sim.commander() >= 0 and sim.has_cores():
+		_cancel()
+		sim.recall()
+		Sounds.play("order")
 
 
 func _learn(ability: int) -> void:
@@ -302,6 +324,8 @@ func _do(action: String) -> void:
 			_arm_attack()
 		"stop":
 			sim.order_stop(selection)
+		"recall":
+			_recall()
 		"build":
 			_toggle_build_menu()
 		"jump":

@@ -2,10 +2,12 @@
 //! the fog of war is applied: whatever a team must not know never leaves this file.
 
 use crate::combat::{EffectKind, Look};
+use crate::fountain::RECALL_SECONDS;
 use crate::game::Match;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
 use crate::progress::Progress;
+use crate::stats::Tally;
 use crate::status::Status;
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
@@ -154,6 +156,8 @@ pub struct HeroView {
     /// Above the ground, while it leaps.
     pub height: f32,
     pub level: u8,
+    /// How far it is with its way home, from 0 to 1.
+    pub recall: f32,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
@@ -222,6 +226,15 @@ pub struct LockView {
     pub warmth: u8,
 }
 
+/// How a player is doing, for everyone to see.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct StatsView {
+    pub level: u8,
+    pub works: u8,
+    pub reclaimed: f32,
+    pub tally: Tally,
+}
+
 /// What changed for a team since the last update.
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub struct TeamUpdate {
@@ -241,6 +254,8 @@ pub struct TeamUpdate {
     pub locks: Vec<LockView>,
     /// Commander that reclaims, and the wreck.
     pub reclaiming: Vec<(UnitId, Spot2)>,
+    /// Of all players, once per second.
+    pub stats: Option<Vec<StatsView>>,
     /// Only now and then.
     pub wrecks: Option<Vec<WreckView>>,
     /// Two bits per vision cell, sight and radar. Only if it changed.
@@ -284,6 +299,8 @@ pub struct PlayerView {
     pub progress: Progress,
     /// Of the commander, whether it is alive or not.
     pub full_health: f32,
+    /// Seconds until the commander is home, or 0.
+    pub recall: f32,
     /// Works that stand, of each kind: bots, tanks, aircraft. And the sum of their tiers.
     pub works: [u8; 3],
     pub tiers: u8,
@@ -311,6 +328,7 @@ impl PlayerView {
             upgrade_cost: world.upgrade_cost(me.team as usize),
             upgrade: team.upgrade,
             progress: me.progress,
+            recall: me.hero.recall,
             full_health: me.hero.kind.stats().health * me.progress.health(),
             tiers: world.works_of(player).map(|id| world.tier(id)).sum(),
             works: [Kind::BotWorks, Kind::TankWorks, Kind::AirWorks].map(|kind| {
@@ -354,6 +372,7 @@ pub struct Observer {
 }
 
 const WRECK_INTERVAL: u32 = 6;
+const STATS_INTERVAL: u32 = 30;
 
 impl Observer {
     pub fn new(team: usize) -> Self {
@@ -423,6 +442,10 @@ impl Observer {
                     charge: world.charge(player),
                     shield: world.shield(player) / world.full_health(world.slot(unit)),
                     level: world.progress(player).level,
+                    recall: match world.recall_seconds(player) {
+                        0.0 => 0.0,
+                        left => 1.0 - left / RECALL_SECONDS,
+                    },
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
                     height: world.leap_height(player),
@@ -489,6 +512,15 @@ impl Observer {
                 duration: zone.duration,
             })
             .collect();
+        if self.round % STATS_INTERVAL == 1 || game.winner().is_some() {
+            let stats = (0..game.setup().seats.len()).map(|player| StatsView {
+                level: world.progress(player).level,
+                works: world.works_of(player).count() as u8,
+                reclaimed: world.players[player].reclaimed,
+                tally: *world.tally(player),
+            });
+            update.stats = Some(stats.collect());
+        }
         if self.round % WRECK_INTERVAL == 1 {
             let wrecks = world.wrecks().iter();
             let seen = wrecks.filter(|wreck| sees(wreck.position));
@@ -525,6 +557,7 @@ pub struct Known {
     /// Index into `units` by id, or `NOWHERE`.
     by_id: Vec<u32>,
     pub wrecks: Vec<WreckView>,
+    pub stats: Vec<StatsView>,
     pub fog: Vec<u8>,
     /// The latest update, without the parts above.
     pub now: TeamUpdate,
@@ -562,6 +595,9 @@ impl Known {
         }
         if let Some(wrecks) = update.wrecks.take() {
             self.wrecks = wrecks;
+        }
+        if let Some(stats) = update.stats.take() {
+            self.stats = stats;
         }
         if let Some(fog) = update.fog.take() {
             self.fog = fog;

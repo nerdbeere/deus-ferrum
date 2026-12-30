@@ -4,6 +4,7 @@ use crate::barrow;
 use crate::hero::Hero;
 use crate::kinds::Kind;
 use crate::progress::Progress;
+use crate::stats::Tally;
 use crate::world::{DT, UnitId, World};
 use glam::Vec2;
 use std::collections::VecDeque;
@@ -35,6 +36,9 @@ pub(crate) struct Player {
     pub respawn: Option<u32>,
     pub hero: Hero,
     pub progress: Progress,
+    pub tally: Tally,
+    /// Players whose commanders hurt this one, and when; the latest last.
+    pub hurt_by: Vec<(u8, u32)>,
     pub metal: f32,
     /// Metal per second.
     pub income: f32,
@@ -50,6 +54,8 @@ impl Player {
             respawn: None,
             hero: Hero::new(Kind::Kiln),
             progress: Progress::default(),
+            tally: Tally::default(),
+            hurt_by: Vec::new(),
             metal: 400.0,
             income: INCOME[0],
             reclaimed: 0.0,

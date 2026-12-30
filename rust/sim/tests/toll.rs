@@ -86,7 +86,7 @@ fn the_bell_throws_enemies_back() {
 fn the_last_hour_reaches_very_far_and_ends() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Toll, 0, 30.0, 40.0);
-    let target = spawn(&mut w, Kind::Core, 1, 100.0, 40.0);
+    let target = spawn(&mut w, Kind::Colossus, 1, 100.0, 40.0);
     w.cast(c, Ability::LastHour, vec2(100.0, 40.0));
     run(&mut w, 7.0);
     assert!(w.health(target) < 1.0 && w.zones().is_empty());

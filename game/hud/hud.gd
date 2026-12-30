@@ -7,6 +7,7 @@ signal learn_clicked(ability: int)
 signal attack_clicked
 signal stop_clicked
 signal build_menu_clicked
+signal recall_clicked
 ## A unit to queue (or to take back, with a negative count), or a building to place.
 signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
@@ -47,6 +48,11 @@ var _health: Control
 var _charge: Control
 var _passive: SkillButton
 var _level: Label
+var _recall: SkillButton
+var _return: Control
+var _return_share := 0.0
+var _return_left := 0.0
+var _statistics := Statistics.new()
 var _experience: Control
 var _experience_share := 0.0
 var _learn: Array[Button] = []
@@ -128,10 +134,18 @@ func build(sim: GameSim, is_host: bool) -> void:
 	add_child(_message)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 170)
 	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_return = _bar(18, _draw_return)
+	_return.custom_minimum_size.x = 260
+	add_child(_return)
+	_return.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 205)
+	_return.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_return.hide()
 	_menu = Overlay.create_menu(is_host)
 	_add_overlay(_menu)
 	_menu.closed.connect(toggle_menu)
 	_menu.hide()
+	add_child(_statistics)
+	_statistics.hide()
 
 
 func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed: bool, placing: int, delta: float) -> void:
@@ -166,6 +180,15 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		_experience.queue_redraw()
 	_attack.is_active = attack_armed
 	_build.is_active = _structure_row.visible
+	_return_left = sim.recall_left()
+	_return_share = 1.0 - _return_left / sim.recall_seconds()
+	_return.visible = _return_left > 0.0
+	_return.queue_redraw()
+	if _recall:
+		_recall.is_active = _return_left > 0.0
+		_recall.is_disabled = not is_alive
+	if _statistics.visible:
+		_statistics.display(sim)
 	_minimap.update(sim, delta)
 	_message_left -= delta
 	_message.visible = _message_left > 0.0
@@ -501,6 +524,11 @@ func _add_command_panel(sim: GameSim) -> void:
 	stop.accent = COOL
 	stop.pressed.connect(stop_clicked.emit)
 	row.add_child(stop)
+	if sim.has_cores():
+		_recall = SkillButton.create(SkillButton.Symbol.RECALL, "recall", "Return\nStand still for 6 seconds, and your commander is back at the fountain\nbehind your Core, where it recovers quickly. Moving, fighting and\ndamage interrupt it.", 48)
+		_recall.accent = COOL
+		_recall.pressed.connect(recall_clicked.emit)
+		row.add_child(_recall)
 	_build = SkillButton.create(SkillButton.Symbol.BUILD, "build", "Build", 48)
 	_build.accent = GREEN
 	_build.pressed.connect(build_menu_clicked.emit)
@@ -569,8 +597,16 @@ func _update_factories() -> void:
 		_items[kind].caption = str(waiting[kind]) if waiting.has(kind) else ""
 
 
+## The table of what everyone did, as long as its key is held.
+func show_statistics(shown: bool) -> void:
+	_statistics.visible = shown
+	if shown:
+		_statistics.move_to_front()
+
+
 func _show_result(sim: GameSim) -> void:
 	_menu.hide()
+	Statistics.write_log(sim)
 	@warning_ignore("integer_division")
 	var time := "%d:%02d" % [int(sim.seconds()) / 60, int(sim.seconds()) % 60]
 	var has_won := sim.result() > 0
@@ -658,6 +694,15 @@ func _draw_health() -> void:
 	var font := _health.get_theme_default_font()
 	_health.draw_string_outline(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, 4, Color(0, 0, 0, 0.8))
 	_health.draw_string(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12)
+
+
+func _draw_return() -> void:
+	var size := _return.size
+	_return.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.05, 0.9))
+	_return.draw_rect(Rect2(2, 2, (size.x - 4) * _return_share, size.y - 4), COOL)
+	var text := "Returning  %.1f" % _return_left
+	_return.draw_string_outline(Style.BOLD_FONT, Vector2(0, size.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, 4, Style.SOOT)
+	_return.draw_string(Style.BOLD_FONT, Vector2(0, size.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Style.WHITE_HEAT)
 
 
 func _draw_experience() -> void:

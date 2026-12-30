@@ -194,7 +194,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.STORM,
-				"tip": "Storm (ultimate)\nFor 6 seconds, lightning strikes again and again within an area\nand slows everyone in it.",
+				"tip": "Storm (ultimate)\nFor 6 seconds, lightning strikes again and again within an area\nand slows everyone in it. Nobody is struck more than once per\nsecond, so it is worth most against a crowd.",
 				"accent": Color(1.0, 0.30, 0.16),
 				"sound": "cloak",
 			},

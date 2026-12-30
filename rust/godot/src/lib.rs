@@ -10,8 +10,8 @@ use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
     ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS,
-    Command, DT, EffectKind, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, MAX_TIER, MAX_WORKS, Mode,
-    REPAIR_RADIUS, UnitId, VISION_CELL, building_distance,
+    Command, DT, EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, MAX_TIER,
+    MAX_WORKS, Mode, RECALL_SECONDS, REPAIR_RADIUS, UnitId, VISION_CELL, building_distance,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -638,6 +638,11 @@ impl GameSim {
         is_allowed
             && is_payable
             && self.running.map.clearance_at(at).0 > radius + 0.3
+            && !(self.has_cores()
+                && [0, 1].iter().any(|&team| {
+                    let fountain = self.running.map.fountain(team);
+                    fountain.distance(at) < FOUNTAIN_RADIUS + radius + 1.0
+                }))
             && !(self.mode() == Mode::Lanes
                 && [0, 1].iter().any(|&team| {
                     let guards = self.running.start.setup.map.layout().guards(team);
@@ -693,6 +698,75 @@ impl GameSim {
     #[func]
     fn burnout_minute(&self) -> i64 {
         BURNOUT_MINUTE as i64
+    }
+
+    /// Take the commander home. It has to stand still until then.
+    #[func]
+    fn recall(&self) {
+        self.running.send(Command::Recall);
+    }
+
+    /// Seconds until the commander is home, or 0.
+    #[func]
+    fn recall_left(&self) -> f32 {
+        self.snapshot.me.recall
+    }
+
+    #[func]
+    fn recall_seconds(&self) -> f32 {
+        RECALL_SECONDS
+    }
+
+    /// Whether the commander attacks on its own while it stands around.
+    #[func]
+    fn set_auto_attack(&self, on: bool) {
+        self.running.send(Command::AutoAttack(on));
+    }
+
+    /// Middle of the fountain of our (0) or the enemy team (1).
+    #[func]
+    fn fountain(&self, side: i64) -> Vector2 {
+        let team = (self.team() as usize + side as usize) % 2;
+        to_godot(self.running.map.fountain(team))
+    }
+
+    #[func]
+    fn fountain_radius(&self) -> f32 {
+        FOUNTAIN_RADIUS
+    }
+
+    /// How everyone is doing, updated once per second. `damage` is by ability (Q, W, E, R),
+    /// attacks, drones and army.
+    #[func]
+    fn statistics(&self) -> Array<VarDictionary> {
+        let start = &self.running.start;
+        let rows = self.snapshot.stats.iter().enumerate();
+        let rows = rows.map(|(player, stats)| {
+            let seat = &start.setup.seats[player];
+            let tally = &stats.tally;
+            vdict! {
+                "name": start.names[player].as_str(),
+                "side": (seat.team != self.team()) as i64,
+                "is_me": player == start.you as usize,
+                "is_bot": seat.is_bot,
+                "commander": seat.commander as i64,
+                "level": stats.level as i64,
+                "works": stats.works as i64,
+                "reclaimed": stats.reclaimed,
+                "kills": tally.kills as i64,
+                "deaths": tally.deaths as i64,
+                "assists": tally.assists as i64,
+                "units": tally.units as i64,
+                "bastions": tally.bastions as i64,
+                "casts": PackedInt32Array::from(tally.casts.map(i32::from)).to_variant(),
+                "damage": PackedFloat32Array::from(tally.damage).to_variant(),
+                "to_commanders": tally.to_commanders,
+                "to_buildings": tally.to_buildings,
+                "taken": tally.taken,
+                "healed": tally.healed,
+            }
+        });
+        rows.collect()
     }
 
     // Levels of the commander. They only change in Lanes matches.
