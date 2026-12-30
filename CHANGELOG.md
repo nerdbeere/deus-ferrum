@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.5.1 (30 December 2026)
+
 ### Changed
 
 - **The Sleeper looks like a giant:** it kneels, with a horned skull and its fists on the ground.
