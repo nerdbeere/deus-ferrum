@@ -37,18 +37,20 @@ const KEYS := {
 	"build": ["Build menu", KEY_B],
 	"recall": ["Return to the fountain", KEY_D],
 	"statistics": ["Statistics (hold)", KEY_TAB],
-	"item_1": ["Unit or building 1", KEY_Z],
-	"item_2": ["Unit or building 2", KEY_X],
-	"item_3": ["Unit or building 3", KEY_C],
+	"item_1": ["Upgrade the Bot works", KEY_Z],
+	"item_2": ["Upgrade the Tank works", KEY_X],
+	"item_3": ["Upgrade the Air works", KEY_C],
 	"item_4": ["Unit or building 4", KEY_V],
 	"item_5": ["Unit 5", KEY_G],
 	"item_6": ["Building 6", KEY_N],
 	"repeat": ["Repeat production", KEY_T],
-	"upgrade": ["Upgrade the building or Core", KEY_U],
+	"upgrade": ["Upgrade the selected works", KEY_U],
 	"jump": ["Go to the commander", KEY_SPACE],
 	"follow": ["Camera follows", KEY_F],
 	"help": ["Show the keybindings", KEY_H],
 }
+## These do nothing in Lanes matches, so the list of keys leaves them out.
+const HIDDEN_KEYS: Array[String] = ["build", "item_4", "item_5", "item_6", "repeat"]
 const SHADOW_SIZES := [0, 1024, 2048]
 
 static var _values := {}

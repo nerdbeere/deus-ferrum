@@ -385,7 +385,7 @@ Commanders and giants are always drawn on top. Selected units get a bright outli
 |---|---|---|
 | Ironway | 1v1 | One lane through one wide gap in the ridge, and a narrow flank at each edge |
 | Twin Rivers | 3v3, 5v5 | Two lanes around a lake, a small pass between them, and a narrow flank at each edge |
-| Twin Chokes | 1v1 | The map of the tech demo, with two chokes |
+| Twin Chokes | 1v1 | One winding lane, with two chokes |
 
 Every map works in both modes. Principles:
 

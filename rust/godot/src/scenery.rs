@@ -22,6 +22,8 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
     let reach = MARGIN as f32 * 0.5;
     let columns = ((layout.size.x + 2.0 * reach) / STEP) as usize;
     let rows = ((layout.size.y + 2.0 * reach) / STEP) as usize;
+    // Nothing in front of the Sleeper.
+    let sleepers = layout.side_gaps();
     for y in 0..rows {
         for x in 0..columns {
             let cell = Vec2::new(x as f32, y as f32) * STEP - reach;
@@ -29,7 +31,7 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             let dice = |k: f32| noise(cell + Vec2::new(k * 17.3, k * 5.9));
             let p = cell + Vec2::new(dice(1.0), dice(2.0)) * STEP * 0.9;
             let height = ground.height(p);
-            if height < WATER_LEVEL + 0.35 {
+            if height < WATER_LEVEL + 0.35 || sleepers.iter().any(|at| p.distance(*at) < 12.0) {
                 continue;
             }
             let land = layout.landscape(p);

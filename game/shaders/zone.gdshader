@@ -96,10 +96,18 @@ void fragment() {
 		float blade = step(reach, edge) * step(quarter, (edge - reach) / (1.0 - reach) * 0.55);
 		ALBEDO = vec3(2.4, 0.12, 0.08);
 		ALPHA = max(smoothstep(0.9, 0.94, edge), blade * 0.95);
-	} else if (kind < 0.5 || kind > 1.5) {
+	} else if (kind > 1.5) {
+		// The shadow of what comes down, darker the closer it is, inside of a broken ring.
+		vec2 p = place - middle;
+		float dash = step(0.35, fract(atan(p.y, p.x) / TAU * 16.0 + progress * 0.5));
+		float ring = smoothstep(0.92, 0.95, edge) * dash;
+		float shadow = smoothstep(progress + 0.12, progress - 0.12, edge) * mix(0.35, 0.7, progress);
+		ALBEDO = mix(vec3(0.015, 0.012, 0.012), vec3(1.3, 0.75, 0.3), ring);
+		ALPHA = max(ring * 0.9, shadow);
+	} else if (kind < 0.5) {
 		float ring = smoothstep(0.9, 0.94, edge);
 		float fill = step(edge, progress) * 0.35;
-		ALBEDO = kind < 0.5 ? vec3(1.9, 0.5, 0.08) : vec3(1.3, 1.1, 0.85);
+		ALBEDO = vec3(1.9, 0.5, 0.08);
 		ALPHA = max(ring, fill + 0.12);
 	} else {
 		// Dark crust with glowing cracks.

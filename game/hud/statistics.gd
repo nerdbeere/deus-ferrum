@@ -10,12 +10,14 @@ const HEAD := 46.0
 const COLUMNS := [
 	["", 34], ["", 128], ["Level", 44], ["K / D / A", 76], ["Units", 48], ["Towers", 52], ["Sleeper", 54], ["Metal", 54], ["Works", 48],
 	["Q", 58], ["W", 58], ["E", 58], ["R", 58], ["Attack", 62], ["Drones", 58], ["Army", 58], ["Damage", 70],
-	["To comm.", 66], ["To build.", 64], ["Taken", 62], ["Healed", 62],
+	["Duels", 66], ["Buildings", 68], ["Taken", 62], ["Healed", 62],
 ]
 const FIRST_DAMAGE := 9
+## Left out as long as nobody has any.
+const OPTIONAL: Array[int] = [14, 15]
 
 var _rows: Array = []
-var _minutes := 1.0
+var _shown: Array[int] = []
 
 
 func _init() -> void:
@@ -25,21 +27,25 @@ func _init() -> void:
 func display(sim: GameSim) -> void:
 	_rows = sim.statistics()
 	_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.side < b.side)
-	_minutes = maxf(sim.seconds() / 60.0, 0.1)
+	_shown.clear()
 	var width := 28.0
-	for column: Array in COLUMNS:
-		width += column[1]
-	size = Vector2(width, HEAD + ROW * _rows.size() + 58.0)
-	position = ((get_parent_area_size() - size) * 0.5).max(Vector2.ZERO)
+	for i in COLUMNS.size():
+		if i not in OPTIONAL or _rows.any(func(row: Dictionary) -> bool: return row.damage[i - FIRST_DAMAGE] > 0.0):
+			_shown.append(i)
+			width += COLUMNS[i][1]
+	custom_minimum_size = Vector2(width, HEAD + ROW * _rows.size() + 48.0)
+	if not get_parent() is Container:
+		size = custom_minimum_size
+		position = ((get_parent_area_size() - size) * 0.5).max(Vector2.ZERO)
 	queue_redraw()
 
 
 func _draw() -> void:
 	draw_style_box(Style.panel(8), Rect2(Vector2.ZERO, size))
 	var x := 14.0
-	for column: Array in COLUMNS:
-		_text(column[0], x, 30.0, column[1], Style.BRASS.lightened(0.2), 13)
-		x += column[1]
+	for i in _shown:
+		_text(COLUMNS[i][0], x, 30.0, COLUMNS[i][1], Style.BRASS.lightened(0.2), 13)
+		x += COLUMNS[i][1]
 	var most := 1.0
 	for row: Dictionary in _rows:
 		for part: float in row.damage:
@@ -51,7 +57,7 @@ func _draw() -> void:
 			y += 12.0
 		_draw_row(row, y, most)
 		y += ROW
-	_text("Damage by ability, without what was more than needed. Every match is saved in matches.csv.", 14.0, size.y - 12.0, size.x - 28.0, Color(Style.BONE, 0.6), 13)
+	_text("Every finished match is saved in matches.csv.", 14.0, size.y - 12.0, size.x - 28.0, Color(Style.BONE, 0.6), 13)
 
 
 func _draw_row(row: Dictionary, y: float, most: float) -> void:
@@ -63,13 +69,13 @@ func _draw_row(row: Dictionary, y: float, most: float) -> void:
 	for part in damage:
 		total += part
 	var cells := [
-		"", row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), str(row.sleepers), short(row.reclaimed), str(row.works),
+		"", "%s (bot)" % Commanders.of(row.commander).name if row.is_bot else row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), str(row.sleepers), short(row.reclaimed), str(row.works),
 	]
 	for part in damage:
 		cells.append(short(part) if part > 0.0 else "-")
 	cells.append_array([short(total), short(row.to_commanders), short(row.to_buildings), short(row.taken), short(row.healed)])
 	var x := 14.0
-	for i in COLUMNS.size():
+	for i in _shown:
 		var width: float = COLUMNS[i][1]
 		var part := i - FIRST_DAMAGE
 		if part >= 0 and part < damage.size():

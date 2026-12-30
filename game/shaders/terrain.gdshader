@@ -115,9 +115,8 @@ void fragment() {
 	float gray = dot(color, vec3(0.3, 0.5, 0.2));
 	vec3 hidden = mix(vec3(gray), color, 0.72) * vec3(0.52, 0.55, 0.66);
 	color = mix(hidden, color, sight);
-	// Slow scan lines where only the radar reaches.
-	float line = smoothstep(0.985, 1.0, sin(world.x * 0.35 + world.z * 0.35 - TIME * 1.5));
-	EMISSION = vec3(0.02, 0.10, 0.09) * radar * (0.05 + 0.3 * line);
+	// A hint of green where only the radar reaches.
+	EMISSION = vec3(0.001, 0.006, 0.0055) * radar;
 	EMISSION += vec3(1.25, 0.20, 0.015) * embers(world.xz, COLOR.a, length(fwidth(world.xz))) * mix(0.45, 1.0, sight);
 
 	float aim = aim_strength(world.xz);

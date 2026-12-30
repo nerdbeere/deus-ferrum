@@ -50,7 +50,7 @@ func _ready() -> void:
 	_online.create.connect(func(server: String, is_open: bool) -> void: session.create_room(server, _name.text, is_open))
 	_online.join.connect(func(server: String, code: String) -> void: session.join_room(server, code, _name.text))
 	_add_page("online", "Play online", _online)
-	_add_page("join", "Join a match", _build_join())
+	_add_page("join", "Join at home", _build_join())
 	_add_page("settings", "Settings", SettingsPage.new())
 	_add_page("licenses", "Licenses", _build_licenses())
 	_add_page("lobby", "Before the match", _build_lobby(), true)
@@ -80,8 +80,11 @@ func _process(delta: float) -> void:
 		_open("lobby" if is_in_lobby else "")
 	if phase == Session.IN_LOBBY:
 		_update_lobby()
-	elif phase == Session.OFFLINE:
-		_quick_start = {}
+	else:
+		# The next lobby may look just like the last one.
+		_shown_lobby = {}
+		if phase == Session.OFFLINE:
+			_quick_start = {}
 	if session.is_returning():
 		_message.text = "The connection was lost. Going back into the match ..."
 	else:

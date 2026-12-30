@@ -23,14 +23,15 @@ static func create_menu(is_host: bool) -> Overlay:
 	return overlay
 
 
-static func create_result(is_host: bool, has_won: bool, facts: Array) -> Overlay:
+## `table` is shown below the facts, if there is one.
+static func create_result(is_host: bool, has_won: bool, facts: Array, table: Control) -> Overlay:
 	var overlay := Overlay.new()
 	overlay._is_host = is_host
 	overlay._build(Color(Style.SOOT, 0.35), Color("5a1c0a") if has_won else Style.SOOT)
 	if has_won:
-		overlay._add_title("Victory", Style.WHITE_HEAT, "The flame is yours.", 96)
+		overlay._add_title("Victory", Style.WHITE_HEAT, "The flame is yours.", 80)
 	else:
-		overlay._add_title("Defeat", Style.DIM, "Nothing is forgiven.", 96)
+		overlay._add_title("Defeat", Style.DIM, "Nothing is forgiven.", 80)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 46)
@@ -44,7 +45,14 @@ static func create_result(is_host: bool, has_won: bool, facts: Array) -> Overlay
 		what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(what)
 		row.add_child(column)
-	overlay._add_space(22)
+	if table:
+		overlay._add_space(8)
+		if table.get_parent():
+			table.get_parent().remove_child(table)
+		table.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		table.show()
+		overlay._column.add_child(table)
+	overlay._add_space(12)
 	overlay._add_entry("Keep watching", overlay.closed.emit)
 	overlay._add_exits()
 	overlay.modulate.a = 0.0

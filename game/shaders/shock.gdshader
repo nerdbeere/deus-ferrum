@@ -20,7 +20,7 @@ void vertex() {
 	bool is_eruption = kind > 4.5 && kind < 5.5;
 	bool is_repair = kind > 6.5 && kind < 7.5;
 	bool is_crash = kind > 7.5;
-	strength = (1.0 - t) * (is_stoke || is_eruption || is_crash ? 1.2 : (is_repair ? 0.35 : 0.25));
+	strength = (1.0 - t) * (is_stoke || is_eruption ? 1.2 : (is_crash ? 0.45 : (is_repair ? 0.35 : 0.25)));
 	color = is_repair ? vec3(0.3, 1.6, 0.6) : vec3(1.9, 0.62, 0.12);
 	if (is_crash) {
 		color = vec3(1.1, 0.95, 0.75);

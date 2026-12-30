@@ -107,7 +107,7 @@ static LAYOUTS: [Layout; 3] = [
         ],
     },
     Layout {
-        name: "Twin Chokes (tech demo)",
+        name: "Twin Chokes (one lane)",
         size: vec2(384.0, 256.0),
         core: 168.0,
         base: 145.92,

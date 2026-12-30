@@ -8,16 +8,10 @@ const KEYBINDINGS := 3
 ## What the mouse does, and keys that cannot be changed.
 const FIXED := [
 	["Move or attack", "Right-click"],
-	["Draw a formation", "Right-drag"],
-	["Draw a formation and fight on the way", "Alt + right-drag"],
-	["Select all of a type", "Double-click"],
 	["Attack-move", "Attack key, click"],
-	["Attack an area", "Attack key, drag"],
 	["Improve an ability", "Ctrl + its key"],
-	["Queue orders, or 5 units", "Shift"],
-	["Queue 20 units", "Ctrl or Cmd"],
+	["Give the next order already", "Shift"],
 	["Commander (twice: go there)", "1"],
-	["Set a group, select it", "Ctrl + 2 to 9, 2 to 9"],
 	["Move the camera", "Arrows, middle mouse"],
 	["Menu", "Esc"],
 	["Fullscreen", "F11"],
@@ -93,7 +87,8 @@ func open(tab: int) -> void:
 		KEYBINDINGS:
 			_rows.add_child(Style.label("Click a key to change it.", 15, Color(Style.BONE, 0.65)))
 			for action: String in Settings.KEYS:
-				_add_key(action)
+				if action not in Settings.HIDDEN_KEYS:
+					_add_key(action)
 			_rows.add_child(Style.heading("Mouse and fixed keys"))
 			for entry: Array in FIXED:
 				var keys := Style.label(entry[1], 16, Style.WHITE_HEAT)

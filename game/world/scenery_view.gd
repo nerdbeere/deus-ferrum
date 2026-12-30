@@ -252,39 +252,60 @@ func _add_core(sim: GameSim, side: int) -> Node3D:
 	return node
 
 
-## A giant that sits half in the ground, with its head on its chest.
+## A giant that kneels half in the ground: a domed back with cooling fins, a horned skull
+## bowed forward, and both arms propped on the ground. It is mostly seen from above.
 static func _sleeping_giant() -> ArrayMesh:
-	var stone := Color(0.24, 0.22, 0.23)
-	var dark := Color(0.13, 0.12, 0.135)
-	var brass := Color(0.45, 0.32, 0.13)
+	var stone := Color(0.30, 0.275, 0.28)
+	var dark := Color(0.14, 0.13, 0.145)
+	var brass := Color(0.50, 0.35, 0.14)
+	var bone := Color(0.62, 0.57, 0.48)
 	var mesh := LowPoly.new()
 	mesh.color = dark
-	mesh.prism(LowPoly.at(Vector3(0, -0.6, 0)), 8, 3.1, 2.7, 1.6)
+	mesh.prism(LowPoly.at(Vector3(-0.6, -0.6, 0)), 8, 3.0, 2.6, 2.6)
+	# The back, in three steps.
 	mesh.color = stone
-	mesh.prism(LowPoly.at(Vector3(-0.3, 0.9, 0), Vector3(0, 0, -9)), 8, 2.3, 2.9, 3.0)
+	mesh.prism(LowPoly.at(Vector3(-0.6, 1.9, 0), Vector3(0, 0, -12)), 8, 2.5, 2.7, 1.1)
 	mesh.color = brass
-	mesh.prism(LowPoly.at(Vector3(0.15, 3.75, 0), Vector3(0, 0, -9)), 8, 3.0, 2.9, 0.3)
+	mesh.prism(LowPoly.at(Vector3(-0.4, 3.0, 0), Vector3(0, 0, -12)), 8, 2.8, 2.7, 0.22)
+	mesh.color = stone
+	mesh.prism(LowPoly.at(Vector3(-0.35, 3.2, 0), Vector3(0, 0, -12)), 8, 2.5, 1.5, 1.2)
+	mesh.color = dark
+	for k in 4:
+		# Fins along the spine, with a dying glow in between.
+		var x := -2.0 + k * 0.85
+		mesh.box(LowPoly.at(Vector3(x, 3.7 + 0.32 * sin(k * 1.0), 0), Vector3(0, 0, -20)), Vector3(0.26, 1.3, 2.3 - absf(k - 1.5) * 0.5), Vector2(0.8, 0.45))
 	for side: float in [-1.0, 1.0]:
-		# Shoulders, arms that rest on the ground, and knees.
+		# Shoulders, upper arms, forearms and fists.
 		mesh.color = stone
-		mesh.box(LowPoly.at(Vector3(0.2, 3.3, side * 3.0), Vector3(side * 12, 0, -9)), Vector3(2.4, 1.6, 1.9), Vector2(0.75, 0.7))
-		mesh.beam(Vector3(0.5, 3.4, side * 3.4), Vector3(2.4, 0.9, side * 3.5), Vector2(1.1, 1.1), Vector2(0.8, 0.8))
-		mesh.beam(Vector3(2.4, 1.0, side * 3.5), Vector3(4.6, 0.2, side * 2.4), Vector2(1.0, 1.0), Vector2(1.3, 1.1))
-		mesh.color = dark
-		mesh.beam(Vector3(0.8, 0.6, side * 1.4), Vector3(3.4, 1.9, side * 1.5), Vector2(1.2, 1.2), Vector2(1.0, 1.0))
-		mesh.beam(Vector3(3.4, 2.0, side * 1.5), Vector3(3.9, -0.4, side * 1.5), Vector2(1.0, 1.0), Vector2(1.2, 1.2))
+		mesh.box(LowPoly.at(Vector3(0.5, 2.7, side * 3.2), Vector3(side * 16, 0, -12)), Vector3(2.5, 1.9, 1.9), Vector2(0.7, 0.65))
 		mesh.color = brass
-		mesh.beam(Vector3(-0.2, 4.0, side * 3.0), Vector3(-0.8, 5.9, side * 3.6), Vector2(0.4, 0.4), Vector2.ZERO)
-		mesh.beam(Vector3(1.6, 5.1, side * 0.8), Vector3(1.0, 6.7, side * 1.9), Vector2(0.38, 0.38), Vector2.ZERO)
-	# The head, bowed.
-	mesh.color = Color(0.40, 0.37, 0.33)
-	mesh.box(LowPoly.at(Vector3(1.9, 3.9, 0), Vector3(0, 0, -34)), Vector3(1.7, 1.6, 1.6), Vector2(0.8, 0.85))
-	mesh.beam(Vector3(2.7, 3.9, 0), Vector3(3.2, 2.7, 0), Vector2(0.6, 0.9), Vector2(0.4, 0.6))
+		mesh.beam(Vector3(0.3, 4.2, side * 3.3), Vector3(-0.4, 6.0, side * 4.2), Vector2(0.5, 0.5), Vector2.ZERO)
+		mesh.color = dark
+		mesh.beam(Vector3(1.2, 2.9, side * 3.5), Vector3(3.6, 1.5, side * 3.9), Vector2(1.0, 1.0), Vector2(0.9, 0.9))
+		mesh.color = stone
+		mesh.beam(Vector3(3.2, 1.7, side * 3.9), Vector3(5.2, 0.5, side * 2.5), Vector2(1.25, 1.25), Vector2(1.05, 1.05))
+		mesh.color = brass
+		mesh.beam(Vector3(4.2, 1.1, side * 3.2), Vector3(4.6, 0.86, side * 2.92), Vector2(1.4, 1.4), Vector2(1.4, 1.4))
+		mesh.color = dark
+		mesh.box(LowPoly.at(Vector3(5.5, -0.1, side * 2.2), Vector3(0, side * 30, 0)), Vector3(1.5, 1.1, 1.3), Vector2(0.8, 0.8))
+		# Horns that sweep out and back.
+		mesh.color = bone
+		mesh.beam(Vector3(2.7, 3.7, side * 0.9), Vector3(2.4, 4.5, side * 2.0), Vector2(0.6, 0.6), Vector2(0.45, 0.45))
+		mesh.beam(Vector3(2.4, 4.45, side * 1.95), Vector3(3.6, 5.4, side * 2.5), Vector2(0.45, 0.45), Vector2.ZERO)
+	# The neck and the skull.
+	mesh.color = dark
+	mesh.beam(Vector3(1.2, 3.2, 0), Vector3(2.4, 2.9, 0), Vector2(1.4, 1.5), Vector2(1.2, 1.3))
+	mesh.color = bone
+	mesh.box(LowPoly.at(Vector3(2.9, 2.3, 0), Vector3(0, 0, -38)), Vector3(1.9, 1.7, 2.0), Vector2(0.75, 0.8))
+	mesh.beam(Vector3(3.6, 2.9, 0), Vector3(4.7, 1.7, 0), Vector2(1.0, 1.2), Vector2(0.55, 0.8))
+	mesh.color = dark
+	mesh.beam(Vector3(3.2, 2.3, 0), Vector3(4.3, 1.2, 0), Vector2(0.8, 1.0), Vector2(0.5, 0.7))
 	mesh.uv = Vector2(0, 1)
 	mesh.color = Color(1.0, 0.42, 0.10)
 	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(2.95, 4.05, side * 0.42), Vector3(0, 0, -34)), Vector3(0.12, 0.16, 0.36))
-	mesh.box(LowPoly.at(Vector3(1.95, 1.7, 0), Vector3(0, 0, -9)), Vector3(0.3, 0.9, 0.35))
+		mesh.box(LowPoly.at(Vector3(3.72, 2.95, side * 0.62), Vector3(0, side * -12, -42)), Vector3(0.5, 0.2, 0.34))
+	for k in 3:
+		mesh.box(LowPoly.at(Vector3(-1.58 + k * 0.85, 3.75 + 0.2 * sin(k * 1.0), 0), Vector3(0, 0, -20)), Vector3(0.28, 0.5, 0.7))
 	return mesh.commit()
 
 

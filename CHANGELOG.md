@@ -4,6 +4,19 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **The Sleeper looks like a giant:** it kneels, with a horned skull and its fists on the ground.
+- **The result shows the statistics** of everyone. Bots are listed by their commander, and columns that nobody needs are left out.
+- Commanders stay recognizable under heavy fire, instead of flashing white all the time.
+- Falling scrap and shells announce themselves with a growing shadow, which no longer hides who stands there.
+- The list of keys only shows what does something in Lanes.
+- No more green lines on the ground at the edge of sight.
+
+### Fixed
+
+- After leaving a match you had hosted, "Fight" could hang at "One moment ...".
+
 ## 0.5.0 (30 December 2026)
 
 ### New

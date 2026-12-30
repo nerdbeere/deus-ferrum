@@ -491,9 +491,11 @@ impl SnapshotMaker {
                 _ => 1.0,
             };
             let shown = look.reveal * (0.25 + 0.75 * unit.built()) * grown;
+            // Commanders get hit all the time, and still have to be recognized.
+            let flash = unit.flash() * if kind.is_commander() { 0.3 } else { 1.0 };
             // Small numbers packed into one float; see `unit.gdshader`.
             let packed = (side as u32 & 1)
-                | ((unit.flash() * 15.0) as u32) << 1
+                | ((flash * 15.0) as u32) << 1
                 | ((shown * 15.0) as u32) << 5
                 | ((look.walk * 31.0) as u32) << 9
                 | ((heat * 31.0) as u32) << 14

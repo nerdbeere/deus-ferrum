@@ -257,7 +257,7 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_status.text = "%d FPS\nserver %.1f ms\nnetwork %.0f ms" % [
 		Engine.get_frames_per_second(), sim.step_milliseconds(), sim.delay_milliseconds(),
 	]
-	_army.text = "%d in your army" % sim.army_size() if selection.size() < 2 else "%d in your army   %d selected" % [sim.army_size(), selection.size()]
+	_army.text = "Your works" if _has_works else "%d in your army" % sim.army_size() if selection.size() < 2 else "%d in your army   %d selected" % [sim.army_size(), selection.size()]
 
 
 ## A short hint for the player.
@@ -661,6 +661,8 @@ func _update_factories() -> void:
 
 ## The table of what everyone did, as long as its key is held.
 func show_statistics(shown: bool) -> void:
+	if _result:
+		return
 	_statistics.visible = shown
 	if shown:
 		_statistics.move_to_front()
@@ -673,8 +675,8 @@ func _show_result(sim: GameSim) -> void:
 	var time := "%d:%02d" % [int(sim.seconds()) / 60, int(sim.seconds()) % 60]
 	var has_won := sim.result() > 0
 	_result = Overlay.create_result(_is_host, has_won, [
-		["Time", time], ["Metal reclaimed", "%d" % sim.reclaimed()], ["Units left", "%d" % sim.army_size()],
-	])
+		["Time", time],
+	], _statistics if sim.has_cores() else null)
 	_add_overlay(_result)
 	_result.closed.connect(_result.hide)
 	Sounds.play("triumph" if has_won else "toll")
