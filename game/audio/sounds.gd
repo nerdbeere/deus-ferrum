@@ -14,6 +14,8 @@ const STREAMS := {
 	"slag": preload("res://game/audio/slag.wav"),
 	"stoke": preload("res://game/audio/stoke.wav"),
 	"dash": preload("res://game/audio/dash.wav"),
+	"lance": preload("res://game/audio/lance.wav"),
+	"cloak": preload("res://game/audio/cloak.wav"),
 	"eruption": preload("res://game/audio/eruption.wav"),
 	"meltdown": preload("res://game/audio/meltdown.wav"),
 	"reclaim": preload("res://game/audio/reclaim.wav"),

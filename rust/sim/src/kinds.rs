@@ -22,6 +22,8 @@ pub enum Kind {
     Core,
     /// Commander: a scrapper that grows stronger with the wrecks it eats.
     Barrow,
+    /// Commander: a hunter that cloaks and kills single large targets.
+    Shrike,
 }
 
 /// How a shot gets to its target.
@@ -77,7 +79,7 @@ pub(crate) const LARGE: f32 = 1.5;
 
 const UNIT_SIGHT: f32 = 35.0;
 
-static STATS: [Stats; 13] = [
+static STATS: [Stats; 14] = [
     Stats {
         radius: 1.4,
         height: 4.2,
@@ -337,6 +339,29 @@ static STATS: [Stats; 13] = [
             spread: 0.0,
         }),
     },
+    Stats {
+        radius: 1.3,
+        height: 4.0,
+        health: 7000.0,
+        speed: 8.6,
+        acceleration: 200.0,
+        turn_rate: 26.0,
+        vehicle: false,
+        mass: 14.0,
+        sight: 45.0,
+        radar: 70.0,
+        weapon: Some(Weapon {
+            range: 25.0,
+            min_range: 0.0,
+            reload: 1.4,
+            damage: 320.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Homing(85.0),
+            muzzle: 2.6,
+            spread: 0.0,
+        }),
+    },
 ];
 
 /// What a building costs.
@@ -347,7 +372,7 @@ pub struct Structure {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 13] = [
+    pub const ALL: [Kind; 14] = [
         Kind::Kiln,
         Kind::Bot,
         Kind::AntiArmor,
@@ -361,9 +386,10 @@ impl Kind {
         Kind::Bastion,
         Kind::Core,
         Kind::Barrow,
+        Kind::Shrike,
     ];
 
-    pub const COMMANDERS: [Kind; 2] = [Kind::Kiln, Kind::Barrow];
+    pub const COMMANDERS: [Kind; 3] = [Kind::Kiln, Kind::Barrow, Kind::Shrike];
 
     /// What a factory makes.
     pub const PRODUCTS: [Kind; 5] = [

@@ -64,7 +64,7 @@ impl Hero {
 
     /// Factor for the damage of its attacks.
     pub fn power(&self) -> f32 {
-        1.0 + LOADED_POWER * self.load / FULL_LOAD
+        self.patient_power() + LOADED_POWER * self.load / FULL_LOAD
     }
 
     pub fn reclaimed(&mut self, metal: f32) {

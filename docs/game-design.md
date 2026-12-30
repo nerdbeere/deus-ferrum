@@ -84,6 +84,18 @@ A six-legged scrapper with a claw, a crane and an open hopper on its back. It li
 | E | Stampede | Runs much faster for a while and tramples enemies around it |
 | R | Avalanche | Hurls the whole load at an area. The damage depends on how full the hopper was |
 
+### Shrike, the Impaler
+
+A lean raptor with a rail lance and cloaking vanes on its back. It hunts single large targets: giants and other commanders. In the front line it loses; it picks its moment, strikes and is gone.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits. Grows faster while cloaked |
+| Q | Lance | Skillshot along a line. Goes through everything, and hurts giants and commanders most |
+| W | Cloak | Hidden from sight and radar, and faster, until it attacks, uses an ability or gets hurt. Cloaked, it only attacks when told to |
+| E | Pounce | Leaps to a place, also over cliffs, and hurts enemies where it lands |
+| R | Verdict | Marks the greatest enemy in a circle and executes it a moment later. The more health it has lost, the more this hurts. Breaking the line of sight saves it |
+
 Every commander needs what these two have: one theme that shows in its silhouette, its colors, its passive and all of its abilities.
 
 ### Death and respawn
@@ -94,14 +106,14 @@ Every commander needs what these two have: one theme that shows in its silhouett
 
 ### Commander types and tech trees
 
-Each commander type has its own abilities and its own tech tree. Kiln and Barrow can be played; everyone picks theirs in the lobby. Proposed types:
+Each commander type has its own abilities and its own tech tree. Kiln, Barrow and Shrike can be played; everyone picks theirs in the lobby. Proposed types:
 
 | Type | Style | Tree branches |
 |---|---|---|
 | Kiln | Fights in the front line and heats up | Armor, fire, mobility |
 | Barrow | Feeds on wrecks and spends them | Hopper, claw, reclaim |
 | Marshal | Strengthens the army around it | Repair, unit bonuses, shields |
-| Hunter-killer | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
+| Shrike | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
 
 ### Team level
 
@@ -282,7 +294,7 @@ A team shares everything its units, buildings and commanders see.
 - **Sight** is blocked by cliffs and rocks, so ambushes behind a choke are possible.
 - **Radar** reaches much further than sight but is blocked by cliffs and rocks as well. It comes from commanders and from a new building, the **radar tower**.
 - **Firing at blips** is possible but inaccurate. Artillery needs a spotter to be precise.
-- **Cloak** hides a unit from both sight and radar. It ends when the unit fires or takes damage, or when an enemy comes close. Only commanders can cloak: it is an ability of the Hunter-killer, with a cooldown like all abilities.
+- **Cloak** hides a unit from both sight and radar. It ends when the unit attacks, uses an ability or takes damage. Enemies that are very close see it anyway. Only Shrike can cloak, as an ability with a cooldown.
 - Radar jammers are left out at first, to keep the rules easy to learn.
 
 ## Strategic zoom
@@ -321,7 +333,7 @@ Every map works in both modes. Principles:
 
 ## Not built yet
 
-Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, voices, and every commander except Kiln and Barrow.
+Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, voices, and the commanders Paragon and Tempest.
 
 ## Deliberately left out
 

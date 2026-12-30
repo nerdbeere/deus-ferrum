@@ -10,6 +10,7 @@ use crate::hero::{Slag, Zone};
 use crate::kinds::Kind;
 use crate::map::{Map, size_class};
 use crate::movement::Decision;
+use crate::shrike::Lance;
 use crate::vision::{TEAMS, Vision};
 use glam::{IVec2, Vec2};
 use std::collections::VecDeque;
@@ -172,6 +173,7 @@ pub struct World {
     /// Places where nothing may be built.
     pub(crate) reserved: Vec<Vec2>,
     pub(crate) slags: Vec<Slag>,
+    pub(crate) lances: Vec<Lance>,
     pub(crate) zones: Vec<Zone>,
 
     // Scratch buffers reused between ticks.
@@ -228,6 +230,7 @@ impl World {
             is_core_guarded: [false; TEAMS],
             reserved: Vec::new(),
             slags: Vec::new(),
+            lances: Vec::new(),
             zones: Vec::new(),
             desired: Vec::new(),
             intent: Vec::new(),
@@ -281,7 +284,7 @@ impl World {
         (slot != DEAD).then_some(slot as usize)
     }
 
-    fn slot(&self, id: UnitId) -> usize {
+    pub(crate) fn slot(&self, id: UnitId) -> usize {
         self.find(id).expect("the unit is alive")
     }
 
@@ -797,6 +800,7 @@ impl World {
                 known.radar |= (self.vision.has_radar(team, cell) as u8) << team;
             }
         }
+        self.hide_cloaked();
     }
 
     fn refresh_hunts(&mut self) {

@@ -11,6 +11,8 @@ static func build(kind: int) -> ArrayMesh:
 			return KilnMesh.build()
 		GameSim.BARROW:
 			return BarrowMesh.build()
+		GameSim.SHRIKE:
+			return ShrikeMesh.build()
 		GameSim.BOT:
 			return _bot()
 		GameSim.ANTI_ARMOR:

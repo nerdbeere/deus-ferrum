@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
-// Dangerous ground: a warning that fills up (0, or 2 for falling scrap), and lava (1).
+// Dangerous ground: a warning that fills up (0, or 2 for falling scrap), lava (1),
+// and the mark of a victim (3).
 //
 // COLOR:           kind, unused, team, duration
 // INSTANCE_CUSTOM: age in w
@@ -15,6 +16,7 @@ uniform float alpha = 1.0;
 varying flat float kind;
 varying flat float progress;
 varying vec2 place;
+varying flat vec2 middle;
 
 void vertex() {
 	kind = COLOR.r;
@@ -22,11 +24,20 @@ void vertex() {
 	vec4 world = MODEL_MATRIX * vec4(VERTEX, 1.0);
 	VERTEX.y += ground_height(world.xz) + 0.12 - world.y;
 	place = world.xz;
+	middle = MODEL_MATRIX[3].xz;
 }
 
 void fragment() {
 	float edge = UV.x;
-	if (kind < 0.5 || kind > 1.5) {
+	if (kind > 2.5) {
+		// Four blades that close in on the victim.
+		vec2 p = place - middle;
+		float quarter = abs(mod(atan(p.y, p.x) / (PI * 0.5) + progress, 1.0) - 0.5) * 2.0;
+		float reach = mix(0.75, 0.2, progress);
+		float blade = step(reach, edge) * step(quarter, (edge - reach) / (1.0 - reach) * 0.55);
+		ALBEDO = vec3(2.4, 0.12, 0.08);
+		ALPHA = max(smoothstep(0.9, 0.94, edge), blade * 0.95);
+	} else if (kind < 0.5 || kind > 1.5) {
 		float ring = smoothstep(0.9, 0.94, edge);
 		float fill = step(edge, progress) * 0.35;
 		ALBEDO = kind < 0.5 ? vec3(1.9, 0.5, 0.08) : vec3(1.3, 1.1, 0.85);

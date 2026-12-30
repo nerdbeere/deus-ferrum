@@ -29,7 +29,7 @@ fn rank(kind: Kind) -> u8 {
         Kind::Colossus => 0,
         Kind::Tank => 1,
         Kind::Kiln | Kind::Barrow => 2,
-        Kind::Bot => 3,
+        Kind::Shrike | Kind::Bot => 3,
         Kind::AntiArmor => 4,
         Kind::Artillery => 5,
         _ => 6,

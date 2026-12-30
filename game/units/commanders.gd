@@ -2,6 +2,7 @@ class_name Commanders
 ## Everything the interface shows about each commander. A new one only needs an entry here.
 
 const BONE := Color(0.88, 0.72, 0.46)
+const BLOOD := Color(0.86, 0.33, 0.36)
 
 const LIST := {
 	GameSim.KILN: {
@@ -76,6 +77,44 @@ const LIST := {
 			{
 				"symbol": SkillButton.Symbol.AVALANCHE,
 				"tip": "Avalanche (ultimate)\nHurls the whole load. An empty hopper does little damage,\na full one more than four times as much.",
+				"accent": Color(1.0, 0.30, 0.16),
+				"sound": "",
+			},
+		],
+	},
+	GameSim.SHRIKE: {
+		"name": "Shrike",
+		"title": "Shrike, the Impaler",
+		"summary": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
+		"charge_colors": [Color(0.35, 0.12, 0.15), BLOOD],
+		## Copy of `brand/crests/shrike.svg`.
+		"crest": preload("res://game/ui/crest_shrike.svg"),
+		"passive": {
+			"symbol": SkillButton.Symbol.PATIENCE,
+			"tip": "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard. Grows faster while cloaked.",
+		},
+		"abilities": [
+			{
+				"symbol": SkillButton.Symbol.LANCE,
+				"tip": "Lance\nGoes through everything in a line.\nHurts giants and commanders most.",
+				"accent": BLOOD,
+				"sound": "lance",
+			},
+			{
+				"symbol": SkillButton.Symbol.CLOAK,
+				"tip": "Cloak\nFaster, and hidden from sight and radar for 6 seconds. Ends when\nShrike attacks, uses an ability or gets hurt. Enemies very close\nsee it anyway. Cloaked, it only attacks when told to.",
+				"accent": BLOOD,
+				"sound": "cloak",
+			},
+			{
+				"symbol": SkillButton.Symbol.POUNCE,
+				"tip": "Pounce\nLeaps to a place, also over cliffs, and hurts enemies where it\nlands. Half of its patience comes back.",
+				"accent": BLOOD,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.VERDICT,
+				"tip": "Verdict (ultimate)\nMarks the greatest enemy in the circle and executes it a moment\nlater. The more health it has lost, the more this hurts.\nCover saves the victim.",
 				"accent": Color(1.0, 0.30, 0.16),
 				"sound": "",
 			},

@@ -75,11 +75,15 @@ impl GameSim {
     const AIM_AROUND: i64 = Aim::Around as i64;
     #[constant]
     const AIM_AREA: i64 = Aim::Area as i64;
+    #[constant]
+    const AIM_LEAP: i64 = Aim::Leap as i64;
 
     #[constant]
     const KILN: i64 = Kind::Kiln as i64;
     #[constant]
     const BARROW: i64 = Kind::Barrow as i64;
+    #[constant]
+    const SHRIKE: i64 = Kind::Shrike as i64;
     #[constant]
     const BOT: i64 = Kind::Bot as i64;
     #[constant]
@@ -313,7 +317,7 @@ impl GameSim {
             for unit in &self.snapshot.units {
                 let size = match unit.kind {
                     Kind::Core => 9,
-                    Kind::Kiln | Kind::Barrow => 7,
+                    Kind::Kiln | Kind::Barrow | Kind::Shrike => 7,
                     Kind::Colossus | Kind::Bastion | Kind::Factory => 5,
                     _ if unit.kind.is_mobile() => 2,
                     _ => 3,
@@ -415,7 +419,8 @@ impl GameSim {
         self.my_commander() as i64
     }
 
-    /// What the commander's passive has built up, from 0 to 1: Kiln's heat or Barrow's load.
+    /// What the commander's passive has built up, from 0 to 1: Kiln's heat, Barrow's load or
+    /// Shrike's patience.
     #[func]
     fn charge(&self) -> f32 {
         self.snapshot.charge

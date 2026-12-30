@@ -6,7 +6,7 @@ signal pressed
 ## With the right mouse button.
 signal taken_back
 
-enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PICTURE }
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
 
@@ -161,6 +161,31 @@ func _draw_symbol(ink: Color, hot: Color) -> void:
 			_shape([Vector2(8, -13), Vector2(20, -16), Vector2(23, -3), Vector2(11, -1)], hot.darkened(0.25))
 			_shape([Vector2(-23, -10), Vector2(-14, -7), Vector2(-14, 2), Vector2(-24, 1)], hot.darkened(0.25))
 			_shape([Vector2(-26, 22), Vector2(-15, 8), Vector2(-6, 14), Vector2(3, 4), Vector2(13, 13), Vector2(20, 9), Vector2(27, 22)], ink)
+		Symbol.PATIENCE:
+			_shape([Vector2(-25, 0), Vector2(-10, -12), Vector2(10, -12), Vector2(25, 0), Vector2(10, 12), Vector2(-10, 12)], ink)
+			_shape([Vector2(0, -11), Vector2(6, 0), Vector2(0, 11), Vector2(-6, 0)], hot.darkened(0.3))
+			_shape([Vector2(-3, -24), Vector2(3, -24), Vector2(1, -15), Vector2(-1, -15)], hot)
+			_shape([Vector2(-1, 15), Vector2(1, 15), Vector2(3, 24), Vector2(-3, 24)], hot)
+		Symbol.LANCE:
+			_shape([Vector2(25, -25), Vector2(17, -5), Vector2(5, -17)], hot)
+			_shape([Vector2(7, -13), Vector2(13, -7), Vector2(-20, 24), Vector2(-24, 20)], ink)
+			_shape([Vector2(-20, -9), Vector2(-9, -20), Vector2(-3, -14), Vector2(-14, -3)], hot.darkened(0.3))
+			_shape([Vector2(9, 20), Vector2(20, 9), Vector2(14, 3), Vector2(3, 14)], hot.darkened(0.3))
+		Symbol.CLOAK:
+			_shape([Vector2(0, -24), Vector2(11, -14), Vector2(13, 0), Vector2(22, 22), Vector2(0, 17), Vector2(-22, 22), Vector2(-13, 0), Vector2(-11, -14)], hot.darkened(0.25))
+			_shape([Vector2(0, -14), Vector2(8, -6), Vector2(6, 6), Vector2(0, 11), Vector2(-6, 6), Vector2(-8, -6)], Color(0.05, 0.04, 0.06))
+			_shape([Vector2(-6, -3), Vector2(-1, 0), Vector2(-5, 1)], ink)
+			_shape([Vector2(6, -3), Vector2(5, 1), Vector2(1, 0)], ink)
+		Symbol.POUNCE:
+			for i in 3:
+				var x := -14.0 + i * 14.0
+				_shape([Vector2(x - 6, -20 + i * 3), Vector2(x + 5, -22 + i * 3), Vector2(x + 5, 2), Vector2(x - 4, 21)], hot if i == 1 else ink)
+		Symbol.VERDICT:
+			_shape([Vector2(-5, -25), Vector2(5, -25), Vector2(5, -2), Vector2(0, 12), Vector2(-5, -2)], ink)
+			_shape([Vector2(-13, -17), Vector2(13, -17), Vector2(13, -12), Vector2(-13, -12)], ink)
+			_shape([Vector2(-25, 7), Vector2(-11, 7), Vector2(-7, 14), Vector2(-16, 15)], hot)
+			_shape([Vector2(25, 7), Vector2(11, 7), Vector2(7, 14), Vector2(16, 15)], hot)
+			_shape([Vector2(-10, 19), Vector2(10, 19), Vector2(0, 25)], hot)
 		Symbol.ATTACK:
 			_shape([Vector2(20, -22), Vector2(22, -13), Vector2(-6, 13), Vector2(-13, 6)], ink)
 			_shape([Vector2(-15, 0), Vector2(-1, 14), Vector2(-5, 18), Vector2(-19, 4)], hot)

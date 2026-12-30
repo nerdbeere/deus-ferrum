@@ -232,6 +232,8 @@ pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
     let kind = world.kind(id);
     if kind == Kind::Barrow {
         fight_as_barrow(world, id, &near, middle);
+    } else if kind == Kind::Shrike {
+        fight_as_shrike(world, id, &near, middle);
     } else {
         if near.len() >= 4 {
             world.cast(id, Ability::SlagShot, middle);
@@ -281,5 +283,41 @@ fn fight_as_barrow(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
     let charge = world.charge(world.owner(id) as usize);
     if near.len() >= 10 && charge > 0.6 {
         world.cast(id, Ability::Avalanche, middle);
+    }
+}
+
+fn fight_as_shrike(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
+    let (p, health) = (world.position(id), world.health(id));
+    let team = world.team(id);
+    let prey = world
+        .ids()
+        .iter()
+        .copied()
+        .filter(|&other| world.team(other) != team && world.is_seen(team as usize, other))
+        .filter(|&other| world.kind(other).is_commander() || world.kind(other) == Kind::Colossus)
+        .min_by(|&a, &b| {
+            let distance = |other| world.position(other).distance(p);
+            distance(a).total_cmp(&distance(b))
+        });
+    if let Some(prey) = prey {
+        let (q, left) = (world.position(prey), world.health(prey));
+        let distance = q.distance(p);
+        if distance < Ability::Verdict.range() && left < 0.5 {
+            world.cast(id, Ability::Verdict, q);
+        }
+        if distance < Ability::Lance.range() * 0.8 {
+            world.cast(id, Ability::Lance, q);
+        }
+        // Only go in for the kill.
+        if distance < Ability::Pounce.range() && left < 0.4 && health > 0.6 {
+            world.cast(id, Ability::Pounce, q);
+        }
+    }
+    if near.len() >= 6 {
+        world.cast(id, Ability::Lance, middle);
+    }
+    // Slip away when it gets hurt.
+    if !near.is_empty() && health < 0.6 {
+        world.cast(id, Ability::Cloak, p);
     }
 }

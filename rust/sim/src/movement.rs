@@ -7,6 +7,7 @@
 use crate::barrow::STAMPEDE_SPEED;
 use crate::field::Field;
 use crate::kinds::{Flight, LARGE, Stats};
+use crate::shrike::CLOAK_SPEED;
 use crate::world::{
     Body, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
 };
@@ -107,6 +108,8 @@ impl World {
             let hero = &self.players[body.owner as usize].hero;
             body.boost = if body.kind.is_commander() && hero.stampede > 0.0 {
                 STAMPEDE_SPEED
+            } else if body.kind.is_commander() && hero.cloak > 0.0 {
+                CLOAK_SPEED
             } else if unit.stoked_until > self.tick {
                 STOKED_SPEED
             } else {
@@ -492,6 +495,9 @@ impl World {
 
     fn finish_movement(&mut self) {
         for i in 0..self.units.len() {
+            if let Some(p) = self.leap_position(i) {
+                self.position[i] = p;
+            }
             if self.is_hero_dashing(i) {
                 continue;
             }

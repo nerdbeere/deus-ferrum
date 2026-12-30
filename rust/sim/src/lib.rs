@@ -14,6 +14,7 @@ mod kinds;
 mod map;
 pub mod maps;
 mod movement;
+mod shrike;
 pub mod view;
 mod vision;
 mod world;

@@ -1,5 +1,5 @@
 //! What all commanders share, the commander "Kiln, the Walking Foundry", and building
-//! structures. For Barrow see `barrow.rs`.
+//! structures. For the others see `barrow.rs` and `shrike.rs`.
 //!
 //! Kiln runs on heat: fighting heats it up, and at full heat it melts down, which makes
 //! its attacks faster and explosive for a while.
@@ -7,6 +7,7 @@
 use crate::barrow::{AVALANCHE_EMPTY, AVALANCHE_FULL, FULL_LOAD, Hook, STAMPEDE_SECONDS};
 use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
 use crate::kinds::{Kind, Structure};
+use crate::shrike::{CLOAK_SECONDS, Leap};
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -30,6 +31,14 @@ pub enum Ability {
     Stampede,
     /// R: hurls its whole load of scrap.
     Avalanche,
+    /// Shrike's Q: goes through everything in a line, and hurts giants and commanders most.
+    Lance,
+    /// W: neither sight nor radar finds it until it strikes or gets hurt.
+    Cloak,
+    /// E: leaps, also over cliffs, and lands on whoever is there.
+    Pounce,
+    /// R: marks the greatest enemy in the circle, and executes it a moment later.
+    Verdict,
 }
 
 /// How the player aims an ability.
@@ -44,6 +53,8 @@ pub enum Aim {
     Around,
     /// A circle at the cursor.
     Area,
+    /// The same, and the commander jumps there.
+    Leap,
 }
 
 impl Ability {
@@ -55,6 +66,12 @@ impl Ability {
                 Ability::Devour,
                 Ability::Stampede,
                 Ability::Avalanche,
+            ],
+            Kind::Shrike => [
+                Ability::Lance,
+                Ability::Cloak,
+                Ability::Pounce,
+                Ability::Verdict,
             ],
             _ => [
                 Ability::SlagShot,
@@ -72,26 +89,33 @@ impl Ability {
 
     pub fn aim(self) -> Aim {
         match self {
-            Ability::SlagShot | Ability::Hook => Aim::Line,
+            Ability::SlagShot | Ability::Hook | Ability::Lance => Aim::Line,
             Ability::PistonDash => Aim::Dash,
-            Ability::Stoke | Ability::Devour | Ability::Stampede => Aim::Around,
-            Ability::Eruption | Ability::Avalanche => Aim::Area,
+            Ability::Stoke | Ability::Devour | Ability::Stampede | Ability::Cloak => Aim::Around,
+            Ability::Eruption | Ability::Avalanche | Ability::Verdict => Aim::Area,
+            Ability::Pounce => Aim::Leap,
         }
     }
 
     /// Seconds between uses.
     pub fn cooldown(self) -> f32 {
-        [4.0, 12.0, 7.0, 40.0, 9.0, 14.0, 11.0, 45.0][self as usize]
+        [
+            4.0, 12.0, 7.0, 40.0, 9.0, 14.0, 11.0, 45.0, 7.0, 16.0, 11.0, 42.0,
+        ][self as usize]
     }
 
     /// How far it reaches from the commander.
     pub fn range(self) -> f32 {
-        [30.0, 0.0, 14.0, 38.0, 24.0, 0.0, 0.0, 34.0][self as usize]
+        [
+            30.0, 0.0, 14.0, 38.0, 24.0, 0.0, 0.0, 34.0, 38.0, 0.0, 20.0, 32.0,
+        ][self as usize]
     }
 
     /// Half the width of a line, or the radius of an area.
     pub fn radius(self) -> f32 {
-        [1.5, 15.0, 2.6, 10.0, 1.2, 12.0, 3.2, 9.0][self as usize]
+        [
+            1.5, 15.0, 2.6, 10.0, 1.2, 12.0, 3.2, 9.0, 1.0, 3.0, 4.5, 5.0,
+        ][self as usize]
     }
 }
 
@@ -143,6 +167,11 @@ pub(crate) struct Hero {
     pub hook: Option<Hook>,
     /// Seconds left of the stampede.
     pub stampede: f32,
+    /// Shrike: from 0 to 1, how long it held back.
+    pub patience: f32,
+    /// Seconds left of the cloak.
+    pub cloak: f32,
+    pub leap: Option<Leap>,
     /// Building that the commander is on its way to.
     pub plan: Option<(Kind, Vec2)>,
 }
@@ -163,6 +192,9 @@ impl Hero {
             load: 0.0,
             hook: None,
             stampede: 0.0,
+            patience: 0.0,
+            cloak: 0.0,
+            leap: None,
             plan: None,
         }
     }
@@ -181,6 +213,8 @@ impl Hero {
     /// An attack leaves the barrel.
     pub fn attacked(&mut self) {
         self.since_attack = 0.0;
+        self.patience = 0.0;
+        self.cloak = 0.0;
         if self.kind == Kind::Kiln {
             self.add_heat(ATTACK_HEAT);
         }
@@ -194,6 +228,7 @@ impl Hero {
         self.since_attack += DT;
         self.since_heated += DT;
         self.stampede = (self.stampede - DT).max(0.0);
+        self.update_patience();
         self.shield_left -= DT;
         if self.shield_left <= 0.0 {
             self.shield = 0.0;
@@ -232,6 +267,8 @@ pub enum ZoneKind {
     Lava,
     /// Scrap is about to come down.
     Falling,
+    /// Follows the victim of a `Verdict`.
+    Mark,
 }
 
 #[derive(Clone, Copy)]
@@ -241,6 +278,7 @@ pub struct Zone {
     pub radius: f32,
     pub team: u8,
     pub owner: u8,
+    pub victim: Option<UnitId>,
     /// Seconds.
     pub age: f32,
     pub duration: f32,
@@ -262,11 +300,13 @@ impl World {
         self.players[player].hero.heat
     }
 
-    /// What the commander's passive has built up, from 0 to 1: heat or scrap.
+    /// What the commander's passive has built up, from 0 to 1: heat, scrap or
+    /// patience.
     pub fn charge(&self, player: usize) -> f32 {
         let hero = &self.players[player].hero;
         match hero.kind {
             Kind::Barrow => hero.load / FULL_LOAD,
+            Kind::Shrike => hero.patience,
             _ => hero.heat / FULL_HEAT,
         }
     }
@@ -286,7 +326,8 @@ impl World {
     }
 
     pub fn is_dashing(&self, player: usize) -> bool {
-        self.players[player].hero.dash.is_some()
+        let hero = &self.players[player].hero;
+        hero.dash.is_some() || hero.leap.is_some()
     }
 
     pub fn metal(&self, player: usize) -> f32 {
@@ -303,6 +344,12 @@ impl World {
         if !is_own || hero.cooldowns[slot] > 0.0 {
             return;
         }
+        let victim = self.find_victim(i, target);
+        if ability == Ability::Verdict && victim.is_none() {
+            return;
+        }
+        let hero = &mut self.players[owner as usize].hero;
+        hero.cloak = 0.0;
         hero.cooldowns[slot] = ability.cooldown();
         hero.since_cast = 0.0;
         let p = self.position[i];
@@ -362,6 +409,7 @@ impl World {
                     radius: ability.radius(),
                     team,
                     owner,
+                    victim: None,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
                     damage: ERUPTION_DAMAGE,
@@ -370,6 +418,20 @@ impl World {
             Ability::Hook => hero.hook = Some(Hook::throw(p, self.level[i], direction, team)),
             Ability::Devour => self.devour(owner as usize, i),
             Ability::Stampede => hero.stampede = STAMPEDE_SECONDS,
+            Ability::Lance => self.throw_lance(owner as usize, i, direction),
+            Ability::Cloak => {
+                hero.cloak = CLOAK_SECONDS;
+                self.effect(EffectKind::Repair, p, 0.4, 3.0, team);
+            }
+            Ability::Pounce => {
+                let to = p + offset.clamp_length_max(ability.range());
+                self.leap(owner as usize, i, to);
+            }
+            Ability::Verdict => {
+                if let Some(victim) = victim {
+                    self.mark(owner as usize, victim);
+                }
+            }
             Ability::Avalanche => {
                 let load = std::mem::take(&mut hero.load) / FULL_LOAD;
                 self.zones.push(Zone {
@@ -378,6 +440,7 @@ impl World {
                     radius: ability.radius(),
                     team,
                     owner,
+                    victim: None,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
                     damage: AVALANCHE_EMPTY + (AVALANCHE_FULL - AVALANCHE_EMPTY) * load,
@@ -406,6 +469,9 @@ impl World {
                 self.players[player].hero.plan = None;
                 self.players[player].hero.hook = None;
                 self.players[player].hero.stampede = 0.0;
+                self.players[player].hero.leap = None;
+                self.players[player].hero.cloak = 0.0;
+                self.players[player].hero.patience = 0.0;
                 continue;
             };
             if let Some((kind, at)) = self.players[player].hero.plan
@@ -423,10 +489,13 @@ impl World {
     /// Move a dashing commander. True if it is dashing.
     pub(crate) fn dash(&mut self, i: usize) -> bool {
         let body = self.bodies[i];
-        let hero = &mut self.players[body.owner as usize].hero;
         if !body.kind.is_commander() {
             return false;
         }
+        if self.fly_leap(body.owner as usize, i) {
+            return true;
+        }
+        let hero = &mut self.players[body.owner as usize].hero;
         let Some(dash) = &mut hero.dash else {
             return false;
         };
@@ -527,6 +596,7 @@ impl World {
                 radius: 3.2,
                 team,
                 owner: slag.owner,
+                victim: None,
                 age: 0.0,
                 duration: 2.5,
                 damage: LAVA_DAMAGE,
@@ -566,6 +636,9 @@ impl World {
         let mut new = Vec::new();
         zones.retain_mut(|zone| {
             zone.age += DT;
+            if zone.kind == ZoneKind::Mark {
+                return self.follow_victim(zone);
+            }
             if zone.kind == ZoneKind::Lava {
                 self.blast(zone.position, zone.radius, zone.damage * DT, zone.team, 0.0);
             } else if zone.age >= zone.duration && zone.kind == ZoneKind::Falling {

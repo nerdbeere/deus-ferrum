@@ -34,7 +34,8 @@ const NOWHERE: u32 = u32::MAX;
 const MAX_SCORCHES: usize = 700;
 const SCORCH_SECONDS: f32 = 30.0;
 
-const BLIP_ICON: f32 = Kind::ALL.len() as f32;
+/// The last picture in `icons.svg`; the others are in the order of `Kind`.
+const BLIP_ICON: f32 = 15.0;
 
 #[derive(Clone)]
 pub struct ViewSettings {
@@ -130,6 +131,8 @@ struct Look3d {
     reveal: f32,
     up: Vec3,
     /// How the unit was in the last tick; `None` if it was not there.
+    /// Height above the ground, for leaps.
+    lift: f32,
     last: Option<UnitView>,
 }
 
@@ -150,7 +153,7 @@ pub struct SnapshotMaker {
 /// Half a step in meters. The unit meshes use the same values.
 fn stride(kind: Kind) -> f32 {
     match kind {
-        Kind::Kiln | Kind::Barrow => 1.1,
+        Kind::Kiln | Kind::Barrow | Kind::Shrike => 1.1,
         Kind::Bot => 0.3,
         Kind::AntiArmor => 0.35,
         Kind::Colossus => 1.2,
@@ -160,7 +163,7 @@ fn stride(kind: Kind) -> f32 {
 
 fn icon_pixels(kind: Kind) -> f32 {
     match kind {
-        Kind::Kiln | Kind::Barrow => 46.0,
+        Kind::Kiln | Kind::Barrow | Kind::Shrike => 46.0,
         Kind::Bot => 15.0,
         Kind::AntiArmor => 19.0,
         Kind::Tank => 23.0,
@@ -352,6 +355,7 @@ impl SnapshotMaker {
                 walk: 0.0,
                 reveal: 0.0,
                 up: Vec3::Y,
+                lift: 0.0,
                 last: None,
             };
             self.looks.resize(id as usize + 1, new);
@@ -373,8 +377,10 @@ impl SnapshotMaker {
         let step = 0.2;
         look.reveal = (look.reveal + if is_visible { step } else { -step }).clamp(0.0, 1.0);
 
-        let position = Vec3::new(p.x, ground.height(p), p.y);
-        let previous = Vec3::new(q.x, ground.height(q), q.y);
+        let lift = known.hero(id).map_or(0.0, |hero| hero.height);
+        let old_lift = std::mem::replace(&mut look.lift, lift);
+        let position = Vec3::new(p.x, ground.height(p) + lift, p.y);
+        let previous = Vec3::new(q.x, ground.height(q) + old_lift, q.y);
         let back = previous - position;
         let selected = settings.selection.contains(&id);
 
@@ -419,7 +425,9 @@ impl SnapshotMaker {
             let turn = wrap(old_heading - heading);
             let relative = wrap(aim - heading);
             let relative_back = wrap(wrap(old_aim - old_heading) - relative);
-            let color = [packed as f32, look.phase, relative, relative_back];
+            // Cloaked units are marked by a phase beyond a full turn.
+            let phase = look.phase + if unit.is_cloaked { 100.0 } else { 0.0 };
+            let color = [packed as f32, phase, relative, relative_back];
             push(
                 &mut buffers[kind as usize],
                 axes,
@@ -445,7 +453,12 @@ impl SnapshotMaker {
             let health = unit.health();
             let important = matches!(
                 kind,
-                Kind::Kiln | Kind::Barrow | Kind::Colossus | Kind::Bastion | Kind::Core
+                Kind::Kiln
+                    | Kind::Barrow
+                    | Kind::Shrike
+                    | Kind::Colossus
+                    | Kind::Bastion
+                    | Kind::Core
             );
             let is_hurt = health < 1.0 && (selected || stats.radius >= 1.0);
             if is_visible && (important || is_hurt) {
@@ -457,13 +470,13 @@ impl SnapshotMaker {
                     (side == ENEMY) as u8 as f32 + 2.0 * (shield * 100.0).round(),
                     health,
                     match kind {
-                        Kind::Kiln | Kind::Barrow => 92.0,
+                        Kind::Kiln | Kind::Barrow | Kind::Shrike => 92.0,
                         Kind::Bastion => 80.0,
                         Kind::Core => 150.0,
                         _ => pixels,
                     },
                     match kind {
-                        Kind::Kiln | Kind::Barrow | Kind::Core => 11.0,
+                        Kind::Kiln | Kind::Barrow | Kind::Shrike | Kind::Core => 11.0,
                         Kind::Colossus | Kind::Bastion => 7.0,
                         _ => 4.0,
                     },
@@ -506,7 +519,7 @@ impl SnapshotMaker {
                 selected as u8 as f32,
             ];
             let out = match kind {
-                Kind::Kiln | Kind::Barrow | Kind::Colossus => big_icons,
+                Kind::Kiln | Kind::Barrow | Kind::Shrike | Kind::Colossus => big_icons,
                 _ if !kind.is_mobile() => big_icons,
                 _ => &mut buffers[ICONS],
             };
@@ -669,6 +682,8 @@ fn shots(known: &Known, team: u8, out: &mut Vec<f32>) {
             Look::Slag => (2.4, 1.2, FIRE * 2.0),
             Look::Scrap => (0.9, 0.42, STEEL),
             Look::Hook => (1.5, 0.6, STEEL * 1.4),
+            Look::Thorn => (1.6, 0.16, glow * 1.8),
+            Look::Lance => (4.5, 0.42, glow * 2.2),
         };
         let velocity = shot.velocity.get();
         let axes = along(velocity, length, width);

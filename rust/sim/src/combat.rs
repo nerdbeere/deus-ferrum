@@ -88,6 +88,9 @@ pub enum Look {
     /// Barrow's attack, and its claw.
     Scrap,
     Hook,
+    /// Shrike's attack, and its thrown lance.
+    Thorn,
+    Lance,
 }
 
 /// Positions are (map x, height, map y), like in Godot.
@@ -287,11 +290,12 @@ impl World {
         &self.combat.projectiles
     }
 
-    /// Slag shots and hooks of the commanders.
+    /// Slag shots, hooks and lances of the commanders.
     pub fn ability_shots(&self) -> impl Iterator<Item = &Projectile> {
         let hooks = self.players.iter().filter_map(|p| p.hero.hook.as_ref());
         let slags = self.slags.iter().map(|slag| &slag.shot);
-        slags.chain(hooks.map(|hook| &hook.shot))
+        let lances = self.lances.iter().map(|lance| &lance.shot);
+        slags.chain(hooks.map(|hook| &hook.shot)).chain(lances)
     }
 
     pub fn beams(&self) -> &[Beam] {
@@ -315,6 +319,7 @@ impl World {
         }
         self.fly_projectiles();
         self.fly_slags();
+        self.fly_lances();
         self.update_barrows();
         self.update_zones();
         self.run_structures();
@@ -463,7 +468,12 @@ impl World {
             self.shell_ground(i, weapon, spot);
             return;
         }
-        let target = self.units[i].gun.target.and_then(|id| self.find(id));
+        let mut target = self.units[i].gun.target.and_then(|id| self.find(id));
+        if kind.is_commander() && self.is_cloaked(self.ids[i]) {
+            // Only a clear order gives it away.
+            let stance = self.units[i].orders.front().map(|order| order.stance);
+            target = target.filter(|_| stance.is_some_and(|stance| stance != Stance::Pass));
+        }
         let Some(target) = target else {
             let heading = self.heading[i];
             let gun = &mut self.units[i].gun;
@@ -488,12 +498,13 @@ impl World {
         let ahead = at + self.velocity[target] * (distance / speed);
         let edge = distance - self.bodies[target].radius;
         let is_arc = matches!(weapon.flight, Flight::Arc(_));
+        let is_dashing = self.is_dashing(owner);
         let gun = &mut self.units[i].gun;
         let in_range = edge <= weapon.range && distance >= weapon.min_range && gun.in_sight;
         gun.in_range = in_range;
         if kind.is_commander() {
             // Attacks need a stand, and walking away cancels them.
-            if self.desired[i] != Vec2::ZERO || self.players[owner].hero.dash.is_some() {
+            if self.desired[i] != Vec2::ZERO || is_dashing {
                 gun.windup = 0.0;
                 turn_gun(gun, self.heading[i], 100.0);
                 return;
@@ -730,10 +741,11 @@ impl World {
             }
             Flight::Homing(speed) => {
                 let hero = &mut self.players[self.bodies[i].owner as usize].hero;
-                hero.attacked();
                 power = hero.power();
+                hero.attacked();
                 let look = match hero.kind {
                     Kind::Barrow => Look::Scrap,
+                    Kind::Shrike => Look::Thorn,
                     _ if hero.meltdown > 0.0 => Look::HotIngot,
                     _ => Look::Ingot,
                 };
@@ -906,6 +918,7 @@ impl World {
             let was_alive = self.units[unit].health > 0.0;
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
+                owner.hero.cloak = 0.0;
                 owner.hero.absorb(amount)
             } else {
                 amount

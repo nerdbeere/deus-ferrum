@@ -61,6 +61,7 @@ pub struct UnitView {
     built: u8,
     flash: u8,
     pub is_stoked: bool,
+    pub is_cloaked: bool,
 }
 
 impl UnitView {
@@ -79,6 +80,7 @@ impl UnitView {
             built: (world.build_progress(id) * 15.0) as u8,
             flash: ((1.0 - world.seconds_since_hit(id) * 6.0).max(0.0) * 15.0) as u8,
             is_stoked: world.is_stoked(id),
+            is_cloaked: world.is_cloaked(id),
         }
     }
 
@@ -108,12 +110,14 @@ impl UnitView {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct HeroView {
     pub unit: UnitId,
-    /// From 0 to 1: Kiln's heat or Barrow's load.
+    /// From 0 to 1: Kiln's heat, Barrow's load or Shrike's patience.
     pub charge: f32,
     /// In relation to full health.
     pub shield: f32,
     pub is_melting_down: bool,
     pub since_attack: f32,
+    /// Above the ground, while it leaps.
+    pub height: f32,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
@@ -318,7 +322,8 @@ impl Observer {
 
         let mut visible = Vec::with_capacity(self.visible.len());
         for &id in world.ids() {
-            if has_fog && !world.is_seen(team, id) {
+            let can_hide = has_fog || world.is_cloaked(id);
+            if can_hide && !world.is_seen(team, id) {
                 if world.is_on_radar(team, id) {
                     let edge = world.map().size();
                     let place = world.radar_position(id).clamp(Vec2::ZERO, edge);
@@ -350,7 +355,7 @@ impl Observer {
         let sees_high = |p: Vec3| sees(Vec2::new(p.x, p.z));
         for (player, state) in world.players.iter().enumerate() {
             if let Some(unit) = state.commander
-                && (!has_fog || world.is_seen(team, unit))
+                && (!has_fog && !world.is_cloaked(unit) || world.is_seen(team, unit))
             {
                 update.heroes.push(HeroView {
                     unit,
@@ -358,12 +363,13 @@ impl Observer {
                     shield: world.shield(player) / world.kind(unit).stats().health,
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
+                    height: world.leap_height(player),
                 });
             }
         }
         for &(player, wreck) in world.reclaiming() {
             if let Some(unit) = world.commander(player as usize)
-                && (!has_fog || world.is_seen(team, unit))
+                && (!has_fog && !world.is_cloaked(unit) || world.is_seen(team, unit))
             {
                 update.reclaiming.push((unit, Spot2::new(wreck)));
             }

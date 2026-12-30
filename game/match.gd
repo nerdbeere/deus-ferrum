@@ -490,7 +490,7 @@ func _cast() -> void:
 	if sound != "":
 		Sounds.play_at(sound, sim.unit_position(sim.commander(), 1.0))
 	# Follow-up steering would walk back out of a dash.
-	if sim.ability_aim(_ability) == GameSim.AIM_DASH:
+	if sim.ability_aim(_ability) in [GameSim.AIM_DASH, GameSim.AIM_LEAP]:
 		_steer_wait = maxf(_steer_wait, 0.35) if _steer_wait != INF else INF
 	_cancel()
 
@@ -536,7 +536,7 @@ func _update_aim(alpha: float) -> void:
 					line_width = radius
 				GameSim.AIM_AROUND:
 					circles.append(Vector4(from.x, from.y, radius, 2))
-				GameSim.AIM_AREA:
+				GameSim.AIM_AREA, GameSim.AIM_LEAP:
 					var at := from + (mouse - from).limit_length(reach)
 					circles.append(Vector4(from.x, from.y, reach, 1))
 					circles.append(Vector4(at.x, at.y, radius, 2))

@@ -1,0 +1,347 @@
+//! The commander "Shrike, the Impaler".
+//!
+//! Shrike hunts single large targets. The longer it holds back, the harder its next hit, so
+//! it strikes, slips away and waits, instead of standing in the front line.
+
+use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
+use crate::hero::{Ability, Hero, Zone, ZoneKind};
+use crate::kinds::Kind;
+use crate::map::size_class;
+use crate::world::{Body, DT, UnitId, World};
+use glam::{Vec2, Vec3};
+
+/// Seconds without an attack until its patience is full; it grows faster while cloaked.
+const PATIENCE_SECONDS: f32 = 6.0;
+const CLOAKED_PATIENCE: f32 = 2.0;
+/// Extra damage of the next hit with full patience.
+const PATIENT_POWER: f32 = 2.0;
+
+const LANCE_SPEED: f32 = 80.0;
+const LANCE_DAMAGE: f32 = 350.0;
+/// Factor against giants and commanders.
+const AGAINST_GREAT: f32 = 1.4;
+
+pub(crate) const CLOAK_SECONDS: f32 = 6.0;
+pub(crate) const CLOAK_SPEED: f32 = 1.3;
+/// An enemy this close sees it anyway.
+const CLOAK_REVEAL: f32 = 8.0;
+
+const LEAP_SPEED: f32 = 34.0;
+const LEAP_HEIGHT: f32 = 8.0;
+const LANDING_DAMAGE: f32 = 280.0;
+const LANDING_PATIENCE: f32 = 0.5;
+
+const VERDICT_DELAY: f32 = 0.9;
+const VERDICT_DAMAGE: f32 = 1200.0;
+/// Plus this part of all health that the victim has lost.
+const VERDICT_SHARE: f32 = 0.35;
+/// The victim gets away beyond this distance, or behind a cliff.
+const VERDICT_REACH: f32 = 45.0;
+
+pub(crate) struct Leap {
+    from: Vec2,
+    to: Vec2,
+    /// Heights of the ground at both ends.
+    ground: (f32, f32),
+    duration: f32,
+    age: f32,
+}
+
+impl Leap {
+    fn progress(&self) -> f32 {
+        (self.age / self.duration).min(1.0)
+    }
+
+    fn position(&self) -> Vec2 {
+        self.from.lerp(self.to, self.progress())
+    }
+
+    /// Absolute, so that the arc stays smooth above cliffs.
+    fn height(&self) -> f32 {
+        let t = self.progress();
+        let ground = self.ground.0 + (self.ground.1 - self.ground.0) * t;
+        ground + LEAP_HEIGHT * 4.0 * t * (1.0 - t)
+    }
+}
+
+/// The projectile of `Lance`.
+pub(crate) struct Lance {
+    pub shot: Projectile,
+    way_left: f32,
+    damage: f32,
+    hit: Vec<UnitId>,
+}
+
+fn is_great(kind: Kind) -> bool {
+    kind.is_commander() || kind == Kind::Colossus
+}
+
+impl Hero {
+    /// Factor for the damage of its next hit.
+    pub fn patient_power(&self) -> f32 {
+        1.0 + PATIENT_POWER * self.patience
+    }
+
+    pub fn update_patience(&mut self) {
+        self.cloak = (self.cloak - DT).max(0.0);
+        if self.kind == Kind::Shrike {
+            let rate = if self.cloak > 0.0 {
+                CLOAKED_PATIENCE
+            } else {
+                1.0
+            };
+            self.patience = (self.patience + DT * rate / PATIENCE_SECONDS).min(1.0);
+        }
+    }
+}
+
+impl World {
+    pub fn is_cloaked(&self, id: UnitId) -> bool {
+        let body = &self.bodies[self.slot(id)];
+        body.kind.is_commander() && self.players[body.owner as usize].hero.cloak > 0.0
+    }
+
+    /// How high a leaping commander is above the ground.
+    pub fn leap_height(&self, player: usize) -> f32 {
+        let hero = &self.players[player].hero;
+        hero.leap.as_ref().map_or(0.0, |leap| {
+            let ground = self.map.ground().height(leap.position());
+            (leap.height() - ground).max(0.0)
+        })
+    }
+
+    /// Take cloaked commanders out of what the other team knows.
+    pub(crate) fn hide_cloaked(&mut self) {
+        for player in &self.players {
+            if player.hero.cloak <= 0.0 {
+                continue;
+            }
+            let Some(i) = player.commander.and_then(|id| self.find(id)) else {
+                continue;
+            };
+            let p = self.position[i];
+            let is_close = |(body, q): (&Body, &Vec2)| {
+                body.team != player.team && q.distance(p) - body.radius < CLOAK_REVEAL
+            };
+            if !self.bodies.iter().zip(&self.position).any(is_close) {
+                self.known[i].seen = 1 << player.team;
+                self.known[i].radar &= 1 << player.team;
+            }
+        }
+    }
+
+    pub(crate) fn throw_lance(&mut self, player: usize, i: usize, direction: Vec2) {
+        let hero = &mut self.players[player].hero;
+        let damage = LANCE_DAMAGE * hero.patient_power();
+        hero.patience = 0.0;
+        let p = self.position[i];
+        let start = Vec3::new(p.x, self.level[i] + 2.2, p.y);
+        let velocity = Vec3::new(direction.x, 0.0, direction.y) * LANCE_SPEED;
+        self.lances.push(Lance {
+            shot: Projectile::plain(start, velocity, Look::Lance, self.bodies[i].team),
+            way_left: Ability::Lance.range(),
+            damage,
+            hit: Vec::new(),
+        });
+    }
+
+    pub(crate) fn fly_lances(&mut self) {
+        let mut lances = std::mem::take(&mut self.lances);
+        lances.retain_mut(|lance| {
+            let shot = &mut lance.shot;
+            shot.previous = shot.position;
+            shot.position += shot.velocity * DT;
+            lance.way_left -= LANCE_SPEED * DT;
+            let (a, b) = (ground_plane(shot.previous), ground_plane(shot.position));
+            let way = b - a;
+            let mut found = Vec::new();
+            for target in self.combat.near_line(a, b, Ability::Lance.radius()) {
+                let along = (target.position - a).dot(way) / way.length_squared();
+                let closest = a + way * along.clamp(0.0, 1.0);
+                let reach = target.radius + Ability::Lance.radius();
+                if target.team != shot.team && target.position.distance(closest) < reach {
+                    found.push(target.unit);
+                }
+            }
+            for unit in found {
+                let k = unit as usize;
+                if lance.hit.contains(&self.ids[k]) {
+                    continue;
+                }
+                lance.hit.push(self.ids[k]);
+                let factor = if is_great(self.bodies[k].kind) {
+                    AGAINST_GREAT
+                } else {
+                    1.0
+                };
+                self.combat.damage.push((unit, lance.damage * factor));
+                self.effect(EffectKind::Impact, self.position[k], 1.6, 0.9, shot.team);
+            }
+            lance.way_left > 0.0 && !self.is_solid(shot.position)
+        });
+        self.lances = lances;
+    }
+
+    /// Jump over whatever is in between, to a place that is connected to this one.
+    pub(crate) fn leap(&mut self, player: usize, i: usize, to: Vec2) {
+        let from = self.position[i];
+        let class = size_class(self.bodies[i].radius);
+        let place = self
+            .map
+            .nearest_passable(class, from, None)
+            .map(|cell| self.map.component(class, cell))
+            .and_then(|component| self.map.nearest_passable(class, to, Some(component)));
+        let to = match place {
+            Some(cell) if cell == self.map.cell_at(to) => to,
+            Some(cell) => self.map.cell_center(cell),
+            None => from,
+        };
+        let ground = self.map.ground();
+        let hero = &mut self.players[player].hero;
+        hero.plan = None;
+        hero.leap = Some(Leap {
+            from,
+            to,
+            ground: (ground.height(from), ground.height(to)),
+            duration: (from.distance(to) / LEAP_SPEED).max(0.25),
+            age: 0.0,
+        });
+        self.units[i].orders.clear();
+        let team = self.bodies[i].team;
+        self.effect(EffectKind::Explosion, from, 0.3, 1.2, team);
+    }
+
+    /// Move a leaping commander. True if it is in the air.
+    pub(crate) fn fly_leap(&mut self, player: usize, i: usize) -> bool {
+        let Some(leap) = &mut self.players[player].hero.leap else {
+            return false;
+        };
+        leap.age += DT;
+        let (at, landed) = (leap.position(), leap.progress() >= 1.0);
+        self.position[i] = at;
+        self.velocity[i] = Vec2::ZERO;
+        if landed {
+            let hero = &mut self.players[player].hero;
+            hero.leap = None;
+            hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
+            let heading = self.heading[i];
+            self.units[i].settle(at, heading);
+            let (radius, team) = (Ability::Pounce.radius(), self.bodies[i].team);
+            self.blast(at, radius, LANDING_DAMAGE, team, 6.0);
+            self.effect(EffectKind::Crash, at, 0.2, radius * 0.7, team);
+        }
+        true
+    }
+
+    /// Where a leaping commander belongs, whatever it would bump into on the ground.
+    pub(crate) fn leap_position(&self, i: usize) -> Option<Vec2> {
+        let body = &self.bodies[i];
+        let hero = &self.players[body.owner as usize].hero;
+        let leap = hero.leap.as_ref().filter(|_| body.kind.is_commander())?;
+        Some(leap.position())
+    }
+
+    /// The greatest enemy in the circle that its team can see.
+    pub(crate) fn find_victim(&self, i: usize, target: Vec2) -> Option<UnitId> {
+        let (p, team) = (self.position[i], self.bodies[i].team);
+        let at = p + (target - p).clamp_length_max(Ability::Verdict.range());
+        (0..self.bodies.len())
+            .filter(|&k| {
+                let body = &self.bodies[k];
+                body.team != team
+                    && body.kind.is_mobile()
+                    && self.known[k].seen & (1 << team) != 0
+                    && self.position[k].distance(at) - body.radius < Ability::Verdict.radius()
+            })
+            .max_by(|&a, &b| {
+                let rank = |k: usize| {
+                    let kind = self.bodies[k].kind;
+                    (is_great(kind), kind.stats().health)
+                };
+                let (a, b) = (rank(a), rank(b));
+                a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            })
+            .map(|k| self.ids[k])
+    }
+
+    pub(crate) fn mark(&mut self, player: usize, victim: UnitId) {
+        let k = self.slot(victim);
+        self.zones.push(Zone {
+            kind: ZoneKind::Mark,
+            position: self.position[k],
+            radius: self.bodies[k].radius + 2.2,
+            team: self.players[player].team,
+            owner: player as u8,
+            victim: Some(victim),
+            age: 0.0,
+            duration: VERDICT_DELAY,
+            damage: VERDICT_DAMAGE,
+        });
+    }
+
+    /// The mark follows its victim until the lance falls. Returns whether it still stands.
+    pub(crate) fn follow_victim(&mut self, zone: &mut Zone) -> bool {
+        let owner = self.players[zone.owner as usize].commander;
+        let (Some(i), Some(k)) = (
+            owner.and_then(|id| self.find(id)),
+            zone.victim.and_then(|id| self.find(id)),
+        ) else {
+            return false;
+        };
+        let (p, q) = (self.position[i], self.position[k]);
+        zone.position = q;
+        if zone.age < zone.duration {
+            return true;
+        }
+        if p.distance(q) > VERDICT_REACH || !self.map.open_line(p, q) {
+            return false;
+        }
+        let stats = self.bodies[k].kind.stats();
+        let lost = stats.health - self.units[k].health;
+        self.combat
+            .damage
+            .push((k as u32, zone.damage + VERDICT_SHARE * lost));
+        self.combat.beams.push(Beam {
+            from: Vec3::new(p.x, self.level[i] + 2.6, p.y),
+            to: Vec3::new(q.x, self.level[k] + stats.height * 0.6, q.y),
+            team: zone.team,
+            width: 0.7,
+            age: 0,
+        });
+        self.effect(EffectKind::Explosion, q, 1.5, 3.2, zone.team);
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::map::Map;
+
+    #[test]
+    fn the_verdict_picks_the_greatest_and_punishes_the_wounded() {
+        let full = Kind::Colossus.stats().health;
+        let damage = |lost: f32| {
+            let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
+            let mut spawn = |kind, team, x, y| w.spawn(kind, team, Vec2::new(x, y)).unwrap();
+            let shrike = spawn(Kind::Shrike, 0, 30.0, 40.0);
+            let giant = spawn(Kind::Colossus, 1, 58.0, 40.0);
+            let bot = spawn(Kind::Bot, 1, 58.0, 47.0);
+            w.step();
+            let k = w.slot(giant);
+            w.units[k].health -= full * lost;
+            w.cast(shrike, Ability::Verdict, Vec2::new(58.0, 43.0));
+            // Walking, it does not shoot.
+            w.order_move(&[shrike], Vec2::new(40.0, 20.0), false);
+            for _ in 0..30 {
+                w.step();
+            }
+            assert_eq!(w.health(bot), 1.0);
+            (1.0 - lost - w.health(giant)) * full
+        };
+        let (healthy, wounded) = (damage(0.0), damage(0.5));
+        assert!((healthy - VERDICT_DAMAGE).abs() < 5.0, "{healthy}");
+        let expected = VERDICT_DAMAGE + VERDICT_SHARE * 0.5 * full;
+        assert!((wounded - expected).abs() < 5.0, "{wounded}");
+    }
+}

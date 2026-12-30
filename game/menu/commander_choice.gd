@@ -16,22 +16,22 @@ func _ready() -> void:
 	for kind: int in Commanders.LIST:
 		var commander := Commanders.of(kind)
 		var card := MatchOptions.card(func() -> void: chosen.emit(kind))
-		card.custom_minimum_size = Vector2(0, 112)
+		card.custom_minimum_size = Vector2(0, 118)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.tooltip_text = _describe(commander)
 		var content := HBoxContainer.new()
 		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_theme_constant_override("separation", 12)
+		content.add_theme_constant_override("separation", 8)
 		content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		MatchOptions.inside(card).add_child(content)
-		content.add_child(crest(kind, 64))
+		content.add_child(crest(kind, 48))
 		var texts := VBoxContainer.new()
 		texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		texts.alignment = BoxContainer.ALIGNMENT_CENTER
 		content.add_child(texts)
-		texts.add_child(Style.title(commander.name, 28))
-		var text := Style.label(commander.summary, 14, Color(Style.BONE, 0.8))
+		texts.add_child(Style.title(commander.name, 24))
+		var text := Style.label(commander.summary, 13, Color(Style.BONE, 0.8))
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		texts.add_child(text)
 		row.add_child(card)

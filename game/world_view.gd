@@ -6,7 +6,7 @@ extends Node3D
 ## Own units, enemies and allies.
 const TEAM_COLORS: PackedColorArray = [Color(0.2, 0.5, 1.0), Color(1.0, 0.3, 0.2), Color(0.12, 0.72, 0.66)]
 const UNIT_KINDS: Array[int] = [
-	GameSim.KILN, GameSim.BARROW, GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK,
+	GameSim.KILN, GameSim.BARROW, GameSim.SHRIKE, GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK,
 	GameSim.ARTILLERY, GameSim.COLOSSUS, GameSim.RADAR_TOWER, GameSim.TURRET,
 	GameSim.REPAIR_PAD, GameSim.FACTORY, GameSim.BASTION,
 ]
