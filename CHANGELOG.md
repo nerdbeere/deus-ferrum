@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.3.0 (30 December 2026)
+
 ### New
 
 - **A third commander: Shrike, the Impaler.** A fast, fragile hunter for giants and commanders. The longer it holds back, the harder its next hit. It can cloak, leap over cliffs and execute wounded enemies.

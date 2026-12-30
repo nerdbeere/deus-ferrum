@@ -4,7 +4,7 @@ members = ["sim", "net", "godot"]
 
 # Set by tools/release.sh, together with the one in project.godot.
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 
 # The simulation is far too slow unoptimized to play the game in a dev build.
 [profile.dev]
