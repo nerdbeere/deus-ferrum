@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.4.0 (30 December 2026)
+
 ### New
 
 - **Lanes: your commander gains levels**, up to 12. Each one makes it stronger and gives a point to improve an ability: click the +, or Ctrl and the key of the ability.
