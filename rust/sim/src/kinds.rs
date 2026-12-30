@@ -329,7 +329,7 @@ static STATS: [Stats; 13] = [
             range: 17.0,
             min_range: 0.0,
             reload: 0.9,
-            damage: 230.0,
+            damage: 260.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(40.0),

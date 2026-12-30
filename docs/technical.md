@@ -62,7 +62,7 @@ All need the same version, so the easiest way is the published one: see the READ
 
 ### Commanders and map
 
-- `rust/sim/src/hero.rs` holds Kiln's abilities, its heat, and structures. Its model is `game/units/kiln_mesh.gd`, built from boxes and prisms by `game/low_poly.gd`.
+- `rust/sim/src/hero.rs` holds what commanders share, Kiln's abilities and structures; `barrow.rs` holds Barrow. Each commander is a unit kind of its own. The models are in `game/units/<name>_mesh.gd`, built from boxes and prisms by `game/low_poly.gd`; names, texts and symbols in `game/units/commanders.gd`.
 - Previews of abilities, areas and building sites are drawn by the terrain shader, so they follow the ground exactly.
 - `rust/sim/src/maps.rs` describes each map as a landscape of cliffs, water, forests and roads. The simulation, the terrain colors and the placement of plants all use it.
 - When testing, use a small window or run headless, never fullscreen.

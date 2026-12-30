@@ -14,7 +14,7 @@ pub const FULL_LOAD: f32 = 100.0;
 const LOAD_PER_METAL: f32 = 0.5;
 /// With a full hopper: part of all damage that it does not feel, and extra damage it deals.
 const LOADED_ARMOR: f32 = 0.35;
-const LOADED_POWER: f32 = 0.8;
+const LOADED_POWER: f32 = 1.0;
 /// It reaches further than other commanders and takes more wrecks apart at once.
 pub(crate) const RECLAIM_REACH: f32 = 18.0;
 pub(crate) const RECLAIM_WRECKS: usize = 8;

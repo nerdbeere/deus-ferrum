@@ -72,7 +72,19 @@ The first commander: a furnace on legs that carries an open crucible of molten m
 | E | Piston Dash | Charges forward and throws enemies aside |
 | R | Eruption | After a short warning the ground erupts under an area and leaves lava |
 
-Every commander needs what Kiln has: one theme that shows in its silhouette, its colors, its passive and all of its abilities.
+### Barrow, the Wreck Eater
+
+A six-legged scrapper with a claw, a crane and an open hopper on its back. It lives off the fallen: empty it is weak, full it is hard to stop, and everyone can see how full it is. It decides when to spend its load, and has to win the wrecks first.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It reclaims from further away and faster than others, and spills its load when it dies |
+| Q | Hook | Skillshot along a line. Pulls the first enemy it meets to Barrow, except giants and buildings |
+| W | Devour | Swallows the wrecks around it at once and repairs itself, more so the more there was |
+| E | Stampede | Runs much faster for a while and tramples enemies around it |
+| R | Avalanche | Hurls the whole load at an area. The damage depends on how full the hopper was |
+
+Every commander needs what these two have: one theme that shows in its silhouette, its colors, its passive and all of its abilities.
 
 ### Death and respawn
 
@@ -82,11 +94,12 @@ Every commander needs what Kiln has: one theme that shows in its silhouette, its
 
 ### Commander types and tech trees
 
-Each commander type has its own abilities and its own tech tree. The first version ships one type; others are added once 1v1 is fun. Proposed types:
+Each commander type has its own abilities and its own tech tree. Kiln and Barrow can be played; everyone picks theirs in the lobby. Proposed types:
 
 | Type | Style | Tree branches |
 |---|---|---|
 | Kiln | Fights in the front line and heats up | Armor, fire, mobility |
+| Barrow | Feeds on wrecks and spends them | Hopper, claw, reclaim |
 | Marshal | Strengthens the army around it | Repair, unit bonuses, shields |
 | Hunter-killer | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
 
@@ -308,7 +321,7 @@ Every map works in both modes. Principles:
 
 ## Not built yet
 
-Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, voices, and every commander except Kiln.
+Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, voices, and every commander except Kiln and Barrow.
 
 ## Deliberately left out
 

@@ -9,8 +9,8 @@ use godot::prelude::*;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
-    Ability, Aim, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, EffectKind, Kind, MARGIN, Mode,
-    REPAIR_RADIUS, UnitId, VISION_CELL,
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, EffectKind, Kind, MARGIN,
+    Mode, REPAIR_RADIUS, UnitId, VISION_CELL,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};

@@ -97,7 +97,7 @@ The duel map is 384 × 256 m.
 | Source | Sight | Radar |
 |---|---:|---:|
 | Units | 35 m | – |
-| Commander | 45 m | 70 m |
+| Commanders | 45 m | 70 m |
 | Radar tower | 40 m | 130 m |
 
 Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an enemy.
@@ -113,6 +113,26 @@ Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an en
 | R Eruption | 40 s | 38 m | 1,800 damage within 10 m after 0.9 s, then lava for 4 s |
 
 Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
+
+## Commander: Barrow
+
+| Value | Amount |
+|---|---:|
+| Health | 10,500 |
+| Speed | 7.2 m/s |
+| Attack | 260 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Full hopper | 200 reclaimed metal |
+| With a full hopper | 35% less damage taken, attacks twice as strong |
+| Reclaim | 8 wrecks at once within 18 m (others: 5 within 14 m) |
+
+| Ability | Cooldown | Values |
+|---|---:|---|
+| Hook | 9 s | 24 m, 320 damage |
+| Devour | 14 s | 12 m, up to 250 metal; repairs 500 + 15 per metal |
+| Stampede | 11 s | 3 s at 175% speed; 150 damage every 0.3 s within 3.2 m |
+| Avalanche | 45 s | 34 m, radius 9 m; 700 damage empty to 3,000 full, after 0.9 s |
+
+In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kiln won all 3 that were decided within 25 minutes. Barrow's attacks got stronger after that.
 
 ## Supporting structures
 
