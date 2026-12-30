@@ -27,12 +27,15 @@ const TIPS := {
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
 }
+## Copy of `brand/crests/kiln.svg`.
+const CREST := preload("res://game/ui/crest_kiln.svg")
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
 const GREEN := Color(0.35, 0.80, 0.45)
 
 var _status: Label
 var _title: Label
+var _crest: TextureRect
 var _metal: Label
 var _health: Control
 var _heat: Control
@@ -109,6 +112,8 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_heat.queue_redraw()
 	_passive.is_active = _is_hot
 	var is_alive := sim.commander() >= 0
+	# Burnt out until the commander is back.
+	_crest.modulate = Color.WHITE if is_alive else Color(0.28, 0.26, 0.28)
 	for i in _abilities.size():
 		var button := _abilities[i]
 		button.seconds_left = sim.cooldown(i)
@@ -235,9 +240,20 @@ func hide_drag_box() -> void:
 
 func _add_commander_panel() -> void:
 	var panel := _panel(Control.PRESET_CENTER_BOTTOM)
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 8)
+	panel.add_child(sides)
+	_crest = TextureRect.new()
+	_crest.texture = CREST
+	_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_crest.custom_minimum_size = Vector2(76, 0)
+	_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sides.add_child(_crest)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
-	panel.add_child(column)
+	sides.add_child(column)
 	_title = Style.title("", 22)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
