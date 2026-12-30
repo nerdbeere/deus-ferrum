@@ -9,7 +9,7 @@ A low poly strategy game with thousands of units, in which you fight in the fron
 
 ## Download
 
-Get the latest version from the [website](https://nerdbeere.github.io/deus-ferrum/) or from [Releases](https://github.com/nerdbeere/deus-ferrum/releases/latest). After that, the game updates itself.
+Get the latest version from the [website](https://deusferrum.dev/) or from [Releases](https://github.com/nerdbeere/deus-ferrum/releases/latest). After that, the game updates itself.
 
 **macOS 11 or later:** `deus-ferrum-<version>-macos.zip`
 

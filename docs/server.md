@@ -35,7 +35,7 @@ The same command installs updates. It ends running matches. **Do this with every
 
 Many hosters have a firewall of their own in their web console. Open TCP port 47810 there.
 
-Then enter the address in the game under "Play online". To make it the default for everybody, set `SERVER` in `game/menu/online_page.gd`.
+Then enter the address in the game under "Play online". The one that the game uses on its own is `SERVER` in `game/menu/online_page.gd`: a name, so that the server can move without a new version. At Cloudflare, the entry for that name has to be "DNS only", because its proxy only lets web traffic through.
 
 ### Oracle Cloud step by step
 

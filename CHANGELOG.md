@@ -4,6 +4,11 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Play online without entering an address:** the game knows its server now. You can still enter another one.
+- The website has moved to [deusferrum.dev](https://deusferrum.dev/).
+
 ## 0.5.2 (30 December 2026)
 
 ### Changed

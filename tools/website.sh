@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publishes the website at https://nerdbeere.github.io/deus-ferrum/ if it changed.
+# Publishes the website at https://deusferrum.dev/ if it changed.
 # It lives on the branch gh-pages; this does not touch the working tree.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,4 +18,4 @@ if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then
 fi
 commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "Website from $(git rev-parse --short HEAD)")"
 git push --quiet origin "$commit:refs/heads/gh-pages"
-echo "Published: https://nerdbeere.github.io/deus-ferrum/"
+echo "Published: https://deusferrum.dev/"

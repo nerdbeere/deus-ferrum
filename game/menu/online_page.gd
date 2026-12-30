@@ -6,7 +6,7 @@ signal create(server: String, is_open: bool)
 signal join(server: String, code: String)
 
 ## The server everybody uses. `online/server` in the settings replaces it.
-const SERVER := ""
+const SERVER := "play.deusferrum.dev"
 const CODE_LENGTH := 5
 
 var session: Session
