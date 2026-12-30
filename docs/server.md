@@ -23,11 +23,13 @@ Checked at the end of December 2026. Choose a location close to the players: dis
 
 ## Install and update
 
-With a Linux server (Ubuntu) that you reach with SSH, and Docker on your own computer:
+With a Linux server (Ubuntu) that you reach with SSH:
 
 ```
 tools/deploy_server.sh ubuntu@203.0.113.7
 ```
+
+It builds with Docker on your computer. Without Docker, the server builds it itself: 3 minutes the first time on a small one, half a minute later, and 1 GB of its disk in `~/.deus-ferrum-build`, which can be deleted at any time.
 
 The same command installs updates. It ends running matches. **Do this with every release:** only equal versions play together.
 
@@ -35,19 +37,33 @@ Many hosters have a firewall of their own in their web console. Open TCP port 47
 
 Then enter the address in the game under "Play online". To make it the default for everybody, set `SERVER` in `game/menu/online_page.gd`.
 
-Watch it: `ssh ubuntu@203.0.113.7 journalctl -fu deus-ferrum`
-
 ### Oracle Cloud step by step
 
 1. Sign up at oracle.com/cloud/free. The home region cannot be changed later: Frankfurt for players in Germany.
 2. Compute, Instances, Create: image Ubuntu 24.04, shape `VM.Standard.A1.Flex` with 2 OCPUs and 12 GB. Add your public SSH key.
 3. Networking, your virtual network, its security list: add an ingress rule for TCP from `0.0.0.0/0` to port 47810.
-4. Run the command above with the public address of the instance.
+4. Run the command from "Install and update" with the public address of the instance.
+
+## Look after it
+
+```
+tools/admin.sh ubuntu@203.0.113.7
+```
+
+This opens a page in your browser with all rooms, the players with their pings, and the load. There you can:
+
+- **Stop new rooms** before an update. Running matches continue; update when they are over.
+- **Close a room**, which ends its match for everyone.
+- **Kick** a player. A bot takes over, and the player cannot return to that match.
+
+The page needs no password because it is only reachable from the server itself; the script goes there through SSH. Never open port 47811 to the internet.
+
+The log: `ssh ubuntu@203.0.113.7 journalctl -fu deus-ferrum`
 
 ## Test it
 
 ```
-cargo run --release -p hb-net --example crowd -- <address> <rooms> <players per team> <minutes>
+cargo run --release -p hb-net --example crowd -- <address>:47810 <rooms> <players per team> <minutes>
 ```
 
 It fills the server with matches and prints how evenly updates arrive.

@@ -1,6 +1,7 @@
 //! Many matches on one server, for playing over the internet. Every room is a hall with
 //! its own thread, and players get in with its code.
 
+use crate::admin::{self, Desk, Order, Report, RoomState};
 use crate::door::{self, Limits, Newcomer};
 use crate::protocol::{Room, RoomInfo, ServerMessage, encode};
 use crate::server::{Hall, Newcomers};
@@ -8,8 +9,9 @@ use hb_sim::Mode;
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::net::{Shutdown, TcpListener};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
+use std::time::Instant;
 
 /// Without letters and digits that are easy to confuse.
 const LETTERS: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -19,26 +21,36 @@ const MOST_LISTED: usize = 50;
 struct Entry {
     newcomers: Newcomers,
     info: Arc<Mutex<RoomInfo>>,
+    report: Arc<Mutex<Report>>,
+    orders: mpsc::Sender<Order>,
+    since: Instant,
 }
 
 #[derive(Clone)]
-struct Rooms {
+pub(crate) struct Rooms {
     all: Arc<Mutex<HashMap<String, Entry>>>,
     most: usize,
+    /// No new ones, because the server is about to be updated.
+    is_closing: Arc<AtomicBool>,
 }
 
 pub struct Options {
     pub port: u16,
     /// How many matches there can be at the same time.
     pub rooms: usize,
+    /// Port of the page to look after it, only for this computer.
+    pub admin: Option<u16>,
 }
 
-/// Runs a server until `stop`; `ready` gets the port that it listens on.
-pub fn serve(options: &Options, stop: &AtomicBool, ready: impl FnOnce(u16)) -> io::Result<()> {
+/// Runs a server until `stop`; `ready` gets the ports of the matches and of the page.
+pub fn serve(
+    options: &Options,
+    stop: &AtomicBool,
+    ready: impl FnOnce(u16, Option<u16>),
+) -> io::Result<()> {
     // Both kinds of addresses where the system has them.
     let listener = TcpListener::bind(("::", options.port))
         .or_else(|_| TcpListener::bind(("0.0.0.0", options.port)))?;
-    ready(listener.local_addr()?.port());
     let limits = Limits {
         total: options.rooms * 12,
         // A whole team may sit behind one router.
@@ -47,7 +59,10 @@ pub fn serve(options: &Options, stop: &AtomicBool, ready: impl FnOnce(u16)) -> i
     let rooms = Rooms {
         all: Arc::default(),
         most: options.rooms,
+        is_closing: Arc::default(),
     };
+    let admin = options.admin.map(|port| admin::open(port, rooms.clone()));
+    ready(listener.local_addr()?.port(), admin.transpose()?);
     door::keep(&listener, limits, stop, move |newcomer, room| {
         rooms.receive(newcomer, room);
     })
@@ -78,6 +93,38 @@ fn tidy(code: &str) -> String {
 impl Rooms {
     fn lock(&self) -> MutexGuard<'_, HashMap<String, Entry>> {
         self.all.lock().unwrap_or_else(|broken| broken.into_inner())
+    }
+
+    pub fn most(&self) -> usize {
+        self.most
+    }
+
+    pub fn is_closing(&self) -> bool {
+        self.is_closing.load(Ordering::Relaxed)
+    }
+
+    pub fn set_closing(&self, is_closing: bool) {
+        self.is_closing.store(is_closing, Ordering::Relaxed);
+    }
+
+    pub fn states(&self) -> Vec<RoomState> {
+        let all = self.lock();
+        let state = |(code, entry): (&String, &Entry)| {
+            Some(RoomState {
+                code: code.clone(),
+                is_open: entry.info.lock().ok()?.is_open,
+                age: entry.since.elapsed().as_secs(),
+                report: entry.report.lock().ok()?.clone(),
+            })
+        };
+        all.iter().filter_map(state).collect()
+    }
+
+    /// Whether that room exists.
+    pub fn order(&self, code: &str, order: Order) -> bool {
+        let all = self.lock();
+        all.get(code)
+            .is_some_and(|entry| entry.orders.send(order).is_ok())
     }
 
     fn receive(&self, newcomer: Newcomer, room: Room) {
@@ -115,6 +162,10 @@ impl Rooms {
     }
 
     fn open(&self, newcomer: Newcomer, is_open: bool) {
+        if self.is_closing() {
+            newcomer.refuse("The server is about to be updated. Try again in a while.");
+            return;
+        }
         let mut all = self.lock();
         if all.len() >= self.most {
             drop(all);
@@ -135,6 +186,12 @@ impl Rooms {
         }));
         let (newcomers, arrivals) = mpsc::channel();
         let mut hall = Hall::new(Mode::Lanes, arrivals, Some(info.clone()));
+        let (orders, desk) = mpsc::channel();
+        let report = Arc::<Mutex<Report>>::default();
+        hall.desk = Some(Desk {
+            report: report.clone(),
+            orders: desk,
+        });
         let rooms = self.clone();
         let name = code.clone();
         let thread = std::thread::Builder::new()
@@ -151,7 +208,14 @@ impl Rooms {
         }
         println!("room {code} opened, {} in all", all.len() + 1);
         let _ = newcomers.send((newcomer, None));
-        all.insert(code, Entry { newcomers, info });
+        let entry = Entry {
+            newcomers,
+            info,
+            report,
+            orders,
+            since: Instant::now(),
+        };
+        all.insert(code, entry);
     }
 }
 

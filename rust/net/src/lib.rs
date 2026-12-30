@@ -1,6 +1,7 @@
 //! Playing together: a server that runs the match, and clients that show it. The host's
 //! own game is a client like all others, and so is playing alone.
 
+mod admin;
 mod client;
 mod discovery;
 mod door;

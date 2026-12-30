@@ -1,6 +1,7 @@
 //! The server: lobby and match, on its own thread. It only trusts itself; clients say
 //! what their players want, and `Match::apply` decides whether they may.
 
+use crate::admin::{Desk, Order, PlayerReport, Report};
 use crate::discovery::{Answer, Beacon};
 use crate::door::{self, Guest, Limits, Newcomer};
 use crate::pack::Packer;
@@ -23,6 +24,7 @@ const BACKLOG: usize = 300;
 const INBOX: usize = 2048;
 /// Of those, how many are handled per tick.
 const PER_TICK: usize = 500;
+const REPORT_INTERVAL: Duration = Duration::from_secs(1);
 const PING_INTERVAL: Duration = Duration::from_secs(3);
 /// How long a room of an internet server stays open without anybody.
 const EMPTY_SECONDS: u64 = 60;
@@ -111,6 +113,8 @@ struct Client {
     outbox: SyncSender<Arc<[u8]>>,
     stream: TcpStream,
     is_lost: bool,
+    /// Milliseconds there and back.
+    ping: Option<u32>,
     _guest: Guest,
 }
 
@@ -124,6 +128,8 @@ impl Client {
 
 enum Event {
     Message(ClientMessage),
+    /// The answer to a ping, and when it came.
+    Pong(Instant),
     Lost,
 }
 
@@ -163,6 +169,13 @@ pub(crate) struct Hall {
     beacon: Option<(Beacon, u16)>,
     /// Only for rooms of an internet server: what its list shows.
     info: Option<Arc<Mutex<RoomInfo>>>,
+    /// Only for those rooms, too: to look after them.
+    pub desk: Option<Desk>,
+    next_report: Instant,
+    /// Seconds of work since the last report.
+    work: f32,
+    is_closed: bool,
+    last_ping: Instant,
     next_ping: Instant,
     /// Since when nobody is here.
     empty_since: Option<Instant>,
@@ -200,6 +213,11 @@ impl Hall {
             arrivals,
             beacon: None,
             info,
+            desk: None,
+            next_report: Instant::now(),
+            work: 0.0,
+            is_closed: false,
+            last_ping: Instant::now(),
             next_ping: Instant::now(),
             empty_since: None,
             next_client: 0,
@@ -226,7 +244,7 @@ impl Hall {
     pub fn run(&mut self, stop: &AtomicBool) {
         raise_priority();
         let tick = Duration::from_secs_f32(DT);
-        while !stop.load(Ordering::Relaxed) && !self.is_deserted() {
+        while !stop.load(Ordering::Relaxed) && !self.is_closed && !self.is_deserted() {
             let now = Instant::now();
             let due = self.game.as_ref().map_or(now + tick, |game| game.due);
             if now < due {
@@ -242,6 +260,8 @@ impl Hall {
             }
             self.play();
             self.ping();
+            self.obey();
+            self.report();
             self.drop_lost();
         }
         for client in &self.clients {
@@ -263,10 +283,76 @@ impl Hall {
         let now = Instant::now();
         if now >= self.next_ping {
             self.next_ping = now + PING_INTERVAL;
+            self.last_ping = now;
             let bytes = message(&ServerMessage::Ping);
             for client in &mut self.clients {
                 client.send(&bytes);
             }
+        }
+    }
+
+    fn obey(&mut self) {
+        let Some(desk) = &self.desk else { return };
+        for order in desk.orders.try_iter() {
+            match order {
+                Order::Close => self.is_closed = true,
+                Order::Kick(id) => {
+                    if let Some(client) = self.clients.iter_mut().find(|c| c.id == id) {
+                        client.is_lost = true;
+                        // Otherwise the game would come right back.
+                        client.key = random();
+                    }
+                }
+            }
+        }
+    }
+
+    /// Tells the page of the server how it is going.
+    fn report(&mut self) {
+        let now = Instant::now();
+        let Some(desk) = self.desk.as_ref().filter(|_| now >= self.next_report) else {
+            return;
+        };
+        let since = REPORT_INTERVAL + now.duration_since(self.next_report);
+        let load = std::mem::take(&mut self.work) / since.as_secs_f32();
+        self.next_report = now + REPORT_INTERVAL;
+        let ping = |id: u32| self.clients.iter().find(|c| c.id == id)?.ping;
+        let mut report = Report {
+            load,
+            ..Report::default()
+        };
+        if let Some(game) = &self.game {
+            let world = &game.running.world;
+            report.is_playing = true;
+            report.seconds = world.tick() as f32 * DT;
+            let seats = game.running.setup().seats.iter().enumerate();
+            report.players = seats
+                .map(|(player, seat)| PlayerReport {
+                    name: game.names[player].clone(),
+                    team: seat.team,
+                    commander: format!("{:?}", seat.commander),
+                    client: game.clients[player],
+                    ping: game.clients[player].and_then(ping),
+                    kills: world.tally(player).kills,
+                    deaths: world.tally(player).deaths,
+                })
+                .collect();
+        } else {
+            let slots = self.lobby.slots.iter();
+            report.players = slots
+                .map(|slot| PlayerReport {
+                    name: slot.name.clone(),
+                    team: slot.team,
+                    commander: format!("{:?}", slot.commander),
+                    client: slot.client,
+                    ping: slot.client.and_then(ping),
+                    kills: 0,
+                    deaths: 0,
+                })
+                .collect();
+        }
+        if let Ok(mut shown) = desk.report.lock() {
+            *shown = report;
         }
     }
 
@@ -331,7 +417,11 @@ impl Hall {
             .name("server reader".into())
             .spawn(move || {
                 while let Ok(message) = read(&mut reader, LONGEST_MESSAGE) {
-                    if inbox.send((id, Event::Message(message))).is_err() {
+                    let event = match message {
+                        ClientMessage::Pong => Event::Pong(Instant::now()),
+                        other => Event::Message(other),
+                    };
+                    if inbox.send((id, event)).is_err() {
                         return;
                     }
                 }
@@ -344,6 +434,7 @@ impl Hall {
             outbox,
             stream,
             is_lost: false,
+            ping: None,
             _guest: guest,
         };
         let code = self.info.as_ref().and_then(|info| info.lock().ok());
@@ -439,11 +530,16 @@ impl Hall {
         };
         match event {
             Event::Lost => self.clients[index].is_lost = true,
+            Event::Pong(at) => {
+                let way = at.saturating_duration_since(self.last_ping);
+                self.clients[index].ping = Some(way.as_millis() as u32);
+            }
             Event::Message(ClientMessage::Lobby(change)) => self.change_lobby(id, change),
             Event::Message(ClientMessage::Command(command)) => self.command(id, command),
-            Event::Message(ClientMessage::Pong) => {}
             // Out of order: not our game.
-            Event::Message(ClientMessage::Hello { .. }) => self.clients[index].is_lost = true,
+            Event::Message(ClientMessage::Hello { .. } | ClientMessage::Pong) => {
+                self.clients[index].is_lost = true
+            }
         }
     }
 
@@ -624,6 +720,7 @@ impl Hall {
                 client.send(&update);
             }
         }
+        self.work += now.elapsed().as_secs_f32();
     }
 
     /// Bots take over for players who left a match.

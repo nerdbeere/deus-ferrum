@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 struct Online {
     address: SocketAddr,
+    admin: SocketAddr,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
@@ -24,12 +25,21 @@ impl Online {
         let thread = std::thread::spawn({
             let stop = stop.clone();
             move || {
-                let options = Options { port: 0, rooms };
-                serve(&options, &stop, |port| ready.send(port).unwrap()).unwrap();
+                let options = Options {
+                    port: 0,
+                    rooms,
+                    admin: Some(0),
+                };
+                serve(&options, &stop, |port, admin| {
+                    ready.send((port, admin.unwrap())).unwrap()
+                })
+                .unwrap();
             }
         });
+        let (port, admin) = port.recv().unwrap();
         Self {
-            address: ([127, 0, 0, 1], port.recv().unwrap()).into(),
+            address: ([127, 0, 0, 1], port).into(),
+            admin: ([127, 0, 0, 1], admin).into(),
             stop,
             thread: Some(thread),
         }
@@ -255,4 +265,96 @@ fn one_address_cannot_take_all_connections() {
     drop(crowd);
     std::thread::sleep(Duration::from_millis(300));
     assert!(Player::enter(&online, "Later", NEW).is_ok());
+}
+
+/// What the page of the server answers.
+fn ask(online: &Online, request: &str, headers: &str) -> String {
+    let mut stream = TcpStream::connect(online.admin).unwrap();
+    write!(stream, "{request} HTTP/1.1\r\n{headers}\r\n").unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    answer
+}
+
+const FROM_PAGE: &str = "Host: localhost:47811\r\nX-Deus-Ferrum: admin\r\n";
+
+/// Waits until the server tells that, or gives up.
+fn sees(online: &Online, what: &str) -> bool {
+    let until = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < until {
+        if ask(online, "GET /state", FROM_PAGE).contains(what) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    false
+}
+
+#[test]
+fn pages_of_strangers_cannot_look_after_the_server() {
+    let online = Online::start(2);
+    let _anna = Player::enter(&online, "Anna", Room::New { is_open: true }).unwrap();
+    let strangers = [
+        // A form or a script of another page.
+        "Host: localhost:47811\r\nOrigin: https://evil.example\r\n",
+        // A name that was made to point at this computer.
+        "Host: evil.example:47811\r\nX-Deus-Ferrum: admin\r\n",
+        "Host: localhost.evil.example\r\nX-Deus-Ferrum: admin\r\n",
+        "X-Deus-Ferrum: admin\r\n",
+    ];
+    for headers in strangers {
+        for request in ["GET /state", "POST /closing/on"] {
+            let answer = ask(&online, request, headers);
+            assert!(answer.starts_with("HTTP/1.1 403"), "{headers}{answer}");
+            assert!(!answer.contains("Anna"));
+        }
+    }
+    assert!(sees(&online, "\"is_closing\":false"));
+    // Asking for permission first gets none.
+    let answer = ask(&online, "OPTIONS /closing/on", FROM_PAGE);
+    assert!(!answer.contains("Access-Control"), "{answer}");
+}
+
+#[test]
+fn the_page_closes_rooms_and_keeps_new_ones_away() {
+    let online = Online::start(4);
+    let mut anna = Player::enter(&online, "Anna", Room::New { is_open: true }).unwrap();
+    let mut ben = Player::enter(&online, "Ben", Room::New { is_open: true }).unwrap();
+    assert!(sees(&online, "Anna"));
+
+    ask(&online, "POST /closing/on", FROM_PAGE);
+    assert!(Player::enter(&online, "Cem", Room::New { is_open: true }).is_err());
+    // Those that exist go on.
+    Player::enter(&online, "Dora", Room::Code(ben.code.clone())).unwrap();
+    ask(&online, "POST /closing/off", FROM_PAGE);
+    Player::enter(&online, "Cem", Room::New { is_open: true }).unwrap();
+
+    let close = format!("POST /rooms/{}/close", anna.code);
+    assert!(ask(&online, &close, FROM_PAGE).starts_with("HTTP/1.1 204"));
+    while anna.receiver.receive().is_ok() {}
+    assert!(Player::enter(&online, "Eve", Room::Code(anna.code.clone())).is_err());
+    let nonsense = ask(&online, "POST /rooms/NOPE/close", FROM_PAGE);
+    assert!(nonsense.starts_with("HTTP/1.1 404"));
+    // Nobody else was disturbed.
+    ben.change(LobbyChange::AddBot(1));
+    while !matches!(ben.receiver.receive().unwrap(), ServerMessage::Lobby(l) if l.slots.iter().any(|s| s.client.is_none()))
+    {
+    }
+}
+
+#[test]
+fn who_is_kicked_from_a_match_cannot_return_to_it() {
+    let online = Online::start(1);
+    let mut anna = Player::enter(&online, "Anna", Room::New { is_open: false }).unwrap();
+    anna.change(LobbyChange::AddBot(1));
+    anna.change(LobbyChange::Start);
+    assert!(sees(&online, "\"is_playing\":true"));
+    let kick = format!("POST /rooms/{}/kick/{}", anna.code, anna.you);
+    assert!(ask(&online, &kick, FROM_PAGE).starts_with("HTTP/1.1 204"));
+    while anna.receiver.receive().is_ok() {}
+    let back = Room::Back {
+        code: anna.code.clone(),
+        key: anna.key,
+    };
+    assert!(Player::enter(&online, "Anna", back).is_err());
 }

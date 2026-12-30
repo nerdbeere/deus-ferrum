@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Deus Ferrum server</title>
+<style>
+	:root { --soot: #0b0a0c; --iron: #2a292e; --bone: #d9cdb8; --brass: #a9792f; --ember: #ff6a1a; --dim: #a3937a; --blood: #6e1414; color-scheme: dark; }
+	* { box-sizing: border-box; }
+	body { margin: 0 auto; max-width: 1000px; padding: 32px 20px; background: var(--soot); color: var(--bone); font: 15px/1.5 system-ui, sans-serif; }
+	header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+	h1 { margin: 0; font: 600 26px Georgia, serif; letter-spacing: .06em; }
+	h1 small { color: var(--dim); font: 14px system-ui, sans-serif; letter-spacing: 0; margin-left: 8px; }
+	button { font: inherit; color: var(--bone); background: var(--iron); border: 1px solid var(--brass); padding: 5px 14px; border-radius: 3px; cursor: pointer; }
+	button:hover, button:focus-visible { border-color: var(--ember); }
+	button.danger { border-color: var(--blood); }
+	button.danger:hover, button.danger:focus-visible { background: var(--blood); }
+	#numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 24px 0; padding: 0; }
+	#numbers div { background: #17161a; border: 1px solid var(--iron); padding: 12px 16px; }
+	dt { color: var(--dim); font-size: 13px; }
+	dd { margin: 0; font-size: 24px; font-variant-numeric: tabular-nums; }
+	#notice { padding: 10px 16px; border-left: 3px solid var(--ember); background: #1c1512; margin: 16px 0; }
+	section { border: 1px solid var(--iron); background: #17161a; margin-bottom: 16px; padding: 14px 16px; }
+	section > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+	h2 { margin: 0; font: 600 19px ui-monospace, monospace; letter-spacing: .12em; }
+	section > div button { margin-left: auto; }
+	.dim { color: var(--dim); }
+	.bad { color: var(--ember); }
+	table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+	th { text-align: left; font-weight: 400; color: var(--dim); font-size: 13px; }
+	th, td { padding: 5px 8px 5px 0; border-top: 1px solid var(--iron); height: 40px; }
+	td:last-child { text-align: right; padding-right: 0; }
+	[hidden] { display: none !important; }
+</style>
+<header>
+	<h1>Deus Ferrum<small id="version"></small></h1>
+	<button id="closing"></button>
+</header>
+<p id="notice" role="status" hidden></p>
+<dl id="numbers"></dl>
+<main id="rooms"></main>
+<script>
+	const $ = id => document.getElementById(id);
+	const headers = { "X-Deus-Ferrum": "admin" };
+	let last = "";
+
+	// Names come from strangers: only ever set as text.
+	function make(tag, text = "", className = "") {
+		const element = document.createElement(tag);
+		element.textContent = text;
+		element.className = className;
+		return element;
+	}
+
+	function span(seconds) {
+		const [d, h, m] = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60];
+		return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`;
+	}
+
+	function button(text, question, path) {
+		const result = make("button", text, "danger");
+		result.onclick = () => confirm(question) && order(path);
+		return result;
+	}
+
+	async function order(path) {
+		const answer = await fetch(path, { method: "POST", headers }).catch(() => null);
+		if (!answer?.ok) alert("That did not work. The room or the player may be gone already.");
+		setTimeout(refresh, 300);
+	}
+
+	function showRoom(room) {
+		const box = make("section"), head = make("div");
+		const people = room.players.filter(p => p.client !== null).length;
+		head.append(
+			make("h2", room.code),
+			make("span", room.is_playing ? `Match, ${span(room.seconds)}` : `Lobby, open for ${span(room.age)}`),
+			make("span", `${people} ${people === 1 ? "player" : "players"}, ${room.players.length - people} bots`, "dim"),
+			make("span", room.is_open ? "public" : "only with the code", "dim"));
+		if (room.is_playing) head.append(make("span", `${Math.round(room.load * 100)}% of a core`, room.load > 0.6 ? "bad" : "dim"));
+		head.append(button("Close room", `Close room ${room.code}? Its match ends for everyone.`, `/rooms/${room.code}/close`));
+		box.append(head);
+		const table = make("table"), titles = make("tr");
+		for (const title of ["Player", "Commander", "Team", "Kills / deaths", "Ping", ""]) titles.append(make("th", title));
+		table.append(titles);
+		for (const p of [...room.players].sort((a, b) => a.team - b.team)) {
+			const row = make("tr"), last = make("td");
+			const isBot = p.client === null;
+			row.append(
+				make("td", p.name, isBot ? "dim" : ""),
+				make("td", p.commander),
+				make("td", ["West", "East"][p.team]),
+				make("td", room.is_playing ? `${p.kills} / ${p.deaths}` : "–"),
+				make("td", isBot ? "bot" : p.ping === null ? "…" : `${p.ping} ms`, isBot ? "dim" : p.ping > 120 ? "bad" : ""),
+				last);
+			if (!isBot) last.append(button("Kick", `Kick ${p.name}? A bot takes over.`, `/rooms/${room.code}/kick/${p.client}`));
+			table.append(row);
+		}
+		box.append(table);
+		return box;
+	}
+
+	function show(state) {
+		$("version").textContent = state.version;
+		const people = state.rooms.flatMap(room => room.players).filter(p => p.client !== null).length;
+		const load = state.rooms.reduce((sum, room) => sum + room.load, 0) / state.cores;
+		const numbers = {
+			"Rooms": `${state.rooms.length} of ${state.most}`,
+			"Players": people,
+			"Load": `${Math.round(load * 100)}%`,
+			"Memory": state.memory === null ? "–" : `${state.memory} MB`,
+			"Running for": span(state.uptime),
+		};
+		$("numbers").replaceChildren(...Object.entries(numbers).map(([name, value]) => {
+			const box = make("div");
+			box.append(make("dt", name), make("dd", value));
+			return box;
+		}));
+		$("closing").hidden = false;
+		$("closing").textContent = state.is_closing ? "Allow new rooms" : "Stop new rooms";
+		$("closing").onclick = () => order(state.is_closing ? "/closing/off" : "/closing/on");
+		$("notice").hidden = !state.is_closing;
+		$("notice").textContent = state.rooms.length
+			? "No new rooms. Running matches continue; update the server when they are over."
+			: "No new rooms, and nobody is here: a good moment to update the server.";
+		const rooms = [...state.rooms].sort((a, b) => b.age - a.age).map(showRoom);
+		$("rooms").replaceChildren(...rooms.length ? rooms : [make("p", "No rooms at the moment.", "dim")]);
+	}
+
+	async function refresh() {
+		// Redrawing in the middle of a click would swallow it.
+		if (document.querySelector("button:active")) return;
+		try {
+			const text = await (await fetch("/state", { headers })).text();
+			// Leaves the buttons alone while nothing changes.
+			if (text !== last) show(JSON.parse(text));
+			last = text;
+		} catch {
+			last = "";
+			$("notice").hidden = false;
+			$("notice").textContent = "No connection to the server. Is tools/admin.sh still running?";
+		}
+	}
+
+	refresh();
+	setInterval(refresh, 2000);
+</script>

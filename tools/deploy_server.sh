@@ -1,7 +1,8 @@
 #!/bin/bash
 # Installs or updates the internet server on a Linux computer that you reach with SSH:
 # tools/deploy_server.sh ubuntu@203.0.113.7 [most rooms at a time]
-# Needs Docker here to build it, and sudo and systemd there. Running matches end.
+# Needs sudo and systemd there. Running matches end. Builds with Docker here, or without it
+# on the server, which takes some minutes the first time and 1 GB of its disk.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target="${1:?Usage: tools/deploy_server.sh user@computer [rooms]}"
@@ -13,10 +14,38 @@ case "$(ssh "$target" uname -m)" in
 	x86_64) platform=linux/amd64 ;;
 	*) echo "Only for ARM and x86 with 64 bits."; exit 1 ;;
 esac
-echo "Building for $platform ..."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-docker build --quiet --platform "$platform" --output "$work" . > /dev/null
+echo "Building for $platform ..."
+if ! docker build --quiet --platform "$platform" --output "$work" . > /dev/null 2>&1; then
+	echo "Docker does not work here, so the server builds it itself ..."
+	tar -C rust --exclude target -czf "$work/source.tgz" .
+	scp -q "$work/source.tgz" "$target:/tmp/deus-ferrum-source.tgz"
+	ssh "$target" 'bash -s' <<'REMOTE'
+set -euo pipefail
+# Everything in one folder that can be deleted at any time.
+place="$HOME/.deus-ferrum-build"
+export CARGO_HOME="$place/cargo" RUSTUP_HOME="$place/rustup"
+mkdir -p "$place"
+if ! command -v cc > /dev/null; then
+	sudo apt-get update -qq
+	sudo DEBIAN_FRONTEND=noninteractive apt-get install -qq -y gcc libc6-dev > /dev/null
+fi
+if [ ! -x "$CARGO_HOME/bin/cargo" ]; then
+	curl -fsSL https://sh.rustup.rs |
+		sh -s -- -y -q --no-modify-path --profile minimal --default-toolchain 1.93.0 > /dev/null 2>&1
+fi
+rm -rf "$place/source"
+mkdir "$place/source"
+tar -xzf /tmp/deus-ferrum-source.tgz -C "$place/source" 2> /dev/null
+rm /tmp/deus-ferrum-source.tgz
+cd "$place/source"
+# One at a time: small servers have little memory. The lowest priority, for running matches.
+CARGO_TARGET_DIR="$place/target" nice -n 19 "$CARGO_HOME/bin/cargo" build \
+	--quiet --release --locked --jobs 1 -p hb-server > /dev/null
+REMOTE
+	scp -q "$target:.deus-ferrum-build/target/release/deus-ferrum-server" "$work/"
+fi
 
 cat > "$work/deus-ferrum.service" <<UNIT
 [Unit]
@@ -25,7 +54,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/deus-ferrum-server${rooms:+ --rooms $rooms}
+ExecStart=/usr/local/bin/deus-ferrum-server --admin 47811${rooms:+ --rooms $rooms}
 Restart=always
 RestartSec=2
 # It needs nothing but the network.
@@ -72,7 +101,8 @@ sleep 1
 systemctl --no-pager --lines 3 status deus-ferrum
 REMOTE
 
-host="${target#*@}"
+# It may be a short name from the SSH settings.
+host="$(ssh -G "$target" | awk '$1 == "hostname" { print $2 }')"
 if nc -z -w 5 "$host" 47810; then
 	echo "Ready: $host"
 else
