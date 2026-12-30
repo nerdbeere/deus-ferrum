@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.6.0 (31 December 2026)
+
 ### New
 
 - **Play online without entering an address:** the game knows its server now. If you run your own, tick "Another server".
