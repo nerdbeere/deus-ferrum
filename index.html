@@ -20,7 +20,6 @@
 	<img class="backdrop" src="images/title.webp" alt="" width="1920" height="1080">
 	<nav>
 		<a href="#commanders">Commanders</a>
-		<a href="#modes">Modes</a>
 		<a href="#lanes">Lanes</a>
 		<a href="#install">Install</a>
 		<a href="#changelog">Changelog</a>
@@ -100,25 +99,9 @@
 		</div>
 	</section>
 
-	<section id="modes">
-		<h2>Two ways to war</h2>
-		<div class="pair">
-			<article>
-				<img src="images/factories.webp" alt="A base with a glowing core, factories and new units" width="1600" height="900" loading="lazy">
-				<h3>Factories</h3>
-				<p>Build factories, queue units and command every single one. Draw formations with the mouse, upgrade your Core and decide when to strike.</p>
-			</article>
-			<article>
-				<img src="images/lanes.webp" alt="A commander erupts the ground under enemies on a lane" width="1600" height="900" loading="lazy">
-				<h3>Lanes</h3>
-				<p>Waves march on their own, and you only play your commander. Gain levels, make your waves stronger, break the towers and open the enemy Core.</p>
-			</article>
-		</div>
-	</section>
-
 	<section id="lanes">
 		<h2>How a lane is won</h2>
-		<p>Every enemy that dies near your commander gives experience. Each of its 12 levels makes it stronger, and lets you improve one ability.</p>
+		<p>Every enemy that dies near your commander gives experience. Each of its 12 levels makes it stronger, and lets you improve one ability. Away from the lanes sleeps a giant: whoever wakes it has it on their side.</p>
 		<div class="triple">
 			<article>
 				<img src="images/tower.webp" alt="A horned tower shoots at a commander inside its red border" width="1110" height="624" loading="lazy">
@@ -128,7 +111,7 @@
 			<article>
 				<img src="images/works.webp" alt="A base with a Core and works, from which a wave sets out" width="1110" height="624" loading="lazy">
 				<h3>Feed the wave</h3>
-				<p>Build works for bots, tanks and aircraft. Each one adds its units to every wave, until someone burns it down.</p>
+				<p>Your works send bots, tanks and aircraft with every wave. Upgrade them from anywhere, without leaving the fight.</p>
 			</article>
 			<article>
 				<img src="images/wasps.webp" alt="Three wasps fly above a group of bots" width="1200" height="675" loading="lazy">
@@ -166,7 +149,38 @@
 
 	<section id="changelog">
 		<h2>Changelog</h2>
-		<details open><summary>0.4.0 (30 December 2026)</summary>
+		<details open><summary>0.5.0 (30 December 2026)</summary>
+<h4>New</h4>
+<ul>
+<li><b>Play online:</b> create a room and give your friends the code, or let anybody join. This needs an internet server, whose address you enter under "Play online".</li>
+<li><b>Lost the connection?</b> The game goes back into the match on its own. Until then, a bot plays for you.</li>
+<li><b>A fountain behind each Core</b> heals its own team quickly and burns enemies. It replaces the healing around the Core.</li>
+<li><b>Return home (D):</b> stand still for 6 seconds, and your commander is back at the fountain. Moving, casting and damage interrupt it.</li>
+<li><b>Statistics (hold Tab):</b> kills, deaths and assists of everyone, damage by ability, attacks and army, healing and more. Every finished match is also saved in `matches.csv`, next to the settings of the game.</li>
+<li><b>The Sleeper:</b> a giant lies in a side passage, away from the lanes. From minute 3 on, stand next to it for 8 seconds without an enemy commander there, and it marches for your team.</li>
+<li><b>Kills pay:</b> metal for you and your helpers, and bigger waves. Strong victims are worth more.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+<li><b>Only Lanes for now.</b> Factories is out of the menu.</li>
+<li><b>No more building in Lanes.</b> Your three works stand in your base from the start. Upgrade them from anywhere: with their buttons, their keys, or a click on one. Nobody can destroy them. Turrets, repair pads and radar towers are gone.</li>
+<li><b>Easier to catch up:</b> metal and experience are worth more to whoever is behind.</li>
+<li><b>Abilities do less damage to waves,</b> and as much as before to commanders.</li>
+<li><b>Abilities no longer hurt bastions, turrets and Cores.</b> Attacks still do, also when an ability makes them stronger.</li>
+<li><b>Your commander attacks only when told to:</b> with a right-click on an enemy or an attack move. "Attack without an order" in the settings brings the old behavior back.</li>
+<li><b>Tempest's Storm is weaker against single enemies:</b> nobody is struck more than once per second, and each strike does less.</li>
+<li><b>Toll digs in visibly:</b> it lowers its body, spreads its legs and drives spades into the ground. You can see when it is ready to fire far.</li>
+<li><b>Commanders are closer to each other:</b></li>
+</ul>
+<p>  - <b>Shrike</b> is tougher, hits harder, and recovers while he holds back.</p>
+<p>  - <b>Tempest</b> is tougher and attacks faster. Its full charge now also counts against a lone enemy, and Static Field shields it.</p>
+<p>  - <b>Brood</b> is repaired by her drones.</p>
+<p>  - <b>Kiln, Barrow and Paragon</b> are a little weaker. Barrow no longer collects wrecks faster than others.</p>
+<ul>
+<li>Matches need much less bandwidth.</li>
+</ul>
+</details>
+<details><summary>0.4.0 (30 December 2026)</summary>
 <h4>New</h4>
 <ul>
 <li><b>Lanes: your commander gains levels</b>, up to 12. Each one makes it stronger and gives a point to improve an ability: click the +, or Ctrl and the key of the ability.</li>
