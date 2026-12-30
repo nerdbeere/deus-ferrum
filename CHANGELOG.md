@@ -4,6 +4,9 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+- **Shrike is stronger:** more health, a slightly faster attack, and Lance and Cloak are ready sooner.
+
 ## 0.3.0 (30 December 2026)
 
 ### New

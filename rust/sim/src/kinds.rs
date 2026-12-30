@@ -342,7 +342,7 @@ static STATS: [Stats; 14] = [
     Stats {
         radius: 1.3,
         height: 4.0,
-        health: 7000.0,
+        health: 7800.0,
         speed: 8.6,
         acceleration: 200.0,
         turn_rate: 26.0,
@@ -353,7 +353,7 @@ static STATS: [Stats; 14] = [
         weapon: Some(Weapon {
             range: 25.0,
             min_range: 0.0,
-            reload: 1.4,
+            reload: 1.25,
             damage: 320.0,
             against_light: 1.0,
             splash: 0.0,

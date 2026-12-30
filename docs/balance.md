@@ -138,15 +138,15 @@ In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kil
 
 | Value | Amount |
 |---|---:|
-| Health | 7,000 |
+| Health | 7,800 |
 | Speed | 8.6 m/s |
-| Attack | 320 damage, every 1.4 s, 25 m |
+| Attack | 320 damage, every 1.25 s, 25 m |
 | Patience | full after 6 s without an attack, or 3 s cloaked; then three times the damage |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Lance | 7 s | 38 m, 350 damage, 40% more against giants and commanders; times patience |
-| Cloak | 16 s | 6 s, 30% faster |
+| Lance | 5 s | 38 m, 350 damage, 40% more against giants and commanders; times patience |
+| Cloak | 14 s | 6 s, 30% faster |
 | Pounce | 11 s | 20 m, 280 damage within 4.5 m, half of the patience back |
 | Verdict | 42 s | 32 m, after 0.9 s; 1,200 damage plus 35% of the health already lost |
 
