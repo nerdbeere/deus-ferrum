@@ -400,11 +400,11 @@ fn only_the_guards_of_the_core_return() {
     // Not while anyone is left to keep them down.
     let place = MapId::OneLane.layout().guards(1)[0];
     let mut keeper = game.world.spawn(Kind::Bot, 0, place).unwrap();
-    for _ in 0..150 {
+    for _ in 0..1200 {
         if !game.world.is_alive(keeper) {
             keeper = game.world.spawn(Kind::Bot, 0, place).unwrap();
         }
-        run(&mut game, 0.8);
+        run(&mut game, 0.1);
         assert!(!game.world.is_core_guarded(1), "guarded");
         assert_eq!(game.winner(), None);
     }
@@ -423,28 +423,6 @@ fn only_the_guards_of_the_core_return() {
     let back = units(&game, 3, Kind::Bastion);
     let near = |id: &UnitId| game.world.position(*id).distance(core) < 20.0;
     assert!(!back.is_empty() && back.iter().all(near));
-}
-
-#[test]
-fn the_places_of_the_guards_stay_free() {
-    let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
-    run(&mut game, 0.1);
-    game.world.set_metal(0, 1000.0);
-    let place = MapId::OneLane.layout().guards(0)[0];
-    for id in units(&game, 2, Kind::Bastion) {
-        if game.world.position(id).distance(place) < 1.0 {
-            // As if it had been destroyed.
-            assert!(
-                !game
-                    .world
-                    .can_build(0, Kind::Turret, place + vec2(2.0, 2.0))
-            );
-        }
-    }
-    assert!(
-        game.world
-            .can_build(0, Kind::Turret, place + vec2(8.0, 0.0))
-    );
 }
 
 #[test]
@@ -496,7 +474,7 @@ fn updates_add_up_to_what_the_team_sees() {
 #[test]
 fn rules_decide_what_can_be_built() {
     for (turrets, repair_pads) in [(true, true), (false, true), (true, false)] {
-        let mut setup = setup(Mode::Lanes, MapId::OneLane, 1, false);
+        let mut setup = setup(Mode::Rts, MapId::OneLane, 1, false);
         setup.rules = Rules {
             turrets,
             repair_pads,

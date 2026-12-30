@@ -968,40 +968,38 @@ impl World {
         }
     }
 
-    /// Enough metal, and free ground. The commander may still have to walk there.
+    /// Enough metal, and free ground. The commander may still have to walk there. In Lanes
+    /// matches, nothing gets built.
     pub fn can_build(&self, player: usize, kind: Kind, at: Vec2) -> bool {
-        if !self.rules.allow(kind) {
-            return false;
-        }
         let team = self.players[player].team as usize;
-        let allowed = kind != Kind::Factory
-            || self.has_factories && at.distance(self.map.core(team)) < BASE_RADIUS;
-        let allowed = allowed
-            && (!kind.is_works()
-                || self.is_lanes && self.works_of(player).count() < crate::works::MAX_WORKS);
+        let is_allowed = !self.is_lanes
+            && !kind.is_works()
+            && self.rules.allow(kind)
+            && (kind != Kind::Factory
+                || self.has_factories && at.distance(self.map.core(team)) < BASE_RADIUS);
+        is_allowed
+            && kind
+                .structure()
+                .is_some_and(|cost| self.players[player].metal >= cost.metal)
+            && self.has_room(kind, at)
+    }
+
+    pub(crate) fn has_room(&self, kind: Kind, at: Vec2) -> bool {
         let is_reserved =
             |&(p, radius): &(Vec2, f32)| p.distance(at) < radius + kind.stats().radius + 1.0;
-        allowed
-            && !self.reserved.iter().any(is_reserved)
-            && self.price(player, kind).is_some_and(|metal| {
-                self.players[player].metal >= metal
-                    && fits_structure(self.map.clearance_at(at).0, kind)
-                    && self
-                        .bodies
-                        .iter()
-                        .zip(&self.position)
-                        .filter(|(body, _)| !body.kind.is_mobile())
-                        .all(|(body, p)| p.distance(at) > building_distance(body.kind, kind))
-            })
+        let buildings = self.bodies.iter().zip(&self.position);
+        !self.reserved.iter().any(is_reserved)
+            && fits_structure(self.map.clearance_at(at).0, kind)
+            && buildings
+                .filter(|(body, _)| !body.kind.is_mobile())
+                .all(|(body, p)| p.distance(at) > building_distance(body.kind, kind))
     }
 
     fn place_structure(&mut self, player: usize, kind: Kind, at: Vec2) {
         if !self.can_build(player, kind, at) {
             return;
         }
-        let (Some(metal), Some(Structure { seconds, .. })) =
-            (self.price(player, kind), kind.structure())
-        else {
+        let Some(Structure { metal, seconds }) = kind.structure() else {
             return;
         };
         self.players[player].metal -= metal;

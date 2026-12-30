@@ -15,6 +15,7 @@ var _texture: ImageTexture
 var _image_size: Vector2i
 var _map_size: Vector2
 var _wait := 0.0
+var _sleeper := {}
 ## Places that need attention, with the seconds they still pulse.
 var _alarms: Array[Array] = []
 
@@ -39,6 +40,7 @@ func update(sim: GameSim, delta: float) -> void:
 			_texture.update(image)
 		else:
 			_texture = ImageTexture.create_from_image(image)
+	_sleeper = sim.sleeper()
 	queue_redraw()
 
 
@@ -67,6 +69,15 @@ func _draw() -> void:
 			corners.append((corner * scale_).clamp(Vector2.ONE, size - Vector2.ONE))
 		corners.append(corners[0])
 		draw_polyline(corners, Color(Style.BONE, 0.85), 1.2)
+	if not _sleeper.is_empty():
+		# A skull would be too small: a diamond, bright once it can be woken.
+		var at: Vector2 = _sleeper.place * scale_
+		var is_awake: bool = _sleeper.wait <= 0.0
+		var color := Style.WHITE_HEAT if is_awake else Color(Style.BONE, 0.45)
+		draw_colored_polygon([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0)], Style.SOOT)
+		draw_colored_polygon([at + Vector2(0, -4), at + Vector2(4, 0), at + Vector2(0, 4), at + Vector2(-4, 0)], color)
+		if _sleeper.claim > 0.0:
+			draw_arc(at, 9.0, -PI / 2.0, -PI / 2.0 + TAU * _sleeper.claim, 24, WorldView.TEAM_COLORS[_sleeper.side], 3.0)
 	for alarm_: Array in _alarms:
 		var pulse := fmod(alarm_[1], 0.8) / 0.8
 		draw_arc(alarm_[0] * scale_, 4.0 + 16.0 * pulse, 0, TAU, 20, Color(Style.EMBER, 1.0 - pulse * 0.6), 2.0)

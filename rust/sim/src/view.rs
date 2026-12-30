@@ -7,6 +7,7 @@ use crate::game::Match;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
 use crate::progress::Progress;
+use crate::sleeper::SleeperView;
 use crate::stats::Tally;
 use crate::status::Status;
 use crate::world::{DT, UnitId, World};
@@ -326,6 +327,7 @@ pub struct TeamUpdate {
     /// is so again.
     pub is_core_guarded: [bool; 2],
     pub guard_return: [Option<f32>; 2],
+    pub sleeper: Option<SleeperView>,
 }
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -360,9 +362,8 @@ pub struct PlayerView {
     pub full_health: f32,
     /// Seconds until the commander is home, or 0.
     pub recall: f32,
-    /// Works that stand, of each kind: bots, tanks, aircraft. And the sum of their tiers.
+    /// Levels of the works for bots, tanks and aircraft.
     pub works: [u8; 3],
-    pub tiers: u8,
 }
 
 impl PlayerView {
@@ -389,13 +390,7 @@ impl PlayerView {
             progress: me.progress,
             recall: me.hero.recall,
             full_health: me.hero.kind.stats().health * me.progress.health(),
-            tiers: world.works_of(player).map(|id| world.tier(id)).sum(),
-            works: [Kind::BotWorks, Kind::TankWorks, Kind::AirWorks].map(|kind| {
-                world
-                    .works_of(player)
-                    .filter(|&id| world.kind(id) == kind)
-                    .count() as u8
-            }),
+            works: world.works_levels(player),
             factories: factories
                 .filter(|f| f.owner as usize == player)
                 .map(|f| {
@@ -456,6 +451,7 @@ impl Observer {
             next_wave: game.next_wave(),
             is_core_guarded: [0, 1].map(|team| world.is_core_guarded(team)),
             guard_return: [0, 1].map(|team| game.guard_return(team)),
+            sleeper: world.sleeper(),
             ..TeamUpdate::default()
         };
 
@@ -574,7 +570,7 @@ impl Observer {
         if self.round % STATS_INTERVAL == 1 || game.winner().is_some() {
             let stats = (0..game.setup().seats.len()).map(|player| StatsView {
                 level: world.progress(player).level,
-                works: world.works_of(player).count() as u8,
+                works: world.works_levels(player).iter().sum(),
                 reclaimed: world.players[player].reclaimed,
                 tally: *world.tally(player),
             });

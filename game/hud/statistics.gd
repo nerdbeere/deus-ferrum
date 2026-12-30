@@ -8,11 +8,11 @@ const ROW := 30.0
 const HEAD := 46.0
 ## Title, width, and whether a bar shows how large it is compared to the others.
 const COLUMNS := [
-	["", 34], ["", 128], ["Level", 44], ["K / D / A", 76], ["Units", 48], ["Towers", 52], ["Metal", 54], ["Works", 48],
+	["", 34], ["", 128], ["Level", 44], ["K / D / A", 76], ["Units", 48], ["Towers", 52], ["Sleeper", 54], ["Metal", 54], ["Works", 48],
 	["Q", 58], ["W", 58], ["E", 58], ["R", 58], ["Attack", 62], ["Drones", 58], ["Army", 58], ["Damage", 70],
 	["To comm.", 66], ["To build.", 64], ["Taken", 62], ["Healed", 62],
 ]
-const FIRST_DAMAGE := 8
+const FIRST_DAMAGE := 9
 
 var _rows: Array = []
 var _minutes := 1.0
@@ -63,7 +63,7 @@ func _draw_row(row: Dictionary, y: float, most: float) -> void:
 	for part in damage:
 		total += part
 	var cells := [
-		"", row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), short(row.reclaimed), str(row.works),
+		"", row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), str(row.sleepers), short(row.reclaimed), str(row.works),
 	]
 	for part in damage:
 		cells.append(short(part) if part > 0.0 else "-")
@@ -102,14 +102,14 @@ static func write_log(sim: GameSim) -> void:
 	if is_new:
 		file.store_csv_line([
 			"date", "version", "mode", "map_width", "minutes", "won", "player", "is_bot", "commander", "level", "kills", "deaths", "assists",
-			"units", "bastions", "metal", "works", "casts_q", "casts_w", "casts_e", "casts_r", "damage_q", "damage_w", "damage_e", "damage_r",
+			"units", "bastions", "sleepers", "metal", "works", "casts_q", "casts_w", "casts_e", "casts_r", "damage_q", "damage_w", "damage_e", "damage_r",
 			"damage_attack", "damage_drones", "damage_army", "to_commanders", "to_buildings", "taken", "healed",
 		])
 	for row: Dictionary in rows:
 		var line: PackedStringArray = [
 			Time.get_datetime_string_from_system(), Updater.current_version(), "lanes" if sim.has_works() else "factories", str(roundi(sim.map_size().x)),
 			"%.1f" % (sim.seconds() / 60.0), str(int((sim.result() > 0) == (row.side == 0))), row.name, str(int(row.is_bot)), Commanders.of(row.commander).name,
-			str(row.level), str(row.kills), str(row.deaths), str(row.assists), str(row.units), str(row.bastions), str(roundi(row.reclaimed)), str(row.works),
+			str(row.level), str(row.kills), str(row.deaths), str(row.assists), str(row.units), str(row.bastions), str(row.sleepers), str(roundi(row.reclaimed)), str(row.works),
 		]
 		for count: int in row.casts:
 			line.append(str(count))

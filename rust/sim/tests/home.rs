@@ -214,7 +214,7 @@ fn a_player_decides_when_to_attack() {
 #[test]
 fn a_storm_spares_whoever_is_alone_in_it_and_ravages_crowds() {
     let damage = |company: usize| {
-        let mut game = game(Kind::Tempest, Kind::Toll);
+        let mut game = quiet(Kind::Tempest, Kind::Toll);
         let id = me(&game);
         let at = game.world.position(id) + vec2(20.0, 0.0);
         let mut victims = vec![game.world.spawn(Kind::Colossus, 3, at).unwrap()];

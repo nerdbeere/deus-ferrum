@@ -19,6 +19,7 @@ struct Outcome {
     clear: [f32; 2],
     duel: [f32; 2],
     kills: [u32; 2],
+    sleepers: [u32; 2],
 }
 
 fn play(kinds: [Kind; 2]) -> Outcome {
@@ -55,6 +56,7 @@ fn play(kinds: [Kind; 2]) -> Outcome {
         clear: tallies.map(|t| t.damage.iter().sum::<f32>() - t.to_commanders - t.to_buildings),
         duel: tallies.map(|t| t.to_commanders),
         kills: tallies.map(|t| t.kills as u32),
+        sleepers: tallies.map(|t| t.sleepers as u32),
     }
 }
 
@@ -115,9 +117,14 @@ fn main() {
         "more kills and wins       {}",
         share(&|o, w| ahead(kills(o), w))
     );
-    println!("\ncommander  wins  wave damage  duel damage  kills");
+    let sleepers = |o: &Outcome| o.sleepers[0] as f32 - o.sleepers[1] as f32;
+    println!(
+        "woke more Sleepers and wins {}",
+        share(&|o, w| ahead(sleepers(o), w))
+    );
+    println!("\ncommander  wins  wave damage  duel damage  kills  Sleepers");
     for kind in kinds {
-        let mut row = (0, 0.0, 0.0, 0, 0);
+        let mut row = (0, 0.0, 0.0, 0, 0, 0);
         for outcome in &results {
             for side in 0..2 {
                 if outcome.kinds[side] == kind {
@@ -126,18 +133,20 @@ fn main() {
                     row.2 += outcome.duel[side];
                     row.3 += outcome.kills[side];
                     row.4 += 1;
+                    row.5 += outcome.sleepers[side];
                 }
             }
         }
         let n = row.4 as f32;
         let name = format!("{kind:?}");
         println!(
-            "{name:9} {:2}/{:2} {:11.0}k {:11.1}k {:6.1}",
+            "{name:9} {:2}/{:2} {:11.0}k {:11.1}k {:6.1} {:9.1}",
             row.0,
             row.4,
             row.1 / n / 1000.0,
             row.2 / n / 1000.0,
-            row.3 as f32 / n
+            row.3 as f32 / n,
+            row.5 as f32 / n
         );
     }
 }

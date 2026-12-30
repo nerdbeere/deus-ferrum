@@ -13,6 +13,7 @@ use crate::map::{Map, size_class};
 use crate::movement::Decision;
 use crate::paragon::Fallen;
 use crate::shrike::Lance;
+use crate::sleeper::Sleeper;
 use crate::status::{Status, Statuses};
 use crate::tempest::Orb;
 use crate::vision::{TEAMS, Vision};
@@ -178,6 +179,7 @@ pub struct World {
     pub(crate) rules: Rules,
     /// Whether commanders gain levels, and works add to the waves.
     pub(crate) is_lanes: bool,
+    pub(crate) sleeper: Option<Sleeper>,
     pub(crate) winner: Option<u8>,
     /// Whether each team's Core cannot be hurt right now.
     pub(crate) is_core_guarded: [bool; TEAMS],
@@ -246,6 +248,7 @@ impl World {
             has_factories: true,
             rules: Rules::default(),
             is_lanes: false,
+            sleeper: None,
             winner: None,
             is_core_guarded: [false; TEAMS],
             reserved: Vec::new(),
@@ -851,7 +854,8 @@ impl World {
                             (
                                 p,
                                 stats.sight,
-                                stats.radar * (1.0 + TIER_RADAR * (unit.tier - 1) as f32),
+                                stats.radar
+                                    * (1.0 + TIER_RADAR * unit.tier.saturating_sub(1) as f32),
                             )
                         }
                     });

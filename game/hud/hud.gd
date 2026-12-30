@@ -32,9 +32,9 @@ const TIPS := {
 	GameSim.TURRET: "Turret\nDefends the area around it.",
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
-	GameSim.BOT_WORKS: "Bot works\nAdds 6 bots and 1 anti-armor to every wave.",
-	GameSim.TANK_WORKS: "Tank works\nAdds 2 tanks to every wave, and artillery to every third.",
-	GameSim.AIR_WORKS: "Air works\nAdds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.",
+	GameSim.BOT_WORKS: "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave.",
+	GameSim.TANK_WORKS: "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third.",
+	GameSim.AIR_WORKS: "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.",
 }
 ## What the next level of a building brings.
 const UPGRADES := {
@@ -42,9 +42,9 @@ const UPGRADES := {
 	GameSim.TURRET: "40% more damage",
 	GameSim.RADAR_TOWER: "Reaches 30% further",
 	GameSim.REPAIR_PAD: "Repairs 50% faster",
-	GameSim.BOT_WORKS: "One more crew in every wave",
-	GameSim.TANK_WORKS: "One more crew in every wave",
-	GameSim.AIR_WORKS: "One more crew in every wave",
+	GameSim.BOT_WORKS: "6 more bots and an anti-armor\nin every wave",
+	GameSim.TANK_WORKS: "2 more tanks in every wave",
+	GameSim.AIR_WORKS: "3 more wasps in every wave",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -217,7 +217,15 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		var button := _items[kind]
 		var is_structure := kind in STRUCTURES or kind in WORKS
 		button.is_active = is_structure and placing == kind
-		if is_structure:
+		if kind in WORKS:
+			var works := sim.building(sim.find_building(kind))
+			if works.is_empty():
+				continue
+			button.level = works.level
+			button.caption = str(roundi(works.price)) if works.price >= 0.0 else ""
+			button.cooldown = 1.0 - works.built
+			button.is_disabled = works.price < 0.0 or works.price > sim.metal()
+		elif is_structure:
 			button.is_disabled = sim.metal() < sim.cost(kind) or kind != GameSim.FACTORY and not is_alive
 			button.caption = str(roundi(sim.cost(kind)))
 		else:
@@ -334,6 +342,8 @@ func toggle_help() -> void:
 
 
 func show_build_menu(shown: bool) -> void:
+	if _has_works:
+		return
 	_structure_row.visible = shown
 	_product_row.visible = _has_factories and not shown
 	_factories_label.visible = not shown and _has_factories
@@ -519,15 +529,15 @@ func _add_command_panel(sim: GameSim) -> void:
 		button.tooltip_text += "\n\nShift: 5, %s: 20. Right-click takes back." % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	_structure_row = HBoxContainer.new()
 	column.add_child(_structure_row)
-	var structures := STRUCTURES if _has_factories else (WORKS if _has_works else [] as Array[int]) + STRUCTURES.slice(1)
+	var structures := WORKS if _has_works else STRUCTURES if _has_factories else STRUCTURES.slice(1)
 	structures = structures.filter(func(kind: int) -> bool: return sim.is_allowed(kind))
 	for i in structures.size():
 		var button := _add_item(_structure_row, structures[i], i)
-		if structures[i] != GameSim.FACTORY:
-			button.tooltip_text += "\n\nThe commander walks there if it is too far away."
 		if structures[i] in WORKS:
-			button.tooltip_text += "\nFragile, so better build it in your base. Click it later to upgrade it:\ntwice, then three times the units."
-	_structure_row.hide()
+			button.tooltip_text += "\n\nClick to upgrade it, from wherever you are. It takes a moment, and\nevery level costs more. Nobody can destroy it."
+		elif structures[i] != GameSim.FACTORY:
+			button.tooltip_text += "\n\nThe commander walks there if it is too far away."
+	_structure_row.visible = _has_works
 	_building_panel = HBoxContainer.new()
 	column.add_child(_building_panel)
 	_upgrade = SkillButton.create(SkillButton.Symbol.UPGRADE, "upgrade", "Upgrade this building. It is out of service until that is done.", 48)
@@ -556,6 +566,7 @@ func _add_command_panel(sim: GameSim) -> void:
 	_build = SkillButton.create(SkillButton.Symbol.BUILD, "build", "Build", 48)
 	_build.accent = GREEN
 	_build.pressed.connect(build_menu_clicked.emit)
+	_build.visible = not _has_works
 	row.add_child(_build)
 	if _has_factories:
 		_repeat = Style.button("", repeat_clicked.emit)
@@ -596,9 +607,9 @@ func _update_building(sim: GameSim, selection: PackedInt32Array) -> void:
 	var level: int = sim.core_level() if is_core else building.level
 	var price: float = sim.upgrade_cost() if is_core else building.price
 	var title := "Core" if is_core else String(TIPS[building.kind]).get_slice("\n", 0)
-	var effect := "More metal for the whole team,\npaid by the bank" if is_core else "%s,\n40%% more health" % UPGRADES[building.kind]
+	var effect: String = "More metal for the whole team,\npaid by the bank" if is_core else UPGRADES[building.kind] if building.kind in WORKS else "%s,\n40%% more health" % UPGRADES[building.kind]
 	_upgrade.rank = 0 if is_core else level
-	_upgrade.max_rank = 0 if is_core else sim.max_building_level()
+	_upgrade.max_rank = 0 if is_core or building.max_level > 3 else building.max_level
 	_upgrade.cooldown = 0.0
 	if is_core and sim.upgrade_seconds() > 0.0:
 		effect = "Upgrading. Click again to cancel: %d" % ceili(sim.upgrade_seconds())

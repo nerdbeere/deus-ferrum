@@ -8,22 +8,22 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 - **Play online:** create a room and give your friends the code, or let anybody join. This needs an internet server, whose address you enter under "Play online".
 - **Lost the connection?** The game goes back into the match on its own. Until then, a bot plays for you.
-- **Match options:** turn turrets and repair pads on or off, next to the fog of war.
 - **A fountain behind each Core** heals its own team quickly and burns enemies. It replaces the healing around the Core.
 - **Return home (D):** stand still for 6 seconds, and your commander is back at the fountain. Moving, casting and damage interrupt it.
 - **Statistics (hold Tab):** kills, deaths and assists of everyone, damage by ability, attacks and army, healing and more. Every finished match is also saved in `matches.csv`, next to the settings of the game.
-
-- **Every building can be upgraded, from its own menu:** click a works, turret, repair pad, radar tower or factory, then the arrow or U. It reaches level 3, and your commander does not have to come back for it. This replaces building works on top of each other.
+- **The Sleeper:** a giant lies in a side passage, away from the lanes. From minute 3 on, stand next to it for 8 seconds without an enemy commander there, and it marches for your team.
+- **Kills pay:** metal for you and your helpers, and bigger waves. Strong victims are worth more.
 
 ### Changed
 
+- **Only Lanes for now.** Factories is out of the menu.
+- **No more building in Lanes.** Your three works stand in your base from the start. Upgrade them from anywhere: with their buttons, their keys, or a click on one. Nobody can destroy them. Turrets, repair pads and radar towers are gone.
+- **Easier to catch up:** metal and experience are worth more to whoever is behind.
+- **Abilities do less damage to waves,** and as much as before to commanders.
 - **Abilities no longer hurt bastions, turrets and Cores.** Attacks still do, also when an ability makes them stronger.
 - **Your commander attacks only when told to:** with a right-click on an enemy or an attack move. "Attack without an order" in the settings brings the old behavior back.
 - **Tempest's Storm is weaker against single enemies:** nobody is struck more than once per second, and each strike does less.
 - **Toll digs in visibly:** it lowers its body, spreads its legs and drives spades into the ground. You can see when it is ready to fire far.
-
-### Changed
-
 - Matches need much less bandwidth.
 
 ## 0.4.0 (30 December 2026)

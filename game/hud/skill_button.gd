@@ -23,6 +23,8 @@ var seconds_left := 0.0
 var rank := 0
 var max_rank := 0
 var is_disabled := false
+## Of works; nothing is shown below 0.
+var level := -1
 ## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
 var picture := 0
 
@@ -89,6 +91,9 @@ func _draw() -> void:
 		var place := Rect2(size.x - 9.0 - 8.0 * (max_rank - 1 - i), size.y - 10.0, 5.0, 5.0)
 		draw_rect(place.grow(1.0), Color(0, 0, 0, 0.7))
 		draw_rect(place, Style.WHITE_HEAT if i < rank else Color(0.3, 0.29, 0.3))
+	if level >= 0:
+		draw_string_outline(font, Vector2(6, 18), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color.BLACK)
+		draw_string(font, Vector2(6, 18), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.WHITE_HEAT)
 	if caption != "":
 		draw_string(font, Vector2(0, 14), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 11, INK)
 	if seconds_left > 0.05:

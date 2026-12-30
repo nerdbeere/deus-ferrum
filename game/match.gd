@@ -65,6 +65,7 @@ var _auto_attack := false
 var _hunters := 0
 var _level := 1
 var _works := 0
+var _sleeper := { "wait": 1.0, "claim": 0.0, "side": 0 }
 var _is_burning_out := false
 var _core_alarm := 0.0
 var _clink := 0.0
@@ -155,6 +156,7 @@ func _process(delta: float) -> void:
 func _after_tick() -> void:
 	_view.update_tick(sim)
 	_scenery.update_cores(sim)
+	_scenery.update_sleeper(sim)
 	_fog_image.set_data(_fog_image.get_width(), _fog_image.get_height(), false, Image.FORMAT_RG8, sim.fog_data())
 	_fog_texture.update(_fog_image)
 
@@ -252,14 +254,34 @@ func _report_changes() -> void:
 		_hud.say("Level %d: improve an ability" % _level, "triumph")
 	if sim.has_works():
 		var works := sim.works(GameSim.BOT_WORKS) + sim.works(GameSim.TANK_WORKS) + sim.works(GameSim.AIR_WORKS)
-		if works < _works:
-			_hud.announce("Your works have been destroyed", "Your waves get weaker.", "toll", Style.EMBER)
-		elif works > _works:
-			Sounds.play("place")
+		if works > _works:
+			Sounds.play("ready")
 		_works = works
+		_report_sleeper()
 		if not _is_burning_out and sim.seconds() >= sim.burnout_minute() * 60.0:
 			_is_burning_out = true
 			_hud.announce("The fires go out", "Both Cores burn down. Faster for whoever lost more bastions.", "alarm", Style.EMBER)
+
+
+## The giant away from the lanes: when it can be woken, and who does so.
+func _report_sleeper() -> void:
+	var sleeper := sim.sleeper()
+	if sleeper.is_empty():
+		return
+	var is_awake: bool = sleeper.wait <= 0.0
+	var is_claimed: bool = sleeper.claim > 0.0 and sleeper.side == 1
+	if is_awake and _sleeper.wait > 0.0:
+		_hud.announce("The Sleeper stirs", "Stand next to it for 8 seconds, and it marches for you.", "horn")
+		_hud.alarm(sleeper.place)
+	elif is_claimed and not (_sleeper.claim > 0.0 and _sleeper.side == 1):
+		_hud.announce("The enemy wakes the Sleeper", "Your commander has to stop them.", "alarm", Style.EMBER)
+		_hud.alarm(sleeper.place)
+	elif not is_awake and _sleeper.wait <= 0.0:
+		if _sleeper.side == 0:
+			_hud.announce("The Sleeper marches for us", "", "triumph", Style.WHITE_HEAT)
+		else:
+			_hud.announce("The Sleeper marches against us", "", "toll", Style.EMBER)
+	_sleeper = sleeper
 
 
 # ----------------------------------------------------------------------- input
@@ -305,8 +327,12 @@ func _upgrade() -> void:
 		else:
 			sim.upgrade_core()
 		return
+	_upgrade_buildings(selection)
+
+
+func _upgrade_buildings(ids: PackedInt32Array) -> void:
 	var metal := sim.metal()
-	for id in selection:
+	for id in ids:
 		var building := sim.building(id)
 		if building.is_empty() or building.built < 1.0 or building.price < 0.0:
 			continue
@@ -424,7 +450,9 @@ func _handle_number(number: int, assign: bool) -> void:
 
 ## A unit to queue or a building to place, from the panel or its key.
 func _use_item(kind: int, count: int) -> void:
-	if _hud.is_build_menu_open():
+	if sim.has_works():
+		_upgrade_buildings([sim.find_building(kind)])
+	elif _hud.is_build_menu_open():
 		_choose_structure(kind)
 	elif sim.factories().is_empty():
 		_hud.say("Build a factory first (%s)" % Settings.key_label("build"))
@@ -443,8 +471,6 @@ func _are_factories_selected() -> bool:
 func _why_not_there() -> String:
 	if _structure == GameSim.FACTORY and _ground_at(_mouse()).distance_to(sim.core(0)) > sim.base_radius():
 		return "Factories have to be near your Core"
-	if _structure in Hud.WORKS and _works >= sim.max_works():
-		return "You have %d works. Click one to upgrade it" % _works
 	return "No room here"
 
 
@@ -591,6 +617,8 @@ func _arm_attack() -> void:
 
 
 func _toggle_build_menu() -> void:
+	if sim.has_works():
+		return
 	_cancel()
 	_hud.show_build_menu(not _hud.is_build_menu_open())
 

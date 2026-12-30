@@ -10,8 +10,8 @@ use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
     ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS,
-    Command, DT, EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, MAX_TIER,
-    MAX_WORKS, Mode, RECALL_SECONDS, REPAIR_RADIUS, UnitId, VISION_CELL, building_distance,
+    Command, DT, EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode,
+    RECALL_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, UnitId, VISION_CELL, building_distance,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -55,6 +55,11 @@ impl GameSim {
 
     fn mode(&self) -> Mode {
         self.running.start.setup.mode
+    }
+
+    fn upgrade_price(&self, unit: &UnitState) -> f32 {
+        let works = self.snapshot.me.works.iter().map(|&level| level as usize);
+        hb_sim::upgrade_price(unit.kind, unit.tier, works.sum()).unwrap_or(-1.0)
     }
 
     fn my_commander(&self) -> Kind {
@@ -614,12 +619,11 @@ impl GameSim {
         let at = to_sim(at);
         let core = self.running.map.core(self.team() as usize);
         let is_payable = self.cost(kind as i64) <= self.snapshot.me.metal;
-        let works: u8 = self.snapshot.me.works.iter().sum();
-        let is_allowed = match kind {
-            Kind::Factory => self.has_factories() && at.distance(core) < BASE_RADIUS,
-            _ if kind.is_works() => self.has_works() && (works as usize) < MAX_WORKS,
-            _ => self.is_allowed(kind as i64),
-        };
+        let is_allowed = !self.has_works()
+            && match kind {
+                Kind::Factory => self.has_factories() && at.distance(core) < BASE_RADIUS,
+                _ => self.is_allowed(kind as i64),
+            };
         is_allowed
             && is_payable
             && self.running.map.clearance_at(at).0 > radius + 0.3
@@ -627,12 +631,6 @@ impl GameSim {
                 && [0, 1].iter().any(|&team| {
                     let fountain = self.running.map.fountain(team);
                     fountain.distance(at) < FOUNTAIN_RADIUS + radius + 1.0
-                }))
-            && !(self.mode() == Mode::Lanes
-                && [0, 1].iter().any(|&team| {
-                    let guards = self.running.start.setup.map.layout().guards(team);
-                    let reach = Kind::Bastion.stats().radius + radius + 1.0;
-                    guards.iter().any(|guard| guard.distance(at) < reach)
                 }))
             && self
                 .snapshot
@@ -664,19 +662,41 @@ impl GameSim {
         else {
             return VarDictionary::new();
         };
-        let works = self.snapshot.me.tiers as usize;
         vdict! {
             "kind": unit.kind as i64,
+            "max_level": hb_sim::max_tier(unit.kind) as i64,
             "level": unit.tier as i64,
-            "price": hb_sim::upgrade_price(unit.kind, unit.tier, works).unwrap_or(-1.0),
+            "price": self.upgrade_price(unit),
             "built": unit.built,
         }
     }
 
-    /// Highest level of buildings.
+    /// The own building of a kind that only exists once, or -1.
     #[func]
-    fn max_building_level(&self) -> i64 {
-        MAX_TIER as i64
+    fn find_building(&self, kind: i64) -> i64 {
+        let units = self.snapshot.units.iter();
+        let mut own = units.filter(|unit| unit.side == OWN && unit.kind as i64 == kind);
+        own.next().map_or(-1, |unit| unit.id as i64)
+    }
+
+    /// The giant that commanders can wake: where, seconds until that is possible, how far
+    /// someone is (0 to 1), and which side. Empty if there is none.
+    #[func]
+    fn sleeper(&self) -> VarDictionary {
+        let Some(sleeper) = self.snapshot.sleeper else {
+            return VarDictionary::new();
+        };
+        vdict! {
+            "place": to_godot(sleeper.position),
+            "wait": sleeper.wait,
+            "claim": sleeper.claim,
+            "side": (sleeper.team != self.team()) as i64,
+        }
+    }
+
+    #[func]
+    fn sleeper_radius(&self) -> f32 {
+        SLEEPER_RADIUS
     }
 
     #[func]
@@ -690,16 +710,11 @@ impl GameSim {
         self.mode() == Mode::Lanes
     }
 
-    /// Own works of a kind.
+    /// Level of the own works of a kind.
     #[func]
     fn works(&self, kind: i64) -> i64 {
         let index = (kind - Kind::BotWorks as i64) as usize;
         self.snapshot.me.works.get(index).copied().unwrap_or(0) as i64
-    }
-
-    #[func]
-    fn max_works(&self) -> i64 {
-        MAX_WORKS as i64
     }
 
     /// Minute from which on the Cores burn out.
@@ -766,6 +781,7 @@ impl GameSim {
                 "assists": tally.assists as i64,
                 "units": tally.units as i64,
                 "bastions": tally.bastions as i64,
+                "sleepers": tally.sleepers as i64,
                 "casts": PackedInt32Array::from(tally.casts.map(i32::from)).to_variant(),
                 "damage": PackedFloat32Array::from(tally.damage).to_variant(),
                 "to_commanders": tally.to_commanders,
@@ -829,9 +845,7 @@ impl GameSim {
     fn cost(&self, kind: i64) -> f32 {
         let kind = Kind::ALL[kind as usize];
         let cost = kind.structure().or(kind.production());
-        cost.map_or(0.0, |cost| {
-            hb_sim::price(kind, cost.metal, self.snapshot.me.tiers as usize)
-        })
+        cost.map_or(0.0, |cost| cost.metal)
     }
 
     #[func]

@@ -201,6 +201,17 @@ fn before_end(line: &[Vec2], mut way: f32) -> (Vec2, Vec2) {
 }
 
 impl Layout {
+    /// Openings in the ridge that no lane goes through.
+    pub fn side_gaps(&self) -> Vec<Vec2> {
+        let middle = self.size * 0.5;
+        let crossings = self.lanes.iter().filter_map(|lane| lane.last());
+        let crossings: Vec<f32> = crossings.map(|&(_, y)| y).collect();
+        let gaps = self.gaps.iter().map(|&(y, _)| y);
+        gaps.filter(|y| crossings.iter().all(|lane| (lane - y).abs() > 20.0))
+            .map(|y| middle + Vec2::new(0.0, y))
+            .collect()
+    }
+
     pub fn landscape(&self, p: Vec2) -> Landscape {
         let q = p - self.size * 0.5;
         // Odd in q, so that the wobble keeps the point symmetry.

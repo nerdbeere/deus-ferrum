@@ -20,13 +20,13 @@ Reference points: the scale and economy of Beyond All Reason and Supreme Command
 ## Match
 
 - **Players:** PvP, 1v1 to 5v5. Bots fill empty places and take over for players who leave.
-- **Modes:** Factories and Lanes, see below.
+- **Mode:** Lanes. Factories, the other one, is out of the menu for now, but still in the code.
 - **Goal:** destroy the enemy Core. There is no other win condition.
 - **Target length:** 15 to 20 minutes.
 
 ### Modes
 
-Both are built for playtesting, to find out which one is more fun.
+Playtests decided for Lanes. Factories can no longer be chosen, and may return.
 
 | | Factories | Lanes |
 |---|---|---|
@@ -34,14 +34,17 @@ Both are built for playtesting, to find out which one is more fun.
 | Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while |
 | Core | Can always be attacked | Cannot be hurt while one of its two bastions stands |
 | Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | Half to the player, half into bigger waves |
-| The player | Commands an army and a commander | Commands only the commander, improves it with every level, and builds works that make the waves better, besides turrets, radar and repair pads |
+| The player | Commands an army and a commander | Commands only the commander, improves it with every level, and upgrades three works that make the waves better. Nothing gets built by hand |
 
 The rest of this document describes the Factories mode, unless it says otherwise.
 
 ### What Lanes adds
 
 - **Levels:** commanders gain experience near dying enemies. Each level makes them stronger and lets the player improve one ability.
-- **Works:** three buildings add bots, tanks or aircraft to every wave. The commander has to come and build them, and they break easily, so the base is the best place. Built further ahead, their units arrive sooner.
+- **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold; each level adds a crew to every wave. They are upgraded from anywhere and cannot be destroyed, so nobody has to walk home to build.
+- **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
+- **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
+- **Catching up:** metal and experience are worth more to whoever is behind.
 - **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out.
 
 ### Flow of a match

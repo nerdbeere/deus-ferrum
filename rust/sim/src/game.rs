@@ -254,11 +254,17 @@ impl Match {
         }
         let bots = (0..players).filter(|&i| setup.seats[i].is_bot);
         let bastion = Kind::Bastion.stats().radius;
+        if setup.mode == Mode::Lanes {
+            world.place_sleeper(layout.side_gaps());
+        }
         world.reserved = guards.iter().map(|guard| (guard.place, bastion)).collect();
         if setup.mode != Mode::Battle {
             world.has_fountains = true;
             let places = [0, 1].map(|team| (world.map().fountain(team), FOUNTAIN_RADIUS));
             world.reserved.extend(places);
+        }
+        if setup.mode == Mode::Lanes {
+            (0..players).for_each(|player| world.place_works(player));
         }
         Self {
             guards,
@@ -302,6 +308,7 @@ impl Match {
     /// The player is back.
     pub fn replace_bot(&mut self, player: usize) {
         self.setup.seats[player].is_bot = false;
+        self.world.players[player].hero.auto_attack = false;
         self.bots.retain(|bot| bot.player != player);
     }
 
@@ -311,6 +318,7 @@ impl Match {
                 Mode::Lanes => {
                     self.run_guards();
                     self.burn_out();
+                    self.world.update_sleeper();
                     self.run_waves();
                 }
                 Mode::Battle => {

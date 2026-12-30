@@ -23,6 +23,8 @@ const COOLDOWN_PER_RANK: f32 = 0.08;
 const XP_RADIUS: f32 = 42.0;
 /// With company, everyone gets less, but together they get more.
 const XP_COMPANY: f32 = 0.3;
+/// Extra experience per level that a player is behind.
+const UNDERDOG_XP: f32 = 0.15;
 const COMMANDER_XP: f32 = 140.0;
 const COMMANDER_XP_PER_LEVEL: f32 = 35.0;
 /// For everyone in the team, wherever they are.
@@ -167,18 +169,32 @@ impl World {
             xp * (1.0 + XP_COMPANY * (count - 1.0)) / count
         };
         for (player, id) in students {
-            let before = self.players[player].progress.health();
-            if self.players[player].progress.gain(each) == 0 {
-                continue;
-            }
-            let gained = self.players[player].progress.health() - before;
-            if let Some(i) = self.find(id)
-                && self.units[i].health > 0.0
-            {
-                self.units[i].health += gained * self.bodies[i].kind.stats().health;
-                let (p, team) = (self.position[i], self.bodies[i].team);
-                self.effect(EffectKind::Stoke, p, 0.4, 6.0, team);
-            }
+            self.learn_from(player, id, each);
+        }
+    }
+
+    /// Give experience to a player. Those behind the average of their enemies learn faster.
+    pub(crate) fn learn_from(&mut self, player: usize, id: UnitId, xp: f32) {
+        let me = &self.players[player];
+        let enemies = self.players.iter().filter(|p| p.team != me.team);
+        // The players without a commander stay at the first level.
+        let enemies = enemies.filter(|p| p.commander.is_some() || p.progress.level > 1);
+        let (sum, count) = enemies.fold((0.0, 0.0), |(sum, count), p| {
+            (sum + p.progress.level as f32, count + 1.0)
+        });
+        let behind = sum / f32::max(count, 1.0) - me.progress.level as f32;
+        let bonus = 1.0 + (UNDERDOG_XP * behind).clamp(0.0, 0.6);
+        let before = me.progress.health();
+        if self.players[player].progress.gain(xp * bonus) == 0 {
+            return;
+        }
+        let gained = self.players[player].progress.health() - before;
+        if let Some(i) = self.find(id)
+            && self.units[i].health > 0.0
+        {
+            self.units[i].health += gained * self.bodies[i].kind.stats().health;
+            let (p, team) = (self.position[i], self.bodies[i].team);
+            self.effect(EffectKind::Stoke, p, 0.4, 6.0, team);
         }
     }
 }

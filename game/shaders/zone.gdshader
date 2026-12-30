@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
 // Dangerous ground: a warning that fills up (0, or 2 for falling scrap), lava (1),
 // the mark of a victim (3), a miracle (4), a storm (5), a barrage (6), a hive (7),
-// how far a bastion reaches (8), and a fountain (9).
+// how far a bastion reaches (8), a fountain (9), and the
+// Sleeper (10), whose strength is how far it is claimed, or -1 as long as it sleeps.
 //
 // COLOR:           kind, strength (8), team or whether it hunts the player (8), duration
 // INSTANCE_CUSTOM: age in w
@@ -32,7 +33,18 @@ void vertex() {
 
 void fragment() {
 	float edge = UV.x;
-	if (kind > 8.5) {
+	if (kind > 9.5) {
+		vec2 p = place - middle;
+		float turn = fract(atan(p.x, -p.y) / TAU + 1.0);
+		float ring = smoothstep(0.93, 0.95, edge);
+		float mark = step(0.80, edge) * step(edge, 0.9) * step(0.5, fract(turn * 24.0));
+		float claimed = step(turn, state.x) * step(0.66, edge) * step(edge, 0.9);
+		vec3 team = state.y > 0.5 ? vec3(2.2, 0.3, 0.15) : vec3(0.3, 1.0, 2.2);
+		float is_awake = step(0.0, state.x);
+		float beat = mix(0.35, 0.8 + 0.2 * sin(TIME * 3.0), is_awake);
+		ALBEDO = mix(vec3(1.5, 0.75, 0.25) * beat, team, claimed * is_awake);
+		ALPHA = max(max(ring, mark * 0.6) * beat, claimed * is_awake * 0.85);
+	} else if (kind > 8.5) {
 		// Molten light that wells up from the middle, in the color of its team.
 		vec2 p = place - middle;
 		float waves = sin(length(p) * 2.4 - TIME * 2.6 + sin(atan(p.y, p.x) * 3.0 + TIME * 0.6) * 0.9);

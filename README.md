@@ -4,8 +4,7 @@
 
 A low poly strategy game with thousands of units, in which you fight in the front line yourself, as a commander. Early playtest version: numbers are not balanced, and a lot is missing.
 
-- **Factories:** build factories, queue units and command every one of them.
-- **Lanes:** waves march down the lanes on their own. Break the towers that stop them.
+- Waves march down the lanes on their own. Lead them as a commander, and break the towers that stop them.
 - 1v1 to 5v5 over LAN, with bots for empty places, or alone against bots.
 
 ## Download

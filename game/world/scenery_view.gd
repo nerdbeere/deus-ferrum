@@ -8,6 +8,7 @@ const ASH := Color(0.33, 0.30, 0.30)
 var _fogged: Array[ShaderMaterial] = []
 var _ground: ShaderMaterial
 var _cores: Array[Node3D] = []
+var _sleeper: Node3D
 
 
 func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
@@ -249,6 +250,56 @@ func _add_core(sim: GameSim, side: int) -> Node3D:
 	var node := _add_mesh(mesh.commit(), material)
 	node.position = Vector3(at.x, sim.ground_height(at), at.y)
 	return node
+
+
+## A giant that sits half in the ground, with its head on its chest.
+static func _sleeping_giant() -> ArrayMesh:
+	var stone := Color(0.24, 0.22, 0.23)
+	var dark := Color(0.13, 0.12, 0.135)
+	var brass := Color(0.45, 0.32, 0.13)
+	var mesh := LowPoly.new()
+	mesh.color = dark
+	mesh.prism(LowPoly.at(Vector3(0, -0.6, 0)), 8, 3.1, 2.7, 1.6)
+	mesh.color = stone
+	mesh.prism(LowPoly.at(Vector3(-0.3, 0.9, 0), Vector3(0, 0, -9)), 8, 2.3, 2.9, 3.0)
+	mesh.color = brass
+	mesh.prism(LowPoly.at(Vector3(0.15, 3.75, 0), Vector3(0, 0, -9)), 8, 3.0, 2.9, 0.3)
+	for side: float in [-1.0, 1.0]:
+		# Shoulders, arms that rest on the ground, and knees.
+		mesh.color = stone
+		mesh.box(LowPoly.at(Vector3(0.2, 3.3, side * 3.0), Vector3(side * 12, 0, -9)), Vector3(2.4, 1.6, 1.9), Vector2(0.75, 0.7))
+		mesh.beam(Vector3(0.5, 3.4, side * 3.4), Vector3(2.4, 0.9, side * 3.5), Vector2(1.1, 1.1), Vector2(0.8, 0.8))
+		mesh.beam(Vector3(2.4, 1.0, side * 3.5), Vector3(4.6, 0.2, side * 2.4), Vector2(1.0, 1.0), Vector2(1.3, 1.1))
+		mesh.color = dark
+		mesh.beam(Vector3(0.8, 0.6, side * 1.4), Vector3(3.4, 1.9, side * 1.5), Vector2(1.2, 1.2), Vector2(1.0, 1.0))
+		mesh.beam(Vector3(3.4, 2.0, side * 1.5), Vector3(3.9, -0.4, side * 1.5), Vector2(1.0, 1.0), Vector2(1.2, 1.2))
+		mesh.color = brass
+		mesh.beam(Vector3(-0.2, 4.0, side * 3.0), Vector3(-0.8, 5.9, side * 3.6), Vector2(0.4, 0.4), Vector2.ZERO)
+		mesh.beam(Vector3(1.6, 5.1, side * 0.8), Vector3(1.0, 6.7, side * 1.9), Vector2(0.38, 0.38), Vector2.ZERO)
+	# The head, bowed.
+	mesh.color = Color(0.40, 0.37, 0.33)
+	mesh.box(LowPoly.at(Vector3(1.9, 3.9, 0), Vector3(0, 0, -34)), Vector3(1.7, 1.6, 1.6), Vector2(0.8, 0.85))
+	mesh.beam(Vector3(2.7, 3.9, 0), Vector3(3.2, 2.7, 0), Vector2(0.6, 0.9), Vector2(0.4, 0.6))
+	mesh.uv = Vector2(0, 1)
+	mesh.color = Color(1.0, 0.42, 0.10)
+	for side: float in [-1.0, 1.0]:
+		mesh.box(LowPoly.at(Vector3(2.95, 4.05, side * 0.42), Vector3(0, 0, -34)), Vector3(0.12, 0.16, 0.36))
+	mesh.box(LowPoly.at(Vector3(1.95, 1.7, 0), Vector3(0, 0, -9)), Vector3(0.3, 0.9, 0.35))
+	return mesh.commit()
+
+
+## It lies somewhere else after each time, and is gone while the next one is far off.
+func update_sleeper(sim: GameSim) -> void:
+	var sleeper := sim.sleeper()
+	if sleeper.is_empty():
+		return
+	if not _sleeper:
+		_sleeper = _add_mesh(_sleeping_giant(), _fogged[1])
+	var at: Vector2 = sleeper.place
+	_sleeper.position = Vector3(at.x, sim.ground_height(at), at.y)
+	# It looks south, where the camera is.
+	_sleeper.rotation.y = -PI * 0.5
+	_sleeper.position.y -= clampf(sleeper.wait - 15.0, 0.0, 10.0) * 0.55
 
 
 ## A Core that was destroyed is gone.

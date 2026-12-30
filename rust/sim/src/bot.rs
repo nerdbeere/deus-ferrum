@@ -3,7 +3,6 @@
 use crate::game::{Mode, march};
 use crate::hero::{Ability, BASE_RADIUS};
 use crate::kinds::Kind;
-use crate::works::MAX_WORKS;
 use crate::world::{TICK_RATE, UnitId, World};
 use glam::Vec2;
 
@@ -23,7 +22,7 @@ const MIX: [Kind; 12] = [
     Kind::Artillery,
 ];
 
-/// The works it builds in Lanes matches, one after the other.
+/// The works it improves in Lanes matches, one after the other.
 const WORKS: [Kind; 4] = [
     Kind::BotWorks,
     Kind::TankWorks,
@@ -95,12 +94,19 @@ impl Bot {
             }
             return;
         }
-        if world.players[self.player].hero.plan.is_some() {
-            if world.is_moving(id) {
-                // On its way to build something.
-                return;
+        if self.wants_sleeper(world, id)
+            && let Some(sleeper) = world.sleeper()
+        {
+            let at = sleeper.position;
+            let is_contested = !seen_enemies(world, team, at, 22.0).is_empty();
+            if p.distance(at) > 4.0 {
+                if is_contested && p.distance(at) < 26.0 {
+                    world.order_attack_move(&[id], at, false);
+                } else {
+                    world.order_move(&[id], at, false);
+                }
             }
-            world.players[self.player].hero.plan = None;
+            return;
         }
         let enemies = seen_enemies(world, team, p, 28.0);
         if enemies.len() < 6 {
@@ -137,45 +143,37 @@ impl Bot {
         }
     }
 
+    /// The closest healthy commander of the team goes for the Sleeper.
+    fn wants_sleeper(&self, world: &World, id: UnitId) -> bool {
+        let Some(sleeper) = world.sleeper().filter(|sleeper| sleeper.wait < 6.0) else {
+            return false;
+        };
+        let way = |id: UnitId| world.position(id).distance(sleeper.position);
+        let team = world.team(id);
+        let own = (0..world.players.len()).filter(|&k| world.players[k].team == team);
+        let closest = own
+            .filter_map(|k| world.commander(k))
+            .filter(|&id| world.health(id) > 0.6)
+            .min_by(|&a, &b| way(a).total_cmp(&way(b)));
+        closest == Some(id) && way(id) < 130.0
+    }
+
     /// Spend points on abilities and metal on works.
     fn improve(&mut self, world: &mut World) {
         for slot in [3, 0, 2, 1] {
             world.learn(self.player, slot);
         }
-        let team = world.players[self.player].team as usize;
-        let core = world.map().core(team);
-        let Some(id) = world.commander(self.player) else {
-            return;
-        };
-        let kind = WORKS[self.made % WORKS.len()];
-        let Some(price) = world.price(self.player, kind) else {
-            return;
-        };
-        // On the way anyway, or with enough metal to make the way worth it.
-        let is_near = world.position(id).distance(core) < BASE_RADIUS + 15.0;
-        let wanted = if is_near { price } else { price * 1.3 };
-        if world.players[self.player].hero.plan.is_some() || world.metal(self.player) < wanted {
-            return;
-        }
-        if world.works_of(self.player).count() >= MAX_WORKS {
-            let works: Vec<UnitId> = world.works_of(self.player).collect();
-            if let Some(&id) = works.iter().min_by_key(|&&id| world.tier(id)) {
-                world.upgrade(self.player, id);
-            }
-            return;
-        }
-        let back = (core - world.map().base(team)).normalize();
-        for ring in [15.0f32, 21.0, 27.0, 33.0] {
-            for step in 0..10 {
-                let side = if step % 2 == 0 { 1.0 } else { -1.0 };
-                let angle = side * (0.5 + (step / 2 + self.lane) as f32 * 0.45);
-                let at = core + Vec2::from_angle(angle).rotate(back) * ring;
-                if world.can_build(self.player, kind, at) {
-                    world.build(self.player, kind, at);
-                    self.made += 1;
-                    return;
-                }
-            }
+        let wanted = WORKS[self.made % WORKS.len()];
+        let works: Vec<UnitId> = world.works_of(self.player).collect();
+        let is_wanted = |&&id: &&UnitId| world.kind(id) == wanted;
+        let next = works.iter().find(is_wanted).copied();
+        // At its best already: take whatever is left.
+        let next = next.filter(|&id| world.upgrade_price(id).is_some());
+        let next = next.or_else(|| works.into_iter().min_by_key(|&id| world.tier(id)));
+        if let Some(id) = next {
+            let before = world.tier(id);
+            world.upgrade(self.player, id);
+            self.made += (world.tier(id) != before) as usize;
         }
     }
 

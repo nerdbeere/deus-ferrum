@@ -13,6 +13,8 @@ use std::collections::VecDeque;
 pub const INCOME: [f32; 4] = [8.0, 11.0, 14.0, 18.0];
 /// Metal per player of the team to get from each level to the next.
 const UPGRADE_COST: [f32; 3] = [250.0, 500.0, 900.0];
+/// Most extra metal for a team that is behind.
+const UNDERDOG_METAL: f32 = 0.8;
 /// Teammates can still cancel an upgrade for this long.
 pub const CANCEL_SECONDS: f32 = 5.0;
 /// Metal per second and player that the Core puts into the bank.
@@ -231,11 +233,26 @@ impl World {
 
     /// Share metal from wrecks between the player and the team.
     pub(crate) fn earn_reclaimed(&mut self, player: usize, metal: f32) {
+        let bonus = self.underdog_bonus(self.players[player].team);
         let player = &mut self.players[player];
         player.hero.reclaimed(metal);
-        player.metal += metal * (1.0 - self.team_share);
         player.reclaimed += metal;
+        let metal = metal * bonus;
+        player.metal += metal * (1.0 - self.team_share);
         self.teams[player.team as usize].bank += metal * self.team_share;
+    }
+
+    /// In Lanes matches, metal is worth more to the team that got less of it so far.
+    pub fn underdog_bonus(&self, team: u8) -> f32 {
+        if !self.is_lanes {
+            return 1.0;
+        }
+        let sum = |own: bool| {
+            let players = self.players.iter().filter(|p| (p.team == team) == own);
+            players.map(|p| p.reclaimed).sum::<f32>()
+        };
+        let (own, other) = (sum(true), sum(false));
+        1.0 + UNDERDOG_METAL * ((other - own) / other.max(400.0)).clamp(0.0, 1.0)
     }
 
     fn run_factories(&mut self) {

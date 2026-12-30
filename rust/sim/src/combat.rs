@@ -41,6 +41,9 @@ const SCRAP_SPLASH: f32 = 2.8;
 /// The blast of a bastion's shot, which spares commanders.
 const JUDGEMENT_SPLASH: f32 = 2.4;
 const BELL_SPLASH: f32 = 3.6;
+/// Damage of abilities to everyone but commanders in Lanes matches: whoever clears waves
+/// best should not win by that alone.
+const AGAINST_WAVES: f32 = 0.6;
 /// Error of radar contacts in meters.
 const RADAR_ERROR: f32 = 3.0;
 
@@ -634,7 +637,10 @@ impl World {
     }
 
     fn is_untouchable(&self, k: usize) -> bool {
-        self.bodies[k].kind == Kind::Core && self.is_core_guarded[self.bodies[k].team as usize]
+        let body = &self.bodies[k];
+        // Works are not what a match is fought over.
+        body.kind == Kind::Core && self.is_core_guarded[body.team as usize]
+            || body.kind.is_works() && self.is_lanes
     }
 
     /// Alive, an enemy, and known well enough for this weapon.
@@ -1074,6 +1080,13 @@ impl World {
                 continue;
             }
             let was_alive = self.units[unit].health > 0.0;
+            let kind = self.bodies[unit].kind;
+            let is_crowd = self.is_lanes && kind.is_mobile() && !kind.is_commander();
+            let amount = if is_crowd && cause.is_ability() {
+                amount * AGAINST_WAVES
+            } else {
+                amount
+            };
             let amount =
                 amount * self.units[unit].status.damage_taken(self.tick) * self.decay(unit);
             let owner = &mut self.players[self.bodies[unit].owner as usize];

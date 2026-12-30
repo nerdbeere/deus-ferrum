@@ -4,7 +4,8 @@ use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{Known, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, FOUNTAIN_RADIUS, Ground, Kind, Look, MAX_WARMTH, UnitId, VISION_CELL, climb,
+    DT, EffectKind, FOUNTAIN_RADIUS, Ground, Kind, Look, MAX_WARMTH, SLEEPER_RADIUS, SleeperView,
+    UnitId, VISION_CELL, climb, max_tier,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -108,6 +109,7 @@ pub struct Snapshot {
     /// Bastions that shoot at our commander, and how hot the hottest is, from 0 to 1.
     pub hunters: u8,
     pub stats: Vec<StatsView>,
+    pub sleeper: Option<SleeperView>,
     pub dread: f32,
     /// Radar contacts.
     pub blips: Vec<Vec2>,
@@ -360,6 +362,7 @@ impl SnapshotMaker {
             is_core_guarded: swap(known.now.is_core_guarded, team == 1),
             guard_return: swap(known.now.guard_return, team == 1),
             stats: known.stats.clone(),
+            sleeper: known.now.sleeper,
             hunters: known
                 .now
                 .locks
@@ -468,7 +471,9 @@ impl SnapshotMaker {
                     })
                 }
                 // Better buildings burn brighter.
-                None if kind.structure().is_some() => (unit.tier - 1) as f32 * 0.5,
+                None if kind.structure().is_some() => {
+                    unit.tier.saturating_sub(1) as f32 / (max_tier(kind) - 1) as f32
+                }
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
@@ -478,8 +483,11 @@ impl SnapshotMaker {
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
             }
             let grown = match unit.tier {
+                // Cold works lie low.
+                0 => 0.7,
                 1 if kind.structure().is_some() => 0.8,
-                2 => 0.9,
+                2 => 0.87,
+                3 => 0.94,
                 _ => 1.0,
             };
             let shown = look.reveal * (0.25 + 0.75 * unit.built()) * grown;
@@ -705,6 +713,28 @@ impl SnapshotMaker {
             let is_enemy = (team != self.team as usize) as u8 as f32;
             let color = [FOUNTAIN, 0.0, is_enemy, 1.0];
             push(out, axes, place, color, Vec3::ZERO, 0.0);
+        }
+        if let Some(sleeper) = known.now.sleeper {
+            /// Kind of zone, like above. The strength is how far it is claimed.
+            const SLEEPER: f32 = 10.0;
+            let p = sleeper.position;
+            let place = Vec3::new(p.x, self.ground.height(p), p.y);
+            let axes = [Vec3::X * SLEEPER_RADIUS, Vec3::Y, Vec3::Z * SLEEPER_RADIUS];
+            let is_enemy = (sleeper.team != self.team) as u8 as f32;
+            // Asleep, its ring is dim.
+            let claim = if sleeper.wait > 0.0 {
+                -1.0
+            } else {
+                sleeper.claim
+            };
+            push(
+                out,
+                axes,
+                place,
+                [SLEEPER, claim, is_enemy, 1.0],
+                Vec3::ZERO,
+                0.0,
+            );
         }
         for zone in &known.now.zones {
             let height = self.ground.height(zone.position);

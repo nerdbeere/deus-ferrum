@@ -82,8 +82,7 @@ func _update_list() -> void:
 	for child in _list.get_children():
 		child.queue_free()
 	for room: Dictionary in answer.rooms:
-		var mode: String = MatchOptions.MODES[room.mode][0] if MatchOptions.MODES.has(room.mode) else "Battle"
-		var text := "%s   %s   %d %s" % [room.host, mode, room.players, "player" if room.players == 1 else "players"]
+		var text := "%s   %d %s" % [room.host, room.players, "player" if room.players == 1 else "players"]
 		var button := Style.button(text, func() -> void: join.emit(_address(), room.code))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_list.add_child(button)

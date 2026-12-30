@@ -255,17 +255,29 @@ Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest
 
 ### Works
 
-Commanders build them. They add their crew to every wave, right where they stand. In the base they take turns between the lanes; elsewhere they serve the closest one.
+Everyone starts with one of each, at level 0. Each level adds one crew to every wave, right where the works stand. They take turns between the lanes. The highest level is 6.
 
-| Works | Metal | Seconds | Adds to every wave |
+| Works | Metal for the first level | Seconds | Each level adds to every wave |
 |---|---:|---:|---|
 | Bot works | 120 | 10 | 6 bots, 1 anti-armor |
 | Tank works | 150 | 12 | 2 tanks, and artillery every third time |
 | Air works | 150 | 12 | 3 wasps |
 
-- They have 1,600 health, less than half of a turret.
-- A player can have 8. Upgraded, they send two, then three times the crew.
-- Every one that stands and every improvement makes the next one 50% of the first price more expensive.
+- Every level of any works makes the next one 70% of the first price more expensive.
+- They cannot be destroyed, and send nothing while they are being upgraded.
+
+### The Sleeper
+
+- Can be woken from minute 3 on, and again 2.5 minutes after each time, in the next passage.
+- One commander needs 8 s within 7 m; each further one makes it 35% faster. An enemy commander there stops it.
+- Wakes a Colossus with 60% health that joins the closest lane. Everyone in the team gets 60 metal, everyone who took part 200 experience.
+
+### Bounties and catching up
+
+- A commander pays 100 + 20 per level of the victim, 20% more or less for each level of difference, and as much to the next waves. Helpers of the last 10 s get 60% of that.
+- Reclaimed metal is worth up to 80% more to the team that reclaimed less so far.
+- Experience is worth 15% more per level behind the average of the enemies, up to 60%.
+- Abilities do only 60% damage to everyone but commanders, so that clearing waves alone does not win.
 
 **Wasp:** 650 health, 8.5 m/s, range 19 m, 130 damage every 1.5 s, 70% of that against light units. It flies over cliffs. Tanks, artillery and Colossi cannot hit it.
 
@@ -285,15 +297,14 @@ Commanders build them. They add their crew to every wave, right where they stand
 
 ### Buildings and abilities
 
-Abilities do nothing to bastions, turrets and Cores. Attacks do, including everything that makes attacks stronger, and so do drones and the army. Works, factories, radar towers and repair pads can be hit by abilities.
+Abilities do nothing to bastions, turrets and Cores. Attacks do, including everything that makes attacks stronger, and so do drones and the army. Factories, radar towers and repair pads can be hit by abilities.
 
 ### Levels of buildings
 
-Every building of a player has three levels. It upgrades itself, takes as long as building it, and is out of service meanwhile.
+Outside of Lanes, every building of a player has three levels. It upgrades itself, takes as long as building it, and is out of service meanwhile.
 
 | Building | Every level adds | Price of level 2 and 3 |
 |---|---|---|
-| Works | One more crew in every wave | Like further works |
 | Turret | 40% damage | 150, 200 |
 | Repair pad | 50% repair | 180, 240 |
 | Radar tower | 30% radar range | 90, 120 |
@@ -303,12 +314,14 @@ All of them also gain 40% health per level.
 
 ### Numbers for balancing
 
-Every finished match is added to `matches.csv` in the folder of the game's settings: one line per player with casts and damage by ability. The example `lanes` prints the same for matches between bots.
+Every finished match is added to `matches.csv` in the folder of the game's settings: one line per player with casts and damage by ability. The example `lanes` prints the same for a match between bots, and `series` plays every pair of commanders and shows what decides matches.
+
+The last series, 42 matches 1v1 between bots: whoever is ahead in metal at minute 8 wins 31 of them. Barrow (12 of 12), Paragon and Kiln win most, Shrike (2) and Tempest (0) hardly ever, although Shrike kills most. Between runs, these numbers change by about 5.
 
 ### The end
 
 - From minute 10 on, bastions and Cores take 30% more damage per minute.
-- From minute 20 on, the Cores burn out: they lose 0.18% of their health per second, as much again for each lost bastion on a lane, and half as much for the team that reclaimed less. Matches between equal bots end after 22 to 26 minutes.
+- From minute 20 on, the Cores burn out: they lose 0.18% of their health per second, as much again for each lost bastion on a lane, and half as much for the team that reclaimed less. Matches between bots end after 19 minutes on average.
 
 | Building | Health | Range | Damage per second |
 |---|---:|---:|---:|

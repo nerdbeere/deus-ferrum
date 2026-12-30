@@ -12,6 +12,10 @@ pub const ARMY: u8 = 6;
 pub const PARTS: usize = 7;
 
 /// Whoever hurt a commander within this time helped to kill it.
+/// Metal for a kill.
+const BOUNTY: f32 = 100.0;
+const BOUNTY_PER_LEVEL: f32 = 20.0;
+const ASSIST_SHARE: f32 = 0.6;
 const ASSIST_TICKS: u32 = 10 * TICK_RATE;
 
 /// Who did damage, and with what.
@@ -54,6 +58,8 @@ pub struct Tally {
     /// Units, and bastions, that it destroyed.
     pub units: u16,
     pub bastions: u8,
+    /// How often it helped to wake the Sleeper.
+    pub sleepers: u8,
     pub casts: [u16; 4],
     /// Damage to enemies by part, without what was more than needed.
     pub damage: [f32; PARTS],
@@ -112,12 +118,15 @@ impl World {
             let mut helpers = std::mem::take(&mut victim.hurt_by);
             helpers.retain(|&(_, tick)| tick + ASSIST_TICKS >= self.tick);
             // The last one to hurt it gets the kill, also if a bastion finished it.
+            let level = victim.progress.level as f32;
             let killer = helpers.pop();
             if let Some((player, _)) = killer {
                 self.players[player as usize].tally.kills += 1;
+                self.earn_bounty(player as usize, level, 1.0);
             }
             for (player, _) in helpers {
                 self.players[player as usize].tally.assists += 1;
+                self.earn_bounty(player as usize, level, ASSIST_SHARE);
             }
         } else if let Some(player) = self.players.get_mut(cause.player as usize)
             && player.team != body.team
@@ -128,5 +137,19 @@ impl World {
                 player.tally.units += 1;
             }
         }
+    }
+
+    /// Metal for a fallen commander, and as much for the waves. Stronger victims are worth
+    /// more, weaker ones less.
+    fn earn_bounty(&mut self, player: usize, level: f32, share: f32) {
+        if !self.is_lanes {
+            return;
+        }
+        let player = &mut self.players[player];
+        let ahead = level - player.progress.level as f32;
+        let worth = (1.0 + 0.2 * ahead).clamp(0.5, 2.0);
+        let metal = (BOUNTY + BOUNTY_PER_LEVEL * level) * worth * share;
+        player.metal += metal;
+        self.teams[player.team as usize].bank += metal;
     }
 }

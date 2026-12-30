@@ -1,23 +1,27 @@
-//! Works: buildings that add units to every wave of a Lanes match. Commanders build them,
-//! and they do not withstand much. And the levels that all buildings of players have.
+//! Works: buildings that add units to every wave of a Lanes match. Every player has them from
+//! the start and improves them from anywhere. And the levels that all buildings have.
 
 use crate::hero::BASE_RADIUS;
 use crate::kinds::Kind;
 use crate::world::{UnitId, World};
 use glam::Vec2;
 
-/// Per player.
-pub const MAX_WORKS: usize = 8;
-/// Levels of buildings. Works send as many times their crew.
-pub const MAX_TIER: u8 = 3;
+/// Every player has one of each.
+pub const WORKS: [Kind; 3] = [Kind::BotWorks, Kind::TankWorks, Kind::AirWorks];
 /// What every level adds.
 pub(crate) const TIER_HEALTH: f32 = 0.4;
 pub(crate) const TIER_DAMAGE: f32 = 0.4;
 pub(crate) const TIER_RADAR: f32 = 0.3;
 pub(crate) const TIER_REPAIR: f32 = 0.5;
 pub(crate) const TIER_SPEED: f32 = 0.35;
-/// Every further one, and every improvement, costs this much more.
+/// Every level costs this much more. For works, those of the others count as well.
 const PRICE_GROWTH: f32 = 0.5;
+const WORKS_GROWTH: f32 = 0.7;
+
+/// Highest level of a building. Works start cold, at 0, and send as many crews.
+pub fn max_tier(kind: Kind) -> u8 {
+    if kind.is_works() { 6 } else { 3 }
+}
 
 /// What one of them adds to wave number `wave`.
 pub fn crew(works: Kind, wave: u32) -> &'static [Kind] {
@@ -47,12 +51,39 @@ impl World {
             .map(|(_, &id)| id)
     }
 
-    /// Metal for a building. Works get more expensive with each one that stands, and with
-    /// each improvement.
-    pub fn price(&self, player: usize, kind: Kind) -> Option<f32> {
-        let metal = kind.structure()?.metal;
-        let tiers = self.works_of(player).map(|id| self.tier(id) as usize);
-        Some(price(kind, metal, tiers.sum()))
+    /// Put the works of a player into the base, still cold.
+    pub(crate) fn place_works(&mut self, player: usize) {
+        let team = self.players[player].team as usize;
+        let core = self.map.core(team);
+        let back = (core - self.map.base(team)).normalize();
+        let places = [15.0f32, 21.0, 27.0, 33.0].into_iter().flat_map(|ring| {
+            (0..10).map(move |step| {
+                let side = if step % 2 == 0 { 1.0 } else { -1.0 };
+                let angle = side * (0.5 + (step / 2) as f32 * 0.45);
+                core + Vec2::from_angle(angle).rotate(back) * ring
+            })
+        });
+        let mut places = places.collect::<Vec<Vec2>>().into_iter();
+        for kind in WORKS {
+            let Some(at) = places.find(|&at| self.has_room(kind, at)) else {
+                return;
+            };
+            if let Some(id) = self.spawn(kind, player as u8, at) {
+                let i = self.slot(id);
+                self.units[i].tier = 0;
+            }
+        }
+    }
+
+    /// Levels in the order of `WORKS`.
+    pub fn works_levels(&self, player: usize) -> [u8; 3] {
+        let mut levels = [0; 3];
+        for id in self.works_of(player) {
+            if let Some(k) = WORKS.iter().position(|&kind| kind == self.kind(id)) {
+                levels[k] += self.tier(id);
+            }
+        }
+        levels
     }
 
     /// Metal for the next level of a building. `None` if there is none.
@@ -85,7 +116,7 @@ impl World {
 
     /// How much stronger a building is than a new one, if every level adds this share.
     pub(crate) fn tier_bonus(&self, i: usize, share: f32) -> f32 {
-        1.0 + share * (self.units[i].tier - 1) as f32
+        1.0 + share * self.units[i].tier.saturating_sub(1) as f32
     }
 
     /// Finished works of a team: what they are, where, and on which lane they send their
@@ -115,22 +146,13 @@ impl World {
     }
 }
 
-/// The same for whoever only knows the sum of all tiers.
-pub fn price(kind: Kind, metal: f32, works: usize) -> f32 {
-    if kind.is_works() {
-        (metal * (1.0 + PRICE_GROWTH * works as f32)).round()
-    } else {
-        metal
-    }
-}
-
-/// The same for the next level of a building.
+/// The same for whoever only knows the sum of the levels of all works.
 pub fn upgrade_price(kind: Kind, tier: u8, works: usize) -> Option<f32> {
     let metal = kind.structure()?.metal;
-    if tier >= MAX_TIER {
+    if tier >= max_tier(kind) {
         None
     } else if kind.is_works() {
-        Some(price(kind, metal, works))
+        Some((metal * (1.0 + WORKS_GROWTH * works as f32)).round())
     } else {
         Some((metal * (1.0 + PRICE_GROWTH * tier as f32)).round())
     }
