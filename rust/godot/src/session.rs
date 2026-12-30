@@ -12,7 +12,7 @@ use hb_net::{
     connect,
 };
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, Map, MapId, Mode};
+use hb_sim::{Command, Kind, Map, MapId, Mode};
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
@@ -207,6 +207,7 @@ impl Session {
                 vdict! {
                     "name": slot.name.as_str(),
                     "team": slot.team as i64,
+                    "commander": slot.commander as i64,
                     "is_bot": slot.client.is_none(),
                     "is_me": slot.client == Some(state.me),
                     "is_host": slot.client == Some(lobby.host),
@@ -256,6 +257,14 @@ impl Session {
     fn set_team(&self, slot: i64, team: i64) {
         let (slot, team) = (slot as u8, team as u8);
         self.change(LobbyChange::Team { slot, team });
+    }
+
+    /// `commander` is a unit kind, like `GameSim.BARROW`.
+    #[func]
+    fn set_commander(&self, slot: i64, commander: i64) {
+        let commander = Kind::ALL[commander as usize];
+        let slot = slot as u8;
+        self.change(LobbyChange::Commander { slot, commander });
     }
 
     #[func]

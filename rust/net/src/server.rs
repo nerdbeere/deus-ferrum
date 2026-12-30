@@ -4,7 +4,7 @@
 use crate::discovery::{Answer, Beacon};
 use crate::protocol::*;
 use hb_sim::view::{Observer, PlayerView};
-use hb_sim::{Command, DT, MapId, Match, Mode, Seat, Setup};
+use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Seat, Setup};
 use std::io::{self, BufReader, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::Arc;
@@ -289,6 +289,7 @@ impl Hall {
         self.lobby.slots.push(Slot {
             name: client.name.clone(),
             team,
+            commander: Kind::Kiln,
             client: Some(client.id),
         });
         self.publish_lobby();
@@ -327,13 +328,24 @@ impl Hall {
                     slot.team = team;
                 }
             }
+            LobbyChange::Commander { slot, commander } if commander.is_commander() => {
+                if let Some(slot) = self.lobby.slots.get_mut(slot as usize)
+                    && (is_host || slot.client == Some(from))
+                {
+                    slot.commander = commander;
+                }
+            }
             LobbyChange::Mode(mode) if is_host => self.lobby.mode = mode,
             LobbyChange::Map(map) if is_host => self.lobby.map = map,
             LobbyChange::Fog(fog) if is_host => self.lobby.fog = fog,
             LobbyChange::AddBot(team) if is_host && has_room(team) => {
+                // Every commander in turn, starting with the one players do not start with.
+                let bots = self.lobby.slots.iter().filter(|s| s.client.is_none());
+                let commander = Kind::COMMANDERS[(bots.count() + 1) % Kind::COMMANDERS.len()];
                 self.lobby.slots.push(Slot {
                     name: "Bot".into(),
                     team,
+                    commander,
                     client: None,
                 });
             }
@@ -372,6 +384,7 @@ impl Hall {
                 .iter()
                 .map(|slot| Seat {
                     team: slot.team,
+                    commander: slot.commander,
                     is_bot: slot.client.is_none(),
                 })
                 .collect(),

@@ -16,7 +16,7 @@ fn spawn(w: &mut World, kind: Kind, team: u8, x: f32, y: f32) -> UnitId {
 }
 
 fn commander(w: &mut World, x: f32, y: f32) -> UnitId {
-    spawn(w, Kind::Commander, 0, x, y)
+    spawn(w, Kind::Kiln, 0, x, y)
 }
 
 // ------------------------------------------------------------------- movement
@@ -27,7 +27,7 @@ fn turning_around_takes_one_tick() {
     let c = commander(&mut w, 60.0, 40.0);
     w.order_move(&[c], vec2(100.0, 40.0), false);
     run(&mut w, 0.5);
-    let step = Kind::Commander.stats().speed * DT;
+    let step = Kind::Kiln.stats().speed * DT;
     let before = w.position(c);
     w.order_move(&[c], vec2(20.0, 40.0), false);
     w.step();
@@ -192,7 +192,7 @@ fn abilities_need_time() {
     let c = commander(&mut w, 40.0, 40.0);
     w.cast(c, Ability::SlagShot, vec2(60.0, 40.0));
     w.cast(c, Ability::SlagShot, vec2(60.0, 40.0));
-    assert_eq!(w.slags().count(), 1);
+    assert_eq!(w.ability_shots().count(), 1);
     run(&mut w, Ability::SlagShot.cooldown() + 0.1);
     assert_eq!(w.cooldowns(0)[0], 0.0);
 }

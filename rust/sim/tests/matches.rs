@@ -5,6 +5,7 @@ use hb_sim::{Command, Kind, Map, MapId, Match, Mode, Seat, Setup, TICK_RATE, Uni
 fn setup(mode: Mode, map: MapId, per_team: usize, is_bot: bool) -> Setup {
     let seats = (0..per_team * 2).map(|i| Seat {
         team: (i % 2) as u8,
+        commander: Kind::COMMANDERS[i / 2 % 2],
         is_bot,
     });
     Setup {
@@ -138,8 +139,8 @@ fn commanders_reclaim_wrecks_and_share_with_the_team() {
     for player in 0..3 {
         w.set_metal(player, 0.0);
     }
-    w.spawn(Kind::Commander, 0, vec2(40.0, 40.0));
-    w.spawn(Kind::Commander, 1, vec2(44.0, 40.0));
+    w.spawn(Kind::Kiln, 0, vec2(40.0, 40.0));
+    w.spawn(Kind::Kiln, 1, vec2(44.0, 40.0));
     let far = w.spawn(Kind::Tank, 2, vec2(120.0, 40.0)).unwrap();
     w.add_wreck(vec2(42.0, 44.0), 80.0, f32::INFINITY);
     w.add_wreck(vec2(100.0, 44.0), 80.0, f32::INFINITY);

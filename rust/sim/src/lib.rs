@@ -1,5 +1,6 @@
 //! Game simulation for Deus Ferrum. Knows nothing about Godot or the network.
 
+mod barrow;
 mod battle;
 mod bot;
 mod combat;
@@ -23,7 +24,7 @@ pub use economy::{CANCEL_SECONDS, INCOME, RECLAIM_RADIUS, Wreck};
 pub use formation::{Spot, along_line};
 pub use game::{Command, Match, Mode, Seat, Setup};
 pub use glam;
-pub use hero::{Ability, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind};
+pub use hero::{Ability, Aim, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind};
 pub use kinds::*;
 pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;

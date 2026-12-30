@@ -76,7 +76,7 @@ fn a_shot_hits_an_ally_who_walks_into_it() {
     let runners: Vec<UnitId> = (0..12)
         .map(|i| {
             let x = 55.0 - 6.0 * (i % 2) as f32;
-            spawn(&mut w, Kind::Commander, 0, x, 2.0 + 4.0 * i as f32)
+            spawn(&mut w, Kind::Kiln, 0, x, 2.0 + 4.0 * i as f32)
         })
         .collect();
     w.order_move(&runners, vec2(55.0, 70.0), false);
@@ -91,7 +91,7 @@ fn a_shot_hits_an_ally_who_walks_into_it() {
 #[test]
 fn walls_block_sight_and_fire() {
     let mut w = walled();
-    let commander = spawn(&mut w, Kind::Commander, 0, 73.0, 40.0);
+    let commander = spawn(&mut w, Kind::Kiln, 0, 73.0, 40.0);
     let enemy = spawn(&mut w, Kind::Tank, 1, 87.0, 40.0);
     run(&mut w, 3.0);
     assert!(!w.is_seen(0, enemy) && !w.is_seen(1, commander));
@@ -159,7 +159,7 @@ fn attack_move_stops_to_fight_and_plain_move_does_not() {
 #[test]
 fn hunters_follow_their_target() {
     let mut w = open_field();
-    let commander = spawn(&mut w, Kind::Commander, 0, 20.0, 40.0);
+    let commander = spawn(&mut w, Kind::Kiln, 0, 20.0, 40.0);
     let prey = spawn(&mut w, Kind::Colossus, 1, 50.0, 40.0);
     w.set_combat(false);
     run(&mut w, 0.2);
@@ -176,19 +176,19 @@ fn dead_units_are_gone_and_ids_stay_valid() {
     let bots: Vec<UnitId> = (0..10)
         .map(|i| spawn(&mut w, Kind::Bot, 1, 50.0, 30.0 + 2.0 * i as f32))
         .collect();
-    let commander = spawn(&mut w, Kind::Commander, 0, 45.0, 40.0);
+    let commander = spawn(&mut w, Kind::Kiln, 0, 45.0, 40.0);
     let bystander = spawn(&mut w, Kind::RadarTower, 0, 5.0, 5.0);
     run(&mut w, 20.0);
     assert!(bots.iter().all(|&id| !w.is_alive(id)));
     assert_eq!(w.len(), 2);
-    assert_eq!(w.kind(commander), Kind::Commander);
+    assert_eq!(w.kind(commander), Kind::Kiln);
     assert_eq!(w.position(bystander), vec2(5.0, 5.0));
 }
 
 #[test]
 fn a_dead_commander_returns_to_its_base() {
     let mut w = open_field();
-    let first = spawn(&mut w, Kind::Commander, 0, 80.0, 40.0);
+    let first = spawn(&mut w, Kind::Kiln, 0, 80.0, 40.0);
     for i in 0..12 {
         spawn(&mut w, Kind::Colossus, 1, 90.0, 5.0 + 6.0 * i as f32);
     }

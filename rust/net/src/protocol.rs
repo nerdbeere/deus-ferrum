@@ -2,7 +2,7 @@
 //! endian) and its content in postcard format.
 
 use hb_sim::view::{PlayerView, TeamUpdate};
-use hb_sim::{Command, MapId, Mode, Setup};
+use hb_sim::{Command, Kind, MapId, Mode, Setup};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
@@ -18,6 +18,7 @@ const MAX_NAME: usize = 20;
 pub struct Slot {
     pub name: String,
     pub team: u8,
+    pub commander: Kind,
     /// Which connection plays here; `None` for a bot.
     pub client: Option<u32>,
 }
@@ -36,10 +37,14 @@ pub struct Lobby {
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum LobbyChange {
-    /// Everybody may change their own team; the rest is up to the host.
+    /// Everybody may change their own team and commander; the rest is up to the host.
     Team {
         slot: u8,
         team: u8,
+    },
+    Commander {
+        slot: u8,
+        commander: Kind,
     },
     Mode(Mode),
     Map(MapId),

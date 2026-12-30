@@ -94,7 +94,7 @@ impl Bot {
             .iter()
             .copied()
             .filter(|&other| world.team(other) as usize == team)
-            .filter(|&other| world.kind(other).is_mobile() && world.kind(other) != Kind::Commander)
+            .filter(|&other| world.kind(other).is_mobile() && !world.kind(other).is_commander())
             .map(|other| world.position(other))
             .filter(|&q| lane_distance(lane, q) < 30.0)
             .min_by(|a, b| a.distance(goal).total_cmp(&b.distance(goal)));
@@ -228,20 +228,58 @@ pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
     let p = world.position(id);
     let near = seen_enemies(world, team, p, 26.0);
     let close = near.iter().filter(|q| q.distance(p) < 12.0).count();
-    if near.len() >= 4 {
-        let middle = near.iter().sum::<Vec2>() / near.len() as f32;
-        world.cast(id, Ability::SlagShot, middle);
+    let middle = near.iter().sum::<Vec2>() / near.len().max(1) as f32;
+    let kind = world.kind(id);
+    if kind == Kind::Barrow {
+        fight_as_barrow(world, id, &near, middle);
+    } else {
+        if near.len() >= 4 {
+            world.cast(id, Ability::SlagShot, middle);
+        }
         if near.len() >= 12 {
             world.cast(id, Ability::Eruption, middle);
         }
-    }
-    if close >= 4 {
-        world.cast(id, Ability::Stoke, p);
+        if close >= 4 {
+            world.cast(id, Ability::Stoke, p);
+        }
     }
     // Fall back to recover, like a careful player.
     if world.health(id) < 0.35 && !near.is_empty() {
         let home = world.map().base(team);
-        world.cast(id, Ability::PistonDash, home);
+        // Whatever the commander has to get away.
+        world.cast(id, Ability::of(kind)[2], home);
         world.order_move(&[id], home, false);
+    }
+}
+
+fn fight_as_barrow(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
+    let p = world.position(id);
+    let wrecks = world.wrecks().iter();
+    let food: f32 = wrecks
+        .filter(|wreck| wreck.position.distance(p) < Ability::Devour.radius())
+        .map(|wreck| wreck.metal)
+        .sum();
+    let health = world.health(id);
+    if health < 0.8 && food > 25.0 || health < 0.6 && !near.is_empty() {
+        world.cast(id, Ability::Devour, p);
+    }
+    // Enemy commanders are the best catch.
+    let team = world.team(id);
+    let prey = world
+        .ids()
+        .iter()
+        .filter(|&&other| world.team(other) != team && world.kind(other).is_commander())
+        .filter(|&&other| world.is_seen(team as usize, other))
+        .map(|&other| world.position(other))
+        .find(|q| (6.0..Ability::Hook.range()).contains(&q.distance(p)));
+    if let Some(prey) = prey {
+        world.cast(id, Ability::Hook, prey);
+    }
+    if near.len() >= 6 {
+        world.cast(id, Ability::Stampede, p);
+    }
+    let charge = world.charge(world.owner(id) as usize);
+    if near.len() >= 10 && charge > 0.6 {
+        world.cast(id, Ability::Avalanche, middle);
     }
 }

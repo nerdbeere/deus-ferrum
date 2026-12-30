@@ -1,5 +1,6 @@
 //! Players, metal, factories and wrecks.
 
+use crate::barrow;
 use crate::hero::Hero;
 use crate::kinds::Kind;
 use crate::world::{DT, UnitId, World};
@@ -19,7 +20,7 @@ pub const RECLAIM_RADIUS: f32 = 14.0;
 /// Metal per second from each wreck, and how many at once.
 const RECLAIM_RATE: f32 = 12.0;
 const RECLAIM_WRECKS: usize = 5;
-const WRECK_SECONDS: f32 = 45.0;
+pub(crate) const WRECK_SECONDS: f32 = 45.0;
 /// Wrecks closer together than this become one pile.
 const PILE: f32 = 1.6;
 const PILE_METAL: f32 = 60.0;
@@ -45,7 +46,7 @@ impl Player {
             team,
             commander: None,
             respawn: None,
-            hero: Hero::new(),
+            hero: Hero::new(Kind::Kiln),
             metal: 400.0,
             income: INCOME[0],
             reclaimed: 0.0,
@@ -194,28 +195,38 @@ impl World {
                 continue;
             };
             let p = self.position(id);
+            let (reach, most) = match self.players[player].hero.kind {
+                Kind::Barrow => (barrow::RECLAIM_REACH, barrow::RECLAIM_WRECKS),
+                _ => (RECLAIM_RADIUS, RECLAIM_WRECKS),
+            };
             let mut near: Vec<(f32, usize)> = self
                 .wrecks
                 .iter()
                 .enumerate()
                 .map(|(k, wreck)| (wreck.position.distance(p), k))
-                .filter(|(distance, _)| *distance < RECLAIM_RADIUS)
+                .filter(|(distance, _)| *distance < reach)
                 .collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
             let mut metal = 0.0;
-            for &(_, k) in near.iter().take(RECLAIM_WRECKS) {
+            for &(_, k) in near.iter().take(most) {
                 let wreck = &mut self.wrecks[k];
                 let part = (RECLAIM_RATE * DT).min(wreck.metal);
                 wreck.metal -= part;
                 metal += part;
                 self.reclaiming.push((player as u8, wreck.position));
             }
-            let player = &mut self.players[player];
-            player.metal += metal * (1.0 - self.team_share);
-            player.reclaimed += metal;
-            self.teams[player.team as usize].bank += metal * self.team_share;
+            self.earn_reclaimed(player, metal);
         }
         self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
+    }
+
+    /// Share metal from wrecks between the player and the team.
+    pub(crate) fn earn_reclaimed(&mut self, player: usize, metal: f32) {
+        let player = &mut self.players[player];
+        player.hero.reclaimed(metal);
+        player.metal += metal * (1.0 - self.team_share);
+        player.reclaimed += metal;
+        self.teams[player.team as usize].bank += metal * self.team_share;
     }
 
     fn run_factories(&mut self) {

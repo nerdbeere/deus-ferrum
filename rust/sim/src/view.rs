@@ -3,7 +3,7 @@
 
 use crate::combat::{EffectKind, Look};
 use crate::game::Match;
-use crate::hero::{FULL_HEAT, ZoneKind};
+use crate::hero::ZoneKind;
 use crate::kinds::Kind;
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
@@ -108,8 +108,8 @@ impl UnitView {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct HeroView {
     pub unit: UnitId,
-    /// From 0 to 1.
-    pub heat: f32,
+    /// From 0 to 1: Kiln's heat or Barrow's load.
+    pub charge: f32,
     /// In relation to full health.
     pub shield: f32,
     pub is_melting_down: bool,
@@ -354,8 +354,8 @@ impl Observer {
             {
                 update.heroes.push(HeroView {
                     unit,
-                    heat: world.heat(player) / FULL_HEAT,
-                    shield: world.shield(player) / Kind::Commander.stats().health,
+                    charge: world.charge(player),
+                    shield: world.shield(player) / world.kind(unit).stats().health,
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
                 });
@@ -368,7 +368,7 @@ impl Observer {
                 update.reclaiming.push((unit, Spot2::new(wreck)));
             }
         }
-        let shots = world.projectiles().iter().chain(world.slags());
+        let shots = world.projectiles().iter().chain(world.ability_shots());
         update.shots = shots
             .filter(|shot| shot.team as usize == team || sees_high(shot.position))
             .map(|shot| ShotView {

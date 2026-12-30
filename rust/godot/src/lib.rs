@@ -9,7 +9,7 @@ use godot::prelude::*;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
-    Ability, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, EffectKind, Kind, MARGIN, Mode,
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, EffectKind, Kind, MARGIN, Mode,
     REPAIR_RADIUS, UnitId, VISION_CELL,
 };
 use session::Running;
@@ -55,12 +55,31 @@ impl GameSim {
     fn mode(&self) -> Mode {
         self.running.start.setup.mode
     }
+
+    fn my_commander(&self) -> Kind {
+        self.running.start.setup.seats[self.running.start.you as usize].commander
+    }
+
+    fn ability(&self, slot: i64) -> Ability {
+        Ability::of(self.my_commander())[slot as usize]
+    }
 }
 
 #[godot_api]
 impl GameSim {
     #[constant]
-    const COMMANDER: i64 = Kind::Commander as i64;
+    const AIM_LINE: i64 = Aim::Line as i64;
+    #[constant]
+    const AIM_DASH: i64 = Aim::Dash as i64;
+    #[constant]
+    const AIM_AROUND: i64 = Aim::Around as i64;
+    #[constant]
+    const AIM_AREA: i64 = Aim::Area as i64;
+
+    #[constant]
+    const KILN: i64 = Kind::Kiln as i64;
+    #[constant]
+    const BARROW: i64 = Kind::Barrow as i64;
     #[constant]
     const BOT: i64 = Kind::Bot as i64;
     #[constant]
@@ -354,7 +373,7 @@ impl GameSim {
 
     #[func]
     fn full_health(&self) -> f32 {
-        Kind::Commander.stats().health
+        self.my_commander().stats().health
     }
 
     #[func]
@@ -369,23 +388,35 @@ impl GameSim {
 
     #[func]
     fn full_cooldown(&self, ability: i64) -> f32 {
-        Ability::ALL[ability as usize].cooldown()
+        self.ability(ability).cooldown()
     }
 
     #[func]
     fn ability_range(&self, ability: i64) -> f32 {
-        Ability::ALL[ability as usize].range()
+        self.ability(ability).range()
     }
 
     #[func]
     fn ability_radius(&self, ability: i64) -> f32 {
-        Ability::ALL[ability as usize].radius()
+        self.ability(ability).radius()
     }
 
-    /// From 0 to 1.
+    /// How an ability is aimed: one of the `AIM_` constants.
     #[func]
-    fn heat(&self) -> f32 {
-        self.snapshot.heat
+    fn ability_aim(&self, ability: i64) -> i64 {
+        self.ability(ability).aim() as i64
+    }
+
+    /// Which commander the player chose.
+    #[func]
+    fn commander_kind(&self) -> i64 {
+        self.my_commander() as i64
+    }
+
+    /// What the commander's passive has built up, from 0 to 1: Kiln's heat or Barrow's load.
+    #[func]
+    fn charge(&self) -> f32 {
+        self.snapshot.charge
     }
 
     #[func]
@@ -467,7 +498,7 @@ impl GameSim {
     #[func]
     fn cast(&self, ability: i64, target: Vector2) {
         self.running.send(Command::Cast {
-            ability: Ability::ALL[ability as usize],
+            ability: self.ability(ability),
             target: to_sim(target),
         });
     }
@@ -762,7 +793,7 @@ impl GameSim {
     #[func]
     fn commander_names(&self, alpha: f32) -> Array<VarDictionary> {
         let units = self.snapshot.units.iter();
-        let commanders = units.filter(|unit| unit.kind == Kind::Commander && unit.side != OWN);
+        let commanders = units.filter(|unit| unit.kind.is_commander() && unit.side != OWN);
         let names = commanders.map(|unit| {
             vdict! {
                 "position": unit.previous.lerp(unit.position, alpha),

@@ -81,7 +81,8 @@ pub struct Snapshot {
     pub fog: Vec<u8>,
     pub me: PlayerView,
     pub commander_health: f32,
-    pub heat: f32,
+    /// Of the commander's passive, from 0 to 1.
+    pub charge: f32,
     pub is_melting_down: bool,
     pub shield: f32,
     /// Health of both Cores: ours and theirs.
@@ -149,7 +150,7 @@ pub struct SnapshotMaker {
 /// Half a step in meters. The unit meshes use the same values.
 fn stride(kind: Kind) -> f32 {
     match kind {
-        Kind::Commander => 1.1,
+        Kind::Kiln | Kind::Barrow => 1.1,
         Kind::Bot => 0.3,
         Kind::AntiArmor => 0.35,
         Kind::Colossus => 1.2,
@@ -159,7 +160,7 @@ fn stride(kind: Kind) -> f32 {
 
 fn icon_pixels(kind: Kind) -> f32 {
     match kind {
-        Kind::Commander => 46.0,
+        Kind::Kiln | Kind::Barrow => 46.0,
         Kind::Bot => 15.0,
         Kind::AntiArmor => 19.0,
         Kind::Tank => 23.0,
@@ -201,8 +202,10 @@ fn push(
 
 /// Molten metal, whatever the team.
 const FIRE: Vec3 = Vec3::new(1.7, 0.55, 0.08);
-/// Marks a puff from the commander's chimneys, after the kinds of `EffectKind`.
-const SMOKE: f32 = 8.0;
+/// Scrap in flight, still warm.
+const STEEL: Vec3 = Vec3::new(0.95, 0.72, 0.5);
+/// Marks a puff from Kiln's chimneys, after the kinds of `EffectKind`.
+const SMOKE: f32 = 9.0;
 
 fn uniform(scale: f32) -> [Vec3; 3] {
     [Vec3::X * scale, Vec3::Y * scale, Vec3::Z * scale]
@@ -314,7 +317,7 @@ impl SnapshotMaker {
             commander_health: commander
                 .and_then(|id| known.unit(id))
                 .map_or(0.0, UnitView::health),
-            heat: hero.map_or(0.0, |hero| hero.heat),
+            charge: hero.map_or(0.0, |hero| hero.charge),
             is_melting_down: hero.is_some_and(|hero| hero.is_melting_down),
             shield: hero.map_or(0.0, |hero| hero.shield),
             cores,
@@ -394,12 +397,12 @@ impl SnapshotMaker {
             let axes = [up.cross(z), up, z];
             let hero = known.hero(id);
             let heat = match hero {
-                Some(hero) => hero.heat,
+                Some(hero) => hero.charge,
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
             let action = hero.map_or(0.0, |hero| (1.0 - hero.since_attack * 4.0).max(0.0));
-            if hero.is_some() {
+            if kind == Kind::Kiln {
                 let tick = known.now.tick;
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
             }
@@ -427,7 +430,7 @@ impl SnapshotMaker {
             );
 
             // The player's own commander is always marked, so that it can be found in a crowd.
-            let is_hero = kind == Kind::Commander;
+            let is_hero = kind.is_commander();
             let own_commander = is_hero && side == OWN;
             if is_visible && (selected || own_commander) {
                 let scale = if own_commander { 1.5 } else { 1.25 };
@@ -442,7 +445,7 @@ impl SnapshotMaker {
             let health = unit.health();
             let important = matches!(
                 kind,
-                Kind::Commander | Kind::Colossus | Kind::Bastion | Kind::Core
+                Kind::Kiln | Kind::Barrow | Kind::Colossus | Kind::Bastion | Kind::Core
             );
             let is_hurt = health < 1.0 && (selected || stats.radius >= 1.0);
             if is_visible && (important || is_hurt) {
@@ -454,13 +457,13 @@ impl SnapshotMaker {
                     (side == ENEMY) as u8 as f32 + 2.0 * (shield * 100.0).round(),
                     health,
                     match kind {
-                        Kind::Commander => 92.0,
+                        Kind::Kiln | Kind::Barrow => 92.0,
                         Kind::Bastion => 80.0,
                         Kind::Core => 150.0,
                         _ => pixels,
                     },
                     match kind {
-                        Kind::Commander | Kind::Core => 11.0,
+                        Kind::Kiln | Kind::Barrow | Kind::Core => 11.0,
                         Kind::Colossus | Kind::Bastion => 7.0,
                         _ => 4.0,
                     },
@@ -503,7 +506,7 @@ impl SnapshotMaker {
                 selected as u8 as f32,
             ];
             let out = match kind {
-                Kind::Commander | Kind::Colossus => big_icons,
+                Kind::Kiln | Kind::Barrow | Kind::Colossus => big_icons,
                 _ if !kind.is_mobile() => big_icons,
                 _ => &mut buffers[ICONS],
             };
@@ -664,6 +667,8 @@ fn shots(known: &Known, team: u8, out: &mut Vec<f32>) {
             Look::Ingot => (0.9, 0.3, FIRE * 1.3),
             Look::HotIngot => (1.3, 0.5, FIRE * 2.2),
             Look::Slag => (2.4, 1.2, FIRE * 2.0),
+            Look::Scrap => (0.9, 0.42, STEEL),
+            Look::Hook => (1.5, 0.6, STEEL * 1.4),
         };
         let velocity = shot.velocity.get();
         let axes = along(velocity, length, width);
@@ -706,7 +711,7 @@ fn effects(known: &Known, team: u8, buffers: &mut [Vec<f32>; BUFFERS]) {
             effect.kind.duration(),
         ];
         let is_ring = matches!(effect.kind, EffectKind::Stoke | EffectKind::Repair);
-        let is_shock = is_ring || effect.kind == EffectKind::Eruption;
+        let is_shock = is_ring || matches!(effect.kind, EffectKind::Eruption | EffectKind::Crash);
         if !is_ring {
             let axes = uniform(size);
             push(&mut buffers[BURSTS], axes, position, color, Vec3::ZERO, age);
@@ -718,7 +723,7 @@ fn effects(known: &Known, team: u8, buffers: &mut [Vec<f32>; BUFFERS]) {
     }
 }
 
-/// Two stacks on the commander's back that smoke all the time, and glow when it is hot.
+/// Two stacks on Kiln's back that smoke all the time, and glow when it is hot.
 fn chimney_smoke(tick: u32, aim: f32, position: Vec3, back: Vec3, heat: f32, out: &mut Vec<f32>) {
     const PUFFS: usize = 10;
     let forward = Vec2::from_angle(aim);

@@ -24,6 +24,7 @@ pub enum Mode {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Seat {
     pub team: u8,
+    pub commander: Kind,
     pub is_bot: bool,
 }
 
@@ -197,7 +198,10 @@ impl Match {
         if setup.mode == Mode::Lanes {
             world.team_share = 0.5;
         }
-        for player in 0..players {
+        for (player, seat) in setup.seats.iter().enumerate() {
+            if seat.commander.is_commander() {
+                world.players[player].hero.kind = seat.commander;
+            }
             world.spawn_commander(player);
         }
         let bots = (0..players).filter(|&i| setup.seats[i].is_bot);

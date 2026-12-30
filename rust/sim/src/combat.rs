@@ -4,6 +4,7 @@
 //! shot in flight hits whoever it meets. Everything here has a height, so tall units
 //! can fire over small ones.
 
+use crate::economy::WRECK_SECONDS;
 use crate::grid::Grid;
 use crate::kinds::*;
 use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
@@ -32,6 +33,7 @@ const ATTACK_WINDUP: f32 = 0.1;
 const STOKED_FIRE: f32 = 1.5;
 const MELTDOWN_FIRE: f32 = 2.0;
 const MELTDOWN_SPLASH: f32 = 4.0;
+const SCRAP_SPLASH: f32 = 2.8;
 /// Error of radar contacts in meters.
 const RADAR_ERROR: f32 = 3.0;
 
@@ -83,6 +85,9 @@ pub enum Look {
     Ingot,
     HotIngot,
     Slag,
+    /// Barrow's attack, and its claw.
+    Scrap,
+    Hook,
 }
 
 /// Positions are (map x, height, map y), like in Godot.
@@ -99,12 +104,14 @@ pub struct Projectile {
     weapon: &'static Weapon,
     /// Homing shots follow this unit.
     target: Option<UnitId>,
+    /// Damage factor of homing shots.
+    power: f32,
 }
 
 impl Projectile {
     /// Something that flies straight and is moved by whoever made it.
     pub(crate) fn plain(position: Vec3, velocity: Vec3, look: Look, team: u8) -> Self {
-        let weapon = Kind::Commander.stats().weapon.as_ref();
+        let weapon = Kind::Kiln.stats().weapon.as_ref();
         Self {
             position,
             previous: position,
@@ -116,6 +123,7 @@ impl Projectile {
             owner: UnitId::MAX,
             weapon: weapon.expect("the commander is armed"),
             target: None,
+            power: 1.0,
         }
     }
 }
@@ -142,6 +150,8 @@ pub enum EffectKind {
     /// Small glowing bits, for trails.
     Ember,
     Repair,
+    /// A load of scrap comes down.
+    Crash,
 }
 
 #[derive(Clone, Copy)]
@@ -165,6 +175,7 @@ impl EffectKind {
             EffectKind::Eruption => 1.4,
             EffectKind::Ember => 0.5,
             EffectKind::Repair => 0.9,
+            EffectKind::Crash => 1.2,
         }
     }
 }
@@ -181,7 +192,7 @@ pub(crate) struct Target {
 
 pub(crate) struct Combat {
     projectiles: Vec<Projectile>,
-    beams: Vec<Beam>,
+    pub beams: Vec<Beam>,
     pub effects: Vec<Effect>,
     all: Vec<Target>,
     large: Vec<Target>,
@@ -276,9 +287,11 @@ impl World {
         &self.combat.projectiles
     }
 
-    /// The commanders' slag shots.
-    pub fn slags(&self) -> impl Iterator<Item = &Projectile> {
-        self.slags.iter().map(|slag| &slag.shot)
+    /// Slag shots and hooks of the commanders.
+    pub fn ability_shots(&self) -> impl Iterator<Item = &Projectile> {
+        let hooks = self.players.iter().filter_map(|p| p.hero.hook.as_ref());
+        let slags = self.slags.iter().map(|slag| &slag.shot);
+        slags.chain(hooks.map(|hook| &hook.shot))
     }
 
     pub fn beams(&self) -> &[Beam] {
@@ -302,6 +315,7 @@ impl World {
         }
         self.fly_projectiles();
         self.fly_slags();
+        self.update_barrows();
         self.update_zones();
         self.run_structures();
         self.apply_damage();
@@ -423,7 +437,7 @@ impl World {
     fn update_gun(&mut self, i: usize) {
         let kind = self.bodies[i].kind;
         self.units[i].gun.previous_aim = self.units[i].gun.aim;
-        if kind == Kind::Commander {
+        if kind.is_commander() {
             let health = &mut self.units[i].health;
             *health = (*health + COMMANDER_REGENERATION * DT).min(kind.stats().health);
         }
@@ -439,7 +453,7 @@ impl World {
         if self.units[i].stoked_until > self.tick {
             rate *= STOKED_FIRE;
         }
-        if kind == Kind::Commander && self.is_melting_down(owner) {
+        if kind.is_commander() && self.is_melting_down(owner) {
             rate *= MELTDOWN_FIRE;
         }
         self.units[i].gun.reload -= DT * rate;
@@ -456,11 +470,7 @@ impl World {
             gun.in_range = false;
             gun.blocked = 0;
             gun.windup = 0.0;
-            turn_gun(
-                gun,
-                heading,
-                if kind == Kind::Commander { 100.0 } else { 0.4 },
-            );
+            turn_gun(gun, heading, if kind.is_commander() { 100.0 } else { 0.4 });
             return;
         };
 
@@ -481,7 +491,7 @@ impl World {
         let gun = &mut self.units[i].gun;
         let in_range = edge <= weapon.range && distance >= weapon.min_range && gun.in_sight;
         gun.in_range = in_range;
-        if kind == Kind::Commander {
+        if kind.is_commander() {
             // Attacks need a stand, and walking away cancels them.
             if self.desired[i] != Vec2::ZERO || self.players[owner].hero.dash.is_some() {
                 gun.windup = 0.0;
@@ -584,13 +594,13 @@ impl World {
         // Whoever is ready to walk over looks further than the weapon reaches.
         let passing = match unit.orders.front() {
             Some(order) => order.stance == Stance::Pass,
-            None => kind == Kind::Commander,
+            None => kind.is_commander(),
         };
         let area = match unit.orders.front().map(|order| order.stance) {
             Some(Stance::Area { center, radius }) => Some((center, radius)),
             _ => None,
         };
-        let reach = if kind == Kind::Commander && !passing {
+        let reach = if kind.is_commander() && !passing {
             // Attack-moving, take on what is close, not whatever is on the horizon.
             weapon.range + 6.0
         } else if passing || is_arc {
@@ -633,14 +643,14 @@ impl World {
                             1.0
                         };
                         // Neighbors should not all pick the same target.
-                        let taste = if kind == Kind::Commander {
+                        let taste = if kind.is_commander() {
                             0
                         } else {
                             (self.ids[i] ^ k.wrapping_mul(0x9E37_79B9)) % 64
                         };
                         // Fortifications leave commanders alone while there are others.
                         let spared = if kind == Kind::Bastion
-                            && self.bodies[k as usize].kind == Kind::Commander
+                            && self.bodies[k as usize].kind.is_commander()
                         {
                             3.0
                         } else {
@@ -681,6 +691,7 @@ impl World {
             team,
             age: 0.0,
         });
+        let mut power = 1.0;
         let (velocity, gravity, life, look) = match weapon.flight {
             Flight::Beam => {
                 let end = match self
@@ -720,10 +731,11 @@ impl World {
             Flight::Homing(speed) => {
                 let hero = &mut self.players[self.bodies[i].owner as usize].hero;
                 hero.attacked();
-                let look = if hero.meltdown > 0.0 {
-                    Look::HotIngot
-                } else {
-                    Look::Ingot
+                power = hero.power();
+                let look = match hero.kind {
+                    Kind::Barrow => Look::Scrap,
+                    _ if hero.meltdown > 0.0 => Look::HotIngot,
+                    _ => Look::Ingot,
                 };
                 ((goal - tip).normalize_or(Vec3::X) * speed, 0.0, 5.0, look)
             }
@@ -745,6 +757,7 @@ impl World {
             owner: self.ids[i],
             weapon,
             target: self.units[i].gun.target,
+            power,
         });
     }
 
@@ -809,19 +822,28 @@ impl World {
             return true;
         }
         self.hit(goal, Some(target as u32), shot.weapon, shot.team);
-        if shot.look == Look::HotIngot {
+        let damage = shot.weapon.damage * shot.power;
+        let extra = damage - shot.weapon.damage;
+        self.combat.damage.push((target as u32, extra));
+        // Unlike other explosions, those of commanders spare their allies.
+        let burst = match shot.look {
+            Look::HotIngot => Some((MELTDOWN_SPLASH, 0.6)),
+            Look::Scrap => Some((SCRAP_SPLASH, 0.5)),
+            _ => None,
+        };
+        if let Some((radius, share)) = burst {
             let mut hits = std::mem::take(&mut self.combat.damage);
-            for near in self.combat.near_line(q, q, MELTDOWN_SPLASH) {
+            for near in self.combat.near_line(q, q, radius) {
                 let edge = near.position.distance(q) - near.radius;
-                if near.team != shot.team && near.unit != target as u32 && edge < MELTDOWN_SPLASH {
-                    hits.push((near.unit, shot.weapon.damage * 0.6));
+                if near.team != shot.team && near.unit != target as u32 && edge < radius {
+                    hits.push((near.unit, damage * share));
                 }
             }
             self.combat.damage = hits;
             self.combat.effects.push(Effect {
                 kind: EffectKind::Explosion,
                 position: goal,
-                size: MELTDOWN_SPLASH * 0.6,
+                size: radius * 0.6,
                 team: shot.team,
                 age: 0.0,
             });
@@ -909,6 +931,11 @@ impl World {
             let owner = &mut self.players[body.owner as usize];
             if owner.commander == Some(self.ids[i]) {
                 owner.commander = None;
+                let spilled = std::mem::take(&mut owner.hero.load);
+                if spilled > 1.0 {
+                    self.add_wreck(p + Vec2::splat(1.2), spilled, WRECK_SECONDS);
+                }
+                let owner = &mut self.players[body.owner as usize];
                 let minutes = self.tick as f32 * DT / 60.0;
                 let seconds = (6.0 + 1.5 * minutes).min(40.0);
                 owner.respawn = Some(self.tick + (seconds * TICK_RATE as f32) as u32);

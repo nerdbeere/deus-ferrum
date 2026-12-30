@@ -366,6 +366,11 @@ impl World {
         self.players[player].commander
     }
 
+    /// Which commander a player has, whether it is alive or not.
+    pub fn commander_kind(&self, player: usize) -> Kind {
+        self.players[player].hero.kind
+    }
+
     /// Seconds until a dead commander returns.
     pub fn respawn_seconds(&self, player: usize) -> Option<f32> {
         let due = self.players[player].respawn;
@@ -380,7 +385,7 @@ impl World {
         // In front of the Core, alternating to both sides: 0, 5, -5, 10, -10.
         let side = (row / 2.0).ceil() * if row % 2.0 == 0.0 { -5.0 } else { 5.0 };
         let at = self.map.base(team as usize) + Vec2::new(0.0, side);
-        self.spawn(Kind::Commander, player as u8, at)
+        self.spawn(self.players[player].hero.kind, player as u8, at)
     }
 
     /// Add a unit at the closest place to `at` where it fits.
@@ -439,8 +444,10 @@ impl World {
             seen: 1 << team,
             radar: 0,
         });
-        if kind == Kind::Commander {
-            self.players[owner as usize].commander = Some(id);
+        if kind.is_commander() {
+            let player = &mut self.players[owner as usize];
+            player.commander = Some(id);
+            player.hero.kind = kind;
         }
         if kind == Kind::Factory {
             let ahead = Vec2::new(if team == 0 { 9.0 } else { -9.0 }, 0.0);

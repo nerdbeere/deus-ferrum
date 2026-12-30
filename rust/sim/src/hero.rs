@@ -1,8 +1,10 @@
-//! The commander "Kiln, the Walking Foundry", and building structures.
+//! What all commanders share, the commander "Kiln, the Walking Foundry", and building
+//! structures. For Barrow see `barrow.rs`.
 //!
 //! Kiln runs on heat: fighting heats it up, and at full heat it melts down, which makes
 //! its attacks faster and explosive for a while.
 
+use crate::barrow::{AVALANCHE_EMPTY, AVALANCHE_FULL, FULL_LOAD, Hook, STAMPEDE_SECONDS};
 use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
 use crate::kinds::{Kind, Structure};
 use crate::world::{DT, UnitId, World};
@@ -20,29 +22,76 @@ pub enum Ability {
     PistonDash,
     /// R: the ground erupts after a short warning.
     Eruption,
+    /// Barrow's Q: a claw on a chain that pulls the first enemy it meets.
+    Hook,
+    /// W: swallows the wrecks around it, which repairs it.
+    Devour,
+    /// E: runs faster for a while and tramples enemies.
+    Stampede,
+    /// R: hurls its whole load of scrap.
+    Avalanche,
+}
+
+/// How the player aims an ability.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Aim {
+    /// All the way in one direction.
+    Line,
+    /// In one direction, up to the cursor.
+    Dash,
+    /// Around the commander.
+    Around,
+    /// A circle at the cursor.
+    Area,
 }
 
 impl Ability {
-    pub const ALL: [Ability; 4] = [
-        Ability::SlagShot,
-        Ability::Stoke,
-        Ability::PistonDash,
-        Ability::Eruption,
-    ];
+    /// The abilities of a commander, for the keys Q, W, E and R.
+    pub fn of(commander: Kind) -> [Ability; 4] {
+        match commander {
+            Kind::Barrow => [
+                Ability::Hook,
+                Ability::Devour,
+                Ability::Stampede,
+                Ability::Avalanche,
+            ],
+            _ => [
+                Ability::SlagShot,
+                Ability::Stoke,
+                Ability::PistonDash,
+                Ability::Eruption,
+            ],
+        }
+    }
+
+    /// Which of the four keys it is on.
+    fn slot(self) -> usize {
+        self as usize % 4
+    }
+
+    pub fn aim(self) -> Aim {
+        match self {
+            Ability::SlagShot | Ability::Hook => Aim::Line,
+            Ability::PistonDash => Aim::Dash,
+            Ability::Stoke | Ability::Devour | Ability::Stampede => Aim::Around,
+            Ability::Eruption | Ability::Avalanche => Aim::Area,
+        }
+    }
 
     /// Seconds between uses.
     pub fn cooldown(self) -> f32 {
-        [4.0, 12.0, 7.0, 40.0][self as usize]
+        [4.0, 12.0, 7.0, 40.0, 9.0, 14.0, 11.0, 45.0][self as usize]
     }
 
     /// How far it reaches from the commander.
     pub fn range(self) -> f32 {
-        [30.0, 0.0, 14.0, 38.0][self as usize]
+        [30.0, 0.0, 14.0, 38.0, 24.0, 0.0, 0.0, 34.0][self as usize]
     }
 
     /// Half the width of a line, or the radius of an area.
     pub fn radius(self) -> f32 {
-        [1.5, 15.0, 2.6, 10.0][self as usize]
+        [1.5, 15.0, 2.6, 10.0, 1.2, 12.0, 3.2, 9.0][self as usize]
     }
 }
 
@@ -77,6 +126,7 @@ pub(crate) struct Dash {
 
 /// State of a player's commander beyond that of an ordinary unit.
 pub(crate) struct Hero {
+    pub kind: Kind,
     pub cooldowns: [f32; 4],
     pub heat: f32,
     /// Seconds left of the meltdown.
@@ -88,13 +138,19 @@ pub(crate) struct Hero {
     /// Seconds since the last ability or attack, for animation.
     pub since_cast: f32,
     pub since_attack: f32,
+    /// Barrow's scrap, up to `FULL_LOAD`.
+    pub load: f32,
+    pub hook: Option<Hook>,
+    /// Seconds left of the stampede.
+    pub stampede: f32,
     /// Building that the commander is on its way to.
     pub plan: Option<(Kind, Vec2)>,
 }
 
 impl Hero {
-    pub fn new() -> Self {
+    pub fn new(kind: Kind) -> Self {
         Self {
+            kind,
             cooldowns: [0.0; 4],
             heat: 0.0,
             meltdown: 0.0,
@@ -104,6 +160,9 @@ impl Hero {
             dash: None,
             since_cast: 10.0,
             since_attack: 10.0,
+            load: 0.0,
+            hook: None,
+            stampede: 0.0,
             plan: None,
         }
     }
@@ -122,7 +181,9 @@ impl Hero {
     /// An attack leaves the barrel.
     pub fn attacked(&mut self) {
         self.since_attack = 0.0;
-        self.add_heat(ATTACK_HEAT);
+        if self.kind == Kind::Kiln {
+            self.add_heat(ATTACK_HEAT);
+        }
     }
 
     fn update(&mut self) {
@@ -132,6 +193,7 @@ impl Hero {
         self.since_cast += DT;
         self.since_attack += DT;
         self.since_heated += DT;
+        self.stampede = (self.stampede - DT).max(0.0);
         self.shield_left -= DT;
         if self.shield_left <= 0.0 {
             self.shield = 0.0;
@@ -144,8 +206,9 @@ impl Hero {
         }
     }
 
-    /// What is left of the damage after the shield.
+    /// What is left of the damage after armor and shield.
     pub fn absorb(&mut self, damage: f32) -> f32 {
+        let damage = damage * self.armor();
         let absorbed = damage.min(self.shield);
         self.shield -= absorbed;
         damage - absorbed
@@ -167,6 +230,8 @@ pub enum ZoneKind {
     Warning,
     /// Burning ground.
     Lava,
+    /// Scrap is about to come down.
+    Falling,
 }
 
 #[derive(Clone, Copy)]
@@ -179,6 +244,8 @@ pub struct Zone {
     /// Seconds.
     pub age: f32,
     pub duration: f32,
+    /// At the end, or per second for lava.
+    pub damage: f32,
 }
 
 impl World {
@@ -193,6 +260,15 @@ impl World {
 
     pub fn heat(&self, player: usize) -> f32 {
         self.players[player].hero.heat
+    }
+
+    /// What the commander's passive has built up, from 0 to 1: heat or scrap.
+    pub fn charge(&self, player: usize) -> f32 {
+        let hero = &self.players[player].hero;
+        match hero.kind {
+            Kind::Barrow => hero.load / FULL_LOAD,
+            _ => hero.heat / FULL_HEAT,
+        }
     }
 
     pub fn is_melting_down(&self, player: usize) -> bool {
@@ -222,8 +298,9 @@ impl World {
         let Some(i) = self.find(id) else { return };
         let (team, owner) = (self.bodies[i].team, self.bodies[i].owner);
         let hero = &mut self.players[owner as usize].hero;
-        let slot = ability as usize;
-        if self.bodies[i].kind != Kind::Commander || hero.cooldowns[slot] > 0.0 {
+        let slot = ability.slot();
+        let is_own = hero.kind == self.bodies[i].kind && Ability::of(hero.kind).contains(&ability);
+        if !is_own || hero.cooldowns[slot] > 0.0 {
             return;
         }
         hero.cooldowns[slot] = ability.cooldown();
@@ -231,7 +308,7 @@ impl World {
         let p = self.position[i];
         let offset = target - p;
         let direction = offset.normalize_or(Vec2::from_angle(self.heading[i]));
-        if ability != Ability::Stoke {
+        if ability.aim() != Aim::Around {
             // Turn at once; the shot leaves in the same moment.
             self.heading[i] = direction.to_angle();
             self.units[i].gun.aim = self.heading[i];
@@ -287,12 +364,29 @@ impl World {
                     owner,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
+                    damage: ERUPTION_DAMAGE,
+                });
+            }
+            Ability::Hook => hero.hook = Some(Hook::throw(p, self.level[i], direction, team)),
+            Ability::Devour => self.devour(owner as usize, i),
+            Ability::Stampede => hero.stampede = STAMPEDE_SECONDS,
+            Ability::Avalanche => {
+                let load = std::mem::take(&mut hero.load) / FULL_LOAD;
+                self.zones.push(Zone {
+                    kind: ZoneKind::Falling,
+                    position: p + offset.clamp_length_max(ability.range()),
+                    radius: ability.radius(),
+                    team,
+                    owner,
+                    age: 0.0,
+                    duration: ERUPTION_DELAY,
+                    damage: AVALANCHE_EMPTY + (AVALANCHE_FULL - AVALANCHE_EMPTY) * load,
                 });
             }
         }
     }
 
-    fn effect(&mut self, kind: EffectKind, at: Vec2, above: f32, size: f32, team: u8) {
+    pub(crate) fn effect(&mut self, kind: EffectKind, at: Vec2, above: f32, size: f32, team: u8) {
         let height = self.map.ground().height(at) + above;
         self.combat.effects.push(Effect {
             kind,
@@ -310,6 +404,8 @@ impl World {
             let Some(i) = commander.and_then(|id| self.find(id)) else {
                 self.players[player].hero.dash = None;
                 self.players[player].hero.plan = None;
+                self.players[player].hero.hook = None;
+                self.players[player].hero.stampede = 0.0;
                 continue;
             };
             if let Some((kind, at)) = self.players[player].hero.plan
@@ -328,7 +424,7 @@ impl World {
     pub(crate) fn dash(&mut self, i: usize) -> bool {
         let body = self.bodies[i];
         let hero = &mut self.players[body.owner as usize].hero;
-        if body.kind != Kind::Commander {
+        if !body.kind.is_commander() {
             return false;
         }
         let Some(dash) = &mut hero.dash else {
@@ -433,6 +529,7 @@ impl World {
                 owner: slag.owner,
                 age: 0.0,
                 duration: 2.5,
+                damage: LAVA_DAMAGE,
             });
             false
         });
@@ -440,7 +537,14 @@ impl World {
     }
 
     /// Damage all enemies in a circle. Returns how many.
-    fn blast(&mut self, at: Vec2, radius: f32, damage: f32, team: u8, throw: f32) -> usize {
+    pub(crate) fn blast(
+        &mut self,
+        at: Vec2,
+        radius: f32,
+        damage: f32,
+        team: u8,
+        throw: f32,
+    ) -> usize {
         let mut hits = 0;
         for k in 0..self.units.len() {
             let offset = self.position[k] - at;
@@ -463,9 +567,13 @@ impl World {
         zones.retain_mut(|zone| {
             zone.age += DT;
             if zone.kind == ZoneKind::Lava {
-                self.blast(zone.position, zone.radius, LAVA_DAMAGE * DT, zone.team, 0.0);
+                self.blast(zone.position, zone.radius, zone.damage * DT, zone.team, 0.0);
+            } else if zone.age >= zone.duration && zone.kind == ZoneKind::Falling {
+                self.blast(zone.position, zone.radius, zone.damage, zone.team, 9.0);
+                let (at, team) = (zone.position, zone.team);
+                self.effect(EffectKind::Crash, at, 0.2, zone.radius, team);
             } else if zone.age >= zone.duration {
-                let hits = self.blast(zone.position, zone.radius, ERUPTION_DAMAGE, zone.team, 7.0);
+                let hits = self.blast(zone.position, zone.radius, zone.damage, zone.team, 7.0);
                 self.players[zone.owner as usize]
                     .hero
                     .add_heat((hits as f32 * 2.0).min(40.0));
@@ -481,6 +589,7 @@ impl World {
                     age: 0.0,
                     duration: 4.0,
                     radius: zone.radius * 0.85,
+                    damage: LAVA_DAMAGE,
                     ..*zone
                 });
             }

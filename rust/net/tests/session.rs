@@ -84,6 +84,13 @@ fn two_players_meet_and_play() {
     host.change(LobbyChange::AddBot(1));
     let lobby = host.lobby(|lobby| lobby.slots.len() == 4);
     assert_eq!(lobby.mode, Mode::Lanes);
+    // Everybody picks their own commander, and only that.
+    let pick = |slot, commander| LobbyChange::Commander { slot, commander };
+    guest.change(pick(0, Kind::Barrow));
+    guest.change(pick(1, Kind::Tank));
+    guest.change(pick(1, Kind::Barrow));
+    let lobby = host.lobby(|lobby| lobby.slots[1].commander == Kind::Barrow);
+    assert_eq!(lobby.slots[0].commander, Kind::Kiln);
     host.change(LobbyChange::Start);
     assert_eq!((host.start().you, guest.start().you), (0, 1));
 

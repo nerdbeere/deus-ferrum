@@ -54,12 +54,12 @@ fn assert_no_overlap(world: &World) {
 #[test]
 fn commander_stops_exactly_where_clicked() {
     let mut w = world(64, 64, |_| false);
-    let id = w.spawn(Kind::Commander, 0, vec2(10.0, 10.0)).unwrap();
+    let id = w.spawn(Kind::Kiln, 0, vec2(10.0, 10.0)).unwrap();
     let target = vec2(50.3, 41.7);
     w.order_move(&[id], target, false);
     let time = run_until_idle(&mut w, &[id], 20.0);
     assert!(w.position(id).distance(target) < 0.15);
-    let ideal = vec2(10.0, 10.0).distance(target) / Kind::Commander.stats().speed;
+    let ideal = vec2(10.0, 10.0).distance(target) / Kind::Kiln.stats().speed;
     assert!(time < ideal + 0.5, "took {time} s instead of {ideal} s");
 }
 
@@ -68,7 +68,7 @@ fn path_around_a_wall_is_close_to_the_shortest() {
     // A wall from the top edge down to y = 50.
     let mut w = world(80, 80, |p| (38.0..42.0).contains(&p.x) && p.y < 50.0);
     let (start, end) = (vec2(20.0, 20.0), vec2(60.0, 20.0));
-    let id = w.spawn(Kind::Commander, 0, start).unwrap();
+    let id = w.spawn(Kind::Kiln, 0, start).unwrap();
     w.order_move(&[id], end, false);
     let time = run_until_idle(&mut w, &[id], 40.0);
     assert!(w.position(id).distance(end) < 0.15);
@@ -76,7 +76,7 @@ fn path_around_a_wall_is_close_to_the_shortest() {
     let corners = [vec2(38.0 - r, 50.0 + r), vec2(42.0 + r, 50.0 + r)];
     let length =
         start.distance(corners[0]) + corners[0].distance(corners[1]) + corners[1].distance(end);
-    let ideal = length / Kind::Commander.stats().speed;
+    let ideal = length / Kind::Kiln.stats().speed;
     assert!(
         time < ideal * 1.08 + 0.5,
         "took {time} s, shortest is {ideal} s"
@@ -91,7 +91,7 @@ fn mixed_army_passes_a_choke_and_settles() {
     let mut ids = block(&mut w, Kind::Bot, 0, vec2(30.0, 30.0), 300);
     ids.extend(block(&mut w, Kind::Tank, 0, vec2(30.0, 65.0), 60));
     ids.extend(block(&mut w, Kind::Artillery, 0, vec2(55.0, 65.0), 20));
-    ids.extend(block(&mut w, Kind::Commander, 0, vec2(55.0, 45.0), 1));
+    ids.extend(block(&mut w, Kind::Kiln, 0, vec2(55.0, 45.0), 1));
     w.order_move(&ids, vec2(125.0, 50.0), false);
     run_until_idle(&mut w, &ids, 60.0);
     for &id in &ids {
@@ -134,7 +134,7 @@ fn idle_allies_make_way_and_return() {
     let mut w = world(100, 60, |_| false);
     let idle = block(&mut w, Kind::Bot, 0, vec2(50.0, 30.0), 200);
     let before: Vec<Vec2> = idle.iter().map(|&id| w.position(id)).collect();
-    let commander = w.spawn(Kind::Commander, 0, vec2(15.0, 30.0)).unwrap();
+    let commander = w.spawn(Kind::Kiln, 0, vec2(15.0, 30.0)).unwrap();
     w.order_move(&[commander], vec2(85.0, 30.0), false);
     let time = run_until_idle(&mut w, &[commander], 20.0);
     assert!(time < 13.0, "crowd slowed the commander down to {time} s");
@@ -176,7 +176,7 @@ fn enemies_block_a_choke() {
 #[test]
 fn click_inside_an_obstacle_goes_to_its_edge() {
     let mut w = world(80, 40, |p| p.distance(vec2(50.0, 20.0)) < 8.0);
-    let id = w.spawn(Kind::Commander, 0, vec2(10.0, 20.0)).unwrap();
+    let id = w.spawn(Kind::Kiln, 0, vec2(10.0, 20.0)).unwrap();
     w.order_move(&[id], vec2(46.0, 20.0), false);
     run_until_idle(&mut w, &[id], 20.0);
     assert!(
@@ -238,7 +238,7 @@ fn a_new_building_reroutes_moving_units() {
 #[test]
 fn queued_moves_run_in_order() {
     let mut w = world(80, 80, |_| false);
-    let id = w.spawn(Kind::Commander, 0, vec2(10.0, 10.0)).unwrap();
+    let id = w.spawn(Kind::Kiln, 0, vec2(10.0, 10.0)).unwrap();
     w.order_move(&[id], vec2(60.0, 10.0), false);
     w.order_move(&[id], vec2(60.0, 60.0), true);
     let mut corner = f32::INFINITY;
@@ -253,7 +253,7 @@ fn queued_moves_run_in_order() {
 #[test]
 fn stop_and_new_orders_take_effect_at_once() {
     let mut w = world(80, 80, |_| false);
-    let id = w.spawn(Kind::Commander, 0, vec2(40.0, 40.0)).unwrap();
+    let id = w.spawn(Kind::Kiln, 0, vec2(40.0, 40.0)).unwrap();
     w.order_move(&[id], vec2(70.0, 40.0), false);
     (0..10).for_each(|_| w.step());
     let turn = w.position(id);
@@ -288,7 +288,7 @@ fn duel_map_is_fair_and_connected() {
 fn a_passing_army_does_not_move_the_idle_commander() {
     let mut w = world(120, 60, |_| false);
     let post = vec2(60.0, 30.0);
-    let commander = w.spawn(Kind::Commander, 0, post).unwrap();
+    let commander = w.spawn(Kind::Kiln, 0, post).unwrap();
     let mut army = block(&mut w, Kind::Bot, 0, vec2(25.0, 30.0), 150);
     army.extend(block(&mut w, Kind::Tank, 0, vec2(40.0, 30.0), 20));
     w.order_move(&army, vec2(100.0, 30.0), false);
@@ -394,12 +394,12 @@ fn the_commander_gets_through_his_own_marching_army() {
     let mut w = world(200, 60, |_| false);
     let mut army = block(&mut w, Kind::Bot, 0, vec2(60.0, 30.0), 300);
     army.extend(block(&mut w, Kind::Tank, 0, vec2(85.0, 30.0), 60));
-    let commander = w.spawn(Kind::Commander, 0, vec2(35.0, 30.0)).unwrap();
+    let commander = w.spawn(Kind::Kiln, 0, vec2(35.0, 30.0)).unwrap();
     // Slow traffic: everyone wants to the same place just ahead.
     w.order_move(&army, vec2(95.0, 30.0), false);
     w.order_move(&[commander], vec2(140.0, 30.0), false);
     let time = run_until_idle(&mut w, &[commander], 40.0);
-    let ideal = 105.0 / Kind::Commander.stats().speed;
+    let ideal = 105.0 / Kind::Kiln.stats().speed;
     println!("commander through army: {time} s, {ideal} s when free");
     assert!(time < ideal * 1.3, "{time} s");
 }

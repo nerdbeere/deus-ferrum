@@ -4,8 +4,9 @@
 //! is clear, otherwise along the flow field), adjusts it to pass others, and then
 //! overlaps with units and walls are resolved on positions.
 
+use crate::barrow::STAMPEDE_SPEED;
 use crate::field::Field;
-use crate::kinds::{Flight, Kind, LARGE, Stats};
+use crate::kinds::{Flight, LARGE, Stats};
 use crate::world::{
     Body, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
 };
@@ -103,7 +104,10 @@ impl World {
 
         self.desired.clear();
         for ((decision, unit), body) in decisions.iter().zip(&units).zip(&mut self.bodies) {
-            body.boost = if unit.stoked_until > self.tick {
+            let hero = &self.players[body.owner as usize].hero;
+            body.boost = if body.kind.is_commander() && hero.stampede > 0.0 {
+                STAMPEDE_SPEED
+            } else if unit.stoked_until > self.tick {
                 STOKED_SPEED
             } else {
                 1.0
@@ -208,7 +212,7 @@ impl World {
         let stance = match unit.orders.front() {
             Some(order) => order.stance,
             // The commander only moves when told to.
-            None if kind == Kind::Commander => Stance::Pass,
+            None if kind.is_commander() => Stance::Pass,
             None => Stance::Engage,
         };
         if unit.gun.ground.is_some() && unit.gun.in_range {
@@ -304,7 +308,7 @@ impl World {
             let total = body_a.mass + body_b.mass;
             for (me, other, sign, other_body) in [(a, b, 1.0, body_b), (b, a, -1.0, body_a)] {
                 // The commander goes exactly where the player clicks.
-                if intent[me] == Vec2::ZERO || self.bodies[me].kind == Kind::Commander {
+                if intent[me] == Vec2::ZERO || self.bodies[me].kind.is_commander() {
                     continue;
                 }
                 let share = other_body.mass / total;
@@ -346,7 +350,7 @@ impl World {
                 let error = wrap_angle(wanted.to_angle() - self.heading[i]);
                 wanted *= error.cos().max(0.0);
             }
-            if self.bodies[i].kind == Kind::Commander {
+            if self.bodies[i].kind.is_commander() {
                 // Like a MOBA hero: full speed and new directions at once.
                 self.velocity[i] = wanted;
             } else {
@@ -497,7 +501,7 @@ impl World {
                 self.velocity[i] = Vec2::ZERO;
                 self.drift[i] = Vec2::ZERO;
                 if self.units[i].gun.in_range && !stats.vehicle {
-                    let rate = if self.bodies[i].kind == Kind::Commander {
+                    let rate = if self.bodies[i].kind.is_commander() {
                         INSTANT
                     } else {
                         1.0
@@ -510,7 +514,7 @@ impl World {
             }
             self.velocity[i] = actual.clamp_length_max(stats.speed * self.bodies[i].boost);
             self.drift[i] = self.drift[i].lerp(self.velocity[i], 0.25);
-            if self.bodies[i].kind == Kind::Commander {
+            if self.bodies[i].kind.is_commander() {
                 // The player's own unit answers at once.
                 self.turn_toward(i, self.desired[i].to_angle(), INSTANT);
             } else if !stats.vehicle && self.drift[i].length() > stats.speed * 0.2 {
@@ -533,14 +537,14 @@ impl World {
 
 /// Enemies, commanders and buildings do not step aside for others.
 fn holds_ground(idle: &Body, other_team: u8) -> bool {
-    idle.team != other_team || idle.kind == Kind::Commander || !idle.kind.is_mobile()
+    idle.team != other_team || idle.kind.is_commander() || !idle.kind.is_mobile()
 }
 
 /// How much of an overlap `a` resolves by moving; `b` does the rest.
 fn push_share(a: &Body, b: &Body) -> f32 {
     let firm = |me: &Body, other: &Body| {
         !me.pushing
-            && (other.pushing || me.kind == Kind::Commander || !me.kind.is_mobile())
+            && (other.pushing || me.kind.is_commander() || !me.kind.is_mobile())
             && holds_ground(me, other.team)
             && other.mass < me.mass * OVERPOWER
     };
@@ -552,7 +556,7 @@ fn push_share(a: &Body, b: &Body) -> f32 {
     // Only orders give right of way. Units walking back to their place have none, or a
     // settled crowd would keep displacing itself.
     let mass = |me: &Body, other: &Body| {
-        if other.pushing && other.kind == Kind::Commander && other.team == me.team {
+        if other.pushing && other.kind.is_commander() && other.team == me.team {
             // The army makes room for its commander.
             me.mass * 0.05
         } else if other.pushing && !me.pushing {
@@ -567,7 +571,7 @@ fn push_share(a: &Body, b: &Body) -> f32 {
 
 impl World {
     fn is_hero_dashing(&self, i: usize) -> bool {
-        self.bodies[i].kind == Kind::Commander && self.is_dashing(self.bodies[i].owner as usize)
+        self.bodies[i].kind.is_commander() && self.is_dashing(self.bodies[i].owner as usize)
     }
 }
 

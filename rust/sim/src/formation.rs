@@ -28,7 +28,7 @@ fn rank(kind: Kind) -> u8 {
     match kind {
         Kind::Colossus => 0,
         Kind::Tank => 1,
-        Kind::Commander => 2,
+        Kind::Kiln | Kind::Barrow => 2,
         Kind::Bot => 3,
         Kind::AntiArmor => 4,
         Kind::Artillery => 5,

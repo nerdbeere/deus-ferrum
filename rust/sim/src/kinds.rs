@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum Kind {
-    Commander,
+    /// Commander: a furnace on legs that fights itself hot.
+    Kiln,
     Bot,
     AntiArmor,
     Tank,
@@ -19,6 +20,8 @@ pub enum Kind {
     Bastion,
     /// A team that loses its Core loses the match.
     Core,
+    /// Commander: a scrapper that grows stronger with the wrecks it eats.
+    Barrow,
 }
 
 /// How a shot gets to its target.
@@ -74,7 +77,7 @@ pub(crate) const LARGE: f32 = 1.5;
 
 const UNIT_SIGHT: f32 = 35.0;
 
-static STATS: [Stats; 12] = [
+static STATS: [Stats; 13] = [
     Stats {
         radius: 1.4,
         height: 4.2,
@@ -311,6 +314,29 @@ static STATS: [Stats; 12] = [
         radar: 0.0,
         weapon: None,
     },
+    Stats {
+        radius: 1.5,
+        height: 3.6,
+        health: 10500.0,
+        speed: 7.2,
+        acceleration: 160.0,
+        turn_rate: 22.0,
+        vehicle: false,
+        mass: 26.0,
+        sight: 45.0,
+        radar: 70.0,
+        weapon: Some(Weapon {
+            range: 17.0,
+            min_range: 0.0,
+            reload: 0.9,
+            damage: 230.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Homing(40.0),
+            muzzle: 3.4,
+            spread: 0.0,
+        }),
+    },
 ];
 
 /// What a building costs.
@@ -321,8 +347,8 @@ pub struct Structure {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 12] = [
-        Kind::Commander,
+    pub const ALL: [Kind; 13] = [
+        Kind::Kiln,
         Kind::Bot,
         Kind::AntiArmor,
         Kind::Tank,
@@ -334,7 +360,10 @@ impl Kind {
         Kind::Factory,
         Kind::Bastion,
         Kind::Core,
+        Kind::Barrow,
     ];
+
+    pub const COMMANDERS: [Kind; 2] = [Kind::Kiln, Kind::Barrow];
 
     /// What a factory makes.
     pub const PRODUCTS: [Kind; 5] = [
@@ -347,6 +376,10 @@ impl Kind {
 
     pub fn stats(self) -> &'static Stats {
         &STATS[self as usize]
+    }
+
+    pub fn is_commander(self) -> bool {
+        Self::COMMANDERS.contains(&self)
     }
 
     pub fn is_light(self) -> bool {
@@ -380,7 +413,7 @@ impl Kind {
 
     /// Metal left on the field when it is destroyed.
     pub fn wreck_metal(self) -> f32 {
-        if self == Kind::Commander {
+        if self.is_commander() {
             return 150.0;
         }
         let cost = self.structure().or(self.production());

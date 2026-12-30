@@ -7,7 +7,7 @@ use std::time::Instant;
 fn main() {
     let mut world = World::new(Map::duel());
     world.set_combat(false);
-    let commander = world.spawn(Kind::Commander, 0, vec2(120.0, 128.0)).unwrap();
+    let commander = world.spawn(Kind::Kiln, 0, vec2(120.0, 128.0)).unwrap();
     for (name, target) in [
         ("20 m", vec2(120.0, 148.0)),
         ("across the map", vec2(330.0, 128.0)),
