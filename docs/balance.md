@@ -132,8 +132,6 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Stampede | 11 s | 3 s at 175% speed; 150 damage every 0.3 s within 3.2 m |
 | Avalanche | 45 s | 34 m, radius 9 m; 700 damage empty to 3,000 full, after 0.9 s |
 
-In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kiln won all 3 that were decided within 25 minutes. That was before Barrow got stronger attacks and a hopper that fills faster, and before the neutral wreck fields were removed.
-
 ## Commander: Shrike
 
 | Value | Amount |
@@ -172,9 +170,9 @@ In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kil
 
 | Value | Amount |
 |---|---:|
-| Health | 7,600 |
+| Health | 9,400 |
 | Speed | 8.2 m/s |
-| Attack | 250 damage, every 0.9 s, 20 m |
+| Attack | 280 damage, every 0.9 s, 20 m |
 | Full charge | 42 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time |
 
 | Ability | Cooldown | Values |
@@ -188,14 +186,14 @@ In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kil
 
 | Value | Amount |
 |---|---:|
-| Health | 11,500 |
+| Health | 9,000 |
 | Speed | 6.2 m/s |
-| Attack | 430 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; 60% more against buildings |
-| Dug in | after 1.8 s of standing: 35 m, 60% more damage |
+| Attack | 300 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
+| Dug in | after 1.8 s of standing: 32 m, 30% more damage |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Knell | 6 s | 44 m, radius 6 m, 900 damage after 1 s; 60% more when dug in |
+| Knell | 6 s | 44 m, radius 6 m, 650 damage after 1 s; 30% more when dug in |
 | Peal | 12 s | 13 m, 240 damage, half speed for 2 s |
 | Haul | 11 s | 18 m, 220 damage |
 | Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 800 damage within 5.5 m |
@@ -204,11 +202,11 @@ In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kil
 
 | Value | Amount |
 |---|---:|
-| Health | 8,200 |
+| Health | 10,000 |
 | Speed | 7.4 m/s |
-| Attack | 170 damage, every 0.8 s, 18 m |
+| Attack | 210 damage, every 0.8 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second |
-| A drone | 240 health, 11 m/s, 22 damage every 0.35 s, 12 m |
+| A drone | 340 health, 11 m/s, 27 damage every 0.35 s, 12 m |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
@@ -216,6 +214,22 @@ In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kil
 | Clutch | 14 s | 5 drones |
 | Skitter | 10 s | 15 m, 280 damage within 3.5 m |
 | Hive | 50 s | 28 m, 9 s, a drone every 0.6 s |
+
+## Bots against each other
+
+Every pair of commanders played 24 matches of up to 15 minutes, on both maps with lanes and in both modes. Only 9 of 504 were decided in that time, so the deaths say more:
+
+| Commander | Died | Its opponents died |
+|---|---:|---:|
+| Kiln | 65 | 67 |
+| Barrow | 84 | 63 |
+| Shrike | 72 | 112 |
+| Paragon | 62 | 46 |
+| Tempest | 98 | 52 |
+| Toll | 22 | 53 |
+| Brood | 43 | 53 |
+
+Bots do not play all of them equally well, so this only shows that nobody is hopeless or unbeatable.
 
 ## Supporting structures
 

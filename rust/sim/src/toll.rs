@@ -12,12 +12,12 @@ use glam::Vec2;
 
 /// Seconds without moving until it stands firm.
 const ANCHOR_SECONDS: f32 = 1.8;
-pub const ANCHORED_RANGE: f32 = 0.75;
-const ANCHORED_POWER: f32 = 0.6;
-pub(crate) const AGAINST_BUILDINGS: f32 = 1.6;
+pub const ANCHORED_RANGE: f32 = 0.6;
+const ANCHORED_POWER: f32 = 0.3;
+pub(crate) const AGAINST_BUILDINGS: f32 = 2.5;
 
 pub(crate) const KNELL_DELAY: f32 = 1.0;
-pub(crate) const KNELL_DAMAGE: f32 = 900.0;
+pub(crate) const KNELL_DAMAGE: f32 = 650.0;
 const PEAL_DAMAGE: f32 = 240.0;
 const PEAL_THROW: f32 = 18.0;
 const PEAL_SECONDS: f32 = 2.0;

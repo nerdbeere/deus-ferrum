@@ -49,7 +49,7 @@ fn it_reaches_further_only_while_it_stands() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Toll, 0, 40.0, 40.0);
     // Out of its normal range, within that of a firm stand.
-    let target = spawn(&mut w, Kind::Core, 1, 79.0, 40.0);
+    let target = spawn(&mut w, Kind::Core, 1, 77.0, 40.0);
     w.order_move(&[c], vec2(40.0, 41.0), false);
     run(&mut w, 0.5);
     assert!(w.charge(0) < 0.9 && w.health(target) == 1.0);

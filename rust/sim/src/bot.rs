@@ -440,7 +440,8 @@ fn fight_as_tempest(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) 
     }
     let landing = p + (middle - p).clamp_length_max(Ability::Flicker.range());
     let is_ready = world.cooldowns(world.owner(id) as usize)[1] == 0.0;
-    if is_ready && world.health(id) > 0.7 && around(landing) >= 4 {
+    let is_safe = world.health(id) > 0.85 && near.len() <= 14;
+    if is_ready && is_safe && around(landing) >= 4 {
         // The field only reaches those close by, so go there first.
         world.cast(id, Ability::Flicker, landing);
     }
