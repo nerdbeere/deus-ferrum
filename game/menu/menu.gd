@@ -1,97 +1,414 @@
 class_name Menu
 extends Control
-## Title screen: play alone, host, find and join matches; and the lobby before a match.
+## Title screen: play alone, host, find and join matches, settings; and the lobby.
 
-const SETTINGS := "user://settings.cfg"
-const MODES := {
-	Session.MODE_RTS: ["Factories", "Build factories, queue units and command every one of them."],
-	Session.MODE_LANES: ["Lanes", "Waves march down the lanes on their own. Break the bastions that stop them; what you reclaim makes your waves bigger."],
-}
+const MAX_PER_TEAM := 5
 
 var session: Session
 var updater: Updater
 
 var _home: Control
-var _lobby: Control
-var _name: LineEdit
-var _address: LineEdit
-var _found: VBoxContainer
+var _entries: Dictionary[String, Button] = {}
+var _hint: Label
+var _name := LineEdit.new()
+## The panel on the right side; only one is visible.
+var _pages: Dictionary[String, Control] = {}
+var _page := ""
 var _message: Label
 var _update_label: Label
 var _update_button: Button
-var _licenses: Control
-var _teams: Array[VBoxContainer] = []
-var _mode_buttons: Dictionary[int, Button] = {}
-var _mode_text: Label
-var _maps: OptionButton
-var _fog: CheckBox
-var _start: Button
-var _hint: Label
 var _wait := 0.0
-## What is on display, to rebuild lists only when something changed.
-var _shown_lobby := {}
+
+var _solo: MatchOptions
+var _solo_choice := { "mode": Session.MODE_RTS, "map": 0, "fog": true, "size": 1 }
+var _size_label: Label
+var _found: VBoxContainer
+var _address := LineEdit.new()
 var _shown_matches: Array = []
-var _plays_alone := false
-## The endless battle skips the lobby.
-var _starts_at_once := false
+
+var _lobby_options: MatchOptions
+var _teams: Array[VBoxContainer] = []
+var _start: Button
+var _lobby_hint: Label
+var _shown_lobby := {}
+## Set when the match starts without showing the lobby: what is still to be set up.
+var _quick_start := {}
 
 
 func _ready() -> void:
 	theme = Style.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var picture := TextureRect.new()
-	picture.texture = preload("res://game/ui/title.png")
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(picture)
-	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_home = _build_home()
-	_lobby = _build_lobby()
+	add_child(Backdrop.new())
+	_build_home()
+	_add_page("solo", "Go to war", _build_solo())
+	_add_page("join", "Join a match", _build_join())
+	_add_page("settings", "Settings", SettingsPage.new())
+	_add_page("licenses", "Licenses", _build_licenses())
+	_add_page("lobby", "Before the match", _build_lobby(), true)
 	_message = Style.label("", 17, Style.WHITE_HEAT)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_message.add_theme_constant_override("outline_size", 6)
-	_message.add_theme_color_override("font_outline_color", Style.SOOT)
 	add_child(_message)
-	_message.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 10)
+	_message.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
 	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_add_corner()
-	_load_name()
 
 
 func _process(delta: float) -> void:
+	var phase := session.phase()
+	if phase == Session.PLAYING:
+		# Stays as it is behind the closing curtain. Afterwards there is an ordinary lobby.
+		_quick_start = {}
+		_shown_lobby = {}
+		return
 	if not is_visible_in_tree():
 		return
-	var phase := session.phase()
-	_home.visible = phase == Session.OFFLINE or phase == Session.CONNECTING
-	_lobby.visible = phase == Session.IN_LOBBY and not _starts_at_once
-	if phase == Session.CONNECTING:
-		_message.text = "Connecting ..."
-	elif phase == Session.IN_LOBBY:
-		_message.text = ""
+	var is_waiting := phase == Session.CONNECTING or not _quick_start.is_empty()
+	var is_in_lobby := phase == Session.IN_LOBBY and _quick_start.is_empty()
+	_home.visible = not is_in_lobby
+	for entry in _entries.values():
+		entry.disabled = is_waiting
+	if is_in_lobby != (_page == "lobby"):
+		_open("lobby" if is_in_lobby else "")
+	if phase == Session.IN_LOBBY:
 		_update_lobby()
-	else:
-		_message.text = session.error()
+	elif phase == Session.OFFLINE:
+		_quick_start = {}
+	_message.text = "One moment ..." if is_waiting else session.error()
+
 	if updater.state == Updater.State.DOWNLOADING:
 		_update_label.text = "Downloading version %s  %d%%" % [updater.version, roundi(updater.progress() * 100.0)]
 	_wait -= delta
-	if _home.visible and _wait <= 0.0:
+	if _page == "join" and _wait <= 0.0:
 		_wait = 0.25
 		_update_found()
 
 
-## Version, updates and licenses.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby"]:
+		_open("")
+		get_viewport().set_input_as_handled()
+
+
+# ----------------------------------------------------------------------- pages
+
+
+## Show a page; the open one closes when it is chosen again.
+func _open(page: String) -> void:
+	page = "" if page == _page and page != "lobby" else page
+	_page = page
+	for name in _pages:
+		_pages[name].visible = name == page
+	if page == "":
+		return
+	var panel := _pages[page]
+	panel.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
+
+
+func _add_page(name: String, title: String, content: Control, is_centered := false) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Style.panel(20))
+	add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	panel.add_child(column)
+	column.add_child(Style.title(title, 38))
+	column.add_child(content)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER if is_centered else Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 0 if is_centered else 44)
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH if is_centered else Control.GROW_DIRECTION_BEGIN
+	panel.hide()
+	_pages[name] = panel
+
+
+func _build_home() -> void:
+	_home = VBoxContainer.new()
+	_home.add_theme_constant_override("separation", 0)
+	add_child(_home)
+	_home.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 46)
+	_home.custom_minimum_size = Vector2(380, 0)
+	var logo := TextureRect.new()
+	logo.texture = preload("res://game/ui/wordmark.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	logo.custom_minimum_size = Vector2(380, 74)
+	_home.add_child(logo)
+	_home.add_child(_gap(30))
+	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
+	_add_entry("host", "Host a match", "Others in your network can join.", _host)
+	_add_entry("join", "Join a match", "Find matches in your network.", _open.bind("join"))
+	_add_entry("settings", "Settings", "Display, sound and controls.", _open.bind("settings"))
+	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
+	_home.add_child(_gap(8))
+	_hint = Style.label("", 16, Color(Style.BONE, 0.65))
+	_hint.custom_minimum_size = Vector2(0, 26)
+	_home.add_child(_hint)
+
+	var rest := Control.new()
+	rest.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_home.add_child(rest)
+	var row := HBoxContainer.new()
+	_home.add_child(row)
+	row.add_child(Style.label("You fight as", 16, Color(Style.BONE, 0.65)))
+	_name.max_length = 20
+	_name.text = Settings.read("player/name")
+	_name.custom_minimum_size = Vector2(190, 0)
+	_name.text_changed.connect(func(text: String) -> void: Settings.write("player/name", text))
+	row.add_child(_name)
+
+
+func _add_entry(name: String, text: String, hint: String, action: Callable) -> void:
+	var entry := Style.entry(text, 38, action)
+	entry.mouse_entered.connect(func() -> void: _hint.text = hint)
+	entry.mouse_exited.connect(func() -> void: _hint.text = "")
+	_home.add_child(entry)
+	_entries[name] = entry
+
+
+# ------------------------------------------------------------------ playing alone
+
+
+func _build_solo() -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	_solo = MatchOptions.create(session)
+	_solo.custom_minimum_size = Vector2(590, 0)
+	_solo.mode_chosen.connect(_choose_solo.bind("mode"))
+	_solo.map_chosen.connect(_choose_solo.bind("map"))
+	_solo.fog_chosen.connect(_choose_solo.bind("fog"))
+	column.add_child(_solo)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	row.add_child(Style.label("Players per side", 16))
+	row.add_child(Style.button("-", _change_size.bind(-1)))
+	_size_label = Style.label("", 20, Style.WHITE_HEAT)
+	_size_label.custom_minimum_size = Vector2(62, 0)
+	_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(_size_label)
+	row.add_child(Style.button("+", _change_size.bind(1)))
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(space)
+	var battle := Style.button("Endless battle", _start_battle)
+	battle.tooltip_text = "5,000 units that never stop fighting, to test the engine."
+	row.add_child(battle)
+	var start := Style.button("Fight", _start_solo)
+	start.custom_minimum_size = Vector2(150, 0)
+	row.add_child(start)
+	column.ready.connect(_show_solo)
+	return column
+
+
+func _choose_solo(value: Variant, what: String) -> void:
+	_solo_choice[what] = value
+	_show_solo()
+
+
+func _change_size(by: int) -> void:
+	_solo_choice.size = clampi(_solo_choice.size + by, 1, MAX_PER_TEAM)
+	_show_solo()
+
+
+func _show_solo() -> void:
+	_solo.display(_solo_choice.mode, _solo_choice.map, _solo_choice.fog, true)
+	_size_label.text = "%d vs %d" % [_solo_choice.size, _solo_choice.size]
+
+
+func _start_solo() -> void:
+	_quick_start = _solo_choice.duplicate()
+	session.host(_name.text, false, _solo_choice.mode)
+
+
+func _start_battle() -> void:
+	_quick_start = { "mode": Session.MODE_BATTLE, "map": 2, "fog": true, "size": 1 }
+	session.host(_name.text, false, Session.MODE_BATTLE)
+
+
+# ------------------------------------------------------------------ host and join
+
+
+func _host() -> void:
+	session.host(_name.text, true, Session.MODE_RTS)
+
+
+func _join(address: String) -> void:
+	if not address.strip_edges().is_empty():
+		session.join(address, _name.text)
+
+
+func _build_join() -> Control:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(480, 0)
+	column.add_theme_constant_override("separation", 10)
+	column.add_child(Style.heading("In your network"))
+	_found = VBoxContainer.new()
+	_found.custom_minimum_size = Vector2(0, 170)
+	column.add_child(_found)
+	column.add_child(Style.heading("By address"))
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	_address.placeholder_text = "192.168.0.10"
+	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_address.text_submitted.connect(_join)
+	row.add_child(_address)
+	row.add_child(Style.button("Join", func() -> void: _join(_address.text)))
+	return column
+
+
+func _update_found() -> void:
+	var matches := session.search()
+	if matches == _shown_matches and _found.get_child_count() > 0:
+		return
+	_shown_matches = matches
+	_clear(_found)
+	for found in matches:
+		var mode: String = MatchOptions.MODES[found.mode][0] if MatchOptions.MODES.has(found.mode) else "Battle"
+		var text := "%s   %s   %d %s" % [found.host, mode, found.players, "player" if found.players == 1 else "players"]
+		if found.is_playing:
+			text += "   already fighting"
+		elif not found.fits:
+			text += "   other version"
+		var button := Style.button(text, func() -> void: _join(found.address))
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = found.is_playing or not found.fits
+		_found.add_child(button)
+	if matches.is_empty():
+		var text := Style.label("Searching. Nobody answers yet.", 16, Color(Style.BONE, 0.5))
+		_found.add_child(text)
+
+
+# ----------------------------------------------------------------------- lobby
+
+
+func _build_lobby() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	for team in 2:
+		var side := VBoxContainer.new()
+		side.custom_minimum_size = Vector2(205, 0)
+		row.add_child(side)
+		side.add_child(Style.heading(["West", "East"][team]))
+		var slots := VBoxContainer.new()
+		slots.custom_minimum_size = Vector2(0, 230)
+		side.add_child(slots)
+		_teams.append(slots)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	row.add_child(column)
+	_lobby_options = MatchOptions.create(session)
+	_lobby_options.custom_minimum_size = Vector2(560, 0)
+	_lobby_options.mode_chosen.connect(session.set_mode)
+	_lobby_options.map_chosen.connect(session.set_map)
+	_lobby_options.fog_chosen.connect(session.set_fog)
+	column.add_child(_lobby_options)
+	_lobby_hint = Style.label("", 15, Color(Style.BONE, 0.65))
+	_lobby_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lobby_hint.custom_minimum_size = Vector2(0, 24)
+	column.add_child(_lobby_hint)
+	var buttons := HBoxContainer.new()
+	column.add_child(buttons)
+	buttons.add_child(Style.button("Leave", session.leave))
+	_start = Style.button("Start", session.start)
+	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(_start)
+	return row
+
+
+func _update_lobby() -> void:
+	var lobby := session.lobby()
+	if lobby.is_empty() or lobby == _shown_lobby:
+		return
+	_shown_lobby = lobby
+	var sizes := [0, 0]
+	for slot in lobby.slots:
+		sizes[slot.team] += 1
+	if not _quick_start.is_empty():
+		_prepare_quick_start(lobby, sizes)
+		return
+
+	var is_host: bool = lobby.is_host
+	for team in 2:
+		_clear(_teams[team])
+	for i: int in lobby.slots.size():
+		_teams[lobby.slots[i].team].add_child(_slot(i, lobby.slots[i], is_host))
+	if is_host:
+		for team in 2:
+			if sizes[team] < MAX_PER_TEAM:
+				_teams[team].add_child(Style.button("+ Bot", session.add_bot.bind(team)))
+	_lobby_options.display(lobby.mode, lobby.map, lobby.fog, is_host)
+	_start.disabled = not is_host or not lobby.can_start
+	_start.text = "Start" if is_host else "The host starts"
+	if not lobby.can_start:
+		_lobby_hint.text = "Both sides need at least one player. Bots count."
+	elif is_host:
+		_lobby_hint.text = "Others in your network find this match in their menu, or join with %s" % _own_address()
+	else:
+		_lobby_hint.text = "Waiting for the host."
+
+
+## One step per answer of the server, until the match can start.
+func _prepare_quick_start(lobby: Dictionary, sizes: Array) -> void:
+	if lobby.map != _quick_start.map:
+		session.set_map(_quick_start.map)
+	elif lobby.fog != _quick_start.fog:
+		session.set_fog(_quick_start.fog)
+	elif sizes[1] < _quick_start.size:
+		session.add_bot(1)
+	elif sizes[0] < _quick_start.size:
+		session.add_bot(0)
+	else:
+		session.start()
+
+
+func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
+	var row := HBoxContainer.new()
+	var label := Style.label(slot.name, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.clip_text = true
+	row.add_child(label)
+	if slot.is_host:
+		row.add_child(Style.label("host", 13, Style.BRASS))
+	if is_host or slot.is_me:
+		var switch := Style.button(">" if slot.team == 0 else "<", session.set_team.bind(index, 1 - slot.team))
+		switch.tooltip_text = "Switch sides"
+		row.add_child(switch)
+	if is_host and not slot.is_me:
+		var kick := Style.button("x", session.remove.bind(index))
+		kick.tooltip_text = "Remove"
+		row.add_child(kick)
+	return row
+
+
+func _own_address() -> String:
+	var port := session.port()
+	var suffix := "" if port == Session.PORT else ":%d" % port
+	for address in IP.get_local_addresses():
+		if address.begins_with("192.168.") or address.begins_with("10.") or address.begins_with("172."):
+			return address + suffix
+	return "your IP address" + suffix
+
+
+# ---------------------------------------------------------- version and licenses
+
+
 func _add_corner() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	add_child(row)
-	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_update_label = Style.label("Version " + Updater.current_version(), 14, Color(Style.BONE, 0.7))
+	_update_label = Style.label("Version " + Updater.current_version(), 14, Color(Style.BONE, 0.6))
 	row.add_child(_update_label)
 	_update_button = Style.button("", func() -> void: updater.install(true))
 	_update_button.hide()
 	row.add_child(_update_button)
-	row.add_child(Style.button("Licenses", _toggle_licenses))
+	var licenses := Style.button("Licenses", _open.bind("licenses"))
+	licenses.flat = true
+	licenses.add_theme_font_size_override("font_size", 14)
+	row.add_child(licenses)
 	updater.changed.connect(_show_update)
 
 
@@ -105,267 +422,16 @@ func _show_update() -> void:
 		_update_label.text = updater.problem
 
 
-func _toggle_licenses() -> void:
-	if _licenses:
-		_licenses.queue_free()
-		_licenses = null
-		return
-	_licenses = PanelContainer.new()
-	add_child(_licenses)
-	_licenses.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
-	var column := VBoxContainer.new()
-	_licenses.add_child(column)
+func _build_licenses() -> Control:
 	var text := RichTextLabel.new()
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text.custom_minimum_size = Vector2(590, 400)
 	text.selection_enabled = true
 	var parts: PackedStringArray = [FileAccess.get_file_as_string("res://game/ui/licenses.txt")]
 	parts.append("Godot Engine\n\n" + Engine.get_license_text())
 	for font: String in ["PirataOne", "BarlowCondensed"]:
 		parts.append(FileAccess.get_file_as_string("res://game/ui/%s-OFL.txt" % font))
 	text.text = "\n\n----------\n\n".join(parts)
-	column.add_child(text)
-	column.add_child(Style.button("Close", _toggle_licenses))
-
-
-# ------------------------------------------------------------------------ home
-
-
-func _build_home() -> Control:
-	var panel := PanelContainer.new()
-	add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 28)
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(300, 0)
-	column.add_theme_constant_override("separation", 7)
-	panel.add_child(column)
-
-	column.add_child(Style.label("Your name", 14, Color(Style.BONE, 0.7)))
-	_name = LineEdit.new()
-	_name.max_length = 20
-	column.add_child(_name)
-
-	column.add_child(_gap(4))
-	column.add_child(Style.button("Play against bots", _play_alone))
-	column.add_child(Style.button("Host a LAN match", _host))
-
-	column.add_child(_gap(4))
-	column.add_child(Style.label("Matches in your network", 14, Color(Style.BONE, 0.7)))
-	_found = VBoxContainer.new()
-	_found.custom_minimum_size = Vector2(0, 66)
-	column.add_child(_found)
-	var row := HBoxContainer.new()
-	column.add_child(row)
-	_address = LineEdit.new()
-	_address.placeholder_text = "or its IP address"
-	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_address.text_submitted.connect(func(address: String) -> void: _join(address))
-	row.add_child(_address)
-	row.add_child(Style.button("Join", func() -> void: _join(_address.text)))
-
-	column.add_child(_gap(4))
-	var last := HBoxContainer.new()
-	column.add_child(last)
-	var battle := Style.button("Endless battle", _stress_test)
-	battle.tooltip_text = "5,000 units that never stop fighting, to test the engine."
-	battle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	last.add_child(battle)
-	last.add_child(Style.button("Quit", func() -> void: get_tree().quit()))
-	return panel
-
-
-func _play_alone() -> void:
-	_plays_alone = true
-	_starts_at_once = false
-	_save_name()
-	session.host(_name.text, false, Session.MODE_RTS)
-
-
-func _host() -> void:
-	_plays_alone = false
-	_starts_at_once = false
-	_save_name()
-	session.host(_name.text, true, Session.MODE_RTS)
-
-
-func _stress_test() -> void:
-	_plays_alone = true
-	_starts_at_once = true
-	session.host(_name.text, false, Session.MODE_BATTLE)
-
-
-func _join(address: String) -> void:
-	if address.strip_edges().is_empty():
-		return
-	_plays_alone = false
-	_starts_at_once = false
-	_save_name()
-	session.join(address, _name.text)
-
-
-func _update_found() -> void:
-	var matches := session.search()
-	if matches == _shown_matches and _found.get_child_count() > 0:
-		return
-	_shown_matches = matches
-	_clear(_found)
-	for found in matches:
-		var mode: String = MODES[found.mode][0] if MODES.has(found.mode) else ""
-		var text := "%s   %s, %d players" % [found.host, mode, found.players]
-		if found.is_playing:
-			text += " (running)"
-		elif not found.fits:
-			text += " (other version)"
-		var button := Style.button(text, func() -> void: _join(found.address))
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = found.is_playing or not found.fits
-		_found.add_child(button)
-	if matches.is_empty():
-		_found.add_child(Style.label("Searching ...", 15, Color(Style.BONE, 0.45)))
-
-
-func _load_name() -> void:
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
-	var fallback := OS.get_environment("USER").capitalize()
-	_name.text = settings.get_value("player", "name", fallback)
-
-
-func _save_name() -> void:
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
-	settings.set_value("player", "name", _name.text)
-	settings.save(SETTINGS)
-
-
-# ----------------------------------------------------------------------- lobby
-
-
-func _build_lobby() -> Control:
-	var panel := PanelContainer.new()
-	add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	panel.add_child(row)
-
-	for team in 2:
-		var side := VBoxContainer.new()
-		side.custom_minimum_size = Vector2(210, 0)
-		row.add_child(side)
-		side.add_child(Style.title(["West", "East"][team], 30))
-		var slots := VBoxContainer.new()
-		slots.custom_minimum_size = Vector2(0, 200)
-		side.add_child(slots)
-		_teams.append(slots)
-
-	var options := VBoxContainer.new()
-	options.custom_minimum_size = Vector2(290, 0)
-	options.add_theme_constant_override("separation", 7)
-	row.add_child(options)
-	options.add_child(Style.title("The match", 30))
-	var modes := HBoxContainer.new()
-	options.add_child(modes)
-	for mode: int in MODES:
-		var button := Style.button(MODES[mode][0], func() -> void: session.set_mode(mode))
-		button.toggle_mode = true
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		modes.add_child(button)
-		_mode_buttons[mode] = button
-	_mode_text = Style.label("", 14, Color(Style.BONE, 0.75))
-	_mode_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mode_text.custom_minimum_size = Vector2(0, 56)
-	options.add_child(_mode_text)
-	_maps = OptionButton.new()
-	for map in session.map_names():
-		_maps.add_item(map)
-	_maps.item_selected.connect(func(map: int) -> void: session.set_map(map))
-	options.add_child(_maps)
-	_fog = CheckBox.new()
-	_fog.text = "Fog of war"
-	_fog.toggled.connect(func(on: bool) -> void: session.set_fog(on))
-	options.add_child(_fog)
-	_hint = Style.label("", 14, Color(Style.BONE, 0.6))
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	options.add_child(_hint)
-	var buttons := HBoxContainer.new()
-	options.add_child(buttons)
-	buttons.add_child(Style.button("Leave", session.leave))
-	_start = Style.button("Start", session.start)
-	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(_start)
-	return panel
-
-
-func _update_lobby() -> void:
-	var lobby := session.lobby()
-	if lobby.is_empty() or lobby == _shown_lobby:
-		return
-	_shown_lobby = lobby
-	var is_host: bool = lobby.is_host
-	var sizes := [0, 0]
-	for slot in lobby.slots:
-		sizes[slot.team] += 1
-	if is_host and _plays_alone and sizes[1] == 0:
-		session.add_bot(1)
-	if is_host and _starts_at_once and lobby.can_start:
-		session.start()
-
-	for team in 2:
-		_clear(_teams[team])
-	for i: int in lobby.slots.size():
-		_teams[lobby.slots[i].team].add_child(_slot(i, lobby.slots[i], is_host))
-	if is_host:
-		for team in 2:
-			if sizes[team] < 5:
-				_teams[team].add_child(Style.button("+ Bot", func() -> void: session.add_bot(team)))
-	for mode in _mode_buttons:
-		_mode_buttons[mode].set_pressed_no_signal(mode == lobby.mode)
-		_mode_buttons[mode].disabled = not is_host
-		if mode == lobby.mode:
-			_mode_text.text = MODES[mode][1]
-	_maps.select(lobby.map)
-	_maps.disabled = not is_host
-	_fog.set_pressed_no_signal(lobby.fog)
-	_fog.disabled = not is_host
-	_start.disabled = not is_host or not lobby.can_start
-	_start.text = "Start" if is_host else "The host starts"
-	if not lobby.can_start:
-		_hint.text = "Both sides need at least one player."
-	elif is_host and not _plays_alone:
-		_hint.text = "Others in your network see this match in their menu, or join with %s" % _own_address()
-	else:
-		_hint.text = ""
-
-
-func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
-	var row := HBoxContainer.new()
-	var text: String = slot.name + (" (host)" if slot.is_host and not _plays_alone else "")
-	var label := Style.label(text, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.clip_text = true
-	row.add_child(label)
-	if is_host or slot.is_me:
-		var switch := Style.button(">" if slot.team == 0 else "<", func() -> void: session.set_team(index, 1 - slot.team))
-		switch.tooltip_text = "Switch sides"
-		row.add_child(switch)
-	if is_host and not slot.is_me:
-		var kick := Style.button("x", func() -> void: session.remove(index))
-		kick.tooltip_text = "Remove"
-		row.add_child(kick)
-	return row
-
-
-func _own_address() -> String:
-	var port := session.port()
-	var suffix := "" if port == Session.PORT else ":%d" % port
-	for address in IP.get_local_addresses():
-		if address.begins_with("192.168.") or address.begins_with("10.") or address.begins_with("172."):
-			return address + suffix
-	return "your IP address" + suffix
+	return text
 
 
 static func _gap(height: float) -> Control:

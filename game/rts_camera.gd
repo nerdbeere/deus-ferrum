@@ -5,6 +5,7 @@ extends Camera3D
 const PITCH := deg_to_rad(-58.0)
 const EDGE := 4.0
 const PAN_SPEED := 1.3
+const ZOOM_STEP := 1.18
 const MIN_DISTANCE := 18.0
 const MAX_DISTANCE := 330.0
 
@@ -27,7 +28,8 @@ func _ready() -> void:
 func update(delta: float) -> void:
 	var keys := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var direction := (_edge_direction() + keys).limit_length()
-	_pan = _pan.lerp(direction * PAN_SPEED, 1.0 - exp(-18.0 * delta))
+	var speed: float = PAN_SPEED * Settings.read("controls/pan_speed")
+	_pan = _pan.lerp(direction * speed, 1.0 - exp(-18.0 * delta))
 	focus += _pan * distance * delta
 
 	var new_distance := lerpf(distance, _wanted_distance, 1.0 - exp(-16.0 * delta))
@@ -48,10 +50,11 @@ func jump_to(at: Vector2) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
+		var step := pow(ZOOM_STEP, Settings.read("controls/zoom_speed"))
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_wanted_distance = maxf(_wanted_distance / 1.18, MIN_DISTANCE)
+			_wanted_distance = maxf(_wanted_distance / step, MIN_DISTANCE)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_wanted_distance = minf(_wanted_distance * 1.18, MAX_DISTANCE)
+			_wanted_distance = minf(_wanted_distance * step, MAX_DISTANCE)
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		var meters_per_pixel := 2.0 * distance * tan(deg_to_rad(fov) * 0.5) / get_viewport().get_visible_rect().size.y
 		focus -= event.relative * Vector2(1.0, 1.0 / sin(-PITCH)) * meters_per_pixel
@@ -71,7 +74,7 @@ func _cursor_offset() -> Vector2:
 
 
 func _edge_direction() -> Vector2:
-	if not get_window().has_focus():
+	if not get_window().has_focus() or not Settings.read("controls/edge_pan"):
 		return Vector2.ZERO
 	var mouse := get_viewport().get_mouse_position()
 	var size := get_viewport().get_visible_rect().size

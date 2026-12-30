@@ -51,7 +51,6 @@ Pace check per player:
 | Share to the team bank | 25% |
 | Share to the commander | 75% |
 | Wreck decay | 45 s |
-| Neutral wreck field, per choke | 300 metal, no decay |
 | Commander wreck | 150 metal |
 | Target reclaim share of a player's metal | about 30% |
 
@@ -143,7 +142,7 @@ Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest
 | Bastion | 16,000 | 30 m | 420 |
 | Factory | 5,000 | – | – |
 
-Bastions shoot at commanders only when nobody else is close.
+Bastions shoot at commanders only when nobody else is close. The two at the Core return 2 minutes after their fall, each on its own.
 
 ## Limits
 

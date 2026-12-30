@@ -9,13 +9,14 @@ signal build_menu_clicked
 ## A unit to queue (or to take back, with a negative count), or a building to place.
 signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
+signal repeat_clicked
 signal leave_clicked
+signal minimap_clicked(place: Vector2)
+signal minimap_ordered(place: Vector2)
 signal end_clicked
 
 const PRODUCTS: Array[int] = [GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK, GameSim.ARTILLERY, GameSim.COLOSSUS]
 const STRUCTURES: Array[int] = [GameSim.FACTORY, GameSim.TURRET, GameSim.RADAR_TOWER, GameSim.REPAIR_PAD]
-## The bottom row of the keyboard, by position: it says Y instead of Z in Germany.
-const ITEM_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C, KEY_V, KEY_G]
 const TIPS := {
 	GameSim.BOT: "Bot\nFast and cheap. Good in masses, bad against tanks.",
 	GameSim.ANTI_ARMOR: "Anti-armor\nRockets against tanks, giants and commanders. Weak against bots.",
@@ -27,13 +28,12 @@ const TIPS := {
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
 }
-## Copy of `brand/crests/kiln.svg`.
-const CREST := preload("res://game/ui/crest_kiln.svg")
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
 const GREEN := Color(0.35, 0.80, 0.45)
 
 var _status: Label
+var _army: Label
 var _title: Label
 var _crest: TextureRect
 var _metal: Label
@@ -56,12 +56,17 @@ var _clock: Label
 var _wave: Label
 var _core_bars: Array[Control] = []
 var _core_health := [1.0, 1.0]
+## 0 while protected, otherwise the seconds until it is again, or -1 without that rule.
+var _core_open := [-1, -1]
 var _bank: Button
 var _message: Label
 var _message_left := 0.0
 var _names: Array[Label] = []
-var _menu: Control
-var _result: Control
+var _menu: Overlay
+var _result: Overlay
+var _minimap: Minimap
+var _announcer := Announcer.new()
+var _commander: Dictionary
 var _is_host := false
 var _has_factories := false
 var _drag_box: Panel
@@ -71,7 +76,6 @@ var _shield_share := 0.0
 var _heat_share := 0.0
 var _is_hot := false
 var _full_health := 1.0
-var _help: Label
 
 
 func _ready() -> void:
@@ -89,16 +93,22 @@ func _ready() -> void:
 func build(sim: GameSim, is_host: bool) -> void:
 	_is_host = is_host
 	_has_factories = sim.has_factories()
+	_commander = Commanders.of(GameSim.COMMANDER)
 	_add_top_bar(sim)
 	_add_commander_panel()
 	_add_command_panel()
-	_add_help()
+	_add_minimap(sim)
+	add_child(_announcer)
+	_announcer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_announcer.offset_top = 92
 	_message = _label(20)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_message)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 170)
 	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_menu = _add_dialog("Menu", "The match goes on.", [["Go on", toggle_menu]])
+	_menu = Overlay.create_menu(is_host)
+	_add_overlay(_menu)
+	_menu.closed.connect(toggle_menu)
 	_menu.hide()
 
 
@@ -122,6 +132,7 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		button.is_disabled = not is_alive
 	_attack.is_active = attack_armed
 	_build.is_active = _structure_row.visible
+	_minimap.update(sim, delta)
 	_message_left -= delta
 	_message.visible = _message_left > 0.0
 	_selected = -1
@@ -139,8 +150,10 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		else:
 			button.is_disabled = _factories.is_empty()
 	for side in _core_bars.size():
-		if _core_health[side] != sim.core_health(side):
+		var open := 0 if sim.is_core_guarded(side) else ceili(sim.guard_return(side))
+		if _core_health[side] != sim.core_health(side) or _core_open[side] != open:
 			_core_health[side] = sim.core_health(side)
+			_core_open[side] = open
 			_core_bars[side].queue_redraw()
 	if sim.result() != 0 and not _result:
 		_show_result(sim)
@@ -158,15 +171,17 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		_wave.text = "Next wave in %d s    Metal for waves %d" % [ceili(sim.next_wave()), sim.bank()]
 	if _bank:
 		_update_bank(sim)
-	_title.text = "Kiln, the Walking Foundry" if is_alive else "Back in %d" % ceili(sim.respawn_seconds())
-	_status.text = "%d FPS\nserver %.1f ms\nnetwork %.0f ms\n%d in your army, %d selected" % [
+	_title.text = _commander.title if is_alive else "Back in %d" % ceili(sim.respawn_seconds())
+	_status.visible = Settings.read("display/show_stats")
+	_status.text = "%d FPS\nserver %.1f ms\nnetwork %.0f ms" % [
 		Engine.get_frames_per_second(), sim.step_milliseconds(), sim.delay_milliseconds(),
-		sim.army_size(), selection.size(),
 	]
+	_army.text = "%d in your army" % sim.army_size() if selection.size() < 2 else "%d in your army   %d selected" % [sim.army_size(), selection.size()]
 
 
 ## A short hint for the player.
 func say(text: String) -> void:
+	Sounds.play("deny")
 	_message.text = text
 	_message_left = 2.0
 
@@ -190,19 +205,41 @@ func show_names(names: Array, camera: Camera3D) -> void:
 			label.position = camera.unproject_position(top) - Vector2(80, 18)
 
 
-## True if the key belongs to a unit or building in the visible panel.
-func use_item_key(key: Key) -> bool:
+## News for the player, with a sound.
+func announce(title: String, text: String, sound: String, color := Style.BONE) -> void:
+	_announcer.announce(title, text, sound, color)
+
+
+## Something happens there that the player should look at.
+func alarm(place: Vector2) -> void:
+	_minimap.alarm(place)
+
+
+## Corners of the ground that the camera sees.
+func show_view(corners: PackedVector2Array) -> void:
+	_minimap.view = corners
+
+
+## Use a unit or building of the visible panel, by its number.
+func use_item(index: int) -> void:
 	var row := _structure_row if _structure_row.visible else _product_row
-	var index := ITEM_KEYS.find(key)
-	if index < 0 or not row.visible or index >= row.get_child_count():
-		return false
-	(row.get_child(index) as SkillButton).pressed.emit()
-	return true
+	if row.visible and index < row.get_child_count():
+		(row.get_child(index) as SkillButton).pressed.emit()
 
 
 func toggle_menu() -> void:
-	if not _result:
+	if not _result or not _result.visible:
+		_menu.close_settings()
 		_menu.visible = not _menu.visible
+
+
+## Escape was pressed. True if that closed something.
+func go_back() -> bool:
+	for overlay in [_result, _menu]:
+		if overlay and overlay.visible:
+			overlay.go_back()
+			return true
+	return false
 
 
 ## For the selected factory, or for all of them.
@@ -214,8 +251,13 @@ func toggle_repeat(sim: GameSim) -> void:
 	sim.set_repeat(_selected, not are_repeating)
 
 
+## The list of all keys; the same key closes it again.
 func toggle_help() -> void:
-	_help.visible = not _help.visible
+	if _menu.visible:
+		toggle_menu()
+		return
+	toggle_menu()
+	_menu.show_keybindings()
 
 
 func show_build_menu(shown: bool) -> void:
@@ -244,7 +286,7 @@ func _add_commander_panel() -> void:
 	sides.add_theme_constant_override("separation", 8)
 	panel.add_child(sides)
 	_crest = TextureRect.new()
-	_crest.texture = CREST
+	_crest.texture = _commander.crest
 	_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -261,18 +303,13 @@ func _add_commander_panel() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	column.add_child(row)
-	_passive = SkillButton.create(SkillButton.Symbol.HEAT, "", "Heat (passive)\nAttacks and abilities heat Kiln up. At full heat it melts down:\nfor 6 seconds its attacks are twice as fast and explode.", 44)
+	_passive = SkillButton.create(_commander.passive.symbol, "", _commander.passive.tip, 44)
 	_passive.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(_passive)
-	var tips: Array[Array] = [
-		[SkillButton.Symbol.SLAG, "Q", "Slag Shot\nMolten shot along a line. Goes through light units, bursts on\nheavy ones and leaves burning ground."],
-		[SkillButton.Symbol.STOKE, "W", "Stoke\nShields Kiln. Allies around it move and fire faster for 5 seconds."],
-		[SkillButton.Symbol.DASH, "E", "Piston Dash\nCharges forward and throws enemies out of the way."],
-		[SkillButton.Symbol.ERUPTION, "R", "Eruption (ultimate)\nAfter a short warning the ground erupts and leaves a lake of lava."],
-	]
-	for i in tips.size():
-		var button := SkillButton.create(tips[i][0], tips[i][1], tips[i][2] + "\n\nHold the key to aim, release it to cast.")
-		button.accent = FIRE if i < 3 else Color(1.0, 0.30, 0.16)
+	for i: int in _commander.abilities.size():
+		var ability: Dictionary = _commander.abilities[i]
+		var button := SkillButton.create(ability.symbol, "ability_%d" % (i + 1), ability.tip)
+		button.accent = ability.accent
 		button.pressed.connect(func() -> void: ability_clicked.emit(i))
 		_abilities.append(button)
 		row.add_child(button)
@@ -317,7 +354,7 @@ func _add_top_bar(sim: GameSim) -> void:
 		_bank = Style.button("", _press_bank.bind(sim))
 		_bank.focus_mode = Control.FOCUS_NONE
 		_bank.custom_minimum_size = Vector2(178, 0)
-		_bank.tooltip_text = "Core upgrade (U)\nMore metal per second for everyone in the team. The bank pays for it:\na quarter of all reclaimed metal goes there."
+		_bank.tooltip_text = "Core upgrade\nMore metal per second for everyone in the team. The bank pays for it:\na quarter of all reclaimed metal goes there."
 		row.add_child(_bank)
 	else:
 		_wave = _label(14)
@@ -336,13 +373,13 @@ func _press_bank(sim: GameSim) -> void:
 func _update_bank(sim: GameSim) -> void:
 	var cost := sim.upgrade_cost()
 	if sim.upgrade_seconds() > 0.0:
-		_bank.text = "Upgrading, cancel (U)  %d" % ceili(sim.upgrade_seconds())
+		_bank.text = "Upgrading, cancel (%s)  %d" % [Settings.key_label("upgrade"), ceili(sim.upgrade_seconds())]
 		_bank.disabled = false
 	elif cost < 0.0:
 		_bank.text = "Core at highest level"
 		_bank.disabled = true
 	else:
-		_bank.text = "Core %d   bank %d / %d (U)" % [sim.core_level(), sim.bank(), cost]
+		_bank.text = "Core %d   bank %d / %d (%s)" % [sim.core_level(), sim.bank(), cost, Settings.key_label("upgrade")]
 		_bank.disabled = sim.bank() < cost
 
 
@@ -355,6 +392,11 @@ func _draw_core(side: int) -> void:
 	bar.draw_rect(Rect2(size.x - width if side == 0 else 0.0, 0, width, size.y), WorldView.TEAM_COLORS[side].darkened(0.15))
 	bar.draw_rect(Rect2(Vector2.ZERO, size), Style.BRASS, false, 1.0)
 	var text := "%s  %d%%" % [["Your Core", "Enemy Core"][side], ceili(_core_health[side] * 100.0)]
+	if _core_open[side] == 0:
+		# Protected: a second, brighter frame.
+		bar.draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(Style.BONE, 0.75), false, 1.5)
+	elif _core_open[side] > 0:
+		text = "%s  open %d s" % [["Your Core", "Enemy Core"][side], _core_open[side]]
 	bar.draw_string(Style.BOLD_FONT, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14)
 
 
@@ -364,6 +406,8 @@ func _add_command_panel() -> void:
 	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
 
+	_army = _label(14)
+	column.add_child(_army)
 	_factories_label = _label(14)
 	_factories_label.visible = _has_factories
 	column.add_child(_factories_label)
@@ -386,20 +430,20 @@ func _add_command_panel() -> void:
 
 	var row := HBoxContainer.new()
 	column.add_child(row)
-	_attack = SkillButton.create(SkillButton.Symbol.ATTACK, "A", "Attack\nClick: attack-move, fighting everyone on the way.\nDrag a circle: attack everything inside that area.", 48)
+	_attack = SkillButton.create(SkillButton.Symbol.ATTACK, "attack", "Attack\nClick: attack-move, fighting everyone on the way.\nDrag a circle: attack everything inside that area.", 48)
 	_attack.accent = COOL
 	_attack.pressed.connect(attack_clicked.emit)
 	row.add_child(_attack)
-	var stop := SkillButton.create(SkillButton.Symbol.STOP, "S", "Stop", 48)
+	var stop := SkillButton.create(SkillButton.Symbol.STOP, "stop", "Stop", 48)
 	stop.accent = COOL
 	stop.pressed.connect(stop_clicked.emit)
 	row.add_child(stop)
-	_build = SkillButton.create(SkillButton.Symbol.BUILD, "B", "Build", 48)
+	_build = SkillButton.create(SkillButton.Symbol.BUILD, "build", "Build", 48)
 	_build.accent = GREEN
 	_build.pressed.connect(build_menu_clicked.emit)
 	row.add_child(_build)
 	if _has_factories:
-		_repeat = Style.button("Repeat (T)", func() -> void: _press_key(KEY_T))
+		_repeat = Style.button("", repeat_clicked.emit)
 		_repeat.toggle_mode = true
 		_repeat.focus_mode = Control.FOCUS_NONE
 		_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -407,17 +451,8 @@ func _add_command_panel() -> void:
 		row.add_child(_repeat)
 
 
-## Buttons for things that have a key do the same as the key.
-func _press_key(key: Key) -> void:
-	var event := InputEventKey.new()
-	event.keycode = key
-	event.pressed = true
-	get_viewport().push_input(event)
-
-
 func _add_item(row: Container, kind: int, index: int) -> SkillButton:
-	var key := DisplayServer.keyboard_get_label_from_physical(ITEM_KEYS[index])
-	var button := SkillButton.create_for(kind, OS.get_keycode_string(key), TIPS[kind], 48)
+	var button := SkillButton.create_for(kind, "item_%d" % (index + 1), TIPS[kind], 48)
 	button.accent = GREEN if kind in STRUCTURES else COOL
 	button.pressed.connect(func() -> void: item_clicked.emit(kind, _count()))
 	button.taken_back.connect(func() -> void:
@@ -437,7 +472,7 @@ static func _count() -> int:
 
 ## One small button per factory: what it makes, how far, and how much is waiting.
 func _update_factories() -> void:
-	_factories_label.text = "No factory yet: press B" if _factories.is_empty() else ("This factory" if _selected >= 0 else "All factories")
+	_factories_label.text = "No factory yet: press %s" % Settings.key_label("build") if _factories.is_empty() else ("This factory" if _selected >= 0 else "All factories")
 	while _factory_row.get_child_count() < _factories.size():
 		var button := SkillButton.create_for(GameSim.FACTORY, "", "Select this factory. Right-click on the ground then sets where its units go.", 40)
 		var index := _factory_row.get_child_count()
@@ -466,55 +501,38 @@ func _update_factories() -> void:
 		if is_chosen:
 			are_repeating = are_repeating and factory.repeat
 	_repeat.set_pressed_no_signal(are_repeating)
+	_repeat.text = "Repeat (%s)" % Settings.key_label("repeat")
 	for kind in PRODUCTS:
 		_items[kind].caption = str(waiting[kind]) if waiting.has(kind) else ""
 
 
 func _show_result(sim: GameSim) -> void:
 	_menu.hide()
-	var won := sim.result() > 0
 	@warning_ignore("integer_division")
-	var minutes := int(sim.seconds()) / 60
-	var text := "%d:%02d minutes, you reclaimed %d metal" % [minutes, int(sim.seconds()) % 60, sim.reclaimed()]
-	_result = _add_dialog("Victory" if won else "Defeat", text, [["Keep watching", func() -> void: _result.hide()]])
+	var time := "%d:%02d" % [int(sim.seconds()) / 60, int(sim.seconds()) % 60]
+	var has_won := sim.result() > 0
+	_result = Overlay.create_result(_is_host, has_won, [
+		["Time", time], ["Metal reclaimed", "%d" % sim.reclaimed()], ["Units left", "%d" % sim.army_size()],
+	])
+	_add_overlay(_result)
+	_result.closed.connect(_result.hide)
+	Sounds.play("triumph" if has_won else "toll")
 
 
-func _add_dialog(title: String, text: String, buttons: Array) -> Control:
-	var panel := PanelContainer.new()
-	panel.theme = Style.theme()
-	add_child(panel)
-	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(260, 0)
-	column.add_theme_constant_override("separation", 8)
-	panel.add_child(column)
-	var heading := Style.title(title, 48)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(heading)
-	var line := Style.label(text, 16)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(line)
-	for button: Array in buttons:
-		column.add_child(Style.button(button[0], button[1]))
-	if _is_host:
-		column.add_child(Style.button("End the match, back to the lobby", end_clicked.emit))
-	column.add_child(Style.button("Leave", leave_clicked.emit))
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	return panel
+func _add_overlay(overlay: Overlay) -> void:
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.ended.connect(end_clicked.emit)
+	overlay.left.connect(leave_clicked.emit)
 
 
-func _add_help() -> void:
-	_help = _label(14)
-	_help.text = """1  commander (twice: go there)      Q W E R  hold to aim, release to cast
-Right-click  move / attack      Right-drag  formation (Alt: fight on the way)
-Double-click  all of this type on the screen      Ctrl + 2-9  set group
-A + click  attack-move      A + drag  attack area      Shift  queue
-B  build      F  camera follows      Esc  menu      F11  fullscreen
-H  hide this help"""
-	add_child(_help)
-	_help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
-	_help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+func _add_minimap(sim: GameSim) -> void:
+	var panel := _panel(Control.PRESET_BOTTOM_LEFT)
+	panel.add_theme_stylebox_override("panel", Style.panel(6))
+	_minimap = Minimap.create(sim)
+	_minimap.looked_at.connect(minimap_clicked.emit)
+	_minimap.ordered.connect(minimap_ordered.emit)
+	panel.add_child(_minimap)
 
 
 func _panel(corner: Control.LayoutPreset) -> PanelContainer:
@@ -524,7 +542,13 @@ func _panel(corner: Control.LayoutPreset) -> PanelContainer:
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 10)
 	panel.grow_vertical = Control.GROW_DIRECTION_END if corner == Control.PRESET_CENTER_TOP else Control.GROW_DIRECTION_BEGIN
-	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN if corner == Control.PRESET_BOTTOM_RIGHT else Control.GROW_DIRECTION_BOTH
+	match corner:
+		Control.PRESET_BOTTOM_RIGHT:
+			panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		Control.PRESET_BOTTOM_LEFT:
+			panel.grow_horizontal = Control.GROW_DIRECTION_END
+		_:
+			panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	return panel
 
 

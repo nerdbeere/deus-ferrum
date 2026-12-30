@@ -31,7 +31,8 @@ Both are built for playtesting, to find out which one is more fun.
 | | Factories | Lanes |
 |---|---|---|
 | Units | Players build factories, queue units and command every one | Waves arrive every 20 s and march down the lanes on their own |
-| Defenses | Turrets that players build | Two bastions per lane and two at the Core; they cannot be rebuilt |
+| Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while |
+| Core | Can always be attacked | Cannot be hurt while one of its two bastions stands |
 | Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | Half to the player, half into bigger waves |
 | The player | Commands an army and a commander | Commands only the commander and builds turrets, radar and repair pads |
 
@@ -42,7 +43,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 | Phase | What happens |
 |---|---|
 | Opening | Place the first factory, choose the first units, send the commander to a choke |
-| First clash | Commanders meet at the neutral wreck fields while the first units arrive |
+| First clash | Commanders meet at the chokes while the first units arrive |
 | Mid game | Fight over chokes and wrecks, upgrade the Core, bring in T2 |
 | Late game | Giants (T2.5) break defensive lines and threaten the Core |
 
@@ -97,6 +98,8 @@ To keep it readable for new players, a tree has three short branches, and only t
 
 ## Controls
 
+All keys can be changed in the settings. These are the defaults, by their place on the keyboard.
+
 The commander is the default selection, and it moves like any other unit.
 
 | Input | Action |
@@ -107,8 +110,9 @@ The commander is the default selection, and it moves like any other unit.
 | A + left-click | Attack-move: stop and fight on the way |
 | A + left-drag | Attack area: attack everything inside the circle and nothing else. Artillery shells it even without seeing anyone |
 | Right-drag with several units | Draw a line, straight or curved. The preview shows where each unit will stand and look. With Alt they fight on the way |
-| H | Show or hide the list of controls |
+| H | Show all keybindings |
 | Esc | Cancel; otherwise the menu |
+| Minimap | Left-click looks there, right-click sends the selection |
 | B | Build menu; the bottom row of the keyboard chooses the building |
 | Bottom row (Z X C V) and G | Queue a unit; with Shift 5, with Ctrl or Cmd 20. Right-click on its button takes one back |
 | T | Repeat: finished units go back into the queue |
@@ -155,7 +159,7 @@ The Core pays the same metal and energy to every player on the team. There are n
 ### Reclaim
 
 - Destroyed units leave wrecks worth part of their metal cost. Wrecks decay after a while.
-- Each choke starts with a large neutral wreck field, which is the reason for the first fight.
+- All metal on the field comes from destroyed units. The map itself has none.
 - Metal goes to the commander that collects it. Allied commanders in range split it equally.
 - A fixed share of all reclaimed metal goes to the team bank. The rest is personal.
 
@@ -297,7 +301,6 @@ Commanders and giants are always drawn on top. Selected units get a bright outli
 Every map works in both modes. Principles:
 
 - Both commanders reach a choke at the same time.
-- Each choke has a neutral wreck field.
 - The chokes are far enough apart that one army cannot cover both.
 - At least one flanking route leads around each choke.
 - The area around the Core is open enough for a large final fight.
@@ -305,7 +308,7 @@ Every map works in both modes. Principles:
 
 ## Not built yet
 
-Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, a minimap, sound, and every commander except Kiln.
+Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, voices, and every commander except Kiln.
 
 ## Deliberately left out
 

@@ -9,7 +9,7 @@ use godot::prelude::*;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
-    Ability, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, Kind, MARGIN, Mode,
+    Ability, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, EffectKind, Kind, MARGIN, Mode,
     REPAIR_RADIUS, UnitId, VISION_CELL,
 };
 use session::Running;
@@ -31,6 +31,8 @@ struct GameSim {
     snapshot: Arc<Snapshot>,
     scenery: [Vec<f32>; scenery::KINDS],
     terrain: VarArray,
+    /// The map from above; see `terrain::picture`.
+    picture: Vec<u8>,
 }
 
 impl GameSim {
@@ -41,6 +43,7 @@ impl GameSim {
             snapshot: running.latest(),
             scenery: scenery::place(layout, ground),
             terrain: terrain::mesh_arrays(layout, ground),
+            picture: terrain::picture(layout, ground),
             running,
         })
     }
@@ -109,6 +112,20 @@ impl GameSim {
     const SHIELDS: i64 = snapshot::SHIELDS as i64;
     #[constant]
     const WRECKS: i64 = snapshot::WRECKS as i64;
+
+    // Kinds of noises, see `heard`.
+    #[constant]
+    const EXPLOSION: i64 = EffectKind::Explosion as i64;
+    #[constant]
+    const DEATH: i64 = EffectKind::Death as i64;
+    #[constant]
+    const STOKE: i64 = EffectKind::Stoke as i64;
+    #[constant]
+    const MUZZLE: i64 = EffectKind::Muzzle as i64;
+    #[constant]
+    const ERUPTION: i64 = EffectKind::Eruption as i64;
+    #[constant]
+    const COMMANDER_SHOT: i64 = snapshot::COMMANDER_SHOT as i64;
 
     #[constant]
     const PINE: i64 = scenery::PINE as i64;
@@ -203,6 +220,96 @@ impl GameSim {
             Some(false) => -1,
             None => 0,
         }
+    }
+
+    /// Bastions of the own (0) or the enemy (1) team that still stand.
+    #[func]
+    fn bastions(&self, side: i64) -> i64 {
+        self.snapshot.bastions[side as usize] as i64
+    }
+
+    /// While its guards stand, the own (0) or the enemy (1) Core cannot be hurt.
+    #[func]
+    fn is_core_guarded(&self, side: i64) -> bool {
+        self.snapshot.is_core_guarded[side as usize]
+    }
+
+    /// Seconds until the Core has a guard again, or -1.
+    #[func]
+    fn guard_return(&self, side: i64) -> f32 {
+        self.snapshot.guard_return[side as usize].unwrap_or(-1.0)
+    }
+
+    /// What starts to make a noise in this tick. Five numbers each: kind (see
+    /// `EffectKind` and `COMMANDER_SHOT`), place and size.
+    #[func]
+    fn heard(&self) -> PackedFloat32Array {
+        let heard = self.snapshot.heard.iter();
+        heard
+            .flat_map(|&(kind, p, size)| [kind as f32, p.x, p.y, p.z, size])
+            .collect()
+    }
+
+    #[func]
+    fn minimap_size(&self) -> Vector2i {
+        let (columns, rows) = terrain::picture_size(self.running.map.size());
+        Vector2i::new(columns as i32, rows as i32)
+    }
+
+    /// The map from above with everything the player knows, as RGB pixels.
+    #[func]
+    fn minimap(&self) -> PackedByteArray {
+        const COLORS: [[u8; 3]; 3] = [[90, 165, 255], [255, 85, 60], [45, 215, 195]];
+        let step = terrain::PICTURE_STEP;
+        let (columns, rows) = terrain::picture_size(self.running.map.size());
+        let mut out = self.picture.clone();
+        let cells = self.fog_size().x as usize;
+        let scale = VISION_CELL / step;
+        for (i, pixel) in out.chunks_exact_mut(3).enumerate() {
+            let cell = (i / columns / scale) * cells + i % columns / scale;
+            let sight = self.snapshot.fog[cell * 2] as u32;
+            for part in pixel {
+                *part = (*part as u32 * (115 + sight * 140 / 255) / 255) as u8;
+            }
+        }
+        let mut dot = |x: f32, y: f32, size: i32, color: [u8; 3]| {
+            let (x, y) = ((x as i32) / step as i32, (y as i32) / step as i32);
+            for dy in 0..size {
+                for dx in 0..size {
+                    let (x, y) = (x + dx - size / 2, y + dy - size / 2);
+                    if (0..columns as i32).contains(&x) && (0..rows as i32).contains(&y) {
+                        let at = (y as usize * columns + x as usize) * 3;
+                        out[at..at + 3].copy_from_slice(&color);
+                    }
+                }
+            }
+        };
+        for blip in &self.snapshot.blips {
+            dot(blip.x, blip.y, 2, [190, 60, 45]);
+        }
+        // Large things last, so that armies do not cover them.
+        for is_large in [false, true] {
+            for unit in &self.snapshot.units {
+                let size = match unit.kind {
+                    Kind::Core => 9,
+                    Kind::Commander => 7,
+                    Kind::Colossus | Kind::Bastion | Kind::Factory => 5,
+                    _ if unit.kind.is_mobile() => 2,
+                    _ => 3,
+                };
+                if (size > 4) != is_large {
+                    continue;
+                }
+                let (x, y) = (unit.position.x, unit.position.z);
+                if is_large {
+                    dot(x, y, size + 2, [12, 10, 12]);
+                }
+                let is_own_core = unit.kind == Kind::Core && unit.side == ALLY;
+                let color = if is_own_core { OWN } else { unit.side };
+                dot(x, y, size, COLORS[color as usize]);
+            }
+        }
+        PackedByteArray::from(out)
     }
 
     /// Seconds until the next wave, or -1 if there are none.
@@ -443,6 +550,12 @@ impl GameSim {
         is_allowed
             && self.cost(kind as i64) <= self.snapshot.me.metal
             && self.running.map.clearance_at(at).0 > radius + 0.3
+            && !(self.mode() == Mode::Lanes
+                && [0, 1].iter().any(|&team| {
+                    let guards = self.running.start.setup.map.layout().guards(team);
+                    let reach = Kind::Bastion.stats().radius + radius + 1.0;
+                    guards.iter().any(|guard| guard.distance(at) < reach)
+                }))
             && self
                 .snapshot
                 .units
@@ -630,6 +743,19 @@ impl GameSim {
     fn unit_kind(&self, id: i64) -> i64 {
         let unit = self.snapshot.unit(id as UnitId);
         unit.map_or(-1, |unit| unit.kind as i64)
+    }
+
+    /// Is the own commander collecting metal right now?
+    #[func]
+    fn is_reclaiming(&self) -> bool {
+        self.snapshot.is_reclaiming
+    }
+
+    /// Remaining health from 0 to 1, or -1 if the player does not see the unit.
+    #[func]
+    fn unit_health(&self, id: i64) -> f32 {
+        let unit = self.snapshot.unit(id as UnitId);
+        unit.map_or(-1.0, |unit| unit.health)
     }
 
     /// Names of the commanders in sight, except the own one: position, name and side.

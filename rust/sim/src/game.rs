@@ -122,8 +122,18 @@ const WAVE_MIX: [Kind; 16] = [
     Kind::Bot,
     Kind::Artillery,
 ];
-/// Metal in the wreck field of each choke.
-const FIELD_METAL: f32 = 300.0;
+/// A guard of a Core stands again this long after its fall. All other bastions are lost
+/// for good.
+const GUARD_SECONDS: u32 = 120;
+
+/// One of the bastions that protect a Core.
+struct Guard {
+    team: usize,
+    place: Vec2,
+    unit: Option<UnitId>,
+    /// Tick at which it stands again.
+    back: u32,
+}
 
 #[derive(Default)]
 struct Waves {
@@ -141,6 +151,7 @@ pub struct Match {
     /// Per team, from its own side.
     lanes: [Vec<Vec<Vec2>>; 2],
     waves: Waves,
+    guards: Vec<Guard>,
     battle: Option<Battle>,
 }
 
@@ -164,6 +175,7 @@ impl Match {
             };
             player.max_units = if players > 2 { 500 } else { 1000 };
         }
+        let mut guards = Vec::new();
         if setup.mode != Mode::Battle {
             for team in 0..2 {
                 let crew = (players + team) as u8;
@@ -172,10 +184,14 @@ impl Match {
                     for at in layout.bastions(team) {
                         world.spawn(Kind::Bastion, crew, at);
                     }
+                    // They appear in the first tick.
+                    guards.extend(layout.guards(team).map(|place| Guard {
+                        team,
+                        place,
+                        unit: None,
+                        back: 0,
+                    }));
                 }
-            }
-            for choke in layout.chokes() {
-                scatter_wrecks(&mut world, choke);
             }
         }
         if setup.mode == Mode::Lanes {
@@ -185,7 +201,9 @@ impl Match {
             world.spawn_commander(player);
         }
         let bots = (0..players).filter(|&i| setup.seats[i].is_bot);
+        world.reserved = guards.iter().map(|guard| guard.place).collect();
         Self {
+            guards,
             bots: bots.map(|player| Bot::new(&world, player)).collect(),
             waves: Waves {
                 change: [vec![0.0; lanes[0].len()], vec![0.0; lanes[1].len()]],
@@ -225,7 +243,10 @@ impl Match {
     pub fn step(&mut self) {
         if self.winner().is_none() {
             match self.setup.mode {
-                Mode::Lanes => self.run_waves(),
+                Mode::Lanes => {
+                    self.run_guards();
+                    self.run_waves();
+                }
                 Mode::Battle => {
                     if let Some(battle) = &mut self.battle {
                         battle.update(&mut self.world);
@@ -239,6 +260,35 @@ impl Match {
             }
         }
         self.world.step();
+    }
+
+    /// Guards return after a while, and as long as one stands, its Core is safe.
+    fn run_guards(&mut self) {
+        let tick = self.world.tick();
+        let players = self.setup.seats.len();
+        let mut is_guarded = [false; 2];
+        for guard in &mut self.guards {
+            if guard.unit.is_some_and(|id| !self.world.is_alive(id)) {
+                guard.unit = None;
+                guard.back = tick + GUARD_SECONDS * TICK_RATE;
+            }
+            if guard.unit.is_none() && tick >= guard.back {
+                let crew = (players + guard.team) as u8;
+                guard.unit = self.world.spawn(Kind::Bastion, crew, guard.place);
+            }
+            is_guarded[guard.team] |= guard.unit.is_some();
+        }
+        self.world.is_core_guarded = is_guarded;
+    }
+
+    /// Seconds until the first guard of a Core returns, if it has none.
+    pub fn guard_return(&self, team: usize) -> Option<f32> {
+        if self.setup.mode != Mode::Lanes || self.world.is_core_guarded(team) {
+            return None;
+        }
+        let own = self.guards.iter().filter(|guard| guard.team == team);
+        let first = own.map(|guard| guard.back).min()?;
+        Some(first.saturating_sub(self.world.tick()) as f32 / TICK_RATE as f32)
     }
 
     fn run_waves(&mut self) {
@@ -406,16 +456,6 @@ impl Match {
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
             Command::CancelUpgrade => world.cancel_upgrade(world.players[player].team as usize),
         }
-    }
-}
-
-/// Neutral wrecks that the first fight is about.
-fn scatter_wrecks(world: &mut World, middle: Vec2) {
-    const PIECES: usize = 10;
-    for i in 0..PIECES {
-        let angle = i as f32 / PIECES as f32 * std::f32::consts::TAU;
-        let place = middle + Vec2::from_angle(angle) * if i % 2 == 0 { 3.5 } else { 7.0 };
-        world.add_wreck(place, FIELD_METAL / PIECES as f32, f32::INFINITY);
     }
 }
 

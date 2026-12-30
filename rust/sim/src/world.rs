@@ -167,6 +167,10 @@ pub struct World {
     /// Whether players may build factories.
     pub(crate) has_factories: bool,
     pub(crate) winner: Option<u8>,
+    /// Whether each team's Core cannot be hurt right now.
+    pub(crate) is_core_guarded: [bool; TEAMS],
+    /// Places where nothing may be built.
+    pub(crate) reserved: Vec<Vec2>,
     pub(crate) slags: Vec<Slag>,
     pub(crate) zones: Vec<Zone>,
 
@@ -221,6 +225,8 @@ impl World {
             team_share: 0.25,
             has_factories: true,
             winner: None,
+            is_core_guarded: [false; TEAMS],
+            reserved: Vec::new(),
             slags: Vec::new(),
             zones: Vec::new(),
             desired: Vec::new(),
@@ -295,6 +301,11 @@ impl World {
     /// The team whose enemy lost its Core.
     pub fn winner(&self) -> Option<u8> {
         self.winner
+    }
+
+    /// While its guards stand, a Core cannot be hurt.
+    pub fn is_core_guarded(&self, team: usize) -> bool {
+        self.is_core_guarded[team]
     }
 
     pub fn is_moving(&self, id: UnitId) -> bool {

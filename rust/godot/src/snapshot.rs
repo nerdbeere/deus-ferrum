@@ -61,6 +61,7 @@ pub struct UnitState {
     pub owner: u8,
     /// `OWN`, `ENEMY` or `ALLY`.
     pub side: u8,
+    pub health: f32,
     pub previous: Vector3,
     pub position: Vector3,
 }
@@ -88,7 +89,20 @@ pub struct Snapshot {
     /// Whether we won, once the match is decided.
     pub victory: Option<bool>,
     pub next_wave: Option<f32>,
+    /// Bastions that still stand: ours and theirs.
+    pub bastions: [u8; 2],
+    pub is_reclaiming: bool,
+    /// Whether the Cores cannot be hurt, and when that is so again: ours and theirs.
+    pub is_core_guarded: [bool; 2],
+    pub guard_return: [Option<f32>; 2],
+    /// Radar contacts.
+    pub blips: Vec<Vec2>,
+    /// What starts to make a noise in this tick: kind, place and size.
+    pub heard: Vec<(u8, Vec3, f32)>,
 }
+
+/// Kind of noise for the attack of a commander, after those of `EffectKind`.
+pub const COMMANDER_SHOT: u8 = 20;
 
 impl Snapshot {
     pub fn unit(&self, id: UnitId) -> Option<&UnitState> {
@@ -253,9 +267,13 @@ impl SnapshotMaker {
         self.visible.clone_from(&known.units);
 
         let mut cores = [0.0; 2];
+        let mut bastions = [0; 2];
         for unit in &known.units {
             if unit.kind == Kind::Core {
                 cores[(unit.team != self.team) as usize] = unit.health();
+            }
+            if unit.kind == Kind::Bastion {
+                bastions[(unit.team != self.team) as usize] += 1;
             }
             by_id[unit.id as usize] = units.len() as u32;
             units.push(self.unit(known, settings, unit, true, &mut buffers, &mut big_icons));
@@ -278,6 +296,10 @@ impl SnapshotMaker {
         self.zones(known, &mut buffers[ZONES]);
         self.wrecks(known, &mut buffers);
 
+        let team = self.team as usize;
+        fn swap<T: Copy>([west, east]: [T; 2], is_east: bool) -> [T; 2] {
+            if is_east { [east, west] } else { [west, east] }
+        }
         let commander = me.commander;
         let hero = commander.and_then(|id| known.hero(id));
         Snapshot {
@@ -298,6 +320,13 @@ impl SnapshotMaker {
             cores,
             victory: known.now.winner.map(|winner| winner == self.team),
             next_wave: known.now.next_wave,
+            bastions,
+            is_core_guarded: swap(known.now.is_core_guarded, team == 1),
+            guard_return: swap(known.now.guard_return, team == 1),
+            is_reclaiming: commander
+                .is_some_and(|id| known.now.reclaiming.iter().any(|(unit, _)| *unit == id)),
+            blips: known.now.blips.iter().map(|blip| blip.get()).collect(),
+            heard: heard(known, &self.ground),
             me: me.clone(),
         }
     }
@@ -451,6 +480,19 @@ impl SnapshotMaker {
                 push(&mut buffers[BARS], uniform(1.0), top, color, back, 0.0);
             }
         }
+        if kind == Kind::Core && settings.models && known.now.is_core_guarded[unit.team as usize] {
+            // Faint, or it would hide the Core all the time.
+            let color = [(side == ENEMY) as u8 as f32, 0.12, 1.0, 0.0];
+            let middle = position + Vec3::Y;
+            push(
+                &mut buffers[SHIELDS],
+                uniform(9.5),
+                middle,
+                color,
+                Vec3::ZERO,
+                0.0,
+            );
+        }
         if settings.icons && is_visible {
             // The own Core belongs to everyone in the team.
             let is_shared = kind == Kind::Core && side == ALLY;
@@ -473,6 +515,7 @@ impl SnapshotMaker {
             kind,
             owner: unit.owner,
             side,
+            health: unit.health(),
             previous: Vector3::new(previous.x, previous.y, previous.z),
             position: Vector3::new(position.x, position.y, position.z),
         }
@@ -588,6 +631,22 @@ impl SnapshotMaker {
         }
         out
     }
+}
+
+fn heard(known: &Known, ground: &Ground) -> Vec<(u8, Vec3, f32)> {
+    const NEW: f32 = DT * 1.5;
+    let effects = known.now.effects.iter();
+    let effects = effects.filter(|effect| effect.age() < NEW && effect.kind != EffectKind::Ember);
+    let effects = effects.map(|e| (e.kind as u8, e.position.get(), e.size()));
+    let heroes = known.now.heroes.iter();
+    let attacks = heroes
+        .filter(|hero| hero.since_attack < NEW)
+        .filter_map(|hero| {
+            let p = known.unit(hero.unit)?.position.get();
+            let place = Vec3::new(p.x, ground.height(p), p.y);
+            Some((COMMANDER_SHOT, place, 1.0))
+        });
+    effects.chain(attacks).collect()
 }
 
 fn wrap(angle: f32) -> f32 {

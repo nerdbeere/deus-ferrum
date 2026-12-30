@@ -511,7 +511,10 @@ impl World {
         let team = self.players[player].team as usize;
         let allowed = kind != Kind::Factory
             || self.has_factories && at.distance(self.map.core(team)) < BASE_RADIUS;
+        let is_reserved =
+            |p: &Vec2| p.distance(at) < Kind::Bastion.stats().radius + kind.stats().radius + 1.0;
         allowed
+            && !self.reserved.iter().any(is_reserved)
             && kind.structure().is_some_and(|structure| {
                 self.players[player].metal >= structure.metal
                     && fits_structure(self.map.clearance_at(at).0, kind)

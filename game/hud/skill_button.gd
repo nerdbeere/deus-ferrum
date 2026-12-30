@@ -11,7 +11,8 @@ enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADA
 const INK := Color(0.96, 0.90, 0.82)
 
 var symbol: Symbol
-var key := ""
+## Action in `Settings` that does the same, or empty.
+var action := ""
 var caption := ""
 var accent := Color(1.0, 0.55, 0.15)
 var is_active := false
@@ -25,24 +26,27 @@ var picture := 0
 var _hovered := false
 
 
-static func create(symbol_: Symbol, key_: String, tip: String, size_ := 58.0) -> SkillButton:
+static func create(symbol_: Symbol, action_: String, tip: String, size_ := 58.0) -> SkillButton:
 	var button := SkillButton.new()
 	button.symbol = symbol_
-	button.key = key_
+	button.action = action_
 	button.tooltip_text = tip
 	button.custom_minimum_size = Vector2.ONE * size_
 	return button
 
 
 ## A button with the strategic icon of a unit or building.
-static func create_for(kind: int, key_: String, tip: String, size_: float) -> SkillButton:
-	var button := create(Symbol.PICTURE, key_, tip, size_)
+static func create_for(kind: int, action_: String, tip: String, size_: float) -> SkillButton:
+	var button := create(Symbol.PICTURE, action_, tip, size_)
 	button.picture = kind
 	return button
 
 
 func _ready() -> void:
-	mouse_entered.connect(func() -> void: _hovered = true)
+	mouse_entered.connect(func() -> void:
+		_hovered = true
+		Sounds.play("hover")
+	)
 	mouse_exited.connect(func() -> void: _hovered = false)
 
 
@@ -74,7 +78,8 @@ func _draw() -> void:
 	var border := INK if is_active else (accent if ready else Color(0.25, 0.25, 0.28))
 	draw_rect(area.grow(-1.5), border, false, 3.0 if is_active else 2.0)
 	var font := Style.BOLD_FONT
-	if key != "":
+	if action != "":
+		var key := Settings.key_label(action)
 		draw_rect(Rect2(3, size.y - 18, 9 + 8 * key.length(), 15), Color(0, 0, 0, 0.7))
 		draw_string(font, Vector2(7, size.y - 6), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	if caption != "":

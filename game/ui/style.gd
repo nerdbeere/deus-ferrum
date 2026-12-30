@@ -8,6 +8,7 @@ const BRASS := Color("a9792f")
 const EMBER := Color("ff6a1a")
 const WHITE_HEAT := Color("ffc46b")
 const DRIED_BLOOD := Color("6e1414")
+const DIM := Color("a3937a")
 
 const TITLE_FONT: Font = preload("res://game/ui/PirataOne-Regular.ttf")
 const TEXT_FONT: Font = preload("res://game/ui/BarlowCondensed-Medium.ttf")
@@ -44,14 +45,31 @@ static func theme() -> Theme:
 	_theme.set_color("font_hover_pressed_color", "CheckBox", WHITE_HEAT)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
+	for type: String in ["HSlider"]:
+		_theme.set_stylebox("slider", type, _track(Color(SOOT, 0.9)))
+		_theme.set_stylebox("grabber_area", type, _track(BRASS))
+		_theme.set_stylebox("grabber_area_highlight", type, _track(EMBER))
+	_theme.set_stylebox("panel", "PopupMenu", panel(6))
+	_theme.set_color("font_color", "PopupMenu", BONE)
+	_theme.set_color("font_hover_color", "PopupMenu", WHITE_HEAT)
+	_theme.set_stylebox("hover", "PopupMenu", box(Color(BRASS, 0.35), Color.TRANSPARENT, 0, 0))
 	_theme.set_stylebox("panel", "TooltipPanel", panel(8))
 	_theme.set_color("font_color", "TooltipLabel", BONE)
 	return _theme
 
 
 static func panel(margin: float) -> StyleBoxFlat:
-	var style := box(Color(SOOT, 0.88), Color(BRASS, 0.75), 1, 2)
+	var style := box(Color(SOOT, 0.9), Color(BRASS, 0.8), 1, 8)
+	# Cut corners instead of round ones.
+	style.corner_detail = 1
 	style.set_content_margin_all(margin)
+	return style
+
+
+static func _track(color: Color) -> StyleBoxFlat:
+	var style := box(color, Color(BRASS, 0.5), 1, 2)
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
 	return style
 
 
@@ -91,5 +109,40 @@ static func title(text: String, size: int, color := BONE) -> Label:
 static func button(text: String, action: Callable) -> Button:
 	var result := Button.new()
 	result.text = text
-	result.pressed.connect(action)
+	if action.is_valid():
+		result.pressed.connect(action)
+	_add_sounds(result)
+	return result
+
+
+static func _add_sounds(button: BaseButton) -> void:
+	button.mouse_entered.connect(func() -> void:
+		if not button.disabled:
+			Sounds.play("hover")
+	)
+	button.pressed.connect(Sounds.play.bind("click"))
+
+
+## Large entry of a menu: no box, it glows when the mouse is over it.
+static func entry(text: String, size: int, action: Callable) -> Button:
+	var result := button(text, action)
+	result.flat = true
+	result.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	result.add_theme_font_override("font", TITLE_FONT)
+	result.add_theme_font_size_override("font_size", size)
+	result.add_theme_color_override("font_color", DIM)
+	for state: String in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		result.add_theme_color_override(state, EMBER)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var empty := StyleBoxEmpty.new()
+		# The entry under the mouse steps forward.
+		empty.content_margin_left = 0.0 if state in ["normal", "disabled"] else 10.0
+		result.add_theme_stylebox_override(state, empty)
+	return result
+
+
+## Text in capitals above a group of things.
+static func heading(text: String) -> Label:
+	var result := label(text.to_upper(), 13, BRASS)
+	result.add_theme_font_override("font", BOLD_FONT)
 	return result

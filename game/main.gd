@@ -1,37 +1,88 @@
 extends Node
-## Switches between the menu and a running match.
+## Switches between the menu and a running match, behind a curtain.
+
+const CURTAIN_DOWN := 0.3
+const CURTAIN_UP := 0.9
 
 var session := Session.new()
 
 var _menu: Menu
 var _match: Match
 var _updater := Updater.new()
+var _curtain := ColorRect.new()
+var _is_switching := false
 
 
 func _ready() -> void:
+	add_child(Sounds.new())
+	Settings.apply()
+	Input.set_custom_mouse_cursor(preload("res://game/ui/cursor.svg"), Input.CURSOR_ARROW, Vector2(2, 2))
+	Input.set_custom_mouse_cursor(preload("res://game/ui/cursor_attack.svg"), Input.CURSOR_CROSS, Vector2(16, 16))
 	_menu = Menu.new()
 	_menu.session = session
 	_menu.updater = _updater
 	add_child(_menu)
 	add_child(_updater)
 
+	var front := CanvasLayer.new()
+	front.layer = 10
+	add_child(front)
+	_curtain.color = Style.SOOT
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	front.add_child(_curtain)
+	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_move_curtain(0.0, 1.2)
+	Sounds.music("hymn")
+
 
 func _process(_delta: float) -> void:
+	if _is_switching:
+		return
+	var is_playing := session.phase() == Session.PLAYING
+	if is_playing and not _match:
+		_start_match()
+	elif _match and (not is_playing or session.game() != _match.sim):
+		_end_match()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and event.keycode == KEY_F11:
+		Settings.write("display/fullscreen", not Settings.read("display/fullscreen"))
+
+
+func _start_match() -> void:
+	_is_switching = true
+	await _move_curtain(1.0, CURTAIN_DOWN).finished
+	# This builds the map and takes a moment.
 	var sim := session.game()
-	if _match and _match.sim != sim:
-		_match.queue_free()
-		_match = null
-		_menu.show()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if sim and not _match:
+	if sim:
 		_match = preload("res://game/match.tscn").instantiate()
 		_match.sim = sim
 		_match.session = session
 		add_child(_match)
 		_menu.hide()
+		Sounds.music("battle")
+		# The first frames compile shaders.
+		for i in 3:
+			await get_tree().process_frame
+	_move_curtain(0.0, CURTAIN_UP)
+	_is_switching = false
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo() and event.keycode == KEY_F11:
-		var windowed := get_window().mode == Window.MODE_WINDOWED
-		get_window().mode = Window.MODE_FULLSCREEN if windowed else Window.MODE_WINDOWED
+func _end_match() -> void:
+	_is_switching = true
+	await _move_curtain(1.0, CURTAIN_DOWN).finished
+	_match.queue_free()
+	_match = null
+	_menu.show()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	Sounds.music("hymn")
+	_move_curtain(0.0, CURTAIN_UP)
+	_is_switching = false
+
+
+func _move_curtain(alpha: float, seconds: float) -> Tween:
+	var tween := create_tween()
+	tween.tween_property(_curtain, "color:a", alpha, seconds)
+	return tween

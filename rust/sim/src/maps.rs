@@ -269,13 +269,16 @@ impl Layout {
         lanes.collect()
     }
 
-    /// Fortifications of a team: two next to each lane, and two that guard the Core.
+    /// The two bastions that guard a team's Core.
+    pub fn guards(&self, team: usize) -> [Vec2; 2] {
+        let side = if team == 0 { 1.0 } else { -1.0 };
+        [-12.0, 12.0].map(|y| self.size * 0.5 + Vec2::new(-self.core + 11.0, y) * side)
+    }
+
+    /// The bastions of a team that stand next to its lanes, two for each.
     pub fn bastions(&self, team: usize) -> Vec<Vec2> {
         let half = self.size * 0.5;
-        let mut places = vec![
-            Vec2::new(-self.core + 11.0, -12.0),
-            Vec2::new(-self.core + 11.0, 12.0),
-        ];
+        let mut places = Vec::new();
         for lane in self.lanes {
             let line: Vec<Vec2> = lane.iter().map(|&p| Vec2::from(p)).collect();
             let length: f32 = line.windows(2).map(|w| w[0].distance(w[1])).sum();

@@ -94,7 +94,7 @@ impl Factory {
 pub struct Wreck {
     pub position: Vec2,
     pub metal: f32,
-    /// Seconds until it is gone; infinite for those that belong to the map.
+    /// Seconds until it is gone.
     pub left: f32,
 }
 
@@ -143,19 +143,16 @@ impl World {
             return;
         }
         let pile = self.wrecks.iter_mut().find(|wreck| {
-            wreck.left.is_finite()
-                && wreck.metal + metal < PILE_METAL
-                && wreck.position.distance_squared(at) < PILE * PILE
+            wreck.metal + metal < PILE_METAL && wreck.position.distance_squared(at) < PILE * PILE
         });
         if let Some(pile) = pile {
             pile.metal += metal;
             pile.left = WRECK_SECONDS;
             return;
         }
-        if self.wrecks.len() >= MAX_WRECKS
-            && let Some(oldest) = self.wrecks.iter().position(|w| w.left.is_finite())
-        {
-            self.wrecks.remove(oldest);
+        if self.wrecks.len() >= MAX_WRECKS {
+            // The oldest one.
+            self.wrecks.remove(0);
         }
         self.add_wreck(at, metal, WRECK_SECONDS);
     }

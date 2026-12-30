@@ -16,7 +16,6 @@ const JUMP_SECONDS := 0.4
 ## Between these camera distances, unit models give way to icons.
 const ICONS_FROM := 95.0
 const ICONS_ONLY := 115.0
-const ABILITY_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R]
 const SLAG_SHOT := 0
 const STOKE := 1
 const PISTON_DASH := 2
@@ -26,6 +25,9 @@ const ATTACK_RED := Color(1.0, 0.25, 0.15)
 const GOOD := Color(0.35, 1.0, 0.45)
 const BAD := Color(1.0, 0.2, 0.15)
 const MOVE_GREEN := Color(0.45, 1.0, 0.5)
+## Seconds between warnings about the same thing.
+const ALARM_PAUSE := 25.0
+const RECLAIM_CLINK := 0.3
 
 var sim: GameSim
 var session: Session
@@ -52,6 +54,18 @@ var _line_mesh := ImmediateMesh.new()
 var _steer_wait := INF
 var _follow := false
 var _commander_was_alive := true
+## What was true in the last tick, to notice changes.
+var _bastions := [0, 0]
+var _core_health := 1.0
+var _core_level := 1
+## Whether the own and the enemy Core were protected.
+var _guarded := [true, true]
+var _factory_count := 0
+var _army_size := 0
+var _next_wave := -1.0
+var _was_melting := false
+var _core_alarm := 0.0
+var _clink := 0.0
 var _marker_tween: Tween
 var _fog_image: Image
 var _fog_texture: ImageTexture
@@ -80,6 +94,9 @@ func _ready() -> void:
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
 	_hud.item_clicked.connect(_use_item)
+	_hud.repeat_clicked.connect(func() -> void: _hud.toggle_repeat(sim))
+	_hud.minimap_clicked.connect(_click_minimap)
+	_hud.minimap_ordered.connect(_order_to)
 	_hud.factory_clicked.connect(func(id: int) -> void: selection = [id])
 	_hud.leave_clicked.connect(session.leave)
 	_hud.end_clicked.connect(session.back_to_lobby)
@@ -90,6 +107,10 @@ func _ready() -> void:
 	_camera.bounds = sim.map_size()
 	_camera.jump_to(sim.base())
 	_update_mouse_mode()
+	_bastions = [sim.bastions(0), sim.bastions(1)]
+	_guarded = [sim.is_core_guarded(0), sim.is_core_guarded(1)]
+	if sim.has_cores():
+		_hud.announce("Burn, and be counted", "Break the bastions, then the enemy Core." if _guarded[1] else "Destroy the enemy Core. Protect your own.", "horn")
 
 
 func _process(delta: float) -> void:
@@ -104,7 +125,7 @@ func _process(delta: float) -> void:
 	var distance := _camera.distance
 	var models := distance < ICONS_ONLY
 	sim.set_view(models, distance > ICONS_FROM)
-	_sun.shadow_enabled = models
+	_sun.shadow_enabled = models and Settings.read("display/shadows") > 0
 	# Shadows only as far as the view reaches, which keeps them sharp when zoomed in.
 	_sun.directional_shadow_max_distance = distance * 1.7
 	_view.update_frame(
@@ -116,6 +137,14 @@ func _process(delta: float) -> void:
 	_update_aim(alpha)
 	_hud.update(sim, selection, _ability if _mode == Mode.AIM else -1, _mode == Mode.ATTACK, _structure if _mode == Mode.BUILD else -1, delta)
 	_hud.show_names(sim.commander_names(alpha), _camera)
+	_hud.show_view(_visible_ground())
+	Sounds.listen_from(_camera)
+	_update_cursor()
+	_core_alarm -= delta
+	_clink -= delta
+	if sim.is_reclaiming() and _clink <= 0.0:
+		_clink = RECLAIM_CLINK
+		Sounds.play_at("reclaim", sim.unit_position(sim.commander(), alpha), 0.5)
 
 
 func _after_tick() -> void:
@@ -130,7 +159,73 @@ func _after_tick() -> void:
 	var is_alive := sim.commander() >= 0
 	if is_alive and not _commander_was_alive and selection.is_empty():
 		selection = [sim.commander()]
+	if is_alive != _commander_was_alive:
+		if is_alive:
+			_hud.announce("Your commander has risen", "", "triumph")
+		else:
+			_hud.announce("Your commander has fallen", "It will rise in %d" % ceili(sim.respawn_seconds()), "toll", Style.EMBER)
 	_commander_was_alive = is_alive
+	Sounds.hear(sim.heard(), _camera.focus)
+	_report_changes()
+
+
+## Tell the player about everything important that is different now.
+func _report_changes() -> void:
+	if sim.bastions(1) < _bastions[1]:
+		_hud.announce("An enemy bastion falls", "The way is open.", "triumph", Style.WHITE_HEAT)
+	if sim.bastions(0) < _bastions[0]:
+		_hud.announce("We have lost a bastion", "Hold the next one.", "toll", Style.EMBER)
+	_bastions = [sim.bastions(0), sim.bastions(1)]
+
+	for side in 2:
+		var is_guarded := sim.is_core_guarded(side)
+		if is_guarded == _guarded[side]:
+			continue
+		_guarded[side] = is_guarded
+		if sim.result() != 0:
+			continue
+		if not is_guarded:
+			var text := "Its bastions return in %d" % ceili(sim.guard_return(side))
+			if side == 1:
+				_hud.announce("The enemy Core lies open", text, "triumph", Style.WHITE_HEAT)
+			else:
+				_hud.announce("Your Core lies open", text, "alarm", Style.EMBER)
+			_hud.alarm(sim.core(side))
+		elif side == 1:
+			_hud.announce("The enemy Core is safe again", "A bastion has returned.", "toll")
+		else:
+			_hud.announce("Your Core is safe again", "A bastion has returned.", "triumph")
+
+	var health := sim.core_health(0)
+	if health < _core_health and _core_alarm <= 0.0 and sim.result() == 0:
+		_core_alarm = ALARM_PAUSE
+		_hud.announce("Your Core is under attack", "", "alarm", Style.EMBER)
+		_hud.alarm(sim.core(0))
+	_core_health = health
+
+	if sim.core_level() > _core_level:
+		_hud.announce("The Core burns brighter", "%d metal per second for everyone." % roundi(sim.income()), "triumph", Style.WHITE_HEAT)
+	_core_level = sim.core_level()
+
+	var factories := sim.factories().size()
+	if factories < _factory_count:
+		_hud.announce("A factory is lost", "", "toll", Style.EMBER)
+	elif factories > _factory_count:
+		Sounds.play("place")
+	_factory_count = factories
+	if factories > 0 and sim.army_size() > _army_size:
+		Sounds.play_at("ready", Vector3(_camera.focus.x, 0, _camera.focus.y), 0.35)
+	_army_size = sim.army_size()
+
+	# The countdown starts again when a wave sets out.
+	var wave := sim.next_wave()
+	if wave > _next_wave + 5.0 and _next_wave >= 0.0:
+		Sounds.play("horn")
+	_next_wave = wave
+
+	if sim.is_melting_down() and not _was_melting:
+		Sounds.play_at("meltdown", sim.unit_position(sim.commander(), 1.0))
+	_was_melting = sim.is_melting_down()
 
 
 # ----------------------------------------------------------------------- input
@@ -152,47 +247,77 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		_drag(event.position)
 	elif event is InputEventKey and not event.echo:
-		var ability := ABILITY_KEYS.find(event.keycode)
-		if ability >= 0 and event.pressed:
-			_aim(ability)
-		elif ability >= 0 and _mode == Mode.AIM and _ability == ability:
-			_cast()
-		elif event.pressed and _hud.use_item_key(event.physical_keycode):
-			pass
+		var action := Settings.action_of(event)
+		if action.begins_with("ability_"):
+			_press_ability(action.trim_prefix("ability_").to_int() - 1, event.pressed)
+		elif event.pressed and action != "":
+			_do(action)
+		elif event.pressed and event.keycode == KEY_ESCAPE:
+			_go_back()
 		elif event.pressed:
-			_handle_key(event)
+			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
 
 
-func _handle_key(event: InputEventKey) -> void:
-	match event.keycode:
-		KEY_A:
+func _press_ability(ability: int, is_pressed: bool) -> void:
+	if is_pressed:
+		_aim(ability)
+	if _mode == Mode.AIM and _ability == ability and is_pressed != Settings.read("controls/hold_to_aim"):
+		_cast()
+
+
+func _do(action: String) -> void:
+	match action:
+		"attack":
 			_arm_attack()
-		KEY_S:
+		"stop":
 			sim.order_stop(selection)
-		KEY_B:
+		"build":
 			_toggle_build_menu()
-		KEY_SPACE:
+		"jump":
 			if sim.commander() >= 0:
 				selection = [sim.commander()]
 				_camera.jump_to(_commander_place(sim.alpha()))
-		KEY_F:
+		"follow":
 			_follow = not _follow
-		KEY_U:
+		"upgrade":
 			if sim.upgrade_seconds() > 0.0:
 				sim.cancel_upgrade()
 			else:
 				sim.upgrade_core()
-		KEY_T:
+		"repeat":
 			_hud.toggle_repeat(sim)
-		KEY_ESCAPE:
-			if _mode == Mode.NONE and _line_from == Vector2.INF and not _hud.is_build_menu_open():
-				_hud.toggle_menu()
-			_cancel()
-			_hud.show_build_menu(false)
-		KEY_H:
+		"help":
 			_hud.toggle_help()
 		_:
-			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
+			_hud.use_item(action.trim_prefix("item_").to_int() - 1)
+
+
+## Escape: whatever is open or armed comes first, then the menu.
+func _go_back() -> void:
+	if _hud.go_back():
+		return
+	if _mode == Mode.NONE and _line_from == Vector2.INF and not _hud.is_build_menu_open():
+		_hud.toggle_menu()
+	_cancel()
+	_hud.show_build_menu(false)
+
+
+func _click_minimap(place: Vector2) -> void:
+	_follow = false
+	if _mode == Mode.ATTACK:
+		sim.order_move(selection, place, Input.is_key_pressed(KEY_SHIFT), true)
+		Sounds.play("order")
+		_cancel()
+	else:
+		_camera.jump_to(place)
+
+
+func _order_to(place: Vector2) -> void:
+	if _are_factories_selected():
+		sim.set_rally(selection, place, false)
+	else:
+		sim.order_move(selection, place, Input.is_key_pressed(KEY_SHIFT), false)
+	Sounds.play("order")
 
 
 ## 1 is always the commander; the other numbers are free for groups.
@@ -223,7 +348,7 @@ func _use_item(kind: int, count: int) -> void:
 	if _hud.is_build_menu_open():
 		_choose_structure(kind)
 	elif sim.factories().is_empty():
-		_hud.say("Build a factory first (B)")
+		_hud.say("Build a factory first (%s)" % Settings.key_label("build"))
 	else:
 		sim.produce(_selected_factory(), kind, count)
 
@@ -252,6 +377,8 @@ func _press_left(point: Vector2) -> void:
 			var at := _ground_at(point)
 			if sim.can_build(_structure, at):
 				sim.build(_structure, at)
+				if _structure != GameSim.FACTORY:
+					Sounds.play("place")
 				if not Input.is_key_pressed(KEY_SHIFT):
 					_cancel()
 					_hud.show_build_menu(false)
@@ -324,8 +451,26 @@ func _cancel() -> void:
 
 ## In fullscreen the pointer must not slip onto a second monitor while panning.
 func _update_mouse_mode() -> void:
-	var windowed := get_window().mode == Window.MODE_WINDOWED
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if windowed else Input.MOUSE_MODE_CONFINED
+	var is_free: bool = get_window().mode == Window.MODE_WINDOWED or not Settings.read("controls/edge_pan")
+	var mode := Input.MOUSE_MODE_VISIBLE if is_free else Input.MOUSE_MODE_CONFINED
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
+
+## A crosshair over everything that can be attacked.
+func _update_cursor() -> void:
+	_update_mouse_mode()
+	var is_attack := _mode == Mode.ATTACK
+	if _mode == Mode.NONE and not selection.is_empty():
+		var screen := get_viewport().get_visible_rect().size
+		is_attack = sim.unit_at(_camera.view_projection(), screen, _mouse(), CLICK_REACH, GameSim.ENEMY) >= 0
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_attack else Input.CURSOR_ARROW)
+
+
+## The ground at the corners of the screen, clockwise.
+func _visible_ground() -> PackedVector2Array:
+	var screen := get_viewport().get_visible_rect().size
+	return [_ground_at(Vector2.ZERO), _ground_at(Vector2(screen.x, 0)), _ground_at(screen), _ground_at(Vector2(0, screen.y))]
 
 
 # ------------------------------------------------------------ abilities, building
@@ -333,14 +478,21 @@ func _update_mouse_mode() -> void:
 
 ## Show where an ability would go. Releasing the key or clicking casts it.
 func _aim(ability: int) -> void:
-	if sim.commander() >= 0 and sim.cooldown(ability) <= 0.0:
-		_cancel()
-		_mode = Mode.AIM
-		_ability = ability
+	if sim.commander() < 0:
+		return
+	if sim.cooldown(ability) > 0.0:
+		Sounds.play("deny")
+		return
+	_cancel()
+	_mode = Mode.AIM
+	_ability = ability
 
 
 func _cast() -> void:
 	sim.cast(_ability, _ground_at(_mouse()))
+	var sound: String = Commanders.of(GameSim.COMMANDER).abilities[_ability].sound
+	if sound != "":
+		Sounds.play_at(sound, sim.unit_position(sim.commander(), 1.0))
 	# Follow-up steering would walk back out of a dash.
 	if _ability == PISTON_DASH:
 		_steer_wait = maxf(_steer_wait, 0.35) if _steer_wait != INF else INF
@@ -465,7 +617,9 @@ func _right_click(point: Vector2, queue: bool) -> void:
 		return
 	var screen := get_viewport().get_visible_rect().size
 	var enemy := sim.unit_at(_camera.view_projection(), screen, point, CLICK_REACH, GameSim.ENEMY)
-	if enemy >= 0 and not queue:
+	if enemy >= 0 and sim.unit_kind(enemy) == GameSim.CORE and sim.is_core_guarded(1):
+		_hud.say("Its bastions protect it")
+	elif enemy >= 0 and not queue:
 		sim.order_attack(selection, enemy)
 		var at := sim.unit_position(enemy, 1.0)
 		_show_marker(Vector2(at.x, at.z), true)
@@ -514,6 +668,8 @@ func _marker_scale() -> float:
 
 
 func _show_marker(at: Vector2, attack: bool) -> void:
+	if _steer_wait == INF:
+		Sounds.play("order")
 	if _marker_tween:
 		_marker_tween.kill()
 	var material: StandardMaterial3D = _marker.mesh.surface_get_material(0)

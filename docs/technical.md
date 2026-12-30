@@ -22,7 +22,7 @@ Supports the rules in [game-design.md](game-design.md).
 - The simulation runs at a fixed 30 ticks per second on its own thread, so neither side waits for the other. Decisions, targeting and neighbor search use all CPU cores; their results are applied in a fixed order, so a run stays reproducible.
 - **Rendering:** GPU instancing per unit type. Units are uploaded once per tick; the shader interpolates and animates them in between, so the cost per frame hardly depends on the unit count.
 - **Renderer:** Godot's Mobile renderer. On an M4 Pro at 3840 × 1600 it needs less than half the GPU time of Forward+ for the same picture, and 4× MSAA is nearly free.
-- **Frame rate:** VSync is off. The game starts in a window; F11 switches to fullscreen. macOS limits windowed games to the monitor's refresh rate, and sometimes does so in fullscreen as well.
+- **Frame rate:** VSync is off. The game starts in fullscreen; F11 switches. macOS limits windowed games to the monitor's refresh rate, and sometimes does so in fullscreen as well.
 
 ### Code
 
@@ -66,6 +66,14 @@ All need the same version, so the easiest way is the published one: see the READ
 - Previews of abilities, areas and building sites are drawn by the terrain shader, so they follow the ground exactly.
 - `rust/sim/src/maps.rs` describes each map as a landscape of cliffs, water, forests and roads. The simulation, the terrain colors and the placement of plants all use it.
 - When testing, use a small window or run headless, never fullscreen.
+
+### Interface and sound
+
+- `game/settings.gd` holds all settings with their defaults, and the keys. Code asks for actions such as `attack`, never for keys.
+- `game/units/commanders.gd` holds name, crest, abilities and texts of each commander for the interface.
+- `tools/make_sounds.py` computes all sounds and the music, so there are no foreign rights. `game/audio/sounds.gd` plays them: of the same sound, only the one closest to the middle of the screen in each tick.
+- The interface is laid out for 1600 × 900 and grows with the screen.
+- The finished game starts in fullscreen (`window/size/mode.template`). For tests, start Godot with `--windowed --audio-driver Dummy ... -- --windowed`: the part after `--` keeps the saved setting from switching to fullscreen.
 
 ### Projectiles
 
@@ -122,7 +130,7 @@ The release model is undecided, so nothing is copied from BAR.
 
 1v1 on one machine against a basic AI:
 
-1. One map with two Cores and two chokes with wreck fields
+1. One map with two Cores and two chokes
 2. Commander with right-click movement, main gun, Shockwave (Q) and respawn
 3. Core income, reclaim, team bank and both upgrade tracks
 4. Factories and turrets that construct themselves; queue, repeat and rally points

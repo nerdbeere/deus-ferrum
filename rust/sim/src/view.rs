@@ -198,6 +198,10 @@ pub struct TeamUpdate {
     pub winner: Option<u8>,
     /// Seconds until the next wave.
     pub next_wave: Option<f32>,
+    /// Per team: whether its Core cannot be hurt, and otherwise the seconds until that
+    /// is so again.
+    pub is_core_guarded: [bool; 2],
+    pub guard_return: [Option<f32>; 2],
 }
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -307,6 +311,8 @@ impl Observer {
             step_ms,
             winner: game.winner(),
             next_wave: game.next_wave(),
+            is_core_guarded: [0, 1].map(|team| world.is_core_guarded(team)),
+            guard_return: [0, 1].map(|team| game.guard_return(team)),
             ..TeamUpdate::default()
         };
 
@@ -408,7 +414,7 @@ impl Observer {
             .collect();
         if self.round % WRECK_INTERVAL == 1 {
             let wrecks = world.wrecks().iter();
-            let seen = wrecks.filter(|wreck| sees(wreck.position) || wreck.left.is_infinite());
+            let seen = wrecks.filter(|wreck| sees(wreck.position));
             update.wrecks = Some(
                 seen.map(|wreck| WreckView {
                     position: Spot2::new(wreck.position),

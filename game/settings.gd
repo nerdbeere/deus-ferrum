@@ -1,0 +1,160 @@
+class_name Settings
+## What the player can choose. Saved in one file and applied at once.
+
+const FILE := "user://settings.cfg"
+const DEFAULTS := {
+	"player/name": "",
+	"display/fullscreen": true,
+	"display/vsync": false,
+	"display/max_fps": 0,
+	"display/render_scale": 1.0,
+	"display/antialiasing": 2,
+	"display/shadows": 2,
+	"display/ui_scale": 1.0,
+	"display/show_stats": false,
+	"sound/master": 0.8,
+	"sound/world": 0.8,
+	"sound/interface": 0.7,
+	"sound/music": 0.5,
+	"sound/quiet_in_background": true,
+	"controls/edge_pan": true,
+	"controls/pan_speed": 1.0,
+	"controls/zoom_speed": 1.0,
+	"controls/hold_to_aim": true,
+}
+## Description and default key of everything that has a key, by its place on the keyboard.
+const KEYS := {
+	"ability_1": ["Ability 1", KEY_Q],
+	"ability_2": ["Ability 2", KEY_W],
+	"ability_3": ["Ability 3", KEY_E],
+	"ability_4": ["Ability 4", KEY_R],
+	"attack": ["Attack", KEY_A],
+	"stop": ["Stop", KEY_S],
+	"build": ["Build menu", KEY_B],
+	"item_1": ["Unit or building 1", KEY_Z],
+	"item_2": ["Unit or building 2", KEY_X],
+	"item_3": ["Unit or building 3", KEY_C],
+	"item_4": ["Unit or building 4", KEY_V],
+	"item_5": ["Unit 5", KEY_G],
+	"repeat": ["Repeat production", KEY_T],
+	"upgrade": ["Upgrade the Core", KEY_U],
+	"jump": ["Go to the commander", KEY_SPACE],
+	"follow": ["Camera follows", KEY_F],
+	"help": ["Show the keybindings", KEY_H],
+}
+const SHADOW_SIZES := [0, 1024, 2048]
+
+static var _values := {}
+static var _keys: Dictionary[String, int] = {}
+static var _labels: Dictionary[String, String] = {}
+
+
+static func read(name: String) -> Variant:
+	if _values.is_empty():
+		_load()
+	return _values[name]
+
+
+static func write(name: String, value: Variant) -> void:
+	if read(name) == value:
+		return
+	_values[name] = value
+	_save()
+	apply()
+
+
+## Use everything that is not read anew each time.
+static func apply() -> void:
+	var window: Window = (Engine.get_main_loop() as SceneTree).root
+	# Tests run in a window, whatever the player chose. The editor may show the game in a tab.
+	# The finished game already starts in fullscreen, see `project.godot`.
+	if not Engine.is_embedded_in_editor() and "--windowed" not in OS.get_cmdline_user_args():
+		var mode := Window.MODE_FULLSCREEN if read("display/fullscreen") else Window.MODE_WINDOWED
+		if window.mode != mode:
+			window.mode = mode
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if read("display/vsync") else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = read("display/max_fps")
+	window.scaling_3d_scale = read("display/render_scale")
+	window.msaa_3d = read("display/antialiasing")
+	window.content_scale_factor = read("display/ui_scale")
+	var shadows: int = SHADOW_SIZES[read("display/shadows")]
+	if shadows > 0:
+		RenderingServer.directional_shadow_atlas_set_size(shadows, true)
+	Sounds.apply_volumes()
+
+
+static func reset(section: String) -> void:
+	for name: String in DEFAULTS:
+		if name.begins_with(section + "/"):
+			read(name)
+			_values[name] = DEFAULTS[name]
+	if section == "keys":
+		for action: String in KEYS:
+			_keys[action] = KEYS[action][1]
+		_labels.clear()
+	_save()
+	apply()
+
+
+# ------------------------------------------------------------------------ keys
+
+
+## The action of a pressed key, or an empty text.
+static func action_of(event: InputEventKey) -> String:
+	if _keys.is_empty():
+		_load()
+	var key := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	var action: Variant = _keys.find_key(key)
+	return action if action != null else ""
+
+
+## What is printed on the key of an action, on this keyboard.
+static func key_label(action: String) -> String:
+	if _keys.is_empty():
+		_load()
+	if not _labels.has(action):
+		var key := _keys[action] as Key
+		if DisplayServer.get_name() != "headless":
+			key = DisplayServer.keyboard_get_label_from_physical(key)
+		_labels[action] = OS.get_keycode_string(key)
+	return _labels[action]
+
+
+## An action that already has this key gets the old one in exchange. False if the key
+## has a fixed meaning.
+static func set_key(action: String, key: Key) -> bool:
+	if key >= KEY_0 and key <= KEY_9 or key in [KEY_ESCAPE, KEY_F11, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		return false
+	var other: Variant = _keys.find_key(key)
+	if other != null:
+		_keys[other] = _keys[action]
+	_keys[action] = key
+	_labels.clear()
+	_save()
+	return true
+
+
+# ------------------------------------------------------------------------ file
+
+
+static func _load() -> void:
+	var file := ConfigFile.new()
+	# The first time there is none.
+	file.load(FILE)
+	for name: String in DEFAULTS:
+		var value: Variant = file.get_value(name.get_slice("/", 0), name.get_slice("/", 1), DEFAULTS[name])
+		_values[name] = value if typeof(value) == typeof(DEFAULTS[name]) else DEFAULTS[name]
+	if _values["player/name"] == "":
+		_values["player/name"] = OS.get_environment("USERNAME" if OS.get_name() == "Windows" else "USER").capitalize()
+	for action: String in KEYS:
+		_keys[action] = file.get_value("keys", action, KEYS[action][1])
+
+
+static func _save() -> void:
+	var file := ConfigFile.new()
+	for name: String in _values:
+		file.set_value(name.get_slice("/", 0), name.get_slice("/", 1), _values[name])
+	for action in _keys:
+		if _keys[action] != KEYS[action][1]:
+			file.set_value("keys", action, _keys[action])
+	file.save(FILE)

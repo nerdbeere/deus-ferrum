@@ -54,6 +54,38 @@ pub fn mesh_arrays(layout: &Layout, ground: &Ground) -> VarArray {
     arrays
 }
 
+/// Meters per pixel of `picture`.
+pub const PICTURE_STEP: usize = 2;
+
+/// The map from above, without its margin: rows of RGB pixels.
+pub fn picture(layout: &Layout, ground: &Ground) -> Vec<u8> {
+    let step = PICTURE_STEP as f32;
+    let (columns, rows) = picture_size(layout.size);
+    let mut out = Vec::with_capacity(columns * rows * 3);
+    for y in 0..rows {
+        for x in 0..columns {
+            let p = (Vec2::new(x as f32, y as f32) + 0.5) * step;
+            let height = |d: Vec2| ground.height(p + d);
+            let slope = Vector3::new(
+                height(-Vec2::X) - height(Vec2::X),
+                2.0,
+                height(-Vec2::Y) - height(Vec2::Y),
+            );
+            let normal = slope.normalized();
+            let color = color_at(layout, Vector3::new(p.x, height(Vec2::ZERO), p.y), normal);
+            // Light from the upper left. Small pictures need more contrast than the world.
+            let light = 1.5 + normal.dot(Vector3::new(-0.9, 0.0, -0.9));
+            let shade = |c: f32| (c.powf(0.95) * light.max(0.4) * 255.0).clamp(0.0, 255.0) as u8;
+            out.extend([shade(color.r), shade(color.g), shade(color.b)]);
+        }
+    }
+    out
+}
+
+pub fn picture_size(map: Vec2) -> (usize, usize) {
+    (map.x as usize / PICTURE_STEP, map.y as usize / PICTURE_STEP)
+}
+
 fn smooth(from: f32, to: f32, x: f32) -> f64 {
     let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
     (t * t * (3.0 - 2.0 * t)) as f64

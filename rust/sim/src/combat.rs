@@ -550,6 +550,10 @@ impl World {
         }
     }
 
+    fn is_untouchable(&self, k: usize) -> bool {
+        self.bodies[k].kind == Kind::Core && self.is_core_guarded[self.bodies[k].team as usize]
+    }
+
     /// Alive, an enemy, and known well enough for this weapon.
     fn can_target(&self, i: usize, weapon: &Weapon, id: UnitId) -> bool {
         let team = self.bodies[i].team;
@@ -557,6 +561,7 @@ impl World {
             let known = self.known[k];
             let radar_is_enough = matches!(weapon.flight, Flight::Arc(_));
             self.bodies[k].team != team
+                && !self.is_untouchable(k)
                 && (known.seen & (1 << team) != 0
                     || (radar_is_enough && known.radar & (1 << team) != 0))
         })
@@ -873,6 +878,9 @@ impl World {
         let mut dead = Vec::new();
         for (unit, amount) in damage.drain(..) {
             let unit = unit as usize;
+            if self.is_untouchable(unit) {
+                continue;
+            }
             let was_alive = self.units[unit].health > 0.0;
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {

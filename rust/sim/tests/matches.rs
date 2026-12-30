@@ -261,7 +261,7 @@ fn maps_are_fair_connected_and_have_room_for_everything() {
                     );
                 }
             }
-            for at in layout.bastions(team) {
+            for at in layout.bastions(team).into_iter().chain(layout.guards(team)) {
                 assert_eq!(area(at), home, "{id:?}: no room for a bastion at {at}");
             }
         }
@@ -324,6 +324,105 @@ fn losing_the_core_ends_the_match() {
     game.apply(0, order);
     run(&mut game, 60.0);
     assert_eq!(game.winner(), Some(0));
+}
+
+/// Destroys all bastions of the eastern team that are at most `reach` away from its Core.
+fn raze_bastions(game: &mut Match, reach: f32) {
+    let core = game.world.map().core(1);
+    for id in units(game, 3, Kind::Bastion) {
+        let at = game.world.position(id);
+        if at.distance(core) > reach {
+            continue;
+        }
+        while game.world.is_alive(id) {
+            game.world.spawn(Kind::Colossus, 0, at + vec2(-12.0, 0.0));
+            run(game, 4.0);
+        }
+    }
+    for id in units(game, 0, Kind::Colossus) {
+        let home = game.world.map().base(0);
+        let command = Command::Move {
+            ids: vec![id],
+            target: home,
+            queue: false,
+            attack: false,
+        };
+        game.apply(0, command);
+    }
+}
+
+#[test]
+fn a_core_is_safe_until_its_guards_fall_and_only_they_return() {
+    let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
+    run(&mut game, 0.1);
+    let core = units(&game, 3, Kind::Core)[0];
+    let place = game.world.position(core);
+    let all = units(&game, 3, Kind::Bastion).len();
+    assert!(game.world.is_core_guarded(1));
+    // Right next to the Core, but only its guards get hurt.
+    let tank = game
+        .world
+        .spawn(Kind::Tank, 0, place + vec2(-10.0, 0.0))
+        .unwrap();
+    let order = Command::Attack {
+        ids: vec![tank],
+        target: core,
+    };
+    game.apply(0, order);
+    run(&mut game, 3.0);
+    assert_eq!(game.world.health(core), 1.0);
+
+    raze_bastions(&mut game, 30.0);
+    run(&mut game, 0.1);
+    assert!(!game.world.is_core_guarded(1) && game.world.is_core_guarded(0));
+    assert_eq!(units(&game, 3, Kind::Bastion).len(), all - 2);
+    let left = game.guard_return(1).unwrap();
+    assert!((60.0..120.1).contains(&left), "{left}");
+    game.world.spawn(Kind::Tank, 0, place + vec2(-10.0, 3.0));
+    run(&mut game, 5.0);
+    assert!(game.world.health(core) < 1.0, "open now");
+}
+
+#[test]
+fn only_the_guards_of_the_core_return() {
+    let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
+    run(&mut game, 0.1);
+    let core = game.world.map().core(1);
+    raze_bastions(&mut game, 500.0);
+    assert!(units(&game, 3, Kind::Bastion).is_empty());
+    // Meanwhile the attackers walk home.
+    for _ in 0..125 {
+        run(&mut game, 1.0);
+        if game.world.is_core_guarded(1) {
+            break;
+        }
+    }
+    assert!(game.world.is_core_guarded(1));
+    let back = units(&game, 3, Kind::Bastion);
+    let near = |id: &UnitId| game.world.position(*id).distance(core) < 20.0;
+    assert!(!back.is_empty() && back.iter().all(near));
+}
+
+#[test]
+fn the_places_of_the_guards_stay_free() {
+    let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
+    run(&mut game, 0.1);
+    game.world.set_metal(0, 1000.0);
+    let place = MapId::OneLane.layout().guards(0)[0];
+    for id in units(&game, 2, Kind::Bastion) {
+        if game.world.position(id).distance(place) < 1.0 {
+            // As if it had been destroyed.
+            assert!(
+                !game
+                    .world
+                    .can_build(0, Kind::Turret, place + vec2(2.0, 2.0))
+            );
+        }
+    }
+    assert!(
+        game.world
+            .can_build(0, Kind::Turret, place + vec2(8.0, 0.0))
+    );
 }
 
 #[test]
