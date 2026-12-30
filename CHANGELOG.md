@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.5.2 (30 December 2026)
+
 ### Changed
 
 - **Waves behave like minions in League of Legends:**
