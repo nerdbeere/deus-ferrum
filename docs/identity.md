@@ -65,6 +65,22 @@ Mostly soot and iron, some bone and brass, very little ember. If everything glow
 
 **Team colors stay blue and red in a match.** Being able to tell friend from enemy goes before mood. The dark look comes from the ground, sky, light and interface.
 
+## In a match
+
+The map is what the fire left behind. Every part of it also tells the player something:
+
+| Place | Look | Meaning |
+|---|---|---|
+| Open ground | Black ash, cracked open here and there | Free to walk; the cracks are only decoration |
+| Roads | Trodden bone dust | The way between the Cores |
+| Water | Tar with a smouldering shore | Stops units, not shots |
+| Forest | Charred trees and thorns | Stops units and shots |
+| Cliffs | Gray rock with abandoned chapels, a light still on | Stop units and shots |
+| Chokes | Ember crystals | Worth fighting for |
+| Core | Reliquary with spires in the team color | Defend it |
+
+Cracks never run across roads, bases or shores, so that they are not mistaken for a border or an attack.
+
 ## Type
 
 | Font | Use |

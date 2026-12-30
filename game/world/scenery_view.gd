@@ -1,8 +1,9 @@
 class_name SceneryView
 extends Node3D
-## Everything that does not move: terrain, water, plants, stones and the main buildings.
+## Everything that does not move: terrain, tar, burnt trees, ruins and the main buildings.
 
-const BARK := Color(0.36, 0.25, 0.18)
+const CHAR := Color(0.15, 0.13, 0.135)
+const ASH := Color(0.33, 0.30, 0.30)
 
 var _fogged: Array[ShaderMaterial] = []
 var _ground: ShaderMaterial
@@ -39,6 +40,7 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 	_add_scatter(sim.scenery(GameSim.TUFT), _tuft(), plants, false)
 	_add_scatter(sim.scenery(GameSim.STONE), _stone(), plants, true)
 	_add_scatter(sim.scenery(GameSim.CRYSTAL), _crystal(), plants, true)
+	_add_scatter(sim.scenery(GameSim.RUIN), _ruin(), plants, true)
 
 	_fogged = [_ground, plants]
 	for material: ShaderMaterial in _fogged:
@@ -112,53 +114,56 @@ func _add_scatter(buffer: PackedFloat32Array, mesh: Mesh, material: Material, sh
 	add_child(node)
 
 
+## Charred trunk with what is left of its branches.
 static func _pine() -> ArrayMesh:
 	var mesh := LowPoly.new()
-	mesh.color = BARK
-	mesh.prism(LowPoly.at(Vector3.ZERO), 5, 0.22, 0.16, 1.1)
-	mesh.uv = Vector2(1, 0)
-	for i in 3:
-		mesh.color = Color(0.17, 0.36, 0.25).lerp(Color(0.32, 0.52, 0.30), i / 2.0)
-		var width := 1.45 - i * 0.38
-		mesh.prism(LowPoly.at(Vector3(0, 0.8 + i * 1.05, 0), Vector3(0, i * 25, 0)), 6, width, 0.0, 1.9 - i * 0.15)
+	mesh.color = CHAR
+	mesh.prism(LowPoly.at(Vector3.ZERO, Vector3(2, 0, 3)), 5, 0.2, 0.0, 4.4)
+	for i in 7:
+		var angle := i * 137.5
+		var length := 1.25 - i * 0.13
+		var root := Vector3(-0.04 * i, 1.0 + i * 0.42, 0)
+		var tip := root + Vector3(length, -0.12 - 0.05 * (6 - i), 0).rotated(Vector3.UP, deg_to_rad(angle))
+		mesh.color = CHAR.lerp(ASH, i / 9.0)
+		mesh.beam(root, tip, Vector2(0.13, 0.13), Vector2.ZERO)
 	return mesh.commit()
 
 
+## Dead crown that claws at the sky.
 static func _oak() -> ArrayMesh:
-	var random := RandomNumberGenerator.new()
-	random.seed = 11
 	var mesh := LowPoly.new()
-	mesh.color = BARK
-	mesh.prism(LowPoly.at(Vector3.ZERO), 5, 0.26, 0.17, 1.5)
-	mesh.uv = Vector2(1, 0)
-	mesh.color = Color(0.36, 0.52, 0.22)
-	mesh.boulder(LowPoly.at(Vector3(0, 2.3, 0)), 1.3, random)
-	mesh.color = Color(0.45, 0.60, 0.26)
-	mesh.boulder(LowPoly.at(Vector3(0.55, 3.0, 0.3)), 0.85, random)
-	mesh.boulder(LowPoly.at(Vector3(-0.6, 2.8, -0.35)), 0.75, random)
+	mesh.color = CHAR
+	var fork := Vector3(0.1, 1.5, 0)
+	mesh.beam(Vector3.ZERO, fork, Vector2(0.42, 0.42), Vector2(0.7, 0.7))
+	for i in 4:
+		var turn := deg_to_rad(i * 95.0)
+		var elbow := fork + Vector3(0.75, 0.75 + 0.15 * i, 0).rotated(Vector3.UP, turn)
+		mesh.color = CHAR.lerp(ASH, i / 6.0)
+		mesh.beam(fork, elbow, Vector2(0.24, 0.24), Vector2(0.65, 0.65))
+		mesh.beam(elbow, elbow + Vector3(0.15, 1.15, 0.25).rotated(Vector3.UP, turn), Vector2(0.16, 0.16), Vector2.ZERO)
+		mesh.beam(elbow, elbow + Vector3(0.75, 0.4, -0.3).rotated(Vector3.UP, turn), Vector2(0.13, 0.13), Vector2.ZERO)
 	return mesh.commit()
 
 
+## Thorns.
 static func _bush() -> ArrayMesh:
-	var random := RandomNumberGenerator.new()
-	random.seed = 5
 	var mesh := LowPoly.new()
-	mesh.uv = Vector2(0.6, 0)
-	mesh.color = Color(0.31, 0.47, 0.22)
-	mesh.boulder(LowPoly.at(Vector3(0, 0.35, 0)), 0.6, random, 5)
-	mesh.color = Color(0.40, 0.55, 0.25)
-	mesh.boulder(LowPoly.at(Vector3(0.5, 0.25, 0.2)), 0.4, random, 5)
+	for i in 7:
+		var angle := deg_to_rad(i * 137.5)
+		mesh.color = CHAR.lerp(ASH, i / 8.0)
+		mesh.beam(Vector3.ZERO, Vector3(0.65 - i * 0.05, 0.45 + i * 0.08, 0).rotated(Vector3.UP, angle), Vector2(0.14, 0.14), Vector2.ZERO)
 	return mesh.commit()
 
 
+## Dry stalks.
 static func _tuft() -> ArrayMesh:
 	var mesh := LowPoly.new()
 	mesh.uv = Vector2(2.5, 0)
 	for i in 3:
-		mesh.color = Color(0.45, 0.60, 0.27).lerp(Color(0.62, 0.66, 0.33), i / 2.0)
+		mesh.color = Color(0.30, 0.26, 0.24).lerp(Color(0.42, 0.36, 0.31), i / 2.0)
 		var angle := i * 120.0
 		var foot := Vector3(0.1, 0, 0).rotated(Vector3.UP, deg_to_rad(angle))
-		mesh.prism(LowPoly.at(foot, Vector3(12, angle, 14)), 3, 0.075, 0.0, 0.42 + i * 0.08)
+		mesh.prism(LowPoly.at(foot, Vector3(12, angle, 14)), 3, 0.06, 0.0, 0.36 + i * 0.08)
 	return mesh.commit()
 
 
@@ -166,29 +171,51 @@ static func _stone() -> ArrayMesh:
 	var random := RandomNumberGenerator.new()
 	random.seed = 2
 	var mesh := LowPoly.new()
-	mesh.color = Color(0.56, 0.53, 0.50)
+	mesh.color = Color(0.36, 0.33, 0.34)
 	mesh.boulder(LowPoly.at(Vector3(0, 0.1, 0)), 0.32, random, 5)
 	return mesh.commit()
 
 
+## Embers that grew into the rock. They mark the chokes.
 static func _crystal() -> ArrayMesh:
 	var mesh := LowPoly.new()
 	mesh.uv = Vector2(0, 1)
 	for shard: Array in [[Vector3.ZERO, Vector3(6, 0, 8), 0.34, 2.2], [Vector3(0.4, 0, 0.2), Vector3(-18, 30, -20), 0.22, 1.4], [Vector3(-0.35, 0, 0.25), Vector3(20, 70, 22), 0.2, 1.2]]:
-		mesh.color = Color(0.30, 0.78, 0.82)
+		mesh.color = Color(0.80, 0.24, 0.05)
 		var place := LowPoly.at(shard[0], shard[1])
 		mesh.prism(place, 5, shard[2] * 0.8, shard[2], shard[3] * 0.7)
-		mesh.color = Color(0.62, 0.95, 0.95)
+		mesh.color = Color(1.0, 0.52, 0.16)
 		mesh.prism(place * Transform3D(Basis.IDENTITY, Vector3(0, shard[3] * 0.7, 0)), 5, shard[2], 0.0, shard[3] * 0.4)
 	return mesh.commit()
 
 
-## A team's main building: a stepped fortress around a glowing reactor.
+## Abandoned chapel. A light still burns inside.
+static func _ruin() -> ArrayMesh:
+	var mesh := LowPoly.new()
+	var wall := Color(0.24, 0.22, 0.24)
+	mesh.color = wall
+	mesh.box(LowPoly.at(Vector3(0, 1.9, 0)), Vector3(1.9, 4.2, 1.9), Vector2(0.8, 0.8))
+	mesh.color = CHAR
+	mesh.prism(LowPoly.at(Vector3(0, 4.0, 0)), 4, 1.18, 0.0, 3.6)
+	for i in 4:
+		var turn := Transform3D(Basis(Vector3.UP, i * PI / 2.0), Vector3.ZERO)
+		mesh.color = wall
+		mesh.uv = Vector2.ZERO
+		mesh.box(turn * LowPoly.at(Vector3(0.98, 1.2, 0.98)), Vector3(0.55, 2.9 - 0.5 * i, 0.55), Vector2(0.6, 0.6))
+		mesh.color = CHAR
+		mesh.prism(turn * LowPoly.at(Vector3(0.98, 2.6 - 0.25 * i, 0.98)), 4, 0.27, 0.0, 1.3)
+		mesh.uv = Vector2(0, 1)
+		mesh.color = Color(1.0, 0.42, 0.10)
+		mesh.box(turn * LowPoly.at(Vector3(0.80, 2.7, 0)), Vector3(0.16, 1.0, 0.26), Vector2(1, 0.4))
+	return mesh.commit()
+
+
+## A team's main building: a reliquary around the last ember of its god, in team colors.
 func _add_core(sim: GameSim, side: int) -> Node3D:
 	var color: Color = WorldView.TEAM_COLORS[side]
 	var at := sim.core(side)
-	var stone := Color(0.45, 0.46, 0.50)
-	var dark := Color(0.20, 0.21, 0.25)
+	var stone := Color(0.31, 0.29, 0.31)
+	var dark := Color(0.15, 0.14, 0.16)
 	var mesh := LowPoly.new()
 	mesh.color = stone
 	mesh.prism(LowPoly.at(Vector3(0, -0.5, 0)), 8, 6.6, 6.1, 1.6)
@@ -196,11 +223,12 @@ func _add_core(sim: GameSim, side: int) -> Node3D:
 	mesh.prism(LowPoly.at(Vector3(0, 1.1, 0)), 8, 5.0, 4.7, 0.5)
 	for i in 4:
 		var turn := Transform3D(Basis(Vector3.UP, i * PI / 2.0 + PI / 4.0), Vector3.ZERO)
-		# Buttress towers with colored caps.
+		# Buttress towers with colored spires.
 		mesh.color = stone
 		mesh.box(turn * LowPoly.at(Vector3(4.4, 3.0, 0)), Vector3(2.0, 4.6, 2.0), Vector2(0.72, 0.72))
 		mesh.color = color
-		mesh.box(turn * LowPoly.at(Vector3(4.4, 5.6, 0)), Vector3(1.9, 0.7, 1.9), Vector2(0.55, 0.55))
+		mesh.box(turn * LowPoly.at(Vector3(4.4, 5.45, 0)), Vector3(1.75, 0.4, 1.75), Vector2(0.85, 0.85))
+		mesh.prism(turn * LowPoly.at(Vector3(4.4, 5.6, 0)), 4, 0.95, 0.0, 3.6)
 		mesh.color = dark
 		mesh.box(turn * LowPoly.at(Vector3(2.9, 3.6, 0), Vector3(0, 0, 38)), Vector3(3.0, 0.5, 0.7))
 	mesh.color = color

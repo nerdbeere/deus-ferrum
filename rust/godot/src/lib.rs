@@ -122,6 +122,8 @@ impl GameSim {
     const STONE: i64 = scenery::STONE as i64;
     #[constant]
     const CRYSTAL: i64 = scenery::CRYSTAL as i64;
+    #[constant]
+    const RUIN: i64 = scenery::RUIN as i64;
 
     /// Take over the latest tick. True if there was a new one.
     #[func]

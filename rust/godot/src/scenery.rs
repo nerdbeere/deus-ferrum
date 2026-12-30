@@ -1,4 +1,4 @@
-//! Where plants and stones stand. Purely decorative: trees only grow where units cannot
+//! Where burnt trees, stones and ruins stand. Purely decorative: trees only grow where units cannot
 //! walk anyway, everything on open ground is small enough to step over.
 
 use hb_sim::glam::Vec2;
@@ -11,7 +11,8 @@ pub const BUSH: usize = 2;
 pub const TUFT: usize = 3;
 pub const STONE: usize = 4;
 pub const CRYSTAL: usize = 5;
-pub const KINDS: usize = 6;
+pub const RUIN: usize = 6;
+pub const KINDS: usize = 7;
 
 const STEP: f32 = 2.1;
 
@@ -40,7 +41,9 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             let kind = if land.core > -9.0 {
                 continue;
             } else if land.forest > 0.4 {
-                if chance < 0.62 {
+                if chance < 0.035 && land.forest > 2.0 {
+                    RUIN
+                } else if chance < 0.62 {
                     PINE
                 } else if chance < 0.8 {
                     OAK
@@ -50,6 +53,7 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             } else if land.cliff > 0.0 {
                 match chance {
                     c if near_choke && height < 3.0 && c < 0.3 => CRYSTAL,
+                    c if height > 5.0 && is_flat && c < 0.05 => RUIN,
                     c if height > 5.0 && is_flat && c < 0.34 => PINE,
                     c if height > 5.0 && is_flat && c < 0.42 => OAK,
                     c if height > 5.0 && is_flat && c < 0.6 => BUSH,
@@ -57,6 +61,7 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
                 }
             } else if land.shore > 0.5 {
                 match chance {
+                    c if land.shore < 6.0 && c < 0.02 => RUIN,
                     c if land.shore < 6.0 && c < 0.16 => OAK,
                     c if land.shore < 6.0 && c < 0.24 => PINE,
                     c if c < 0.29 => STONE,

@@ -64,50 +64,57 @@ fn color_at(layout: &Layout, at: Vector3, normal: Vector3) -> Color {
     let land = layout.landscape(p);
     let grain = noise(p);
 
-    let lush = Color::from_rgb(0.33, 0.50, 0.24);
-    let meadow = Color::from_rgb(0.52, 0.58, 0.28);
+    let soot = Color::from_rgb(0.215, 0.198, 0.200);
+    let ash = Color::from_rgb(0.280, 0.255, 0.248);
     let patches = (p.x * 0.045).sin() * (p.y * 0.06).cos() + (p.x * 0.021 - p.y * 0.033).sin();
-    let mut color = lush.lerp(meadow, smooth(-0.9, 1.1, patches));
+    let mut color = soot.lerp(ash, smooth(-0.9, 1.1, patches));
 
-    // Trodden earth, with frayed edges.
-    let dirt = Color::from_rgb(0.60, 0.49, 0.34);
-    color = color.lerp(dirt, 1.0 - smooth(2.6, 4.6, land.road + grain * 1.6));
+    // Roads of trodden bone dust, with frayed edges.
+    let dust = Color::from_rgb(0.40, 0.350, 0.305);
+    color = color.lerp(dust, 1.0 - smooth(2.6, 4.6, land.road + grain * 1.6));
 
     // Paved ground around the main building.
     let from_core = -land.core;
     if from_core < 9.0 {
         let ring = (from_core / 3.0).floor() as i32 % 2 == 0;
-        let stone = if ring { 0.47 } else { 0.55 };
-        let paving = Color::from_rgb(stone, stone * 0.99, stone * 0.97);
+        let stone = if ring { 0.30 } else { 0.37 };
+        let paving = Color::from_rgb(stone, stone * 0.96, stone * 0.98);
         color = color.lerp(paving, 1.0 - smooth(7.0, 9.0, from_core));
     }
 
-    let sand = Color::from_rgb(0.80, 0.72, 0.50);
+    let cinder = Color::from_rgb(0.225, 0.18, 0.175);
     let beach = smooth(1.5, 5.0, land.shore + grain * 1.5).max(smooth(-1.6, 0.4, land.water));
-    color = color.lerp(sand, beach);
+    color = color.lerp(cinder, beach);
     if at.y < WATER_LEVEL {
         let depth = smooth(0.0, 3.0, WATER_LEVEL - at.y);
-        color = color.lerp(Color::from_rgb(0.16, 0.34, 0.38), depth);
+        color = color.lerp(Color::from_rgb(0.08, 0.06, 0.06), depth);
     }
 
     if land.forest > 0.0 {
         color = color.lerp(
-            Color::from_rgb(0.24, 0.35, 0.18),
+            Color::from_rgb(0.19, 0.165, 0.17),
             smooth(0.0, 2.0, land.forest),
         );
     }
     if land.cliff > 0.0 && (normal.y < 0.80 || at.y < 3.0) {
         // Layers of rock that run around the whole cliff.
         let layers = [
-            Color::from_rgb(0.50, 0.41, 0.36),
-            Color::from_rgb(0.63, 0.52, 0.42),
-            Color::from_rgb(0.56, 0.45, 0.38),
-            Color::from_rgb(0.70, 0.60, 0.49),
+            Color::from_rgb(0.30, 0.265, 0.285),
+            Color::from_rgb(0.39, 0.35, 0.36),
+            Color::from_rgb(0.34, 0.30, 0.315),
+            Color::from_rgb(0.44, 0.395, 0.395),
         ];
         let layer = (at.y / 1.5 + (p.x * 0.05).sin() * 0.5).floor().max(0.0) as usize;
         color = layers[layer % layers.len()];
     } else if land.cliff > 0.0 {
-        color = color.lerp(Color::from_rgb(0.42, 0.55, 0.28), 0.6);
+        color = color.lerp(Color::from_rgb(0.20, 0.18, 0.19), 0.6);
     }
-    color * (0.96 + grain * 0.08)
+    // Alpha is how far the ground may crack open: not on roads, near a Core or by the tar.
+    let open = smooth(5.0, 11.0, land.road)
+        * smooth(9.0, 16.0, from_core)
+        * (1.0 - beach)
+        * smooth(0.5, -3.0, land.cliff.max(land.forest));
+    let mut color = color * (0.93 + grain * 0.14);
+    color.a = open as f32;
+    color
 }

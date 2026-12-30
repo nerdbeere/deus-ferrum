@@ -18,7 +18,7 @@ void vertex() {
 	vec2 at = root.xz / fog_extent;
 	bool outside = any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)));
 	float sight = outside ? 0.0 : smoothstep(0.15, 0.85, textureLod(fog, at, 0.0).r);
-	color *= mix(vec3(0.70, 0.73, 0.80), vec3(1.0), sight);
+	color *= mix(vec3(0.52, 0.55, 0.66), vec3(1.0), sight);
 }
 
 void fragment() {
