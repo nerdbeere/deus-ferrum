@@ -179,7 +179,8 @@ fn bots_play_the_commander_of_their_seat() {
         seats: seats.to_vec(),
     });
     let mut used = [false; 4];
-    for _ in 0..TICK_RATE * 240 {
+    // It takes a while until the hopper is full enough for an avalanche.
+    for _ in 0..TICK_RATE * 600 {
         game.step();
         for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
             *used |= left > 0.0;

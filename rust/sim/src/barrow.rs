@@ -11,7 +11,7 @@ use glam::{Vec2, Vec3};
 
 pub const FULL_LOAD: f32 = 100.0;
 /// How much of the hopper one metal fills.
-const LOAD_PER_METAL: f32 = 0.5;
+const LOAD_PER_METAL: f32 = 0.7;
 /// With a full hopper: part of all damage that it does not feel, and extra damage it deals.
 const LOADED_ARMOR: f32 = 0.35;
 const LOADED_POWER: f32 = 1.0;

@@ -121,7 +121,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Health | 10,500 |
 | Speed | 7.2 m/s |
 | Attack | 260 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
-| Full hopper | 200 reclaimed metal |
+| Full hopper | about 140 reclaimed metal |
 | With a full hopper | 35% less damage taken, attacks twice as strong |
 | Reclaim | 8 wrecks at once within 18 m (others: 5 within 14 m) |
 
@@ -132,7 +132,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Stampede | 11 s | 3 s at 175% speed; 150 damage every 0.3 s within 3.2 m |
 | Avalanche | 45 s | 34 m, radius 9 m; 700 damage empty to 3,000 full, after 0.9 s |
 
-In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kiln won all 3 that were decided within 25 minutes. Barrow's attacks got stronger after that.
+In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kiln won all 3 that were decided within 25 minutes. That was before Barrow got stronger attacks and a hopper that fills faster, and before the neutral wreck fields were removed.
 
 ## Supporting structures
 
