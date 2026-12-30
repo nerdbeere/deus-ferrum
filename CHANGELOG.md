@@ -5,6 +5,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 ## Next
 
 ### Changed
+
+- **Bastions are to be feared.** They look down on you with a horned skull, and follow the rules of League of Legends: come alone and they shoot you, and they never miss. Come with a wave and they shoot it first, unless you hurt an enemy commander next to them. Every further hit on you is harder. A red border shows how far they reach.
+- **Attack move goes for the enemy closest to the cursor**, if your commander can reach it. Otherwise it walks there and fights on the way.
+- Bots stay away from bastions unless a wave takes the shots.
 - **Shrike is stronger:** more health, a slightly faster attack, and Lance and Cloak are ready sooner.
 
 ## 0.3.0 (30 December 2026)

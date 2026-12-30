@@ -177,6 +177,15 @@ pub struct WreckView {
     pub metal: u16,
 }
 
+/// A bastion that shoots at a commander.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct LockView {
+    pub bastion: UnitId,
+    pub victim: UnitId,
+    /// Up to `MAX_WARMTH`.
+    pub warmth: u8,
+}
+
 /// What changed for a team since the last update.
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub struct TeamUpdate {
@@ -193,6 +202,7 @@ pub struct TeamUpdate {
     pub beams: Vec<BeamView>,
     pub effects: Vec<EffectView>,
     pub zones: Vec<ZoneView>,
+    pub locks: Vec<LockView>,
     /// Commander that reclaims, and the wreck.
     pub reclaiming: Vec<(UnitId, Spot2)>,
     /// Only now and then.
@@ -374,6 +384,15 @@ impl Observer {
                 update.reclaiming.push((unit, Spot2::new(wreck)));
             }
         }
+        update.locks = world
+            .locks()
+            .filter(|lock| !has_fog || world.is_seen(team, lock.victim))
+            .map(|lock| LockView {
+                bastion: lock.bastion,
+                victim: lock.victim,
+                warmth: lock.warmth,
+            })
+            .collect();
         let shots = world.projectiles().iter().chain(world.ability_shots());
         update.shots = shots
             .filter(|shot| shot.team as usize == team || sees_high(shot.position))

@@ -26,7 +26,7 @@ static func build(kind: int) -> ArrayMesh:
 		GameSim.FACTORY:
 			return _factory()
 		GameSim.BASTION:
-			return _bastion()
+			return BastionMesh.build()
 	return _structure(kind)
 
 
@@ -215,38 +215,6 @@ static func _factory() -> ArrayMesh:
 		mesh.prism(LowPoly.at(Vector3(-1.75, 2.0, side * 1.45)), 6, 0.42, 0.3, 2.6)
 		mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.BRASS)
 		mesh.prism(LowPoly.at(Vector3(-1.75, 4.45, side * 1.45)), 6, 0.4, 0.4, 0.22)
-	return mesh.commit()
-
-
-## Fortification on a lane: a pointed tower with a gun on top.
-static func _bastion() -> ArrayMesh:
-	var mesh := _start(1.0, 0.0)
-	mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.IRON)
-	mesh.prism(LowPoly.at(Vector3.ZERO), 8, 2.3, 2.0, 0.6)
-	mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.STEEL)
-	mesh.prism(LowPoly.at(Vector3(0, 0.6, 0)), 8, 1.6, 1.15, 4.0)
-	for i in 4:
-		var turn := Transform3D(Basis(Vector3.UP, i * PI / 2.0 + PI / 4.0), Vector3.ZERO)
-		mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.IRON)
-		mesh.box(turn * LowPoly.at(Vector3(1.55, 1.9, 0), Vector3(0, 0, 9)), Vector3(0.6, 3.2, 0.5), Vector2(0.5, 0.7))
-		mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.TEAM)
-		mesh.prism(turn * LowPoly.at(Vector3(1.28, 3.4, 0)), 4, 0.3, 0.0, 1.5)
-		mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.EYES)
-		mesh.box(Transform3D(Basis(Vector3.UP, i * PI / 2.0), Vector3.ZERO) * LowPoly.at(Vector3(1.36, 2.5, 0), Vector3(0, 0, 6)), Vector3(0.08, 1.3, 0.2))
-	mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.TEAM)
-	mesh.prism(LowPoly.at(Vector3(0, 4.6, 0)), 8, 1.35, 1.55, 0.45)
-	mesh.uv = Vector2(KilnMesh.BODY, KilnMesh.BRASS)
-	mesh.prism(LowPoly.at(Vector3(0, 5.05, 0)), 8, 1.2, 1.1, 0.2)
-	mesh.uv = Vector2(KilnMesh.UPPER, KilnMesh.TEAM)
-	mesh.box(LowPoly.at(Vector3(-0.15, 5.8, 0)), Vector3(1.7, 1.1, 1.4), Vector2(0.6, 0.6))
-	mesh.uv = Vector2(KilnMesh.UPPER, KilnMesh.IRON)
-	mesh.prism(LowPoly.at(Vector3(-0.2, 6.3, 0)), 4, 0.5, 0.0, 1.5)
-	mesh.uv = Vector2(KilnMesh.UPPER, KilnMesh.EYES)
-	mesh.box(LowPoly.at(Vector3(0.6, 6.0, 0)), Vector3(0.1, 0.14, 0.7))
-	mesh.uv = Vector2(KilnMesh.CANNON, KilnMesh.IRON)
-	mesh.prism(LowPoly.at(Vector3(0.5, 5.7, 0), FORWARD), 6, 0.32, 0.24, 1.9)
-	mesh.uv = Vector2(KilnMesh.CANNON, KilnMesh.STEEL)
-	mesh.prism(LowPoly.at(Vector3(2.2, 5.7, 0), FORWARD), 6, 0.36, 0.36, 0.3)
 	return mesh.commit()
 
 

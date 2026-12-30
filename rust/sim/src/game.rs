@@ -387,7 +387,7 @@ impl Match {
             } => {
                 let ids = own(ids);
                 match inside(target) {
-                    Some(target) if attack => world.order_attack_move(&ids, target, queue),
+                    Some(target) if attack => world.order_attack_at(&ids, target, queue),
                     Some(target) => world.order_move(&ids, target, queue),
                     None => {}
                 }

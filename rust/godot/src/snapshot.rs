@@ -3,7 +3,7 @@
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{Known, PlayerView, UnitView};
-use hb_sim::{DT, EffectKind, Ground, Kind, Look, UnitId, VISION_CELL};
+use hb_sim::{DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, UnitId, VISION_CELL};
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
@@ -97,6 +97,9 @@ pub struct Snapshot {
     /// Whether the Cores cannot be hurt, and when that is so again: ours and theirs.
     pub is_core_guarded: [bool; 2],
     pub guard_return: [Option<f32>; 2],
+    /// Bastions that shoot at our commander, and how hot the hottest is, from 0 to 1.
+    pub hunters: u8,
+    pub dread: f32,
     /// Radar contacts.
     pub blips: Vec<Vec2>,
     /// What starts to make a noise in this tick: kind, place and size.
@@ -300,6 +303,8 @@ impl SnapshotMaker {
         effects(known, self.team, &mut buffers);
         self.scorch(known, &mut buffers[SCORCHES]);
         self.zones(known, &mut buffers[ZONES]);
+        self.reaches(known, me, &mut buffers[ZONES]);
+        self.locks(known, &mut buffers[SHOTS]);
         self.wrecks(known, &mut buffers);
 
         let team = self.team as usize;
@@ -329,6 +334,19 @@ impl SnapshotMaker {
             bastions,
             is_core_guarded: swap(known.now.is_core_guarded, team == 1),
             guard_return: swap(known.now.guard_return, team == 1),
+            hunters: known
+                .now
+                .locks
+                .iter()
+                .filter(|lock| Some(lock.victim) == commander)
+                .count() as u8,
+            dread: known
+                .now
+                .locks
+                .iter()
+                .filter(|lock| Some(lock.victim) == commander)
+                .map(|lock| lock.warmth as f32 / MAX_WARMTH as f32)
+                .fold(0.0, f32::max),
             is_reclaiming: commander
                 .is_some_and(|id| known.now.reclaiming.iter().any(|(unit, _)| *unit == id)),
             blips: known.now.blips.iter().map(|blip| blip.get()).collect(),
@@ -404,6 +422,13 @@ impl SnapshotMaker {
             let hero = known.hero(id);
             let heat = match hero {
                 Some(hero) => hero.charge,
+                None if kind == Kind::Bastion => {
+                    let mut locks = known.now.locks.iter();
+                    let lock = locks.find(|lock| lock.bastion == id);
+                    lock.map_or(0.15, |lock| {
+                        0.4 + 0.6 * lock.warmth as f32 / MAX_WARMTH as f32
+                    })
+                }
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
@@ -636,6 +661,63 @@ impl SnapshotMaker {
         }
     }
 
+    /// How far enemy bastions near our commander reach.
+    fn reaches(&self, known: &Known, me: &PlayerView, out: &mut Vec<f32>) {
+        /// Kind of zone, after those of `ZoneKind`.
+        const REACH: f32 = 4.0;
+        const NEAR: f32 = 14.0;
+        let range = Kind::Bastion
+            .stats()
+            .weapon
+            .as_ref()
+            .map_or(0.0, |w| w.range);
+        let Some(commander) = me.commander.and_then(|id| known.unit(id)) else {
+            return;
+        };
+        let p = commander.position.get();
+        for unit in &known.units {
+            if unit.kind != Kind::Bastion || unit.team == self.team {
+                continue;
+            }
+            let q = unit.position.get();
+            let gap = p.distance(q) - range;
+            let strength = (1.0 - gap / NEAR).clamp(0.0, 1.0);
+            if strength > 0.0 {
+                let radius = range + commander.kind.stats().radius;
+                let axes = [Vec3::X * radius, Vec3::Y, Vec3::Z * radius];
+                let place = Vec3::new(q.x, self.ground.height(q), q.y);
+                let mut locks = known.now.locks.iter();
+                let is_hunting =
+                    locks.any(|l| l.bastion == unit.id && Some(l.victim) == me.commander);
+                let color = [REACH, strength, is_hunting as u8 as f32, 1.0];
+                push(out, axes, place, color, Vec3::ZERO, 0.0);
+            }
+        }
+    }
+
+    /// A glowing line from every bastion to the commander it shoots at.
+    fn locks(&self, known: &Known, out: &mut Vec<f32>) {
+        for lock in &known.now.locks {
+            let (Some(bastion), Some(victim)) = (known.unit(lock.bastion), known.unit(lock.victim))
+            else {
+                continue;
+            };
+            let place = |unit: &UnitView, height: f32| {
+                let p = unit.position.get();
+                Vec3::new(p.x, self.ground.height(p) + height, p.y)
+            };
+            let lift = known.hero(lock.victim).map_or(0.0, |hero| hero.height);
+            let (from, to) = (place(bastion, 7.0), place(victim, 2.3 + lift));
+            let heat = lock.warmth as f32 / MAX_WARMTH as f32;
+            let beat = (known.now.tick as f32 * DT * (9.0 + 14.0 * heat)).sin() * 0.5 + 0.5;
+            let color = emission(bastion.team == self.team) * (0.35 + (0.4 + heat) * beat);
+            let way = to - from;
+            let axes = along(way, way.length() * 0.5, 0.035 + 0.05 * heat);
+            let color = [color.x, color.y, color.z, 0.0];
+            push(out, axes, from + way * 0.5, color, Vec3::ZERO, 0.0);
+        }
+    }
+
     /// Smoothed over time, so that the edge of the fog glides instead of jumping.
     fn fog(&mut self, known: &Known) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.sight.len() * 2);
@@ -684,6 +766,7 @@ fn shots(known: &Known, team: u8, out: &mut Vec<f32>) {
             Look::Hook => (1.5, 0.6, STEEL * 1.4),
             Look::Thorn => (1.6, 0.16, glow * 1.8),
             Look::Lance => (4.5, 0.42, glow * 2.2),
+            Look::Judgement => (2.6, 0.8, glow * 1.2 + FIRE * 1.4),
         };
         let velocity = shot.velocity.get();
         let axes = along(velocity, length, width);

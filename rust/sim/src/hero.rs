@@ -523,7 +523,7 @@ impl World {
                 continue;
             }
             hit.push(self.ids[k]);
-            self.combat.damage.push((k as u32, DASH_DAMAGE));
+            self.combat.damage.push((k as u32, DASH_DAMAGE, body.owner));
             // Throw them out of the way, to the side they are on.
             let side = direction.perp() * direction.perp_dot(offset).signum();
             let throw = 26.0 / self.bodies[k].mass.sqrt();
@@ -577,7 +577,7 @@ impl World {
                 .hero
                 .add_heat(burnt.len() as f32 * 3.0);
             for unit in burnt {
-                self.combat.damage.push((unit, SLAG_DAMAGE));
+                self.combat.damage.push((unit, SLAG_DAMAGE, slag.owner));
             }
             self.effect(EffectKind::Ember, b, 1.2, 0.8, team);
             let solid = self.is_solid(slag.shot.position);
@@ -585,7 +585,7 @@ impl World {
                 return true;
             }
             let at = heavy.unwrap_or(if solid { a } else { b });
-            let hits = self.blast(at, SLAG_BURST, SLAG_DAMAGE, team, 6.0);
+            let hits = self.blast(at, SLAG_BURST, SLAG_DAMAGE, slag.owner, 6.0);
             self.players[slag.owner as usize]
                 .hero
                 .add_heat((hits as f32 * 4.0).min(20.0));
@@ -606,15 +606,16 @@ impl World {
         self.slags = slags;
     }
 
-    /// Damage all enemies in a circle. Returns how many.
+    /// Damage all enemies of a player in a circle. Returns how many.
     pub(crate) fn blast(
         &mut self,
         at: Vec2,
         radius: f32,
         damage: f32,
-        team: u8,
+        by: u8,
         throw: f32,
     ) -> usize {
+        let team = self.players[by as usize].team;
         let mut hits = 0;
         for k in 0..self.units.len() {
             let offset = self.position[k] - at;
@@ -622,7 +623,7 @@ impl World {
                 continue;
             }
             hits += 1;
-            self.combat.damage.push((k as u32, damage));
+            self.combat.damage.push((k as u32, damage, by));
             if throw > 0.0 {
                 let push = throw * 3.0 / self.bodies[k].mass.sqrt();
                 self.knock[k] += offset.normalize_or_zero() * push.min(24.0);
@@ -640,13 +641,19 @@ impl World {
                 return self.follow_victim(zone);
             }
             if zone.kind == ZoneKind::Lava {
-                self.blast(zone.position, zone.radius, zone.damage * DT, zone.team, 0.0);
+                self.blast(
+                    zone.position,
+                    zone.radius,
+                    zone.damage * DT,
+                    zone.owner,
+                    0.0,
+                );
             } else if zone.age >= zone.duration && zone.kind == ZoneKind::Falling {
-                self.blast(zone.position, zone.radius, zone.damage, zone.team, 9.0);
+                self.blast(zone.position, zone.radius, zone.damage, zone.owner, 9.0);
                 let (at, team) = (zone.position, zone.team);
                 self.effect(EffectKind::Crash, at, 0.2, zone.radius, team);
             } else if zone.age >= zone.duration {
-                let hits = self.blast(zone.position, zone.radius, zone.damage, zone.team, 7.0);
+                let hits = self.blast(zone.position, zone.radius, zone.damage, zone.owner, 7.0);
                 self.players[zone.owner as usize]
                     .hero
                     .add_heat((hits as f32 * 2.0).min(40.0));

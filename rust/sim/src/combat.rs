@@ -34,6 +34,10 @@ const STOKED_FIRE: f32 = 1.5;
 const MELTDOWN_FIRE: f32 = 2.0;
 const MELTDOWN_SPLASH: f32 = 4.0;
 const SCRAP_SPLASH: f32 = 2.8;
+/// The blast of a bastion's shot, which spares commanders.
+const JUDGEMENT_SPLASH: f32 = 2.4;
+/// Damage that no commander caused.
+pub(crate) const NOBODY: u8 = u8::MAX;
 /// Error of radar contacts in meters.
 const RADAR_ERROR: f32 = 3.0;
 
@@ -45,7 +49,7 @@ pub(crate) struct Gun {
     /// How often in a row an ally was in the way.
     pub blocked: u8,
     /// Nothing solid between here and the target: for shots, and for walking there.
-    in_sight: bool,
+    pub in_sight: bool,
     pub is_way_clear: bool,
     pub aim: f32,
     pub previous_aim: f32,
@@ -53,6 +57,9 @@ pub(crate) struct Gun {
     pub ground: Option<Vec2>,
     reload: f32,
     windup: f32,
+    /// How often a bastion shot at commanders in a row, and when it forgets that.
+    pub warmth: u8,
+    pub cold_from: u32,
 }
 
 impl Gun {
@@ -69,6 +76,8 @@ impl Gun {
             reload: (id % 16) as f32 * 0.05,
             ground: None,
             windup: 0.0,
+            warmth: 0,
+            cold_from: 0,
         }
     }
 }
@@ -91,6 +100,8 @@ pub enum Look {
     /// Shrike's attack, and its thrown lance.
     Thorn,
     Lance,
+    /// The shot of a bastion.
+    Judgement,
 }
 
 /// Positions are (map x, height, map y), like in Godot.
@@ -202,8 +213,9 @@ pub(crate) struct Combat {
     small: Vec<Target>,
     grid: Grid<Target>,
     /// Per team: the enemies it knows about.
-    known: [Grid<(u32, Vec2)>; 2],
-    pub damage: Vec<(u32, f32)>,
+    pub known: [Grid<(u32, Vec2)>; 2],
+    /// Who gets how much, and the player whose commander did it, or `NOBODY`.
+    pub damage: Vec<(u32, f32, u8)>,
     random: u32,
 }
 
@@ -394,6 +406,9 @@ impl World {
         if unit.build_left > 0.0 {
             return;
         }
+        if self.bodies[i].kind == Kind::Bastion {
+            return self.pick_bastion_target(i, unit, weapon);
+        }
         let area = match unit.orders.front().map(|order| order.stance) {
             Some(Stance::Area { center, radius }) => Some((center, radius)),
             _ => None,
@@ -576,7 +591,7 @@ impl World {
     }
 
     /// Alive, an enemy, and known well enough for this weapon.
-    fn can_target(&self, i: usize, weapon: &Weapon, id: UnitId) -> bool {
+    pub(crate) fn can_target(&self, i: usize, weapon: &Weapon, id: UnitId) -> bool {
         let team = self.bodies[i].team;
         self.find(id).is_some_and(|k| {
             let known = self.known[k];
@@ -595,6 +610,18 @@ impl World {
             return q;
         }
         q + (from - q).clamp_length_max(self.bodies[k].radius + margin)
+    }
+
+    /// Of all enemies that this unit can hit from where it stands, the closest to a place.
+    pub(crate) fn closest_victim(&self, i: usize, place: Vec2) -> Option<UnitId> {
+        let weapon = self.bodies[i].kind.stats().weapon.as_ref()?;
+        let p = self.position[i];
+        let gap = |k: usize, from: Vec2| self.position[k].distance(from) - self.bodies[k].radius;
+        (0..self.bodies.len())
+            .filter(|&k| gap(k, p) <= weapon.range && self.can_target(i, weapon, self.ids[k]))
+            .filter(|&k| self.map.open_line(p, self.near_side(k, p, 0.0)))
+            .min_by(|&a, &b| gap(a, place).total_cmp(&gap(b, place)))
+            .map(|k| self.ids[k])
     }
 
     fn choose_target(&self, i: usize, unit: &Unit, weapon: &Weapon) -> Option<UnitId> {
@@ -659,17 +686,9 @@ impl World {
                         } else {
                             (self.ids[i] ^ k.wrapping_mul(0x9E37_79B9)) % 64
                         };
-                        // Fortifications leave commanders alone while there are others.
-                        let spared = if kind == Kind::Bastion
-                            && self.bodies[k as usize].kind.is_commander()
-                        {
-                            3.0
-                        } else {
-                            1.0
-                        };
                         // Large targets are as close as their edge.
                         let distance = (distance - self.bodies[k as usize].radius).max(0.0);
-                        let score = distance * spared * wasteful * (1.0 + taste as f32 / 200.0);
+                        let score = distance * wasteful * (1.0 + taste as f32 / 200.0);
                         if score < best[3].0 {
                             best[3] = (score, k);
                             best.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -695,10 +714,15 @@ impl World {
         // Start at the tip of the barrel.
         let tip = muzzle + Vec3::new(direction.x, 0.0, direction.y) * self.bodies[i].radius;
         let goal = Vec3::new(muzzle.x + offset.x, goal.y, muzzle.z + offset.y);
+        let is_bastion = self.bodies[i].kind == Kind::Bastion;
         self.combat.effects.push(Effect {
             kind: EffectKind::Muzzle,
             position: tip,
-            size: 0.3 + weapon.splash * 0.12,
+            size: if is_bastion {
+                2.2
+            } else {
+                0.3 + weapon.splash * 0.12
+            },
             team,
             age: 0.0,
         });
@@ -738,6 +762,11 @@ impl World {
                 let climb = (goal.y - muzzle.y) / time + 0.5 * gravity * time;
                 let velocity = Vec3::new(direction.x * speed, climb, direction.y * speed);
                 (velocity, gravity, weapon.range * 1.5 / speed, look)
+            }
+            Flight::Homing(speed) if is_bastion => {
+                power = self.heat_bastion(i);
+                let velocity = (goal - tip).normalize_or(Vec3::X) * speed;
+                (velocity, 0.0, 5.0, Look::Judgement)
             }
             Flight::Homing(speed) => {
                 let hero = &mut self.players[self.bodies[i].owner as usize].hero;
@@ -831,24 +860,44 @@ impl World {
         shot.velocity = way.normalize_or(Vec3::X) * speed;
         if way.length() > speed * DT + self.bodies[target].radius {
             shot.position += shot.velocity * DT;
+            if shot.look == Look::Judgement {
+                self.combat.effects.push(Effect {
+                    kind: EffectKind::Ember,
+                    position: shot.position,
+                    size: 0.9,
+                    team: shot.team,
+                    age: 0.0,
+                });
+            }
             return true;
         }
         self.hit(goal, Some(target as u32), shot.weapon, shot.team);
         let damage = shot.weapon.damage * shot.power;
         let extra = damage - shot.weapon.damage;
-        self.combat.damage.push((target as u32, extra));
+        let by = self
+            .find(shot.owner)
+            .filter(|&i| self.bodies[i].kind.is_commander())
+            .map_or(NOBODY, |i| self.bodies[i].owner);
+        self.combat.damage.push((target as u32, extra, by));
         // Unlike other explosions, those of commanders spare their allies.
         let burst = match shot.look {
-            Look::HotIngot => Some((MELTDOWN_SPLASH, 0.6)),
-            Look::Scrap => Some((SCRAP_SPLASH, 0.5)),
+            Look::HotIngot => Some((MELTDOWN_SPLASH, damage * 0.6)),
+            Look::Scrap => Some((SCRAP_SPLASH, damage * 0.5)),
+            Look::Judgement => Some((JUDGEMENT_SPLASH, shot.weapon.damage * 0.5)),
             _ => None,
         };
-        if let Some((radius, share)) = burst {
+        if let Some((radius, damage)) = burst {
             let mut hits = std::mem::take(&mut self.combat.damage);
             for near in self.combat.near_line(q, q, radius) {
                 let edge = near.position.distance(q) - near.radius;
-                if near.team != shot.team && near.unit != target as u32 && edge < radius {
-                    hits.push((near.unit, damage * share));
+                let is_spared = shot.look == Look::Judgement
+                    && self.bodies[near.unit as usize].kind.is_commander();
+                if near.team != shot.team
+                    && near.unit != target as u32
+                    && edge < radius
+                    && !is_spared
+                {
+                    hits.push((near.unit, damage, by));
                 }
             }
             self.combat.damage = hits;
@@ -876,7 +925,7 @@ impl World {
             let kind = self.bodies[unit as usize].kind;
             self.combat
                 .damage
-                .push((unit, weapon.damage * factor(kind)));
+                .push((unit, weapon.damage * factor(kind), NOBODY));
         }
         if weapon.splash > 0.0 {
             let mut hits = std::mem::take(&mut self.combat.damage);
@@ -888,7 +937,7 @@ impl World {
                 let k = target.unit as usize;
                 let strength = 1.0 - 0.75 * (edge.max(0.0) / weapon.splash);
                 let damage = weapon.damage * strength * factor(self.bodies[k].kind);
-                hits.push((target.unit, damage));
+                hits.push((target.unit, damage, NOBODY));
                 let push = weapon.damage * strength * 0.03 / self.bodies[k].mass;
                 self.knock[k] += (target.position - at).normalize_or_zero() * push.min(8.0);
             }
@@ -910,8 +959,11 @@ impl World {
     fn apply_damage(&mut self) {
         let mut damage = std::mem::take(&mut self.combat.damage);
         let mut dead = Vec::new();
-        for (unit, amount) in damage.drain(..) {
+        for (unit, amount, by) in damage.drain(..) {
             let unit = unit as usize;
+            if self.bodies[unit].kind.is_commander() {
+                self.call_bastions(unit, by);
+            }
             if self.is_untouchable(unit) {
                 continue;
             }

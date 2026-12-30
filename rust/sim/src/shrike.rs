@@ -67,6 +67,7 @@ impl Leap {
 /// The projectile of `Lance`.
 pub(crate) struct Lance {
     pub shot: Projectile,
+    owner: u8,
     way_left: f32,
     damage: f32,
     hit: Vec<UnitId>,
@@ -139,6 +140,7 @@ impl World {
         let velocity = Vec3::new(direction.x, 0.0, direction.y) * LANCE_SPEED;
         self.lances.push(Lance {
             shot: Projectile::plain(start, velocity, Look::Lance, self.bodies[i].team),
+            owner: player as u8,
             way_left: Ability::Lance.range(),
             damage,
             hit: Vec::new(),
@@ -174,7 +176,9 @@ impl World {
                 } else {
                     1.0
                 };
-                self.combat.damage.push((unit, lance.damage * factor));
+                self.combat
+                    .damage
+                    .push((unit, lance.damage * factor, lance.owner));
                 self.effect(EffectKind::Impact, self.position[k], 1.6, 0.9, shot.team);
             }
             lance.way_left > 0.0 && !self.is_solid(shot.position)
@@ -227,7 +231,7 @@ impl World {
             let heading = self.heading[i];
             self.units[i].settle(at, heading);
             let (radius, team) = (Ability::Pounce.radius(), self.bodies[i].team);
-            self.blast(at, radius, LANDING_DAMAGE, team, 6.0);
+            self.blast(at, radius, LANDING_DAMAGE, player as u8, 6.0);
             self.effect(EffectKind::Crash, at, 0.2, radius * 0.7, team);
         }
         true
@@ -300,7 +304,7 @@ impl World {
         let lost = stats.health - self.units[k].health;
         self.combat
             .damage
-            .push((k as u32, zone.damage + VERDICT_SHARE * lost));
+            .push((k as u32, zone.damage + VERDICT_SHARE * lost, zone.owner));
         self.combat.beams.push(Beam {
             from: Vec3::new(p.x, self.level[i] + 2.6, p.y),
             to: Vec3::new(q.x, self.level[k] + stats.height * 0.6, q.y),

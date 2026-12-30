@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
 // Dangerous ground: a warning that fills up (0, or 2 for falling scrap), lava (1),
-// and the mark of a victim (3).
+// the mark of a victim (3), and how far a bastion reaches (4).
 //
-// COLOR:           kind, unused, team, duration
+// COLOR:           kind, strength (4), team or whether it hunts the player (4), duration
 // INSTANCE_CUSTOM: age in w
 // UV.x:            0 in the middle, 1 at the edge
 
@@ -15,11 +15,13 @@ uniform float alpha = 1.0;
 
 varying flat float kind;
 varying flat float progress;
+varying flat vec2 state;
 varying vec2 place;
 varying flat vec2 middle;
 
 void vertex() {
 	kind = COLOR.r;
+	state = COLOR.gb;
 	progress = clamp((INSTANCE_CUSTOM.w + alpha * TICK) / COLOR.a, 0.0, 1.0);
 	vec4 world = MODEL_MATRIX * vec4(VERTEX, 1.0);
 	VERTEX.y += ground_height(world.xz) + 0.12 - world.y;
@@ -29,7 +31,16 @@ void vertex() {
 
 void fragment() {
 	float edge = UV.x;
-	if (kind > 2.5) {
+	if (kind > 3.5) {
+		// A border of teeth that point at whoever steps over it.
+		vec2 p = place - middle;
+		float tooth = abs(fract(atan(p.y, p.x) / TAU * 72.0) - 0.5) * 2.0;
+		float line = smoothstep(0.985, 0.99, edge);
+		float teeth = step(0.945 + 0.045 * tooth, edge) * 0.55;
+		float beat = 0.75 + 0.25 * sin(TIME * mix(2.0, 11.0, state.y));
+		ALBEDO = mix(vec3(0.9, 0.09, 0.04), vec3(2.6, 0.2, 0.08), state.y);
+		ALPHA = (max(line, teeth) * beat + smoothstep(0.75, 1.0, edge) * 0.07 * (1.0 + state.y)) * state.x;
+	} else if (kind > 2.5) {
 		// Four blades that close in on the victim.
 		vec2 p = place - middle;
 		float quarter = abs(mod(atan(p.y, p.x) / (PI * 0.5) + progress, 1.0) - 0.5) * 2.0;

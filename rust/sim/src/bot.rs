@@ -82,7 +82,9 @@ impl Bot {
             let near = wrecks
                 .filter(|w| (8.0..32.0).contains(&w.distance(p)))
                 .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
-            if let Some(wreck) = near {
+            if let Some(wreck) = near
+                && careful(world, id, wreck) == wreck
+            {
                 world.order_attack_move(&[id], wreck, false);
                 return;
             }
@@ -103,6 +105,7 @@ impl Bot {
             // Alone, wait at the middle of the lane.
             None => lane[lane.len() / 2 - 1],
         };
+        let target = careful(world, id, target);
         if p.distance(target) > 5.0 {
             world.order_attack_move(&[id], target, false);
         }
@@ -216,6 +219,40 @@ fn seen_enemies(world: &World, team: usize, p: Vec2, reach: f32) -> Vec<Vec2> {
         .collect()
 }
 
+/// Units that a bastion shoots at first, so that a commander can come along.
+const ESCORT: usize = 3;
+
+/// Where to go instead of `goal`, if that is too dangerous because of a bastion.
+fn careful(world: &World, id: UnitId, goal: Vec2) -> Vec2 {
+    let team = world.team(id);
+    let p = world.position(id);
+    let range = Kind::Bastion
+        .stats()
+        .weapon
+        .as_ref()
+        .map_or(0.0, |w| w.range);
+    let ids = world.ids().iter().copied();
+    let bastion = ids
+        .filter(|&other| world.kind(other) == Kind::Bastion && world.team(other) != team)
+        .map(|other| world.position(other))
+        .filter(|q| q.distance(goal) < range + 2.0)
+        .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
+    let Some(bastion) = bastion else {
+        return goal;
+    };
+    let escort = world.ids().iter().filter(|&&other| {
+        let kind = world.kind(other);
+        world.team(other) == team
+            && kind.is_mobile()
+            && !kind.is_commander()
+            && world.position(other).distance(bastion) < range
+    });
+    if escort.count() >= ESCORT && world.health(id) > 0.6 {
+        return goal;
+    }
+    bastion + (p - bastion).normalize_or_zero() * (range + 4.0)
+}
+
 /// Use abilities where they pay off, and escape when it gets dangerous.
 pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
     let Some(id) = world.commander(player) else {
@@ -243,6 +280,13 @@ pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
         }
         if close >= 4 {
             world.cast(id, Ability::Stoke, p);
+        }
+    }
+    // Out of the reach of bastions, unless others take the shots.
+    if world.locks().any(|lock| lock.victim == id) {
+        let place = careful(world, id, p);
+        if place != p {
+            world.order_move(&[id], place, false);
         }
     }
     // Fall back to recover, like a careful player.

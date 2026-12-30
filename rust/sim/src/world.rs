@@ -125,6 +125,8 @@ struct Hunt {
     target: UnitId,
     team: usize,
     hunters: Vec<UnitId>,
+    /// Where to go on fighting afterwards.
+    then: Option<Vec2>,
 }
 
 pub struct World {
@@ -504,8 +506,30 @@ impl World {
         self.send(ids, Destination::Point(target), queue, Stance::Engage);
     }
 
+    /// Like `order_attack_move`, but a commander first takes on the enemy closest to that
+    /// place, if it can reach one from where it stands.
+    pub fn order_attack_at(&mut self, ids: &[UnitId], place: Vec2, queue: bool) {
+        self.order_attack_move(ids, place, queue);
+        if queue {
+            return;
+        }
+        for &id in ids {
+            let victim = self
+                .find(id)
+                .filter(|&i| self.bodies[i].kind.is_commander())
+                .and_then(|i| self.closest_victim(i, place));
+            if let Some(victim) = victim {
+                self.hunt(&[id], victim, Some(place));
+            }
+        }
+    }
+
     /// Follow and destroy one enemy.
     pub fn order_attack(&mut self, ids: &[UnitId], target: UnitId) {
+        self.hunt(ids, target, None);
+    }
+
+    fn hunt(&mut self, ids: &[UnitId], target: UnitId, then: Option<Vec2>) {
         let (Some(place), Some(&first)) =
             (self.find(target), ids.iter().find(|&&id| self.is_alive(id)))
         else {
@@ -518,6 +542,7 @@ impl World {
             target,
             team,
             hunters: ids.to_vec(),
+            then,
         });
     }
 
@@ -823,7 +848,10 @@ impl World {
                     true
                 }
                 _ => {
-                    self.order_stop(&hunt.hunters);
+                    match hunt.then {
+                        Some(then) => self.order_attack_move(&hunt.hunters, then, false),
+                        None => self.order_stop(&hunt.hunters),
+                    }
                     false
                 }
             }

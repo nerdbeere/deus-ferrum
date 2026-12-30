@@ -132,7 +132,7 @@ The commander is the default selection, and it moves like any other unit.
 | Right-click | Move or attack with the current selection |
 | Left-click, drag | Select units |
 | Right-click on an enemy | Follow and attack it |
-| A + left-click | Attack-move: stop and fight on the way |
+| A + left-click | Attack-move. The commander attacks the enemy closest to the cursor that it can reach, and then goes on. On an enemy: attack it, wherever it is |
 | A + left-drag | Attack area: attack everything inside the circle and nothing else. Artillery shells it even without seeing anyone |
 | Right-drag with several units | Draw a line, straight or curved. The preview shows where each unit will stand and look. With Alt they fight on the way |
 | H | Show all keybindings |

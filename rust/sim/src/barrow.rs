@@ -105,7 +105,7 @@ impl World {
                 self.effect(EffectKind::Ember, p, 0.5, 1.2, team);
                 if self.tick.is_multiple_of(TRAMPLE_INTERVAL) {
                     let radius = Ability::Stampede.radius();
-                    self.blast(p, radius, TRAMPLE_DAMAGE, team, 4.0);
+                    self.blast(p, radius, TRAMPLE_DAMAGE, player as u8, 4.0);
                 }
             }
             if let Some(mut hook) = self.players[player].hero.hook.take()
@@ -129,11 +129,11 @@ impl World {
         hook.shot.previous = hook.shot.position;
         match hook.victim {
             Some(victim) => self.pull(hook, victim, owner),
-            None => self.fly_hook(hook),
+            None => self.fly_hook(hook, self.bodies[owner].owner),
         }
     }
 
-    fn fly_hook(&mut self, hook: &mut Hook) -> bool {
+    fn fly_hook(&mut self, hook: &mut Hook, by: u8) -> bool {
         hook.shot.position += hook.shot.velocity * DT;
         hook.way_left -= HOOK_SPEED * DT;
         let (a, b) = (
@@ -153,7 +153,7 @@ impl World {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((_, unit)) = caught {
-            self.combat.damage.push((unit, HOOK_DAMAGE));
+            self.combat.damage.push((unit, HOOK_DAMAGE, by));
             let k = unit as usize;
             self.effect(
                 EffectKind::Impact,

@@ -1,6 +1,7 @@
 //! Game simulation for Deus Ferrum. Knows nothing about Godot or the network.
 
 mod barrow;
+mod bastion;
 mod battle;
 mod bot;
 mod combat;
@@ -19,6 +20,7 @@ pub mod view;
 mod vision;
 mod world;
 
+pub use bastion::{Lock, MAX_WARMTH};
 pub use battle::Battle;
 pub use combat::{Beam, Effect, EffectKind, Look, Projectile};
 pub use economy::{CANCEL_SECONDS, INCOME, RECLAIM_RADIUS, Wreck};

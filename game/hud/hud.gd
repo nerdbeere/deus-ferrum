@@ -65,6 +65,8 @@ var _names: Array[Label] = []
 var _menu: Overlay
 var _result: Overlay
 var _minimap: Minimap
+var _dread := ColorRect.new()
+var _dread_share := 0.0
 var _announcer := Announcer.new()
 var _commander: Dictionary
 var _is_host := false
@@ -79,6 +81,14 @@ var _full_health := 1.0
 
 
 func _ready() -> void:
+	# The edges of the screen turn red while a bastion shoots at the commander.
+	var fear := ShaderMaterial.new()
+	fear.shader = preload("res://game/hud/dread.gdshader")
+	_dread.material = fear
+	_dread.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dread.hide()
+	add_child(_dread)
+	_dread.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_drag_box = Panel.new()
 	_drag_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drag_box.add_theme_stylebox_override("panel", Style.box(Color(0.45, 1, 0.5, 0.12), Color(0.45, 1, 0.5, 0.9), 1, 0))
@@ -113,6 +123,10 @@ func build(sim: GameSim, is_host: bool) -> void:
 
 
 func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed: bool, placing: int, delta: float) -> void:
+	var dread := 0.45 + 0.55 * sim.dread() if sim.hunters() > 0 else 0.0
+	_dread_share = move_toward(_dread_share, dread, delta * 3.0)
+	_dread.visible = _dread_share > 0.0
+	_dread.material.set_shader_parameter("strength", _dread_share)
 	_health_share = sim.commander_health()
 	_shield_share = sim.shield()
 	_full_health = sim.full_health()
@@ -430,7 +444,7 @@ func _add_command_panel() -> void:
 
 	var row := HBoxContainer.new()
 	column.add_child(row)
-	_attack = SkillButton.create(SkillButton.Symbol.ATTACK, "attack", "Attack\nClick: attack-move, fighting everyone on the way.\nDrag a circle: attack everything inside that area.", 48)
+	_attack = SkillButton.create(SkillButton.Symbol.ATTACK, "attack", "Attack\nClick: attack the enemy closest to the cursor, or go there and fight on the way.\nDrag a circle: attack everything inside that area.", 48)
 	_attack.accent = COOL
 	_attack.pressed.connect(attack_clicked.emit)
 	row.add_child(_attack)

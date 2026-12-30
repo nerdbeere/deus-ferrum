@@ -60,6 +60,7 @@ var _factory_count := 0
 var _army_size := 0
 var _next_wave := -1.0
 var _was_melting := false
+var _hunters := 0
 var _core_alarm := 0.0
 var _clink := 0.0
 var _marker_tween: Tween
@@ -222,6 +223,11 @@ func _report_changes() -> void:
 	if sim.is_melting_down() and not _was_melting:
 		Sounds.play_at("meltdown", sim.unit_position(sim.commander(), 1.0))
 	_was_melting = sim.is_melting_down()
+
+	var hunters := sim.hunters()
+	if hunters > _hunters:
+		Sounds.play("hunted")
+	_hunters = hunters
 
 
 # ----------------------------------------------------------------------- input
@@ -392,7 +398,12 @@ func _release_left(point: Vector2, shift: bool) -> void:
 		elif radius > MIN_AREA:
 			sim.order_attack_area(selection, _area_start, radius)
 		else:
-			sim.order_move(selection, _area_start, shift, true)
+			var screen := get_viewport().get_visible_rect().size
+			var enemy := sim.unit_at(_camera.view_projection(), screen, point, CLICK_REACH, GameSim.ENEMY)
+			if enemy >= 0 and not shift and not (sim.unit_kind(enemy) == GameSim.CORE and sim.is_core_guarded(1)):
+				sim.order_attack(selection, enemy)
+			else:
+				sim.order_move(selection, _area_start, shift, true)
 		_show_marker(_area_start, true)
 		_cancel()
 	elif _drag_start != Vector2.INF:

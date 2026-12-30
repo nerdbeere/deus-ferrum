@@ -282,7 +282,7 @@ static STATS: [Stats; 14] = [
     },
     Stats {
         radius: 2.0,
-        height: 7.0,
+        height: 10.0,
         health: 16000.0,
         speed: 0.0,
         acceleration: 1.0,
@@ -294,13 +294,13 @@ static STATS: [Stats; 14] = [
         weapon: Some(Weapon {
             range: 30.0,
             min_range: 0.0,
-            reload: 0.9,
-            damage: 380.0,
+            reload: 1.1,
+            damage: 480.0,
             against_light: 1.0,
-            splash: 2.0,
-            flight: Flight::Bullet(60.0),
-            muzzle: 5.8,
-            spread: 0.01,
+            splash: 0.0,
+            flight: Flight::Homing(36.0),
+            muzzle: 6.8,
+            spread: 0.0,
         }),
     },
     Stats {

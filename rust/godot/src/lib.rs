@@ -426,6 +426,18 @@ impl GameSim {
         self.snapshot.charge
     }
 
+    /// How many bastions shoot at the commander right now.
+    #[func]
+    fn hunters(&self) -> i64 {
+        self.snapshot.hunters as i64
+    }
+
+    /// How hot they are, from 0 to 1.
+    #[func]
+    fn dread(&self) -> f32 {
+        self.snapshot.dread
+    }
+
     #[func]
     fn is_melting_down(&self) -> bool {
         self.snapshot.is_melting_down

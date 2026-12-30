@@ -175,10 +175,18 @@ Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest
 | Building | Health | Range | Damage per second |
 |---|---:|---:|---:|
 | Core | 40,000 | – | – |
-| Bastion | 16,000 | 30 m | 420 |
+| Bastion | 16,000 | 30 m | 435 against units |
 | Factory | 5,000 | – | – |
 
-Bastions shoot at commanders only when nobody else is close. The two at the Core return 2 minutes after their fall, each on its own.
+**Bastions follow the rules of towers in League of Legends:**
+
+- Their shots never miss, and go over walls.
+- They choose the closest of the most important targets: first giants, tanks and artillery, then other units, then commanders, then buildings. They stay with it until it is dead or out of reach.
+- A commander that hurts an enemy commander within 56 m of a bastion becomes its target at once, unless it already shoots at a commander.
+- A shot does 480 damage to units and 648 to commanders, every 1.1 s. Every further shot at commanders does 50% more, up to 2.5 times. This ends 5 s after the last one.
+- Alone, a commander at full health survives about 7 shots.
+
+The two at the Core return 2 minutes after their fall, each on its own.
 
 ## Limits
 

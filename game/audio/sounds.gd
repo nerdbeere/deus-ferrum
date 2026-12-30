@@ -15,6 +15,8 @@ const STREAMS := {
 	"stoke": preload("res://game/audio/stoke.wav"),
 	"dash": preload("res://game/audio/dash.wav"),
 	"lance": preload("res://game/audio/lance.wav"),
+	"judgement": preload("res://game/audio/judgement.wav"),
+	"hunted": preload("res://game/audio/hunted.wav"),
 	"cloak": preload("res://game/audio/cloak.wav"),
 	"eruption": preload("res://game/audio/eruption.wav"),
 	"meltdown": preload("res://game/audio/meltdown.wav"),
@@ -187,7 +189,9 @@ static func _name_of(kind: int, size: float) -> String:
 				return "gun"
 			if size < 0.5:
 				return "rocket"
-			return "cannon" if size < 0.7 else "mortar"
+			if size < 0.7:
+				return "cannon"
+			return "mortar" if size < 1.5 else "judgement"
 		GameSim.EXPLOSION:
 			return "explosion" if size < 3.4 else "explosion_big"
 		GameSim.DEATH:

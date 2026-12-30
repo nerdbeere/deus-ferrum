@@ -116,6 +116,24 @@ def hammer_shot():
     return room(mix(boom, (metal, 0, 0.4), (band(noise(0.2), 400, 4500) * decay(0.2, 0.02), 0, 0.4)), 0.6, 0.15)
 
 
+def judgement():
+    """The shot of a bastion: a furnace door bursts open, with a bell inside."""
+    boom = drive(sweep(1.4, 150, 30, 9) * decay(1.4, 0.2), 3)
+    strike = ring(1.6, [(87, 1, 0.3), (131, 0.6, 0.22), (207, 0.45, 0.15), (349, 0.3, 0.1), (587, 0.18, 0.05)])
+    roar = band(noise(1.2), 90, 1500) * decay(1.2, 0.14, 0.02)
+    return room(drive(mix(boom, (strike, 0, 0.7), (roar, 0.01, 1.1)), 1.7), 1.6, 0.26, 2200)
+
+
+def hunted():
+    """A bastion has seen you: iron grinds, and something breathes in."""
+    t = time(1.1)
+    rise = np.minimum(t / 0.7, 1) ** 2 * np.clip((1.1 - t) / 0.3, 0, 1)
+    growl = drive(np.sin(2 * np.pi * (58 * t + 14 * t * t)) + 0.7 * np.sin(2 * np.pi * (61.5 * t + 15 * t * t)), 3)
+    grind = band(noise(1.1), 700, 2600) * (0.5 + 0.5 * np.sin(2 * np.pi * 31 * t))
+    knell = bell(1.8, 155, 0.5)
+    return room(mix((growl * rise, 0, 0.6), (grind * rise, 0, 0.35), (knell, 0, 0.8)), 1.6, 0.3, 2600)
+
+
 def explosion(size):
     seconds = 0.9 + size * 0.9
     rumble = band(noise(seconds), 25, 900 - 500 * size) * decay(seconds, 0.12 + 0.16 * size)
@@ -338,6 +356,7 @@ SOUNDS = {
     # name: (function, loudness of the peak)
     "gun": (gun, 0.5), "cannon": (cannon, 0.8), "rocket": (rocket, 0.6), "mortar": (mortar, 0.75),
     "hammer_shot": (hammer_shot, 0.8), "crash": (crash, 0.7),
+    "judgement": (judgement, 0.95), "hunted": (hunted, 0.7),
     "explosion": (lambda: explosion(0.2), 0.8), "explosion_big": (lambda: explosion(1.0), 0.95),
     "slag": (slag, 0.85), "stoke": (stoke, 0.75), "dash": (dash, 0.8), "eruption": (eruption, 0.95),
     "meltdown": (meltdown, 0.8), "reclaim": (reclaim, 0.4),
