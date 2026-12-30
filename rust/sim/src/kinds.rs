@@ -34,6 +34,12 @@ pub enum Kind {
     Brood,
     /// Belongs to Brood.
     Drone,
+    /// Aircraft that comes with the waves.
+    Wasp,
+    /// Works add units to every wave, see `works.rs`.
+    BotWorks,
+    TankWorks,
+    AirWorks,
 }
 
 /// How a shot gets to its target.
@@ -89,7 +95,22 @@ pub(crate) const LARGE: f32 = 1.5;
 
 const UNIT_SIGHT: f32 = 35.0;
 
-static STATS: [Stats; 19] = [
+/// They do not withstand much: one more reason to build them behind the bastions.
+const WORKS: Stats = Stats {
+    radius: 2.2,
+    height: 4.6,
+    health: 1600.0,
+    speed: 0.0,
+    acceleration: 1.0,
+    turn_rate: 0.0,
+    vehicle: false,
+    mass: 1000.0,
+    sight: 25.0,
+    radar: 0.0,
+    weapon: None,
+};
+
+static STATS: [Stats; 23] = [
     Stats {
         radius: 1.4,
         height: 4.2,
@@ -487,6 +508,32 @@ static STATS: [Stats; 19] = [
             spread: 0.03,
         }),
     },
+    Stats {
+        radius: 0.9,
+        height: 1.2,
+        health: 650.0,
+        speed: 8.5,
+        acceleration: 12.0,
+        turn_rate: 5.0,
+        vehicle: false,
+        mass: 2.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 19.0,
+            min_range: 0.0,
+            reload: 1.5,
+            damage: 130.0,
+            against_light: 0.7,
+            splash: 1.8,
+            flight: Flight::Rocket(34.0),
+            muzzle: 0.3,
+            spread: 0.03,
+        }),
+    },
+    WORKS,
+    WORKS,
+    WORKS,
 ];
 
 /// What a building costs.
@@ -497,7 +544,7 @@ pub struct Structure {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 19] = [
+    pub const ALL: [Kind; 23] = [
         Kind::Kiln,
         Kind::Bot,
         Kind::AntiArmor,
@@ -517,6 +564,10 @@ impl Kind {
         Kind::Toll,
         Kind::Brood,
         Kind::Drone,
+        Kind::Wasp,
+        Kind::BotWorks,
+        Kind::TankWorks,
+        Kind::AirWorks,
     ];
 
     pub const COMMANDERS: [Kind; 7] = [
@@ -550,6 +601,20 @@ impl Kind {
         matches!(self, Kind::Bot | Kind::AntiArmor | Kind::Drone)
     }
 
+    pub fn is_works(self) -> bool {
+        matches!(self, Kind::BotWorks | Kind::TankWorks | Kind::AirWorks)
+    }
+
+    /// Goes over cliffs and everyone else.
+    pub fn flies(self) -> bool {
+        self == Kind::Wasp
+    }
+
+    /// Whether its weapon can be raised to aircraft.
+    pub fn hits_air(self) -> bool {
+        !matches!(self, Kind::Tank | Kind::Artillery | Kind::Colossus)
+    }
+
     /// `None` for everything that the player cannot build.
     pub fn structure(self) -> Option<Structure> {
         let (metal, seconds) = match self {
@@ -557,6 +622,9 @@ impl Kind {
             Kind::Turret => (100.0, 8.0),
             Kind::RepairPad => (120.0, 8.0),
             Kind::Factory => (200.0, 15.0),
+            Kind::BotWorks => (120.0, 10.0),
+            Kind::TankWorks => (150.0, 12.0),
+            Kind::AirWorks => (150.0, 12.0),
             _ => return None,
         };
         Some(Structure { metal, seconds })
@@ -570,6 +638,7 @@ impl Kind {
             Kind::Tank => (40.0, 4.0),
             Kind::Artillery => (75.0, 7.0),
             Kind::Colossus => (2500.0, 120.0),
+            Kind::Wasp => (30.0, 4.0),
             _ => return None,
         };
         Some(Structure { metal, seconds })

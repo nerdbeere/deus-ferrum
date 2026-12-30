@@ -1,11 +1,12 @@
 //! A match: how it starts, what players may do, and what each mode adds to the world.
 
 use crate::battle::Battle;
-use crate::bot::{Bot, closest_lane};
+use crate::bot::{Bot, closest_lane, lane_distance};
 use crate::hero::Ability;
 use crate::kinds::Kind;
 use crate::maps::MapId;
-use crate::world::{TICK_RATE, UnitId, World};
+use crate::works::crew;
+use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -94,38 +95,47 @@ pub enum Command {
     },
     Upgrade,
     CancelUpgrade,
+    /// Improve an ability, by its number from 0 to 3.
+    Learn {
+        slot: u8,
+    },
 }
 
 const WAVE_SECONDS: u32 = 20;
 /// Metal worth of units per lane in the first wave, and how much it grows each time.
 const WAVE_METAL: f32 = 70.0;
 const WAVE_GROWTH: f32 = 3.0;
+/// Grows with the square of the number, so that long matches come to an end.
+const WAVE_ESCALATION: f32 = 0.12;
 /// Part of the reclaimed metal that is spent with every wave.
 const WAVE_SPENDING: f32 = 0.5;
 /// Every so many waves a Colossus comes along.
 const GIANT_WAVE: u32 = 15;
-/// What a wave consists of, repeated until the metal is used up.
-const WAVE_MIX: [Kind; 16] = [
+/// The same on lanes where the enemy has no bastions any more.
+const BREACH_WAVE: u32 = 3;
+/// What a wave consists of, repeated until the metal is used up. Everything heavier, and
+/// aircraft, come from works.
+const WAVE_MIX: [Kind; 7] = [
     Kind::Bot,
     Kind::Bot,
     Kind::Bot,
     Kind::Bot,
-    Kind::Bot,
-    Kind::AntiArmor,
-    Kind::Bot,
-    Kind::Bot,
-    Kind::Bot,
-    Kind::Tank,
     Kind::Bot,
     Kind::Bot,
     Kind::AntiArmor,
-    Kind::Tank,
-    Kind::Bot,
-    Kind::Artillery,
 ];
 /// A guard of a Core stands again this long after its fall. All other bastions are lost
 /// for good.
 const GUARD_SECONDS: u32 = 120;
+
+/// From this minute on, the Cores burn out: they lose this part of their health per second,
+/// as much again for each lost bastion on a lane, and half as much for whoever reclaimed
+/// less.
+pub const BURNOUT_MINUTE: u32 = 20;
+const BURNOUT: f32 = 0.0018;
+
+/// It does not rise while enemies are this close.
+const SIEGE_RADIUS: f32 = 26.0;
 
 /// One of the bastions that protect a Core.
 struct Guard {
@@ -197,6 +207,7 @@ impl Match {
         }
         if setup.mode == Mode::Lanes {
             world.team_share = 0.5;
+            world.is_lanes = true;
         }
         for (player, seat) in setup.seats.iter().enumerate() {
             if seat.commander.is_commander() {
@@ -249,6 +260,7 @@ impl Match {
             match self.setup.mode {
                 Mode::Lanes => {
                     self.run_guards();
+                    self.burn_out();
                     self.run_waves();
                 }
                 Mode::Battle => {
@@ -266,6 +278,35 @@ impl Match {
         self.world.step();
     }
 
+    /// Long matches end in favor of whoever got further.
+    fn burn_out(&mut self) {
+        if self.world.tick() < BURNOUT_MINUTE * 60 * TICK_RATE {
+            return;
+        }
+        let layout = self.setup.map.layout();
+        let lost = [0, 1].map(|team| {
+            let places = layout.bastions(team);
+            let world = &self.world;
+            let ids = world.ids().iter().copied();
+            let stand = ids
+                .filter(|&id| world.kind(id) == Kind::Bastion && world.team(id) as usize == team)
+                .map(|id| world.position(id))
+                .filter(|p| places.iter().any(|place| place.distance(*p) < 3.0))
+                .count();
+            (places.len() - stand) as f32
+        });
+        let reclaimed = [0, 1].map(|team| {
+            let players = self.world.players.iter();
+            let own = players.filter(|player| player.team == team);
+            own.map(|player| player.reclaimed).sum::<f32>()
+        });
+        let is_behind = [reclaimed[0] < reclaimed[1], reclaimed[0] >= reclaimed[1]];
+        self.world.burn_cores([0, 1].map(|team| {
+            let behind = if is_behind[team] { 0.5 } else { 0.0 };
+            BURNOUT * (1.0 + lost[team] + behind)
+        }));
+    }
+
     /// Guards return after a while, and as long as one stands, its Core is safe.
     fn run_guards(&mut self) {
         let tick = self.world.tick();
@@ -277,6 +318,9 @@ impl Match {
                 guard.back = tick + GUARD_SECONDS * TICK_RATE;
             }
             if guard.unit.is_none() && tick >= guard.back {
+                if self.world.is_besieged(guard.team as u8, guard.place) {
+                    continue;
+                }
                 let crew = (players + guard.team) as u8;
                 guard.unit = self.world.spawn(Kind::Bastion, crew, guard.place);
             }
@@ -331,22 +375,38 @@ impl Match {
         }
     }
 
+    /// Has a team lost all bastions next to this lane? Those at its Core do not count.
+    fn is_breached(&self, team: usize, lane: &[Vec2]) -> bool {
+        let world = &self.world;
+        let ids = world.ids().iter().copied();
+        !ids.filter(|&id| world.kind(id) == Kind::Bastion && world.team(id) as usize == team)
+            .map(|id| world.position(id))
+            .filter(|p| self.guards.iter().all(|g| g.place.distance(*p) > 1.0))
+            .any(|p| lane_distance(lane, p) < 14.0)
+    }
+
     fn send_wave(&mut self, team: usize) {
         let seats = &self.setup.seats;
         let players = seats.iter().filter(|seat| seat.team as usize == team);
         let players = players.count().max(1) as f32;
         let lanes = self.lanes[team].len() as f32;
-        let growth = WAVE_METAL + WAVE_GROWTH * self.waves.count as f32;
+        let count = self.waves.count as f32;
+        let growth = WAVE_METAL + (WAVE_GROWTH + WAVE_ESCALATION * count) * count;
         let base = growth * (1.0 + 0.35 * (players - 1.0)) / lanes.sqrt();
         let bank = &mut self.world.teams[team].bank;
         let extra = *bank * WAVE_SPENDING;
         *bank -= extra;
 
-        let crew = (self.setup.seats.len() + team) as u8;
+        let crew_player = (self.setup.seats.len() + team) as u8;
         for (l, lane) in self.lanes[team].iter().enumerate() {
             let mut metal = base + extra / lanes + self.waves.change[team][l];
             let mut kinds = Vec::new();
-            if self.waves.count % GIANT_WAVE == GIANT_WAVE - 1 {
+            let giant_wave = if self.is_breached(1 - team, lane) {
+                BREACH_WAVE
+            } else {
+                GIANT_WAVE
+            };
+            if self.waves.count % giant_wave == giant_wave - 1 {
                 kinds.push(Kind::Colossus);
             }
             for kind in WAVE_MIX.iter().copied().cycle() {
@@ -366,7 +426,24 @@ impl Match {
                 .filter_map(|(i, &kind)| {
                     let (row, column) = ((i / 8) as f32, (i % 8) as f32 - 3.5);
                     let at = start + ahead * (6.0 - row * 1.8) + ahead.perp() * column * 1.8;
-                    self.world.spawn(kind, crew, at)
+                    self.world.spawn(kind, crew_player, at)
+                })
+                .collect();
+            march(&mut self.world, &ids, lane);
+            self.waves.marching.extend(ids.iter().map(|&id| (id, l)));
+        }
+        let wave = self.waves.count;
+        for (kind, tier, place, l) in self.world.works(team, &self.lanes[team], wave) {
+            let lane = &self.lanes[team][l];
+            let ahead = (lane[next_corner(lane, place)] - place).normalize_or(Vec2::X);
+            let ids: Vec<UnitId> = crew(kind, wave)
+                .repeat(tier as usize)
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &unit)| {
+                    let (row, column) = ((i / 4) as f32, (i % 4) as f32 - 1.5);
+                    let at = place + ahead * (4.2 + row * 1.9) + ahead.perp() * column * 2.1;
+                    self.world.spawn(unit, crew_player, at)
                 })
                 .collect();
             march(&mut self.world, &ids, lane);
@@ -465,8 +542,34 @@ impl Match {
                 }
             }
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
+            Command::Learn { slot } => world.learn(player, slot as usize),
             Command::CancelUpgrade => world.cancel_upgrade(world.players[player].team as usize),
         }
+    }
+}
+
+impl World {
+    /// Take a part of their health per second from the Cores. This gets past their guards.
+    fn burn_cores(&mut self, parts: [f32; 2]) {
+        for i in 0..self.bodies.len() {
+            let body = self.bodies[i];
+            if body.kind != Kind::Core {
+                continue;
+            }
+            let health = &mut self.units[i].health;
+            *health -= body.kind.stats().health * parts[body.team as usize] * DT;
+            if *health <= 0.0 && self.winner.is_none() {
+                *health = 1.0;
+                self.winner = Some(1 - body.team);
+            }
+        }
+    }
+
+    fn is_besieged(&self, team: u8, place: Vec2) -> bool {
+        let units = self.bodies.iter().zip(&self.position);
+        units
+            .filter(|(body, _)| body.team != team && body.kind.is_mobile())
+            .any(|(_, p)| p.distance(place) < SIEGE_RADIUS)
     }
 }
 

@@ -1,0 +1,71 @@
+//! Plays Lanes matches between bots and prints how they develop:
+//! cargo run --release -p hb-sim --example lanes -- <players per team> <minutes> <idle players>
+//!
+//! Idle players are in the eastern team and do nothing.
+
+use hb_sim::view::PlayerView;
+use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup};
+use std::time::Instant;
+
+fn main() {
+    let mut arguments = std::env::args()
+        .skip(1)
+        .filter_map(|a| a.parse::<f32>().ok());
+    let per_team = arguments.next().unwrap_or(1.0) as usize;
+    let minutes = arguments.next().unwrap_or(15.0) as usize;
+    let idle = arguments.next().unwrap_or(0.0) as usize;
+    let seats = (0..per_team * 2).map(|i| Seat {
+        team: (i % 2) as u8,
+        commander: Kind::COMMANDERS[(i / 2 + i % 2) % Kind::COMMANDERS.len()],
+        is_bot: i % 2 == 0 || i / 2 >= idle,
+    });
+    let mut game = Match::new(Setup {
+        mode: Mode::Lanes,
+        map: if per_team > 2 {
+            MapId::TwoLanes
+        } else {
+            MapId::OneLane
+        },
+        fog: true,
+        seats: seats.collect(),
+    });
+    for minute in 1..=minutes {
+        let (start, mut slowest) = (Instant::now(), 0.0f64);
+        let steps = (60.0 / DT) as usize;
+        for _ in 0..steps {
+            let step = Instant::now();
+            game.step();
+            slowest = slowest.max(step.elapsed().as_secs_f64());
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / steps as f64;
+        let world = &game.world;
+        let count = |team: u8, test: &dyn Fn(Kind) -> bool| {
+            let ids = world.ids().iter();
+            ids.filter(|&&id| world.team(id) == team && test(world.kind(id)))
+                .count()
+        };
+        let side = |team: u8| {
+            let players = (0..per_team * 2).filter(|p| p % 2 == team as usize);
+            let views: Vec<PlayerView> = players.map(|p| PlayerView::new(world, p)).collect();
+            let levels: Vec<u8> = views.iter().map(|v| v.progress.level).collect();
+            let metal: f32 = views.iter().map(|v| v.metal).sum();
+            format!(
+                "units {:3} wasps {:2} works {:2} bastions {} levels {levels:?} metal {metal:4.0}",
+                count(team, &|k| k.is_mobile() && !k.is_commander()),
+                count(team, &|k| k == Kind::Wasp),
+                count(team, &|k| k.is_works()),
+                count(team, &|k| k == Kind::Bastion),
+            )
+        };
+        println!(
+            "{minute:2} min  {}  |  {}  |  {ms:.2} ms, slowest {:.1}",
+            side(0),
+            side(1),
+            slowest * 1000.0
+        );
+        if let Some(winner) = game.winner() {
+            println!("team {winner} wins");
+            break;
+        }
+    }
+}

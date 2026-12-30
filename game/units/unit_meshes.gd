@@ -37,6 +37,10 @@ static func build(kind: int) -> ArrayMesh:
 			return _factory()
 		GameSim.BASTION:
 			return BastionMesh.build()
+		GameSim.WASP:
+			return WorksMesh.build_wasp()
+		GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS:
+			return WorksMesh.build(kind)
 	return _structure(kind)
 
 

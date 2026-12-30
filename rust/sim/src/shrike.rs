@@ -138,8 +138,9 @@ impl World {
     }
 
     pub(crate) fn throw_lance(&mut self, player: usize, i: usize, direction: Vec2) {
+        let power = self.ability_power(player, 0);
         let hero = &mut self.players[player].hero;
-        let damage = LANCE_DAMAGE * hero.patient_power();
+        let damage = power * LANCE_DAMAGE * hero.patient_power();
         hero.patience = 0.0;
         let mut lance = self.lance(i, direction, Ability::Lance, Look::Lance, damage);
         lance.against_great = AGAINST_GREAT;
@@ -265,7 +266,13 @@ impl World {
             let heading = self.heading[i];
             self.units[i].settle(at, heading);
             let (radius, team) = (Ability::Pounce.radius(), self.bodies[i].team);
-            self.blast(at, radius, LANDING_DAMAGE, player as u8, 6.0);
+            self.blast(
+                at,
+                radius,
+                LANDING_DAMAGE * self.ability_power(player, 2),
+                player as u8,
+                6.0,
+            );
             self.effect(EffectKind::Crash, at, 0.2, radius * 0.7, team);
         }
         true
@@ -313,7 +320,7 @@ impl World {
             victim: Some(victim),
             age: 0.0,
             duration: VERDICT_DELAY,
-            damage: VERDICT_DAMAGE,
+            damage: VERDICT_DAMAGE * self.ability_power(player, 3),
         });
     }
 
@@ -335,7 +342,7 @@ impl World {
             return false;
         }
         let stats = self.bodies[k].kind.stats();
-        let lost = stats.health - self.units[k].health;
+        let lost = self.full_health(k) - self.units[k].health;
         self.combat
             .damage
             .push((k as u32, zone.damage + VERDICT_SHARE * lost, zone.owner));

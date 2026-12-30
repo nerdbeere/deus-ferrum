@@ -35,7 +35,21 @@ pub struct Lock {
     pub warmth: u8,
 }
 
+/// From this minute on, the fires of bastions and Cores go out: every minute they take
+/// this much more damage. So sieges get easier over time.
+const DECAY_FROM: f32 = 10.0;
+const DECAY: f32 = 0.3;
+
 impl World {
+    /// Factor on the damage that a unit takes because the match is old.
+    pub(crate) fn decay(&self, i: usize) -> f32 {
+        if !self.is_lanes || !self.bodies[i].kind.is_landmark() {
+            return 1.0;
+        }
+        let minutes = self.tick as f32 / (TICK_RATE * 60) as f32;
+        1.0 + DECAY * (minutes - DECAY_FROM).max(0.0)
+    }
+
     fn is_in_reach(&self, i: usize, weapon: &Weapon, id: UnitId) -> bool {
         self.can_target(i, weapon, id)
             && self.find(id).is_some_and(|k| {

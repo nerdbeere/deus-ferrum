@@ -3,6 +3,7 @@
 use crate::barrow;
 use crate::hero::Hero;
 use crate::kinds::Kind;
+use crate::progress::Progress;
 use crate::world::{DT, UnitId, World};
 use glam::Vec2;
 use std::collections::VecDeque;
@@ -33,6 +34,7 @@ pub(crate) struct Player {
     /// Tick at which a dead commander returns.
     pub respawn: Option<u32>,
     pub hero: Hero,
+    pub progress: Progress,
     pub metal: f32,
     /// Metal per second.
     pub income: f32,
@@ -47,6 +49,7 @@ impl Player {
             commander: None,
             respawn: None,
             hero: Hero::new(Kind::Kiln),
+            progress: Progress::default(),
             metal: 400.0,
             income: INCOME[0],
             reclaimed: 0.0,

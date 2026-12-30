@@ -472,9 +472,10 @@ impl World {
         {
             let p = self.position[i];
             let is_arc = matches!(weapon.flight, Flight::Arc(_));
-            unit.gun.in_sight = is_arc || self.map.open_line(p, self.near_side(target, p, 0.0));
+            unit.gun.in_sight = is_arc || self.has_line(i, target);
             let q = self.near_side(target, p, stats.radius);
-            unit.gun.is_way_clear = self.map.clear_line(p, q, stats.radius);
+            unit.gun.is_way_clear =
+                self.bodies[i].kind.flies() || self.map.clear_line(p, q, stats.radius);
         }
     }
 
@@ -482,8 +483,9 @@ impl World {
         let kind = self.bodies[i].kind;
         self.units[i].gun.previous_aim = self.units[i].gun.aim;
         if kind.is_commander() {
+            let full = self.full_health(i);
             let health = &mut self.units[i].health;
-            *health = (*health + COMMANDER_REGENERATION * DT).min(kind.stats().health);
+            *health = (*health + COMMANDER_REGENERATION * DT).min(full);
         }
         let Some(weapon) = &kind.stats().weapon else {
             return;
@@ -632,6 +634,7 @@ impl World {
             let known = self.known[k];
             let radar_is_enough = matches!(weapon.flight, Flight::Arc(_));
             self.bodies[k].team != team
+                && (self.bodies[i].kind.hits_air() || !self.bodies[k].kind.flies())
                 && !self.is_untouchable(k)
                 && (known.seen & (1 << team) != 0
                     || (radar_is_enough && known.radar & (1 << team) != 0))
@@ -647,14 +650,23 @@ impl World {
         q + (from - q).clamp_length_max(self.bodies[k].radius + margin)
     }
 
+    /// Nothing solid in between. Aircraft are above all of that.
+    fn has_line(&self, i: usize, k: usize) -> bool {
+        let p = self.position[i];
+        self.bodies[i].kind.flies()
+            || self.bodies[k].kind.flies()
+            || self.map.open_line(p, self.near_side(k, p, 0.0))
+    }
+
     /// Of all enemies that this unit can hit from where it stands, the closest to a place.
     pub(crate) fn closest_victim(&self, i: usize, place: Vec2) -> Option<UnitId> {
         let weapon = self.bodies[i].kind.stats().weapon.as_ref()?;
         let p = self.position[i];
+        let range = self.weapon_range(i, weapon);
         let gap = |k: usize, from: Vec2| self.position[k].distance(from) - self.bodies[k].radius;
         (0..self.bodies.len())
-            .filter(|&k| gap(k, p) <= weapon.range && self.can_target(i, weapon, self.ids[k]))
-            .filter(|&k| self.map.open_line(p, self.near_side(k, p, 0.0)))
+            .filter(|&k| gap(k, p) <= range && self.can_target(i, weapon, self.ids[k]))
+            .filter(|&k| self.has_line(i, k))
             .min_by(|&a, &b| gap(a, place).total_cmp(&gap(b, place)))
             .map(|k| self.ids[k])
     }
@@ -707,7 +719,8 @@ impl World {
                         let distance = p.distance(q);
                         let outside = area.is_some_and(|(c, r)| q.distance(c) > r);
                         let edge = distance - self.bodies[k as usize].radius;
-                        if edge > reach || distance < weapon.min_range || outside {
+                        let too_high = !kind.hits_air() && self.bodies[k as usize].kind.flies();
+                        if edge > reach || distance < weapon.min_range || outside || too_high {
                             continue;
                         }
                         let light = self.bodies[k as usize].kind.is_light();
@@ -737,7 +750,7 @@ impl World {
         found
             .map(|&(_, k)| k as usize)
             .filter(|&k| self.can_target(i, weapon, self.ids[k]))
-            .find(|&k| is_arc || self.map.open_line(p, self.near_side(k, p, 0.0)))
+            .find(|&k| is_arc || self.has_line(i, k))
             .map(|k| self.ids[k])
     }
 
@@ -806,8 +819,9 @@ impl World {
                 (velocity, 0.0, 5.0, Look::Judgement)
             }
             Flight::Homing(speed) => {
-                let hero = &mut self.players[self.bodies[i].owner as usize].hero;
-                power = hero.power();
+                let player = &mut self.players[self.bodies[i].owner as usize];
+                let hero = &mut player.hero;
+                power = hero.power() * player.progress.damage();
                 hero.attacked();
                 jumps = hero.discharge();
                 let look = match hero.kind {
@@ -981,7 +995,10 @@ impl World {
             let mut hits = std::mem::take(&mut self.combat.damage);
             for target in self.combat.near_line(at, at, weapon.splash) {
                 let edge = target.position.distance(at) - target.radius;
-                if edge > weapon.splash || Some(target.unit) == direct {
+                // What happens on the ground does not reach aircraft, and the other way round.
+                let is_apart =
+                    target.bottom > place.y + weapon.splash || target.top < place.y - weapon.splash;
+                if edge > weapon.splash || is_apart || Some(target.unit) == direct {
                     continue;
                 }
                 let k = target.unit as usize;
@@ -1018,7 +1035,8 @@ impl World {
                 continue;
             }
             let was_alive = self.units[unit].health > 0.0;
-            let amount = amount * self.units[unit].status.damage_taken(self.tick);
+            let amount =
+                amount * self.units[unit].status.damage_taken(self.tick) * self.decay(unit);
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;
@@ -1060,6 +1078,7 @@ impl World {
                 self.winner = Some(1 - body.team);
             }
             self.leave_wreck(p, body.kind);
+            self.award(body.kind, body.owner, p);
             if body.kind.wreck_metal() > 0.0 && body.kind.is_mobile() && !body.kind.is_commander() {
                 self.fallen.push(Fallen {
                     kind: body.kind,

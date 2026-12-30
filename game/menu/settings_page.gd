@@ -13,6 +13,7 @@ const FIXED := [
 	["Select all of a type", "Double-click"],
 	["Attack-move", "Attack key, click"],
 	["Attack an area", "Attack key, drag"],
+	["Improve an ability", "Ctrl + its key"],
 	["Queue orders, or 5 units", "Shift"],
 	["Queue 20 units", "Ctrl or Cmd"],
 	["Commander (twice: go there)", "1"],

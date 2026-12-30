@@ -89,9 +89,10 @@ impl World {
         }
         self.wrecks.retain(|wreck| wreck.metal > 0.0);
         self.earn_reclaimed(player, metal);
-        let full = self.bodies[i].kind.stats().health;
+        let full = self.full_health(i);
+        let power = self.ability_power(player, 1);
         let health = &mut self.units[i].health;
-        *health = (*health + DEVOUR_REPAIR + REPAIR_PER_METAL * metal).min(full);
+        *health = (*health + (DEVOUR_REPAIR + REPAIR_PER_METAL * metal) * power).min(full);
         let (radius, team) = (Ability::Devour.radius(), self.bodies[i].team);
         self.effect(EffectKind::Repair, p, 0.4, radius, team);
     }
@@ -106,7 +107,8 @@ impl World {
                 self.effect(EffectKind::Ember, p, 0.5, 1.2, team);
                 if self.tick.is_multiple_of(TRAMPLE_INTERVAL) {
                     let radius = Ability::Stampede.radius();
-                    self.blast(p, radius, TRAMPLE_DAMAGE, player as u8, 4.0);
+                    let damage = TRAMPLE_DAMAGE * self.ability_power(player, 2);
+                    self.blast(p, radius, damage, player as u8, 4.0);
                 }
             }
             if let Some(mut hook) = self.players[player].hero.hook.take()
@@ -154,7 +156,8 @@ impl World {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((_, unit)) = caught {
-            self.combat.damage.push((unit, HOOK_DAMAGE, by));
+            let power = self.ability_power(by as usize, 0);
+            self.combat.damage.push((unit, HOOK_DAMAGE * power, by));
             let k = unit as usize;
             self.effect(
                 EffectKind::Impact,

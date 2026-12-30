@@ -3,6 +3,7 @@
 use crate::game::{Mode, march};
 use crate::hero::{Ability, BASE_RADIUS};
 use crate::kinds::Kind;
+use crate::works::MAX_WORKS;
 use crate::world::{TICK_RATE, UnitId, World};
 use glam::Vec2;
 
@@ -20,6 +21,14 @@ const MIX: [Kind; 12] = [
     Kind::Tank,
     Kind::AntiArmor,
     Kind::Artillery,
+];
+
+/// The works it builds in Lanes matches, one after the other.
+const WORKS: [Kind; 4] = [
+    Kind::BotWorks,
+    Kind::TankWorks,
+    Kind::AirWorks,
+    Kind::TankWorks,
 ];
 
 pub(crate) struct Bot {
@@ -56,6 +65,9 @@ impl Bot {
         if turn.is_multiple_of(TICK_RATE / 2) {
             self.lead(world, lane);
         }
+        if mode == Mode::Lanes && turn.is_multiple_of(TICK_RATE) {
+            self.improve(world);
+        }
         if mode == Mode::Rts && turn.is_multiple_of(TICK_RATE) {
             self.manage(world);
             self.send_army(world, lanes);
@@ -75,6 +87,13 @@ impl Bot {
         if self.is_retreating {
             world.order_move(&[id], world.map().base(team), false);
             return;
+        }
+        if world.players[self.player].hero.plan.is_some() {
+            if world.is_moving(id) {
+                // On its way to build something.
+                return;
+            }
+            world.players[self.player].hero.plan = None;
         }
         let enemies = seen_enemies(world, team, p, 28.0);
         if enemies.len() < 6 {
@@ -108,6 +127,49 @@ impl Bot {
         let target = careful(world, id, target);
         if p.distance(target) > 5.0 {
             world.order_attack_move(&[id], target, false);
+        }
+    }
+
+    /// Spend points on abilities and metal on works.
+    fn improve(&mut self, world: &mut World) {
+        for slot in [3, 0, 2, 1] {
+            world.learn(self.player, slot);
+        }
+        let team = world.players[self.player].team as usize;
+        let core = world.map().core(team);
+        let Some(id) = world.commander(self.player) else {
+            return;
+        };
+        let kind = WORKS[self.made % WORKS.len()];
+        let Some(price) = world.price(self.player, kind) else {
+            return;
+        };
+        // On the way anyway, or with enough metal to make the way worth it.
+        let is_near = world.position(id).distance(core) < BASE_RADIUS + 15.0;
+        let wanted = if is_near { price } else { price * 1.3 };
+        if world.players[self.player].hero.plan.is_some() || world.metal(self.player) < wanted {
+            return;
+        }
+        if world.works_of(self.player).count() >= MAX_WORKS {
+            let works: Vec<UnitId> = world.works_of(self.player).collect();
+            if let Some(&id) = works.iter().min_by_key(|&&id| world.tier(id)) {
+                let (kind, at) = (world.kind(id), world.position(id));
+                world.build(self.player, kind, at);
+            }
+            return;
+        }
+        let back = (core - world.map().base(team)).normalize();
+        for ring in [15.0f32, 21.0, 27.0, 33.0] {
+            for step in 0..10 {
+                let side = if step % 2 == 0 { 1.0 } else { -1.0 };
+                let angle = side * (0.5 + (step / 2 + self.lane) as f32 * 0.45);
+                let at = core + Vec2::from_angle(angle).rotate(back) * ring;
+                if world.can_build(self.player, kind, at) {
+                    world.build(self.player, kind, at);
+                    self.made += 1;
+                    return;
+                }
+            }
         }
     }
 
@@ -195,7 +257,7 @@ impl Bot {
     }
 }
 
-fn lane_distance(lane: &[Vec2], p: Vec2) -> f32 {
+pub(crate) fn lane_distance(lane: &[Vec2], p: Vec2) -> f32 {
     lane.windows(2)
         .map(|w| {
             let way = w[1] - w[0];

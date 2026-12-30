@@ -13,7 +13,7 @@ use crate::shrike::{CLOAK_SECONDS, Leap};
 use crate::status::Status;
 use crate::tempest::STORM_SECONDS;
 use crate::toll::{HAUL_DAMAGE, KNELL_DAMAGE, KNELL_DELAY, LAST_HOUR_SECONDS};
-use crate::world::{DT, UnitId, World};
+use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -249,6 +249,11 @@ pub const BUILD_RANGE: f32 = 18.0;
 pub const BASE_RADIUS: f32 = 48.0;
 pub const REPAIR_RADIUS: f32 = 14.0;
 const REPAIR_PER_SECOND: f32 = 70.0;
+/// In Lanes matches, commanders recover this part of their health per second at home,
+/// once nobody has hit them for a while.
+const HOME_REPAIR: f32 = 0.06;
+const HOME_RADIUS: f32 = 16.0;
+const HOME_CALM: u32 = 5 * TICK_RATE;
 
 pub(crate) struct Dash {
     pub direction: Vec2,
@@ -489,9 +494,11 @@ impl World {
         if ability == Ability::Verdict && victim.is_none() {
             return;
         }
-        let hero = &mut self.players[owner as usize].hero;
+        let power = self.ability_power(owner as usize, slot);
+        let player = &mut self.players[owner as usize];
+        let hero = &mut player.hero;
         hero.cloak = 0.0;
-        hero.cooldowns[slot] = ability.cooldown();
+        hero.cooldowns[slot] = ability.cooldown() * player.progress.cooldown(slot);
         hero.since_cast = 0.0;
         let p = self.position[i];
         let offset = target - p;
@@ -519,7 +526,7 @@ impl World {
                 });
             }
             Ability::Stoke => {
-                hero.shield = STOKE_SHIELD;
+                hero.shield = STOKE_SHIELD * power;
                 hero.shield_left = STOKE_SECONDS;
                 hero.add_heat(12.0);
                 let until = self.tick + (STOKE_SECONDS / DT) as u32;
@@ -540,7 +547,7 @@ impl World {
                     way_left: ability.range().min(offset.length().max(5.0)),
                     hit: Vec::new(),
                     radius: ability.radius(),
-                    damage: DASH_DAMAGE,
+                    damage: DASH_DAMAGE * power,
                 });
                 self.units[i].orders.clear();
             }
@@ -625,15 +632,15 @@ impl World {
                     victim: None,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
-                    damage: ERUPTION_DAMAGE,
+                    damage: ERUPTION_DAMAGE * power,
                 });
             }
             Ability::Hook => hero.hook = Some(Hook::throw(p, self.level[i], direction, team)),
             Ability::Devour => self.devour(owner as usize, i),
-            Ability::Stampede => hero.stampede = STAMPEDE_SECONDS,
+            Ability::Stampede => hero.stampede = STAMPEDE_SECONDS * power,
             Ability::Lance => self.throw_lance(owner as usize, i, direction),
             Ability::Cloak => {
-                hero.cloak = CLOAK_SECONDS;
+                hero.cloak = CLOAK_SECONDS * power;
                 self.effect(EffectKind::Repair, p, 0.4, 3.0, team);
             }
             Ability::Pounce => {
@@ -656,7 +663,7 @@ impl World {
                     victim: None,
                     age: 0.0,
                     duration: ERUPTION_DELAY,
-                    damage: AVALANCHE_EMPTY + (AVALANCHE_FULL - AVALANCHE_EMPTY) * load,
+                    damage: power * (AVALANCHE_EMPTY + (AVALANCHE_FULL - AVALANCHE_EMPTY) * load),
                 });
             }
         }
@@ -687,6 +694,15 @@ impl World {
                 self.players[player].hero.patience = 0.0;
                 continue;
             };
+            let home = self.map.base(self.bodies[i].team as usize);
+            if self.is_lanes
+                && self.position[i].distance(home) < HOME_RADIUS
+                && self.tick >= self.units[i].last_hit + HOME_CALM
+            {
+                let full = self.full_health(i);
+                let health = &mut self.units[i].health;
+                *health = (*health + full * HOME_REPAIR * DT).min(full);
+            }
             if let Some((kind, at)) = self.players[player].hero.plan
                 && self.position[i].distance(at) <= BUILD_RANGE
             {
@@ -759,6 +775,7 @@ impl World {
         let mut slags = std::mem::take(&mut self.slags);
         slags.retain_mut(|slag| {
             let team = slag.shot.team;
+            let power = self.ability_power(slag.owner as usize, 0);
             slag.shot.previous = slag.shot.position;
             slag.shot.position += slag.shot.velocity * DT;
             slag.way_left -= SLAG_SPEED * DT;
@@ -791,7 +808,9 @@ impl World {
                 .hero
                 .add_heat(burnt.len() as f32 * 3.0);
             for unit in burnt {
-                self.combat.damage.push((unit, SLAG_DAMAGE, slag.owner));
+                self.combat
+                    .damage
+                    .push((unit, SLAG_DAMAGE * power, slag.owner));
             }
             self.effect(EffectKind::Ember, b, 1.2, 0.8, team);
             let solid = self.is_solid(slag.shot.position);
@@ -799,7 +818,7 @@ impl World {
                 return true;
             }
             let at = heavy.unwrap_or(if solid { a } else { b });
-            let hits = self.blast(at, SLAG_BURST, SLAG_DAMAGE, slag.owner, 6.0);
+            let hits = self.blast(at, SLAG_BURST, SLAG_DAMAGE * power, slag.owner, 6.0);
             self.players[slag.owner as usize]
                 .hero
                 .add_heat((hits as f32 * 4.0).min(20.0));
@@ -813,7 +832,7 @@ impl World {
                 victim: None,
                 age: 0.0,
                 duration: 2.5,
-                damage: LAVA_DAMAGE,
+                damage: LAVA_DAMAGE * power,
             });
             false
         });
@@ -901,7 +920,7 @@ impl World {
                     age: 0.0,
                     duration: 4.0,
                     radius: zone.radius * 0.85,
-                    damage: LAVA_DAMAGE,
+                    damage: LAVA_DAMAGE * self.ability_power(zone.owner as usize, 3),
                     ..*zone
                 });
             }
@@ -929,22 +948,30 @@ impl World {
 
     /// Enough metal, and free ground. The commander may still have to walk there.
     pub fn can_build(&self, player: usize, kind: Kind, at: Vec2) -> bool {
+        if self.improvable(player, kind, at).is_some() {
+            return self
+                .price(player, kind)
+                .is_some_and(|metal| self.players[player].metal >= metal);
+        }
         let team = self.players[player].team as usize;
         let allowed = kind != Kind::Factory
             || self.has_factories && at.distance(self.map.core(team)) < BASE_RADIUS;
+        let allowed = allowed
+            && (!kind.is_works()
+                || self.is_lanes && self.works_of(player).count() < crate::works::MAX_WORKS);
         let is_reserved =
             |p: &Vec2| p.distance(at) < Kind::Bastion.stats().radius + kind.stats().radius + 1.0;
         allowed
             && !self.reserved.iter().any(is_reserved)
-            && kind.structure().is_some_and(|structure| {
-                self.players[player].metal >= structure.metal
+            && self.price(player, kind).is_some_and(|metal| {
+                self.players[player].metal >= metal
                     && fits_structure(self.map.clearance_at(at).0, kind)
                     && self
                         .bodies
                         .iter()
                         .zip(&self.position)
                         .filter(|(body, _)| !body.kind.is_mobile())
-                        .all(|(body, p)| p.distance(at) > body.radius + kind.stats().radius + 1.0)
+                        .all(|(body, p)| p.distance(at) > building_distance(body.kind, kind))
             })
     }
 
@@ -952,10 +979,18 @@ impl World {
         if !self.can_build(player, kind, at) {
             return;
         }
-        let Some(Structure { metal, seconds }) = kind.structure() else {
+        let (Some(metal), Some(Structure { seconds, .. })) =
+            (self.price(player, kind), kind.structure())
+        else {
             return;
         };
         self.players[player].metal -= metal;
+        if let Some(id) = self.improvable(player, kind, at) {
+            let i = self.slot(id);
+            self.units[i].tier += 1;
+            self.units[i].build_left = seconds;
+            return;
+        }
         if let Some(id) = self.spawn(kind, player as u8, at)
             && let Some(i) = self.find(id)
         {
@@ -988,9 +1023,9 @@ impl World {
                     && self.units[k].build_left <= 0.0
                     && self.position[k].distance_squared(p) < REPAIR_RADIUS * REPAIR_RADIUS
                 {
+                    let full = self.full_health(k);
                     let unit = &mut self.units[k];
-                    unit.health =
-                        (unit.health + REPAIR_PER_SECOND * DT).min(body.kind.stats().health);
+                    unit.health = (unit.health + REPAIR_PER_SECOND * DT).min(full);
                 }
             }
             if (self.tick + self.ids[i]).is_multiple_of(60) {
@@ -998,6 +1033,17 @@ impl World {
             }
         }
     }
+}
+
+/// How far apart the centers of two buildings have to be. Every commander fits through
+/// between works, or a full base would become a trap.
+pub fn building_distance(a: Kind, b: Kind) -> f32 {
+    let gap = if a.is_works() || b.is_works() {
+        3.8
+    } else {
+        1.0
+    };
+    a.stats().radius + b.stats().radius + gap
 }
 
 fn fits_structure(clearance: f32, kind: Kind) -> bool {

@@ -5,6 +5,7 @@ use crate::combat::{EffectKind, Look};
 use crate::game::Match;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
+use crate::progress::Progress;
 use crate::status::Status;
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
@@ -63,6 +64,8 @@ pub struct UnitView {
     flash: u8,
     pub is_stoked: bool,
     pub condition: Condition,
+    /// Of works, starting at 1.
+    pub tier: u8,
 }
 
 /// The most important thing that is going on with a unit, as far as it can be seen.
@@ -112,6 +115,7 @@ impl UnitView {
             flash: ((1.0 - world.seconds_since_hit(id) * 6.0).max(0.0) * 15.0) as u8,
             is_stoked: world.is_stoked(id),
             condition: Condition::of(world, id),
+            tier: world.tier(id),
         }
     }
 
@@ -149,6 +153,7 @@ pub struct HeroView {
     pub since_attack: f32,
     /// Above the ground, while it leaps.
     pub height: f32,
+    pub level: u8,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
@@ -276,6 +281,12 @@ pub struct PlayerView {
     /// Seconds left to cancel.
     pub upgrade: Option<f32>,
     pub factories: Vec<FactoryView>,
+    pub progress: Progress,
+    /// Of the commander, whether it is alive or not.
+    pub full_health: f32,
+    /// Works that stand, of each kind: bots, tanks, aircraft. And the sum of their tiers.
+    pub works: [u8; 3],
+    pub tiers: u8,
 }
 
 impl PlayerView {
@@ -299,6 +310,15 @@ impl PlayerView {
             level: team.level as u8,
             upgrade_cost: world.upgrade_cost(me.team as usize),
             upgrade: team.upgrade,
+            progress: me.progress,
+            full_health: me.hero.kind.stats().health * me.progress.health(),
+            tiers: world.works_of(player).map(|id| world.tier(id)).sum(),
+            works: [Kind::BotWorks, Kind::TankWorks, Kind::AirWorks].map(|kind| {
+                world
+                    .works_of(player)
+                    .filter(|&id| world.kind(id) == kind)
+                    .count() as u8
+            }),
             factories: factories
                 .filter(|f| f.owner as usize == player)
                 .map(|f| {
@@ -401,7 +421,8 @@ impl Observer {
                 update.heroes.push(HeroView {
                     unit,
                     charge: world.charge(player),
-                    shield: world.shield(player) / world.kind(unit).stats().health,
+                    shield: world.shield(player) / world.full_health(world.slot(unit)),
+                    level: world.progress(player).level,
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
                     height: world.leap_height(player),

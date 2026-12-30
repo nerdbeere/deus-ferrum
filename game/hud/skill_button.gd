@@ -19,6 +19,9 @@ var is_active := false
 ## 0 when ready, 1 right after use.
 var cooldown := 0.0
 var seconds_left := 0.0
+## How far an ability is improved; nothing is shown for a highest rank of 0.
+var rank := 0
+var max_rank := 0
 var is_disabled := false
 ## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
 var picture := 0
@@ -82,6 +85,10 @@ func _draw() -> void:
 		var key := Settings.key_label(action)
 		draw_rect(Rect2(3, size.y - 18, 9 + 8 * key.length(), 15), Color(0, 0, 0, 0.7))
 		draw_string(font, Vector2(7, size.y - 6), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	for i in max_rank:
+		var place := Rect2(size.x - 9.0 - 8.0 * (max_rank - 1 - i), size.y - 10.0, 5.0, 5.0)
+		draw_rect(place.grow(1.0), Color(0, 0, 0, 0.7))
+		draw_rect(place, Style.WHITE_HEAT if i < rank else Color(0.3, 0.29, 0.3))
 	if caption != "":
 		draw_string(font, Vector2(0, 14), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 11, INK)
 	if seconds_left > 0.05:

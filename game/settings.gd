@@ -38,6 +38,7 @@ const KEYS := {
 	"item_3": ["Unit or building 3", KEY_C],
 	"item_4": ["Unit or building 4", KEY_V],
 	"item_5": ["Unit 5", KEY_G],
+	"item_6": ["Building 6", KEY_N],
 	"repeat": ["Repeat production", KEY_T],
 	"upgrade": ["Upgrade the Core", KEY_U],
 	"jump": ["Go to the commander", KEY_SPACE],

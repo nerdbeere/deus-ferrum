@@ -251,7 +251,36 @@ Energy does not exist yet, so only metal counts.
 
 Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest wrecks.
 
-**Waves:** one per lane every 20 s, the first after 10 s. A 1v1 wave is worth 70 metal and grows by 3 each time; more players per team and fewer lanes make it larger. Half of the metal reclaimed for the team goes into the next wave. Every 15th wave brings a Colossus.
+**Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 3n + 0.12n² metal; more players per team and fewer lanes make it larger. Half of the metal reclaimed for the team goes into the next wave. Every 15th wave brings a Colossus, and every third one on a lane where the enemy has lost all bastions.
+
+### Works
+
+Commanders build them. They add their crew to every wave, right where they stand. In the base they take turns between the lanes; elsewhere they serve the closest one.
+
+| Works | Metal | Seconds | Adds to every wave |
+|---|---:|---:|---|
+| Bot works | 120 | 10 | 6 bots, 1 anti-armor |
+| Tank works | 150 | 12 | 2 tanks, and artillery every third time |
+| Air works | 150 | 12 | 3 wasps |
+
+- They have 1,600 health, less than half of a turret.
+- A player can have 8. Built on top of the same kind, they improve twice: two, then three times the crew.
+- Every one that stands and every improvement makes the next one 50% of the first price more expensive.
+
+**Wasp:** 650 health, 8.5 m/s, range 19 m, 130 damage every 1.5 s, 70% of that against light units. It flies over cliffs. Tanks, artillery and Colossi cannot hit it.
+
+### Levels
+
+- A commander gains experience from every enemy that dies within 42 m: its metal price, or 140 + 35 per level for a commander. With company, everyone gets less, but together 30% more for each one. A fallen bastion gives 140 to the whole team.
+- From level n to the next it takes 150 + 100n. The highest level is 12.
+- Each level gives 7% health, 6% attack damage and one point.
+- A point makes an ability 22% stronger and its cooldown 8% shorter. Q, W and E have four ranks; R has three, from level 6 and 11.
+- At home, commanders recover 6% of their health per second, once nobody has hit them for 5 s.
+
+### The end
+
+- From minute 10 on, bastions and Cores take 30% more damage per minute.
+- From minute 20 on, the Cores burn out: they lose 0.18% of their health per second, as much again for each lost bastion on a lane, and half as much for the team that reclaimed less. Matches between equal bots end after 22 to 26 minutes.
 
 | Building | Health | Range | Damage per second |
 |---|---:|---:|---:|
@@ -267,7 +296,7 @@ Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest
 - A shot does 480 damage to units and 648 to commanders, every 1.1 s. Every further shot at commanders does 50% more, up to 2.5 times. This ends 5 s after the last one.
 - Alone, a commander at full health survives about 7 shots.
 
-The two at the Core return 2 minutes after their fall, each on its own.
+The two at the Core return 2 minutes after their fall, each on its own, but not while enemies are within 26 m.
 
 ## Limits
 

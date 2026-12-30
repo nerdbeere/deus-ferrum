@@ -34,9 +34,15 @@ Both are built for playtesting, to find out which one is more fun.
 | Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while |
 | Core | Can always be attacked | Cannot be hurt while one of its two bastions stands |
 | Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | Half to the player, half into bigger waves |
-| The player | Commands an army and a commander | Commands only the commander and builds turrets, radar and repair pads |
+| The player | Commands an army and a commander | Commands only the commander, improves it with every level, and builds works that make the waves better, besides turrets, radar and repair pads |
 
 The rest of this document describes the Factories mode, unless it says otherwise.
+
+### What Lanes adds
+
+- **Levels:** commanders gain experience near dying enemies. Each level makes them stronger and lets the player improve one ability.
+- **Works:** three buildings add bots, tanks or aircraft to every wave. The commander has to come and build them, and they break easily, so the base is the best place. Built further ahead, their units arrive sooner.
+- **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out.
 
 ### Flow of a match
 
@@ -186,6 +192,7 @@ The commander is the default selection, and it moves like any other unit.
 | A + left-click | Attack-move. The commander attacks the enemy closest to the cursor that it can reach, and then goes on. On an enemy: attack it, wherever it is |
 | A + left-drag | Attack area: attack everything inside the circle and nothing else. Artillery shells it even without seeing anyone |
 | Right-drag with several units | Draw a line, straight or curved. The preview shows where each unit will stand and look. With Alt they fight on the way |
+| Ctrl + Q, W, E or R | Lanes: spend a point on this ability |
 | H | Show all keybindings |
 | Esc | Cancel; otherwise the menu |
 | Minimap | Left-click looks there, right-click sends the selection |
@@ -392,7 +399,7 @@ Last hitting, item shop, individual experience, builder units, extractors, gener
 
 ## Later
 
-T2 and giants after the T1 prototype, 5v5, more commander classes, more maps. Air and naval units are not planned.
+T2 and giants after the T1 prototype, 5v5, more commander classes, more maps. Aircraft only come with the waves in the Lanes mode; naval units are not planned.
 
 ## Open questions
 

@@ -61,6 +61,9 @@ var _army_size := 0
 var _next_wave := -1.0
 var _was_melting := false
 var _hunters := 0
+var _level := 1
+var _works := 0
+var _is_burning_out := false
 var _core_alarm := 0.0
 var _clink := 0.0
 var _marker_tween: Tween
@@ -87,6 +90,7 @@ func _ready() -> void:
 
 	_hud.ability_clicked.connect(_aim)
 	_hud.attack_clicked.connect(_arm_attack)
+	_hud.learn_clicked.connect(_learn)
 	_hud.stop_clicked.connect(func() -> void: sim.order_stop(selection))
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
@@ -229,6 +233,20 @@ func _report_changes() -> void:
 		Sounds.play("hunted")
 	_hunters = hunters
 
+	if sim.commander_level() > _level:
+		_level = sim.commander_level()
+		_hud.say("Level %d: improve an ability" % _level, "triumph")
+	if sim.has_works():
+		var works := sim.works(GameSim.BOT_WORKS) + sim.works(GameSim.TANK_WORKS) + sim.works(GameSim.AIR_WORKS)
+		if works < _works:
+			_hud.announce("Your works have been destroyed", "Your waves get weaker.", "toll", Style.EMBER)
+		elif works > _works:
+			Sounds.play("place")
+		_works = works
+		if not _is_burning_out and sim.seconds() >= sim.burnout_minute() * 60.0:
+			_is_burning_out = true
+			_hud.announce("The fires go out", "Both Cores burn down. Faster for whoever lost more bastions.", "alarm", Style.EMBER)
+
 
 # ----------------------------------------------------------------------- input
 
@@ -250,7 +268,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(event.position)
 	elif event is InputEventKey and not event.echo:
 		var action := Settings.action_of(event)
-		if action.begins_with("ability_"):
+		if action.begins_with("ability_") and event.ctrl_pressed:
+			if event.pressed:
+				_learn(action.trim_prefix("ability_").to_int() - 1)
+		elif action.begins_with("ability_"):
 			_press_ability(action.trim_prefix("ability_").to_int() - 1, event.pressed)
 		elif event.pressed and action != "":
 			_do(action)
@@ -258,6 +279,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_go_back()
 		elif event.pressed:
 			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
+
+
+func _learn(ability: int) -> void:
+	if sim.can_learn(ability):
+		sim.learn(ability)
+		Sounds.play("place")
+	elif sim.has_works():
+		_hud.say("This ability cannot be improved now")
 
 
 func _press_ability(ability: int, is_pressed: bool) -> void:
@@ -366,6 +395,8 @@ func _are_factories_selected() -> bool:
 func _why_not_there() -> String:
 	if _structure == GameSim.FACTORY and _ground_at(_mouse()).distance_to(sim.core(0)) > sim.base_radius():
 		return "Factories have to be near your Core"
+	if _structure in Hud.WORKS and _works >= sim.max_works():
+		return "You have %d works. Build on top of one to improve it" % _works
 	return "No room here"
 
 

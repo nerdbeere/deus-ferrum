@@ -3,7 +3,7 @@
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{Known, PlayerView, UnitView};
-use hb_sim::{DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, UnitId, VISION_CELL};
+use hb_sim::{DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, UnitId, VISION_CELL, climb};
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
@@ -63,6 +63,11 @@ pub struct UnitState {
     /// `OWN`, `ENEMY` or `ALLY`.
     pub side: u8,
     pub health: f32,
+    /// Of commanders.
+    pub level: u8,
+    /// Of works.
+    pub tier: u8,
+    pub is_finished: bool,
     pub previous: Vector3,
     pub position: Vector3,
 }
@@ -167,6 +172,8 @@ fn stride(kind: Kind) -> f32 {
 fn icon_pixels(kind: Kind) -> f32 {
     match kind {
         Kind::Drone => 12.0,
+        Kind::Wasp => 21.0,
+        Kind::BotWorks | Kind::TankWorks | Kind::AirWorks => 30.0,
         Kind::Bot => 15.0,
         Kind::AntiArmor => 19.0,
         Kind::Tank => 23.0,
@@ -259,7 +266,7 @@ impl SnapshotMaker {
         due: Instant,
         delay: f32,
     ) -> Snapshot {
-        let mut buffers: [Vec<f32>; BUFFERS] = Default::default();
+        let mut buffers: [Vec<f32>; BUFFERS] = std::array::from_fn(|_| Vec::new());
         let mut units = Vec::with_capacity(known.units.len());
         let highest = known.units.iter().map(|unit| unit.id).max();
         let mut by_id = vec![NOWHERE; highest.map_or(0, |id| id as usize + 1)];
@@ -397,7 +404,11 @@ impl SnapshotMaker {
         let step = 0.2;
         look.reveal = (look.reveal + if is_visible { step } else { -step }).clamp(0.0, 1.0);
 
-        let lift = known.hero(id).map_or(0.0, |hero| hero.height);
+        let lift = if kind.flies() {
+            climb(ground.height(q) + look.lift, ground.height(p)) - ground.height(p)
+        } else {
+            known.hero(id).map_or(0.0, |hero| hero.height)
+        };
         let old_lift = std::mem::replace(&mut look.lift, lift);
         let position = Vec3::new(p.x, ground.height(p) + lift, p.y);
         let previous = Vec3::new(q.x, ground.height(q) + old_lift, q.y);
@@ -431,6 +442,8 @@ impl SnapshotMaker {
                         0.4 + 0.6 * lock.warmth as f32 / MAX_WARMTH as f32
                     })
                 }
+                // Better works burn brighter.
+                None if kind.is_works() => (unit.tier - 1) as f32 * 0.5,
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
@@ -439,7 +452,12 @@ impl SnapshotMaker {
                 let tick = known.now.tick;
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
             }
-            let shown = look.reveal * (0.25 + 0.75 * unit.built());
+            let grown = match unit.tier {
+                1 if kind.is_works() => 0.8,
+                2 => 0.9,
+                _ => 1.0,
+            };
+            let shown = look.reveal * (0.25 + 0.75 * unit.built()) * grown;
             // Small numbers packed into one float; see `unit.gdshader`.
             let packed = (side as u32 & 1)
                 | ((unit.flash() * 15.0) as u32) << 1
@@ -553,6 +571,9 @@ impl SnapshotMaker {
             owner: unit.owner,
             side,
             health: unit.health(),
+            level: known.hero(id).map_or(1, |hero| hero.level),
+            tier: unit.tier,
+            is_finished: unit.built() >= 1.0,
             previous: Vector3::new(previous.x, previous.y, previous.z),
             position: Vector3::new(position.x, position.y, position.z),
         }

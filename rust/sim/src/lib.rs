@@ -17,12 +17,14 @@ mod map;
 pub mod maps;
 mod movement;
 mod paragon;
+mod progress;
 mod shrike;
 mod status;
 mod tempest;
 mod toll;
 pub mod view;
 mod vision;
+mod works;
 mod world;
 
 pub use bastion::{Lock, MAX_WARMTH};
@@ -30,13 +32,18 @@ pub use battle::Battle;
 pub use combat::{Beam, Effect, EffectKind, Look, Projectile};
 pub use economy::{CANCEL_SECONDS, INCOME, RECLAIM_RADIUS, Wreck};
 pub use formation::{Spot, along_line};
-pub use game::{Command, Match, Mode, Seat, Setup};
+pub use game::{BURNOUT_MINUTE, Command, Match, Mode, Seat, Setup};
 pub use glam;
-pub use hero::{Ability, Aim, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind};
+pub use hero::{
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind,
+    building_distance,
+};
 pub use kinds::*;
 pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;
+pub use progress::{MAX_LEVEL, MAX_RANKS, Progress};
 pub use status::Status;
 pub use toll::ANCHORED_RANGE;
 pub use vision::{VISION_CELL, Vision};
-pub use world::{DT, TICK_RATE, UnitId, World};
+pub use works::{MAX_TIER, MAX_WORKS, crew, price};
+pub use world::{DT, TICK_RATE, UnitId, World, climb};

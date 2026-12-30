@@ -80,6 +80,8 @@ pub(crate) struct Unit {
     pub status: Statuses,
     /// Seconds until a building is finished.
     pub build_left: f32,
+    /// How often works were improved, starting at 1.
+    pub tier: u8,
 }
 
 impl Unit {
@@ -171,6 +173,8 @@ pub struct World {
     pub(crate) team_share: f32,
     /// Whether players may build factories.
     pub(crate) has_factories: bool,
+    /// Whether commanders gain levels, and works add to the waves.
+    pub(crate) is_lanes: bool,
     pub(crate) winner: Option<u8>,
     /// Whether each team's Core cannot be hurt right now.
     pub(crate) is_core_guarded: [bool; TEAMS],
@@ -234,6 +238,7 @@ impl World {
             reclaiming: Vec::new(),
             team_share: 0.25,
             has_factories: true,
+            is_lanes: false,
             winner: None,
             is_core_guarded: [false; TEAMS],
             reserved: Vec::new(),
@@ -349,7 +354,7 @@ impl World {
     /// Remaining health from 0 to 1.
     pub fn health(&self, id: UnitId) -> f32 {
         let i = self.slot(id);
-        self.units[i].health / self.bodies[i].kind.stats().health
+        self.units[i].health / self.full_health(i)
     }
 
     pub fn seconds_since_hit(&self, id: UnitId) -> f32 {
@@ -361,6 +366,11 @@ impl World {
         let i = self.slot(id);
         let seconds = self.bodies[i].kind.structure().map_or(1.0, |s| s.seconds);
         1.0 - (self.units[i].build_left / seconds).clamp(0.0, 1.0)
+    }
+
+    /// How good works are, from 1 to `MAX_TIER`. 1 for everything else.
+    pub fn tier(&self, id: UnitId) -> u8 {
+        self.units[self.slot(id)].tier
     }
 
     pub fn has_status(&self, id: UnitId, status: Status) -> bool {
@@ -440,6 +450,7 @@ impl World {
             last_hit: 0,
             status: Statuses::default(),
             build_left: 0.0,
+            tier: 1,
         });
         self.bodies.push(Body {
             radius: stats.radius,
@@ -466,6 +477,8 @@ impl World {
             let player = &mut self.players[owner as usize];
             player.commander = Some(id);
             player.hero.kind = kind;
+            let i = self.ids.len() - 1;
+            self.units[i].health = self.full_health(i);
         }
         if kind == Kind::Factory {
             let ahead = Vec2::new(if team == 0 { 9.0 } else { -9.0 }, 0.0);
@@ -615,15 +628,17 @@ impl World {
         let mut sent: Vec<(usize, usize)> = Vec::with_capacity(movers.len());
         for (m, &(_, kind, start)) in movers.iter().enumerate() {
             let class = size_class(kind.stats().radius);
-            let Some(cell) = self.map.nearest_passable(class, start, None) else {
-                continue;
-            };
-            let component = self.map.component(class, cell);
             let target = match (&spots, &to) {
                 (Some(spots), _) => spots[m].place,
                 (None, &Destination::Point(target)) => target,
                 (None, Destination::Line(_)) => unreachable!("lines have spots"),
             };
+            // Aircraft need no path, so theirs starts where it ends.
+            let from = if kind.flies() { target } else { start };
+            let Some(cell) = self.map.nearest_passable(class, from, None) else {
+                continue;
+            };
+            let component = self.map.component(class, cell);
             let known = routes.iter().position(|r| {
                 (r.class, r.component) == (class, component)
                     // On a line, everyone must see their place from the end of the path.
@@ -787,8 +802,13 @@ impl World {
         self.look_around();
         self.update_heroes();
         self.move_units();
-        for (level, &p) in self.level.iter_mut().zip(&self.position) {
-            *level = self.map.ground().height(p);
+        for ((level, &p), body) in self.level.iter_mut().zip(&self.position).zip(&self.bodies) {
+            let ground = self.map.ground().height(p);
+            *level = if body.kind.flies() {
+                climb(*level, ground)
+            } else {
+                ground
+            };
         }
         if self.combat_enabled {
             self.fight();
@@ -955,6 +975,14 @@ impl World {
             }
         }
     }
+}
+
+/// How far above the ground aircraft stay.
+const ALTITUDE: f32 = 7.5;
+
+/// The next height of an aircraft; it takes a while to follow the ground.
+pub fn climb(height: f32, ground: f32) -> f32 {
+    height + (ground.max(0.0) + ALTITUDE - height) * 0.07
 }
 
 pub(crate) fn wrap_angle(angle: f32) -> f32 {

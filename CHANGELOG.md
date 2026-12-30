@@ -5,6 +5,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 ## Next
 
 ### New
+
+- **Lanes: your commander gains levels**, up to 12. Each one makes it stronger and gives a point to improve an ability: click the +, or Ctrl and the key of the ability.
+- **Lanes: build works for better waves.** Bot works, Tank works and Air works add their units to every wave. Your commander has to build them, and they break easily, so keep them in your base. Build on top of one to improve it.
+- **Wasps:** the first aircraft. They fly over cliffs, and tanks and artillery cannot hit them.
 - **Four more commanders**, seven in all:
   - **Paragon, the Standard Bearer,** is as strong as the army around him. He protects it, and brings back the fallen.
   - **Tempest, the Caged Storm,** throws lightning into crowds and has to keep moving to stay charged.
@@ -17,6 +21,9 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Attack move goes for the enemy closest to the cursor**, if your commander can reach it. Otherwise it walks there and fights on the way.
 - Bots stay away from bastions unless a wave takes the shots.
 - **Shrike is stronger:** more health, a slightly faster attack, and Lance and Cloak are ready sooner.
+- **Lanes: matches come to an end.** The longer it takes, the weaker bastions get, and from minute 20 on the Cores burn out, faster for whoever lost more bastions.
+- Lanes: commanders recover quickly at home. The towers at the Core do not return while enemies stand there.
+- Commanders and units walk around buildings instead of getting stuck.
 
 ## 0.3.0 (30 December 2026)
 

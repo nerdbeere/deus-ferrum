@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Everything on the screen during a match, except the world itself.
 
 signal ability_clicked(ability: int)
+signal learn_clicked(ability: int)
 signal attack_clicked
 signal stop_clicked
 signal build_menu_clicked
@@ -16,6 +17,8 @@ signal minimap_ordered(place: Vector2)
 signal end_clicked
 
 const PRODUCTS: Array[int] = [GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK, GameSim.ARTILLERY, GameSim.COLOSSUS]
+## In Lanes matches, instead of the factory.
+const WORKS: Array[int] = [GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS]
 const STRUCTURES: Array[int] = [GameSim.FACTORY, GameSim.TURRET, GameSim.RADAR_TOWER, GameSim.REPAIR_PAD]
 const TIPS := {
 	GameSim.BOT: "Bot\nFast and cheap. Good in masses, bad against tanks.",
@@ -27,6 +30,9 @@ const TIPS := {
 	GameSim.TURRET: "Turret\nDefends the area around it.",
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
+	GameSim.BOT_WORKS: "Bot works\nAdds 6 bots and 1 anti-armor to every wave.",
+	GameSim.TANK_WORKS: "Tank works\nAdds 2 tanks to every wave, and artillery to every third.",
+	GameSim.AIR_WORKS: "Air works\nAdds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -40,6 +46,10 @@ var _metal: Label
 var _health: Control
 var _charge: Control
 var _passive: SkillButton
+var _level: Label
+var _experience: Control
+var _experience_share := 0.0
+var _learn: Array[Button] = []
 var _abilities: Array[SkillButton] = []
 var _attack: SkillButton
 var _build: SkillButton
@@ -71,6 +81,7 @@ var _announcer := Announcer.new()
 var _commander: Dictionary
 var _is_host := false
 var _has_factories := false
+var _has_works := false
 var _drag_box: Panel
 var _wait := 0.0
 var _health_share := 1.0
@@ -103,6 +114,7 @@ func _ready() -> void:
 func build(sim: GameSim, is_host: bool) -> void:
 	_is_host = is_host
 	_has_factories = sim.has_factories()
+	_has_works = sim.has_works()
 	_commander = Commanders.of(sim.commander_kind())
 	_add_top_bar(sim)
 	_add_commander_panel()
@@ -144,6 +156,14 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		button.cooldown = sim.cooldown(i) / sim.full_cooldown(i)
 		button.is_active = aiming == i
 		button.is_disabled = not is_alive
+		if _has_works:
+			button.rank = sim.rank(i)
+			button.max_rank = sim.max_rank(i)
+			_learn[i].visible = sim.can_learn(i)
+	if _has_works:
+		_level.text = str(sim.commander_level())
+		_experience_share = sim.experience()
+		_experience.queue_redraw()
 	_attack.is_active = attack_armed
 	_build.is_active = _structure_row.visible
 	_minimap.update(sim, delta)
@@ -157,10 +177,11 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		_update_factories()
 	for kind in _items:
 		var button := _items[kind]
-		var is_structure := kind in STRUCTURES
+		var is_structure := kind in STRUCTURES or kind in WORKS
 		button.is_active = is_structure and placing == kind
 		if is_structure:
 			button.is_disabled = sim.metal() < sim.cost(kind) or kind != GameSim.FACTORY and not is_alive
+			button.caption = str(roundi(sim.cost(kind)))
 		else:
 			button.is_disabled = _factories.is_empty()
 	for side in _core_bars.size():
@@ -194,8 +215,8 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 
 
 ## A short hint for the player.
-func say(text: String) -> void:
-	Sounds.play("deny")
+func say(text: String, sound := "deny") -> void:
+	Sounds.play(sound)
 	_message.text = text
 	_message_left = 2.0
 
@@ -213,7 +234,7 @@ func show_names(names: Array, camera: Camera3D) -> void:
 		var label := _names[i]
 		label.visible = i < names.size() and not camera.is_position_behind(names[i].position)
 		if label.visible:
-			label.text = names[i].name
+			label.text = "%s  %d" % [names[i].name, names[i].level] if _has_works else names[i].name
 			label.modulate = WorldView.TEAM_COLORS[names[i].side].lightened(0.45)
 			var top: Vector3 = names[i].position + Vector3(0, 8.4, 0)
 			label.position = camera.unproject_position(top) - Vector2(80, 18)
@@ -307,6 +328,15 @@ func _add_commander_panel() -> void:
 	_crest.custom_minimum_size = Vector2(76, 0)
 	_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sides.add_child(_crest)
+	if _has_works:
+		_level = _label(20)
+		_level.add_theme_font_override("font", Style.BOLD_FONT)
+		_level.add_theme_color_override("font_color", Style.WHITE_HEAT)
+		_level.add_theme_constant_override("outline_size", 8)
+		_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_crest.add_child(_level)
+		_level.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		_level.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
 	sides.add_child(column)
@@ -326,12 +356,28 @@ func _add_commander_panel() -> void:
 		button.accent = ability.accent
 		button.pressed.connect(func() -> void: ability_clicked.emit(i))
 		_abilities.append(button)
+		var learn := Style.button("+", learn_clicked.emit.bind(i))
+		learn.focus_mode = Control.FOCUS_NONE
+		learn.tooltip_text = "Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)" % Settings.key_label("ability_%d" % (i + 1))
+		learn.add_theme_font_size_override("font_size", 18)
+		learn.add_theme_stylebox_override("normal", Style.box(Style.EMBER, Style.WHITE_HEAT, 1, 2))
+		learn.add_theme_stylebox_override("hover", Style.box(Style.WHITE_HEAT, Style.WHITE_HEAT, 1, 2))
+		learn.add_theme_color_override("font_color", Style.SOOT)
+		learn.add_theme_color_override("font_hover_color", Style.SOOT)
+		learn.position = Vector2(-4, -8)
+		learn.size = Vector2(26, 26)
+		learn.hide()
+		button.add_child(learn)
+		_learn.append(learn)
 		row.add_child(button)
 
 	_health = _bar(18, _draw_health)
 	column.add_child(_health)
 	_charge = _bar(8, _draw_charge)
 	column.add_child(_charge)
+	if _has_works:
+		_experience = _bar(4, _draw_experience)
+		column.add_child(_experience)
 
 
 func _add_top_bar(sim: GameSim) -> void:
@@ -435,11 +481,13 @@ func _add_command_panel() -> void:
 		button.tooltip_text += "\n\nShift: 5, %s: 20. Right-click takes back." % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
 	_structure_row = HBoxContainer.new()
 	column.add_child(_structure_row)
-	var structures := STRUCTURES if _has_factories else STRUCTURES.slice(1)
+	var structures := STRUCTURES if _has_factories else (WORKS if _has_works else [] as Array[int]) + STRUCTURES.slice(1)
 	for i in structures.size():
 		var button := _add_item(_structure_row, structures[i], i)
 		if structures[i] != GameSim.FACTORY:
 			button.tooltip_text += "\n\nThe commander walks there if it is too far away."
+		if structures[i] in WORKS:
+			button.tooltip_text += "\nFragile, so better build it in your base. On top of another one,\nit improves that one: twice, then three times the units."
 	_structure_row.hide()
 
 	var row := HBoxContainer.new()
@@ -467,10 +515,10 @@ func _add_command_panel() -> void:
 
 func _add_item(row: Container, kind: int, index: int) -> SkillButton:
 	var button := SkillButton.create_for(kind, "item_%d" % (index + 1), TIPS[kind], 48)
-	button.accent = GREEN if kind in STRUCTURES else COOL
+	button.accent = GREEN if kind in STRUCTURES or kind in WORKS else COOL
 	button.pressed.connect(func() -> void: item_clicked.emit(kind, _count()))
 	button.taken_back.connect(func() -> void:
-		if kind not in STRUCTURES:
+		if kind not in STRUCTURES and kind not in WORKS:
 			item_clicked.emit(kind, -_count())
 	)
 	_items[kind] = button
@@ -609,6 +657,11 @@ func _draw_health() -> void:
 	var font := _health.get_theme_default_font()
 	_health.draw_string_outline(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, 4, Color(0, 0, 0, 0.8))
 	_health.draw_string(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12)
+
+
+func _draw_experience() -> void:
+	_experience.draw_rect(Rect2(Vector2.ZERO, _experience.size), Color(0.04, 0.04, 0.05))
+	_experience.draw_rect(Rect2(0, 0, _experience.size.x * _experience_share, _experience.size.y), Style.BRASS.lightened(0.25))
 
 
 func _draw_charge() -> void:

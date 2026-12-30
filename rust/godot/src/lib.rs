@@ -9,8 +9,9 @@ use godot::prelude::*;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
-    ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT,
-    EffectKind, Kind, MARGIN, Mode, REPAIR_RADIUS, UnitId, VISION_CELL,
+    ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS,
+    Command, DT, EffectKind, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, MAX_TIER, MAX_WORKS, Mode,
+    REPAIR_RADIUS, UnitId, VISION_CELL, building_distance,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -56,6 +57,18 @@ impl GameSim {
         self.running.start.setup.mode
     }
 
+    fn improvable(&self, kind: Kind, at: Vec2) -> bool {
+        kind.is_works()
+            && self.snapshot.units.iter().any(|unit| {
+                let place = Vec2::new(unit.position.x, unit.position.z);
+                unit.kind == kind
+                    && unit.side == OWN
+                    && unit.tier < MAX_TIER
+                    && unit.is_finished
+                    && place.distance(at) < kind.stats().radius + 0.6
+            })
+    }
+
     fn my_commander(&self) -> Kind {
         self.running.start.setup.seats[self.running.start.you as usize].commander
     }
@@ -94,6 +107,14 @@ impl GameSim {
     const BROOD: i64 = Kind::Brood as i64;
     #[constant]
     const DRONE: i64 = Kind::Drone as i64;
+    #[constant]
+    const WASP: i64 = Kind::Wasp as i64;
+    #[constant]
+    const BOT_WORKS: i64 = Kind::BotWorks as i64;
+    #[constant]
+    const TANK_WORKS: i64 = Kind::TankWorks as i64;
+    #[constant]
+    const AIR_WORKS: i64 = Kind::AirWorks as i64;
     #[constant]
     const BOT: i64 = Kind::Bot as i64;
     #[constant]
@@ -389,7 +410,7 @@ impl GameSim {
 
     #[func]
     fn full_health(&self) -> f32 {
-        self.my_commander().stats().health
+        self.snapshot.me.full_health
     }
 
     #[func]
@@ -404,7 +425,7 @@ impl GameSim {
 
     #[func]
     fn full_cooldown(&self, ability: i64) -> f32 {
-        self.ability(ability).cooldown()
+        self.ability(ability).cooldown() * self.snapshot.me.progress.cooldown(ability as usize)
     }
 
     #[func]
@@ -604,10 +625,18 @@ impl GameSim {
         let radius = kind.stats().radius;
         let at = to_sim(at);
         let core = self.running.map.core(self.team() as usize);
-        let is_allowed =
-            kind != Kind::Factory || self.has_factories() && at.distance(core) < BASE_RADIUS;
+        let is_payable = self.cost(kind as i64) <= self.snapshot.me.metal;
+        if self.improvable(kind, at) {
+            return is_payable;
+        }
+        let works: u8 = self.snapshot.me.works.iter().sum();
+        let is_allowed = match kind {
+            Kind::Factory => self.has_factories() && at.distance(core) < BASE_RADIUS,
+            _ if kind.is_works() => self.has_works() && (works as usize) < MAX_WORKS,
+            _ => true,
+        };
         is_allowed
-            && self.cost(kind as i64) <= self.snapshot.me.metal
+            && is_payable
             && self.running.map.clearance_at(at).0 > radius + 0.3
             && !(self.mode() == Mode::Lanes
                 && [0, 1].iter().any(|&team| {
@@ -622,8 +651,85 @@ impl GameSim {
                 .filter(|unit| !unit.kind.is_mobile())
                 .all(|unit| {
                     let place = Vec2::new(unit.position.x, unit.position.z);
-                    place.distance(at) > unit.kind.stats().radius + radius + 1.0
+                    place.distance(at) > building_distance(unit.kind, kind)
                 })
+    }
+
+    /// Would building this here improve works that stand there already?
+    #[func]
+    fn can_improve(&self, kind: i64, at: Vector2) -> bool {
+        self.improvable(Kind::ALL[kind as usize], to_sim(at))
+    }
+
+    /// Whether buildings can add units to the waves.
+    #[func]
+    fn has_works(&self) -> bool {
+        self.mode() == Mode::Lanes
+    }
+
+    /// Own works of a kind.
+    #[func]
+    fn works(&self, kind: i64) -> i64 {
+        let index = (kind - Kind::BotWorks as i64) as usize;
+        self.snapshot.me.works.get(index).copied().unwrap_or(0) as i64
+    }
+
+    #[func]
+    fn max_works(&self) -> i64 {
+        MAX_WORKS as i64
+    }
+
+    /// Minute from which on the Cores burn out.
+    #[func]
+    fn burnout_minute(&self) -> i64 {
+        BURNOUT_MINUTE as i64
+    }
+
+    // Levels of the commander. They only change in Lanes matches.
+
+    #[func]
+    fn commander_level(&self) -> i64 {
+        self.snapshot.me.progress.level as i64
+    }
+
+    #[func]
+    fn max_level(&self) -> i64 {
+        MAX_LEVEL as i64
+    }
+
+    /// How far it is to the next level, from 0 to 1.
+    #[func]
+    fn experience(&self) -> f32 {
+        self.snapshot.me.progress.share()
+    }
+
+    /// Points for abilities that are not spent yet.
+    #[func]
+    fn points(&self) -> i64 {
+        self.snapshot.me.progress.points() as i64
+    }
+
+    #[func]
+    fn rank(&self, ability: i64) -> i64 {
+        self.snapshot.me.progress.ranks[ability as usize] as i64
+    }
+
+    #[func]
+    fn max_rank(&self, ability: i64) -> i64 {
+        MAX_RANKS[ability as usize] as i64
+    }
+
+    #[func]
+    fn can_learn(&self, ability: i64) -> bool {
+        self.snapshot.me.progress.can_learn(ability as usize)
+    }
+
+    /// Spend a point on an ability.
+    #[func]
+    fn learn(&self, ability: i64) {
+        self.running.send(Command::Learn {
+            slot: ability as u8,
+        });
     }
 
     /// Metal for a building or a unit.
@@ -631,7 +737,9 @@ impl GameSim {
     fn cost(&self, kind: i64) -> f32 {
         let kind = Kind::ALL[kind as usize];
         let cost = kind.structure().or(kind.production());
-        cost.map_or(0.0, |cost| cost.metal)
+        cost.map_or(0.0, |cost| {
+            hb_sim::price(kind, cost.metal, self.snapshot.me.tiers as usize)
+        })
     }
 
     #[func]
@@ -831,6 +939,7 @@ impl GameSim {
                 "position": unit.previous.lerp(unit.position, alpha),
                 "name": self.running.start.names[unit.owner as usize].as_str(),
                 "side": unit.side as i64,
+                "level": unit.level as i64,
             }
         });
         names.collect()

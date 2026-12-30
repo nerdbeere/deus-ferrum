@@ -33,7 +33,6 @@ const OVERPOWER: f32 = 4.0;
 const INSTANT: f32 = 100.0;
 /// Blocked by an ally this often in a row, a unit looks for another spot.
 const PATIENT_SHOTS: u8 = 3;
-/// Speed factor of units fired up by their commander.
 /// How far from its place an idle unit goes to meet an enemy.
 const LEASH: f32 = 14.0;
 
@@ -95,11 +94,25 @@ impl World {
     fn decide(&mut self) {
         let mut units = std::mem::take(&mut self.units);
         let mut decisions = std::mem::take(&mut self.decisions);
+        let buildings: Vec<(Vec2, f32)> = self
+            .bodies
+            .iter()
+            .zip(&self.position)
+            .filter(|(body, _)| !body.kind.is_mobile())
+            .map(|(body, &p)| (p, body.radius))
+            .collect();
         units
             .par_iter_mut()
             .enumerate()
             .with_min_len(PARALLEL_CHUNK)
-            .map(|(i, unit)| self.desired_velocity(i, unit))
+            .map(|(i, unit)| {
+                let mut decision = self.desired_velocity(i, unit);
+                if decision.velocity != Vec2::ZERO && !self.bodies[i].kind.flies() {
+                    let goal = unit.orders.front().map(|order| order.place);
+                    decision.velocity = self.go_around(i, decision.velocity, goal, &buildings);
+                }
+                decision
+            })
             .collect_into_vec(&mut decisions);
 
         self.desired.clear();
@@ -125,6 +138,45 @@ impl World {
         }
         self.units = units;
         self.decisions = decisions;
+    }
+
+    /// Paths do not know about buildings, so whoever is about to run into one turns aside.
+    fn go_around(
+        &self,
+        i: usize,
+        velocity: Vec2,
+        goal: Option<Vec2>,
+        buildings: &[(Vec2, f32)],
+    ) -> Vec2 {
+        const NOTICE: f32 = 1.5;
+        let p = self.position[i];
+        let direction = velocity.normalize_or_zero();
+        let radius = self.bodies[i].radius;
+        let ahead = buildings.iter().find(|&&(q, r)| {
+            let offset = q - p;
+            let reach = radius + r;
+            let along = offset.dot(direction);
+            offset.length_squared() < (reach + NOTICE) * (reach + NOTICE)
+                && along > 0.0
+                && direction.perp_dot(offset).abs() < reach
+                // Not if the goal is in front of it.
+                && goal.is_none_or(|goal| goal.distance_squared(p) > along * along)
+        });
+        let Some(&(q, r)) = ahead else {
+            return velocity;
+        };
+        let offset = q - p;
+        // To the side where the way around is shorter; straight ahead, always the same one.
+        let side = if direction.perp_dot(offset) > 0.0 {
+            -1.0
+        } else {
+            1.0
+        };
+        let away = offset.normalize_or_zero();
+        let gap = (offset.length() - radius - r).max(0.0) / NOTICE;
+        // Closer means less toward it, and along the wall instead.
+        let along_wall = away.perp() * side;
+        (along_wall + away * gap * 0.6).normalize_or_zero() * velocity.length()
     }
 
     // While `decide` runs, `self.units` is empty; use the passed unit.
@@ -180,6 +232,7 @@ impl World {
         if recheck || unit.closest.is_infinite() || distance < 1.0 {
             unit.clear_line = self.map.clear_line(p, place, stats.radius);
         }
+        unit.clear_line |= self.bodies[i].kind.flies();
         if unit.clear_line {
             let speed = if is_waypoint {
                 stats.speed
@@ -282,6 +335,9 @@ impl World {
         let intent = &self.intent;
         for &(a, b) in &self.pairs {
             let (a, b) = (a as usize, b as usize);
+            if self.bodies[a].kind.flies() != self.bodies[b].kind.flies() {
+                continue;
+            }
             let relative = intent[a] - intent[b];
             let closing = relative.length_squared();
             // Standing still or travelling together: contact handling is enough.
@@ -445,7 +501,9 @@ impl World {
             let reach =
                 self.bodies[a as usize].radius + self.bodies[b as usize].radius + CONTACT_MARGIN;
             let distance = self.position[a as usize].distance_squared(self.position[b as usize]);
-            if distance < reach * reach {
+            let are_apart =
+                self.bodies[a as usize].kind.flies() != self.bodies[b as usize].kind.flies();
+            if distance < reach * reach && !are_apart {
                 self.contacts.push((a, b));
             }
         }
@@ -482,6 +540,10 @@ impl World {
     fn separate_walls(&mut self) {
         let size = self.map.size();
         for (p, body) in self.position.iter_mut().zip(&self.bodies) {
+            if body.kind.flies() {
+                *p = p.clamp(Vec2::splat(body.radius), size - body.radius);
+                continue;
+            }
             let (clearance, away) = self.map.clearance_at(*p);
             if clearance < body.radius {
                 *p += away.normalize_or_zero() * (body.radius - clearance);
@@ -525,6 +587,7 @@ impl World {
                 self.turn_toward(i, self.drift[i].to_angle(), 1.0);
             }
             if self.bodies[i].pushing
+                && !self.bodies[i].kind.flies()
                 && actual.length_squared() < self.desired[i].length_squared() * 0.16
                 && let Some(order) = self.units[i].orders.front()
             {

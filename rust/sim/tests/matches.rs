@@ -390,8 +390,25 @@ fn only_the_guards_of_the_core_return() {
     run(&mut game, 0.1);
     let core = game.world.map().core(1);
     raze_bastions(&mut game, 500.0);
+    // The first ones may be back already.
+    raze_bastions(&mut game, 30.0);
     assert!(units(&game, 3, Kind::Bastion).is_empty());
-    // Meanwhile the attackers walk home.
+    // Not while anyone is left to keep them down.
+    let place = MapId::OneLane.layout().guards(1)[0];
+    let mut keeper = game.world.spawn(Kind::Bot, 0, place).unwrap();
+    for _ in 0..150 {
+        if !game.world.is_alive(keeper) {
+            keeper = game.world.spawn(Kind::Bot, 0, place).unwrap();
+        }
+        run(&mut game, 0.8);
+        assert!(!game.world.is_core_guarded(1), "guarded");
+        assert_eq!(game.winner(), None);
+    }
+    // Defenders drive them away.
+    for k in 0..14 {
+        let at = place + Vec2::from_angle(k as f32 * 0.45) * 12.0;
+        game.world.spawn(Kind::Colossus, 3, at);
+    }
     for _ in 0..125 {
         run(&mut game, 1.0);
         if game.world.is_core_guarded(1) {
