@@ -49,9 +49,10 @@ section > p { max-width: 760px; margin-bottom: 26px; }
 .facts li { padding: 9px 0; border-top: 1px solid var(--iron); color: var(--dim); }
 .facts b { color: var(--hot); font-weight: 600; font-size: 28px; margin-right: 8px; }
 
-.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+.cards article { flex: 0 1 calc((100% - 72px) / 4); min-width: 250px; }
 .cards article { background: radial-gradient(circle at 50% 30%, #6e141466, #17141a 68%); padding: 26px; clip-path: var(--cut); position: relative; }
-.cards img { height: 310px; width: 100%; object-fit: contain; margin-bottom: 20px; }
+.cards img { height: 240px; width: 100%; object-fit: contain; margin-bottom: 20px; }
 .role { color: var(--brass); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 16px; margin-bottom: 10px; }
 .soon { position: absolute; top: 16px; right: 16px; background: var(--brass); color: var(--soot); font-weight: 600; font-size: 16px; padding: 2px 12px; }
 
@@ -74,7 +75,8 @@ footer img { margin: 0 auto 18px; }
 footer a { margin: 0 14px; }
 
 @media (max-width: 860px) {
-	.wide, .pair, .cards { grid-template-columns: 1fr; }
+	.wide, .pair { grid-template-columns: 1fr; }
+	.cards article { flex-basis: 100%; }
 	section { padding: 52px 0; }
 	nav { justify-content: center; }
 }
