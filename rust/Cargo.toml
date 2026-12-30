@@ -10,5 +10,7 @@ version = "0.4.0"
 [profile.dev]
 opt-level = 3
 
+# Optimizing across crates reworks all of godot-core for every build: 100 seconds instead
+# of 5, for a simulation that is 6% faster.
 [profile.release]
-lto = "thin"
+lto = "off"
