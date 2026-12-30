@@ -488,8 +488,10 @@ impl World {
         self.units[i].gun.previous_aim = self.units[i].gun.aim;
         if kind.is_commander() {
             let full = self.full_health(i);
+            let owner = self.bodies[i].owner as usize;
+            let recovery = COMMANDER_REGENERATION + self.players[owner].hero.recovery();
             let health = &mut self.units[i].health;
-            *health = (*health + COMMANDER_REGENERATION * DT).min(full);
+            *health = (*health + recovery * DT).min(full);
         }
         let Some(weapon) = &kind.stats().weapon else {
             return;

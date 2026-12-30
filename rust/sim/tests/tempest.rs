@@ -130,3 +130,35 @@ fn the_storm_strikes_only_inside_of_it() {
 fn bots_play_it_and_use_everything() {
     bots_use_everything_but_the_escape(Kind::Tempest);
 }
+
+#[test]
+fn a_full_charge_also_counts_against_a_lone_enemy() {
+    let hit = |is_charged: bool| {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Tempest, 0, 60.0, 20.0);
+        let y = if is_charged { 60.0 } else { 21.0 };
+        w.order_move(&[c], vec2(60.0, y), false);
+        run(&mut w, 6.0);
+        let p = w.position(c);
+        let enemy = spawn(&mut w, Kind::Colossus, 1, p.x + 16.0, p.y);
+        w.order_attack(&[c], enemy);
+        for _ in 0..60 {
+            w.step();
+            if w.health(enemy) < 1.0 {
+                break;
+            }
+        }
+        1.0 - w.health(enemy)
+    };
+    assert!(hit(true) > hit(false) * 1.8);
+}
+
+#[test]
+fn the_field_shields_only_for_a_while() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+    w.cast(c, Ability::StaticField, Vec2::ZERO);
+    assert!(w.shield(0) > 2000.0);
+    run(&mut w, 4.5);
+    assert_eq!(w.shield(0), 0.0);
+}

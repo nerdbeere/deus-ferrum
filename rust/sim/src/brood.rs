@@ -23,6 +23,8 @@ const LEASH: f32 = 9.0;
 const SWARM_SECONDS: f32 = 7.0;
 /// Part of its health that every drone beyond `SWARM` loses per second.
 const DECAY: f32 = 0.12;
+/// Health per second that a full swarm repairs.
+pub(crate) const NURSED_RECOVERY: f32 = 130.0;
 const HIVE_INTERVAL: u32 = 18;
 pub(crate) const HIVE_SECONDS: f32 = 9.0;
 

@@ -24,6 +24,12 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Your commander attacks only when told to:** with a right-click on an enemy or an attack move. "Attack without an order" in the settings brings the old behavior back.
 - **Tempest's Storm is weaker against single enemies:** nobody is struck more than once per second, and each strike does less.
 - **Toll digs in visibly:** it lowers its body, spreads its legs and drives spades into the ground. You can see when it is ready to fire far.
+- **Commanders are closer to each other:**
+  - **Shrike** is tougher, hits harder, and recovers while he holds back.
+  - **Tempest** is tougher and attacks faster. Its full charge now also counts against a lone enemy, and Static Field shields it.
+  - **Brood** is repaired by her drones.
+  - **Kiln, Barrow and Paragon** are a little weaker. Barrow no longer collects wrecks faster than others.
+- The Sleeper wakes with less health.
 - Matches need much less bandwidth.
 
 ## 0.4.0 (30 December 2026)

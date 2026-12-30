@@ -95,7 +95,7 @@ fn devour_turns_wrecks_into_repairs_and_metal() {
     w.cast(c, Ability::Devour, Vec2::ZERO);
     assert_eq!(w.wrecks().len(), 1, "only what is in reach");
     let repaired = (w.health(c) - health) * Kind::Barrow.stats().health;
-    assert!((1900.0..2100.0).contains(&repaired), "{repaired}");
+    assert!((1500.0..1700.0).contains(&repaired), "{repaired}");
     assert!((w.metal(0) - metal - 75.0).abs() < 0.01);
     assert!(w.charge(0) > 0.45);
 }

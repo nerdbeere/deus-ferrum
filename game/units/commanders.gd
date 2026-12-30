@@ -95,7 +95,7 @@ const LIST := {
 		"crest": preload("res://game/ui/crest_shrike.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.PATIENCE,
-			"tip": "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard. Grows faster while cloaked.",
+			"tip": "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nGrows faster while cloaked.",
 		},
 		"abilities": [
 			{
@@ -171,7 +171,7 @@ const LIST := {
 		"crest": preload("res://game/ui/crest_tempest.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.CURRENT,
-			"tip": "Current (passive)\nMoving charges Tempest. The fuller its charge, the more enemies\nits next attack jumps to, up to seven.",
+			"tip": "Current (passive)\nMoving charges Tempest. The fuller its charge, the more enemies\nits next attack jumps to, up to seven. A lone enemy gets it all.",
 		},
 		"abilities": [
 			{
@@ -182,7 +182,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.STATIC_FIELD,
-				"tip": "Static Field\nHurts enemies around Tempest and halves their speed\nfor 3 seconds.",
+				"tip": "Static Field\nShields Tempest for 4 seconds. Hurts enemies around it and\nhalves their speed for 3 seconds.",
 				"accent": STORM,
 				"sound": "",
 			},
@@ -247,7 +247,7 @@ const LIST := {
 		"crest": preload("res://game/ui/crest_brood.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.DRONES,
-			"tip": "Drones (passive)\nBrood builds a drone every few seconds, up to eight. They follow it\nand die with it.",
+			"tip": "Drones (passive)\nBrood builds a drone every few seconds, up to eight. They follow it,\nrepair it and die with it.",
 		},
 		"abilities": [
 			{

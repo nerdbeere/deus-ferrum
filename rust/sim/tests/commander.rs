@@ -105,7 +105,9 @@ fn slag_shot_pierces_light_units_and_bursts_on_heavy_ones() {
     w.step();
     w.cast(c, Ability::SlagShot, vec2(60.0, 40.0));
     run(&mut w, 0.6);
-    assert!(bots.iter().all(|&id| !w.is_alive(id)));
+    // All the way through: nobody took the shot for those behind.
+    let is_hit = |&id: &UnitId| !w.is_alive(id) || w.health(id) < 0.2;
+    assert!(bots.iter().all(is_hit));
     assert!(w.is_alive(ally));
     assert!(w.health(tank) < 1.0);
     assert_eq!(w.health(behind), 1.0);
@@ -425,4 +427,29 @@ fn water_stops_walking_but_not_seeing() {
     run(&mut w, 5.0);
     assert!(w.is_seen(0, enemy) && w.health(enemy) < 1.0);
     assert!(w.position(bot).x < 78.0);
+}
+
+#[test]
+fn some_recover_faster_in_their_own_way() {
+    // Health that a wounded commander gains in four seconds.
+    let gain = |kind: Kind, prepare: &dyn Fn(&mut World, UnitId)| {
+        let mut w = open_field();
+        let c = w.spawn(kind, 0, vec2(40.0, 40.0)).unwrap();
+        let kiln = w.spawn(Kind::Kiln, 1, vec2(70.0, 40.0)).unwrap();
+        prepare(&mut w, c);
+        w.cast(kiln, Ability::Eruption, vec2(40.0, 40.0));
+        run(&mut w, 1.2);
+        w.order_move(&[kiln], vec2(150.0, 40.0), false);
+        // Until the lava is cold.
+        run(&mut w, 5.0);
+        let before = w.health(c);
+        assert!(before < 0.95, "{kind:?} is hardly hurt");
+        run(&mut w, 4.0);
+        (w.health(c) - before) * kind.stats().health
+    };
+    let usual = gain(Kind::Kiln, &|_, _| {});
+    let patient = gain(Kind::Shrike, &|_, _| {});
+    let nursed = gain(Kind::Brood, &|w, c| w.cast(c, Ability::Clutch, Vec2::ZERO));
+    assert!(patient > usual * 2.0, "{patient} instead of {usual}");
+    assert!(nursed > usual * 1.3, "{nursed} instead of {usual}");
 }

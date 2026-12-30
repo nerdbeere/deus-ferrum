@@ -18,8 +18,8 @@ const FULL_CONGREGATION: f32 = 18.0;
 const AURA_INTERVAL: u32 = 6;
 const DEVOTION_PER_SECOND: f32 = 0.5;
 /// With full devotion: extra damage it deals, and part of all damage it does not feel.
-const DEVOTED_POWER: f32 = 0.9;
-const DEVOTED_ARMOR: f32 = 0.35;
+const DEVOTED_POWER: f32 = 0.7;
+const DEVOTED_ARMOR: f32 = 0.22;
 
 const DECREE_DAMAGE: f32 = 260.0;
 const BRAND_SECONDS: f32 = 5.0;
@@ -30,7 +30,7 @@ pub(crate) const MIRACLE_DELAY: f32 = 1.0;
 /// Who fell longer ago stays dead.
 const MIRACLE_SECONDS: f32 = 25.0;
 /// Most that comes back at once, in metal of their wrecks.
-const MIRACLE_METAL: f32 = 180.0;
+const MIRACLE_METAL: f32 = 130.0;
 const RAISED_HEALTH: f32 = 0.6;
 
 /// A unit that died, for `Miracle`.

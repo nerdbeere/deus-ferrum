@@ -17,7 +17,7 @@ const NEXT_SECONDS: u32 = 150;
 const CLAIM_SECONDS: f32 = 8.0;
 const COMPANY: f32 = 0.35;
 /// It wakes with this part of its health: worth fighting for, but no victory by itself.
-const VIGOR: f32 = 0.6;
+const VIGOR: f32 = 0.35;
 /// For everyone who took part, and for everyone in the team.
 const XP: f32 = 200.0;
 const METAL: f32 = 60.0;

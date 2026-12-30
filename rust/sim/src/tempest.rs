@@ -12,20 +12,24 @@ use crate::world::{DT, World};
 use glam::{Vec2, Vec3};
 
 /// Meters of movement for a full charge.
-const CHARGE_WAY: f32 = 42.0;
+const CHARGE_WAY: f32 = 30.0;
 /// Enemies that a fully charged attack jumps to, how far, and with which part of the damage.
 const JUMPS: f32 = 7.0;
 const JUMP_REACH: f32 = 9.0;
 const JUMP_SHARE: f32 = 0.75;
+/// Extra damage to a lone enemy for every jump that finds nobody else.
+const GROUNDED_SHARE: f32 = 0.18;
 
 const ORB_SPEED: f32 = 11.0;
-const ORB_DAMAGE: f32 = 75.0;
+const ORB_DAMAGE: f32 = 120.0;
 /// In ticks.
 const ORB_INTERVAL: u32 = 6;
 const ORB_TARGETS: usize = 7;
 
 const FIELD_DAMAGE: f32 = 260.0;
 const FIELD_SECONDS: f32 = 3.0;
+const FIELD_SHIELD: f32 = 2500.0;
+const FIELD_SHIELD_SECONDS: f32 = 4.0;
 
 const FLICKER_DAMAGE: f32 = 260.0;
 const FLICKER_CHARGE: f32 = 0.5;
@@ -69,12 +73,12 @@ impl World {
     }
 
     /// Lightning from an enemy that was hit to those around it.
-    pub(crate) fn jump(&mut self, first: usize, jumps: u8, damage: f32, cause: Cause) {
+    pub(crate) fn jump(&mut self, first: usize, jumps: u8, strike: f32, cause: Cause) {
         let team = self.players[cause.player as usize].team;
         let mut hit = vec![first as u32];
         let mut from = first;
-        let mut damage = damage;
-        for _ in 0..jumps {
+        let mut damage = strike;
+        for done in 0..jumps {
             let p = self.position[from];
             let next = self
                 .combat
@@ -83,7 +87,14 @@ impl World {
                 .map(|near| (near.position.distance(p) - near.radius, near.unit))
                 .filter(|(distance, _)| *distance < JUMP_REACH)
                 .min_by(|a, b| a.0.total_cmp(&b.0));
-            let Some((_, unit)) = next else { return };
+            let Some((_, unit)) = next else {
+                // Nowhere to go, so the rest of the charge stays where it struck.
+                if self.bodies[first].kind.is_mobile() {
+                    let rest = strike * GROUNDED_SHARE * (jumps - done) as f32;
+                    self.combat.damage.push((first as u32, rest, cause));
+                }
+                return;
+            };
             damage *= JUMP_SHARE.sqrt();
             self.combat.damage.push((unit, damage, cause));
             let start = self.above(from);
@@ -155,7 +166,10 @@ impl World {
         let (p, team) = (self.position[i], self.bodies[i].team);
         let radius = Ability::StaticField.radius();
         let by = self.bodies[i].owner;
-        let damage = FIELD_DAMAGE * self.ability_power(by as usize, 1);
+        let power = self.ability_power(by as usize, 1);
+        let damage = FIELD_DAMAGE * power;
+        let hero = &mut self.players[by as usize].hero;
+        hero.raise_shield(FIELD_SHIELD * power, FIELD_SHIELD_SECONDS);
         self.blast(p, radius, damage, Cause::ability(by, 1), 0.0);
         self.bless(p, radius, 1 - team, Status::Slowed, FIELD_SECONDS);
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);

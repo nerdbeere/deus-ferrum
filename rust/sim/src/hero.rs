@@ -5,11 +5,11 @@
 //! its attacks faster and explosive for a while.
 
 use crate::barrow::{AVALANCHE_EMPTY, AVALANCHE_FULL, FULL_LOAD, Hook, STAMPEDE_SECONDS};
-use crate::brood::HIVE_SECONDS;
+use crate::brood::{HIVE_SECONDS, NURSED_RECOVERY};
 use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
 use crate::kinds::{Kind, Structure};
 use crate::paragon::{ADVANCE_DAMAGE, MIRACLE_DELAY};
-use crate::shrike::{CLOAK_SECONDS, Leap};
+use crate::shrike::{CLOAK_SECONDS, Leap, PATIENT_RECOVERY};
 use crate::stats::Cause;
 use crate::status::Status;
 use crate::tempest::STORM_SECONDS;
@@ -235,7 +235,7 @@ const HEAT_DECAY: f32 = 6.0;
 const ATTACK_HEAT: f32 = 6.0;
 
 const SLAG_SPEED: f32 = 44.0;
-const SLAG_DAMAGE: f32 = 480.0;
+const SLAG_DAMAGE: f32 = 340.0;
 const SLAG_BURST: f32 = 4.5;
 const STOKE_SECONDS: f32 = 5.0;
 const STOKE_SHIELD: f32 = 2500.0;
@@ -379,6 +379,18 @@ impl Hero {
         } else if self.since_heated > HEAT_DECAY_DELAY {
             self.heat = (self.heat - HEAT_DECAY * DT).max(0.0);
         }
+    }
+
+    /// A new shield never takes away a stronger one.
+    pub fn raise_shield(&mut self, strength: f32, seconds: f32) {
+        self.shield = self.shield.max(strength);
+        self.shield_left = seconds;
+    }
+
+    /// Health per second, on top of what every commander recovers. Only one of these is
+    /// ever more than nothing.
+    pub fn recovery(&self) -> f32 {
+        PATIENT_RECOVERY * self.patience + NURSED_RECOVERY * self.swarm
     }
 
     /// What is left of the damage after armor and shield.
@@ -542,8 +554,7 @@ impl World {
                 });
             }
             Ability::Stoke => {
-                hero.shield = STOKE_SHIELD * power;
-                hero.shield_left = STOKE_SECONDS;
+                hero.raise_shield(STOKE_SHIELD * power, STOKE_SECONDS);
                 hero.add_heat(12.0);
                 let until = self.tick + (STOKE_SECONDS / DT) as u32;
                 for k in 0..self.units.len() {

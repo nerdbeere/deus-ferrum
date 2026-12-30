@@ -13,13 +13,15 @@ use crate::world::{Body, DT, UnitId, World};
 use glam::{Vec2, Vec3};
 
 /// Seconds without an attack until its patience is full; it grows faster while cloaked.
-const PATIENCE_SECONDS: f32 = 6.0;
+const PATIENCE_SECONDS: f32 = 5.0;
 const CLOAKED_PATIENCE: f32 = 2.0;
 /// Extra damage of the next hit with full patience.
 const PATIENT_POWER: f32 = 2.0;
+/// Health per second with full patience.
+pub(crate) const PATIENT_RECOVERY: f32 = 160.0;
 
 const LANCE_SPEED: f32 = 80.0;
-const LANCE_DAMAGE: f32 = 350.0;
+const LANCE_DAMAGE: f32 = 450.0;
 /// Factor against giants and commanders.
 const AGAINST_GREAT: f32 = 1.4;
 

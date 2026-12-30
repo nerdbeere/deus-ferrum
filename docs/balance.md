@@ -106,8 +106,8 @@ Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an en
 
 | | Cooldown | Range | Effect |
 |---|---:|---:|---|
-| Attack | 0.55 s | 21 m | 260 damage |
-| Q Slag Shot | 4 s | 30 m | 480 damage, burst radius 4.5 m |
+| Attack | 0.55 s | 21 m | 220 damage |
+| Q Slag Shot | 4 s | 30 m | 340 damage, burst radius 4.5 m |
 | W Stoke | 12 s | 15 m around | 2,500 shield; allies move 25% and fire 50% faster for 5 s |
 | E Piston Dash | 7 s | 14 m | 250 damage |
 | R Eruption | 40 s | 38 m | 1,800 damage within 10 m after 0.9 s, then lava for 4 s |
@@ -120,15 +120,15 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 10,500 |
 | Speed | 7.2 m/s |
-| Attack | 260 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Attack | 225 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
-| With a full hopper | 35% less damage taken, attacks twice as strong |
-| Reclaim | 8 wrecks at once within 18 m (others: 5 within 14 m) |
+| With a full hopper | 25% less damage taken, attacks 80% stronger |
+| Reclaim | 5 wrecks at once within 15 m (others: within 14 m) |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
 | Hook | 9 s | 24 m, 320 damage |
-| Devour | 14 s | 12 m, up to 250 metal; repairs 500 + 15 per metal |
+| Devour | 14 s | 12 m, up to 250 metal; repairs 500 + 11 per metal |
 | Stampede | 11 s | 3 s at 175% speed; 150 damage every 0.3 s within 3.2 m |
 | Avalanche | 45 s | 34 m, radius 9 m; 700 damage empty to 3,000 full, after 0.9 s |
 
@@ -136,14 +136,14 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 7,800 |
+| Health | 10,400 |
 | Speed | 8.6 m/s |
-| Attack | 320 damage, every 1.25 s, 25 m |
-| Patience | full after 6 s without an attack, or 3 s cloaked; then three times the damage |
+| Attack | 420 damage, every 1.25 s, 25 m |
+| Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 160 health per second |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Lance | 5 s | 38 m, 350 damage, 40% more against giants and commanders; times patience |
+| Lance | 5 s | 38 m, 450 damage, 40% more against giants and commanders; times patience |
 | Cloak | 14 s | 6 s, 30% faster |
 | Pounce | 11 s | 20 m, 280 damage within 4.5 m, half of the patience back |
 | Verdict | 42 s | 32 m, after 0.9 s; 1,200 damage plus 35% of the health already lost |
@@ -156,7 +156,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Speed | 7.6 m/s |
 | Attack | 230 damage, every 0.8 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
-| With full devotion | 90% more damage dealt, 35% less taken |
+| With full devotion | 70% more damage dealt, 22% less taken |
 | Allies within 16 m | 15% less damage taken |
 
 | Ability | Cooldown | Values |
@@ -164,21 +164,21 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Decree | 7 s | 32 m, 260 damage; 35% more damage taken for 5 s |
 | Shield Wall | 15 s | 15 m, 55% less damage taken for 4 s |
 | Advance | 10 s | 13 m, 180 damage; allies within 16 m 60% faster for 3.5 s |
-| Miracle | 75 s | 26 m, radius 12 m, after 1 s; units worth up to 180 metal of wrecks from the last 25 s, with 60% health |
+| Miracle | 75 s | 26 m, radius 12 m, after 1 s; units worth up to 130 metal of wrecks from the last 25 s, with 60% health |
 
 ## Commander: Tempest
 
 | Value | Amount |
 |---|---:|
-| Health | 9,400 |
+| Health | 12,000 |
 | Speed | 8.2 m/s |
-| Attack | 280 damage, every 0.9 s, 20 m |
-| Full charge | 42 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time |
+| Attack | 340 damage, every 0.75 s, 20 m |
+| Full charge | 30 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time. Every jump that finds nobody adds 18% to the first hit |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Ball Lightning | 9 s | 30 m at 11 m/s; 75 damage every 0.2 s to up to 7 enemies within 6 m |
-| Static Field | 13 s | 11 m, 260 damage, half speed for 3 s |
+| Ball Lightning | 9 s | 30 m at 11 m/s; 120 damage every 0.2 s to up to 7 enemies within 6 m |
+| Static Field | 13 s | 11 m, 260 damage, half speed for 3 s; a shield of 2,500 for 4 s |
 | Flicker | 9 s | 16 m; 260 damage within 5 m of where it was, half a charge |
 | Storm | 48 s | 34 m, radius 12 m, 6 s; 360 damage 6 times per second, but at most once per second to the same enemy (2,160 in total) |
 
@@ -205,7 +205,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Health | 10,000 |
 | Speed | 7.4 m/s |
 | Attack | 210 damage, every 0.8 s, 18 m |
-| Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second |
+| Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 130 health per second |
 | A drone | 340 health, 11 m/s, 27 damage every 0.35 s, 12 m |
 
 | Ability | Cooldown | Values |
@@ -217,19 +217,19 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Bots against each other
 
-Every pair of commanders played 24 matches of up to 15 minutes, on both maps with lanes and in both modes. Only 9 of 504 were decided in that time, so the deaths say more:
+168 Lanes matches, every pair of commanders four times on each side (`cargo run --release -p hb-sim --example series -- 4`):
 
-| Commander | Died | Its opponents died |
-|---|---:|---:|
-| Kiln | 65 | 67 |
-| Barrow | 84 | 63 |
-| Shrike | 72 | 112 |
-| Paragon | 62 | 46 |
-| Tempest | 98 | 52 |
-| Toll | 22 | 53 |
-| Brood | 43 | 53 |
+| Commander | Wins of 48 |
+|---|---:|
+| Paragon | 33 |
+| Kiln | 32 |
+| Barrow | 32 |
+| Toll | 23 |
+| Brood | 19 |
+| Shrike | 16 |
+| Tempest | 13 |
 
-Bots do not play all of them equally well, so this only shows that nobody is hopeless or unbeatable.
+Bots do not play all of them equally well, so this only shows that nobody is hopeless or unbeatable. Small advantages add up in a 1v1: twice the damage of one ability moved a commander by about 5 wins of 36.
 
 ## Supporting structures
 
@@ -270,7 +270,7 @@ Everyone starts with one of each, at level 0. Each level adds one crew to every 
 
 - Can be woken from minute 3 on, and again 2.5 minutes after each time, in the next passage.
 - One commander needs 8 s within 7 m; each further one makes it 35% faster. An enemy commander there stops it.
-- Wakes a Colossus with 60% health that joins the closest lane. Everyone in the team gets 60 metal, everyone who took part 200 experience.
+- Wakes a Colossus with 35% health that joins the closest lane. Everyone in the team gets 60 metal, everyone who took part 200 experience.
 
 ### Bounties and catching up
 

@@ -492,23 +492,15 @@ fn fight_as_toll(world: &mut World, id: UnitId, near: &[Vec2], close: usize) {
 
 fn fight_as_tempest(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
     let p = world.position(id);
-    if near.len() >= 4 {
+    if near.len() >= 3 {
         world.cast(id, Ability::BallLightning, middle);
     }
-    if near.len() >= 10 {
+    if near.len() >= 7 {
         world.cast(id, Ability::Storm, middle);
     }
     let reach = Ability::StaticField.radius();
-    let around = |at: Vec2| near.iter().filter(|q| q.distance(at) < reach).count();
-    if around(p) >= 3 {
+    let is_hit = world.seconds_since_hit(id) < 0.5 && near.len() >= 2;
+    if is_hit || near.iter().any(|q| q.distance(p) < reach) {
         world.cast(id, Ability::StaticField, p);
-        return;
-    }
-    let landing = p + (middle - p).clamp_length_max(Ability::Flicker.range());
-    let is_ready = world.cooldowns(world.owner(id) as usize)[1] == 0.0;
-    let is_safe = world.health(id) > 0.85 && near.len() <= 14;
-    if is_ready && is_safe && around(landing) >= 4 {
-        // The field only reaches those close by, so go there first.
-        world.cast(id, Ability::Flicker, landing);
     }
 }

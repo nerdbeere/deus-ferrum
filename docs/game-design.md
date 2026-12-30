@@ -90,7 +90,7 @@ A six-legged scrapper with a claw, a crane and an open hopper on its back. It li
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It reclaims from further away and faster than others, and spills its load when it dies |
+| Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It reclaims from a little further away than others, and spills its load when it dies |
 | Q | Hook | Skillshot along a line. Pulls the first enemy it meets to Barrow, except giants and buildings |
 | W | Devour | Swallows the wrecks around it at once and repairs itself, more so the more there was |
 | E | Stampede | Runs much faster for a while and tramples enemies around it |
@@ -102,7 +102,7 @@ A lean raptor with a rail lance and cloaking vanes on its back. It hunts single 
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits. Grows faster while cloaked |
+| Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits. Grows faster while cloaked, and heals it meanwhile |
 | Q | Lance | Skillshot along a line. Goes through everything, and hurts giants and commanders most |
 | W | Cloak | Hidden from sight and radar, and faster, until it attacks, uses an ability or gets hurt. Cloaked, it only attacks when told to |
 | E | Pounce | Leaps to a place, also over cliffs, and hurts enemies where it lands |
@@ -126,9 +126,9 @@ A hovering engine built around a crystal. It is made against crowds and has to k
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Current | Moving charges it. The fuller the charge, the more enemies its next attack jumps to |
+| Passive | Current | Moving charges it. The fuller the charge, the more enemies its next attack jumps to. A lone enemy gets all of it |
 | Q | Ball Lightning | A slow ball along a line that strikes everyone it passes |
-| W | Static Field | Hurts enemies around it and halves their speed |
+| W | Static Field | Hurts enemies around it, halves their speed and shields Tempest |
 | E | Flicker | Is somewhere else at once, also across cliffs, and leaves a discharge behind |
 | R | Storm | Lightning strikes again and again within an area and slows everyone in it |
 
@@ -150,7 +150,7 @@ A low crawler with brood chambers on its back. It never fights alone: it builds 
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Drones | Builds a drone every few seconds, up to a limit. They follow it and die with it |
+| Passive | Drones | Builds a drone every few seconds, up to a limit. They follow it, repair it and die with it |
 | Q | Swarm | Sends all drones to a place. They come back after a while |
 | W | Clutch | Several drones at once |
 | E | Skitter | Jumps to a place, also over cliffs, and calls its drones along |

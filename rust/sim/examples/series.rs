@@ -1,8 +1,11 @@
 //! Plays every pair of commanders against each other and prints what decides matches:
-//! cargo run --release -p hb-sim --example series
+//! cargo run --release -p hb-sim --example series -- <rounds> [commander]
+//!
+//! Every round starts a little differently, so more of them say more.
 
+use hb_sim::glam::Vec2;
 use hb_sim::view::PlayerView;
-use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup};
+use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup, Tally};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -20,9 +23,12 @@ struct Outcome {
     duel: [f32; 2],
     kills: [u32; 2],
     sleepers: [u32; 2],
+    tallies: [Tally; 2],
+    /// Part of the match that each spent at home or dead.
+    absent: [f32; 2],
 }
 
-fn play(kinds: [Kind; 2]) -> Outcome {
+fn play(kinds: [Kind; 2], round: u32) -> Outcome {
     let seats = [0, 1].map(|team| Seat {
         team: team as u8,
         commander: kinds[team],
@@ -35,12 +41,25 @@ fn play(kinds: [Kind; 2]) -> Outcome {
         rules: Default::default(),
         seats: seats.to_vec(),
     });
+    for player in 0..2 {
+        // The first steps differ, and with them everything after.
+        let commander = game.world.commander(player).expect("just started");
+        let way = Vec2::from_angle(round as f32 * 2.4 + player as f32) * round as f32 * 2.0;
+        let target = game.world.position(commander) + way;
+        game.world.order_move(&[commander], target, false);
+    }
     let mut leads = Vec::new();
     let per_minute = (60.0 / DT) as usize;
     let mut ticks = 0;
+    let mut absent = [0; 2];
     while game.winner().is_none() && ticks < 35 * per_minute {
         game.step();
         ticks += 1;
+        for (player, absent) in absent.iter_mut().enumerate() {
+            let home = game.world.map().base(player);
+            let is_away = |id| game.world.position(id).distance(home) > 30.0;
+            *absent += !game.world.commander(player).is_some_and(is_away) as usize;
+        }
         if ticks % per_minute == 0 && MINUTES.contains(&(ticks / per_minute)) {
             let [a, b] = [0, 1].map(|p| PlayerView::new(&game.world, p));
             let levels = a.progress.level as i32 - b.progress.level as i32;
@@ -57,6 +76,8 @@ fn play(kinds: [Kind; 2]) -> Outcome {
         duel: tallies.map(|t| t.to_commanders),
         kills: tallies.map(|t| t.kills as u32),
         sleepers: tallies.map(|t| t.sleepers as u32),
+        tallies,
+        absent: absent.map(|n| n as f32 / ticks as f32),
     }
 }
 
@@ -66,13 +87,27 @@ fn main() {
         .iter()
         .flat_map(|&a| kinds.iter().map(move |&b| [a, b]));
     let pairs: Vec<[Kind; 2]> = pairs.filter(|[a, b]| a != b).collect();
+    // Only the matches of one commander, to try something out.
+    let only = std::env::args().nth(2);
+    let is_wanted = |kind: &Kind| {
+        only.as_ref()
+            .is_none_or(|only| *only == format!("{kind:?}"))
+    };
+    let pairs: Vec<[Kind; 2]> = pairs
+        .into_iter()
+        .filter(|pair| pair.iter().any(is_wanted))
+        .collect();
+    let rounds = std::env::args().nth(1).and_then(|n| n.parse().ok());
+    let matches: Vec<([Kind; 2], u32)> = (0..rounds.unwrap_or(1))
+        .flat_map(|round| pairs.iter().map(move |&pair| (pair, round)))
+        .collect();
     let (next, results) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     std::thread::scope(|scope| {
         for _ in 0..threads {
             scope.spawn(|| {
-                while let Some(&pair) = pairs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let outcome = play(pair);
+                while let Some(&(pair, round)) = matches.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let outcome = play(pair, round);
                     results.lock().unwrap().push(outcome);
                 }
             });
@@ -147,6 +182,39 @@ fn main() {
             row.2 / n / 1000.0,
             row.3 as f32 / n,
             row.5 as f32 / n
+        );
+    }
+
+    println!(
+        "\ncommander  deaths  taken  absent   damage by Q W E R attack drones   casts Q W E R"
+    );
+    for kind in kinds {
+        let mut n = 0.0;
+        let (mut deaths, mut taken, mut absent) = (0.0, 0.0, 0.0);
+        let (mut damage, mut casts) = ([0.0; 6], [0.0; 4]);
+        for outcome in &results {
+            for side in (0..2).filter(|&side| outcome.kinds[side] == kind) {
+                let tally = &outcome.tallies[side];
+                n += 1.0;
+                deaths += tally.deaths as f32;
+                taken += tally.taken;
+                absent += outcome.absent[side];
+                for (sum, part) in damage.iter_mut().zip(tally.damage) {
+                    *sum += part;
+                }
+                for (sum, part) in casts.iter_mut().zip(tally.casts) {
+                    *sum += part as f32;
+                }
+            }
+        }
+        let name = format!("{kind:?}");
+        println!(
+            "{name:9} {:7.1} {:5.0}k {:6.0}%   {:4.0?}k   {:3.0?}",
+            deaths / n,
+            taken / n / 1000.0,
+            absent / n * 100.0,
+            damage.map(|d| d / n / 1000.0),
+            casts.map(|c| c / n)
         );
     }
 }

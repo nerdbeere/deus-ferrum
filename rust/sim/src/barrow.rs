@@ -14,11 +14,11 @@ pub const FULL_LOAD: f32 = 100.0;
 /// How much of the hopper one metal fills.
 const LOAD_PER_METAL: f32 = 0.7;
 /// With a full hopper: part of all damage that it does not feel, and extra damage it deals.
-const LOADED_ARMOR: f32 = 0.35;
-const LOADED_POWER: f32 = 1.0;
-/// It reaches further than other commanders and takes more wrecks apart at once.
-pub(crate) const RECLAIM_REACH: f32 = 18.0;
-pub(crate) const RECLAIM_WRECKS: usize = 8;
+const LOADED_ARMOR: f32 = 0.25;
+const LOADED_POWER: f32 = 0.8;
+/// It reaches a little further than other commanders.
+pub(crate) const RECLAIM_REACH: f32 = 15.0;
+pub(crate) const RECLAIM_WRECKS: usize = 5;
 
 const HOOK_SPEED: f32 = 42.0;
 const HOOK_DAMAGE: f32 = 320.0;
@@ -26,7 +26,7 @@ const PULL_SPEED: f32 = 36.0;
 const PULL_SECONDS: f32 = 1.0;
 const DEVOUR_METAL: f32 = 250.0;
 const DEVOUR_REPAIR: f32 = 500.0;
-const REPAIR_PER_METAL: f32 = 15.0;
+const REPAIR_PER_METAL: f32 = 11.0;
 pub(crate) const STAMPEDE_SECONDS: f32 = 3.0;
 pub(crate) const STAMPEDE_SPEED: f32 = 1.75;
 const TRAMPLE_DAMAGE: f32 = 150.0;
