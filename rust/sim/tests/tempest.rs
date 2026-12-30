@@ -1,0 +1,131 @@
+use hb_sim::glam::{Vec2, vec2};
+use hb_sim::{
+    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Status, TICK_RATE, UnitId, World,
+};
+
+fn open_field() -> World {
+    World::new(Map::new(160, 80, |_| false, |_| 0.0))
+}
+
+fn run(w: &mut World, seconds: f32) {
+    for _ in 0..(seconds * TICK_RATE as f32).round() as u32 {
+        w.step();
+    }
+}
+
+fn spawn(w: &mut World, kind: Kind, team: u8, x: f32, y: f32) -> UnitId {
+    w.spawn(kind, team, vec2(x, y)).unwrap()
+}
+
+/// Two bots play until the first one has used all abilities, except E, with which it only escapes.
+fn bots_use_everything_but_the_escape(kind: Kind) {
+    let seats = [kind, Kind::Kiln].into_iter().enumerate();
+    let seats = seats.map(|(team, commander)| Seat {
+        team: team as u8,
+        commander,
+        is_bot: true,
+    });
+    let mut game = Match::new(Setup {
+        mode: Mode::Lanes,
+        map: MapId::OneLane,
+        fog: true,
+        seats: seats.collect(),
+    });
+    let mut used = [false; 4];
+    for _ in 0..TICK_RATE * 600 {
+        game.step();
+        for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
+            *used |= left > 0.0;
+        }
+        if used[0] && used[1] && used[3] {
+            return;
+        }
+    }
+    panic!("used {used:?}");
+}
+
+fn hurt(w: &World, ids: &[UnitId]) -> usize {
+    ids.iter()
+        .filter(|&&id| !w.is_alive(id) || w.health(id) < 1.0)
+        .count()
+}
+
+#[test]
+fn only_a_charged_attack_jumps() {
+    let hit = |is_charged: bool| {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Tempest, 0, 60.0, 20.0);
+        if is_charged {
+            w.order_move(&[c], vec2(60.0, 65.0), false);
+            run(&mut w, 7.0);
+        } else {
+            w.order_move(&[c], vec2(60.0, 21.0), false);
+            run(&mut w, 1.0);
+        }
+        let charge = w.charge(0);
+        let p = w.position(c);
+        let pads: Vec<_> = (0..4)
+            .map(|i| spawn(&mut w, Kind::RepairPad, 1, p.x + 14.0 + i as f32 * 6.0, p.y))
+            .collect();
+        w.order_attack(&[c], pads[0]);
+        for _ in 0..60 {
+            w.step();
+            if hurt(&w, &pads) > 0 {
+                break;
+            }
+        }
+        (charge, hurt(&w, &pads))
+    };
+    let ((empty, one), (full, many)) = (hit(false), hit(true));
+    assert!(empty < 0.1 && full > 0.95, "{empty}, {full}");
+    assert!(one == 1 && many == 4, "{one}, {many}");
+}
+
+#[test]
+fn the_field_slows_enemies_but_not_allies() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+    let ally = spawn(&mut w, Kind::Tank, 0, 44.0, 44.0);
+    let enemy = spawn(&mut w, Kind::Kiln, 1, 46.0, 40.0);
+    w.cast(c, Ability::StaticField, Vec2::ZERO);
+    w.step();
+    assert!(w.has_status(enemy, Status::Slowed) && !w.has_status(ally, Status::Slowed));
+    w.order_move(&[enemy], vec2(100.0, 40.0), false);
+    run(&mut w, 0.5);
+    let before = w.position(enemy);
+    run(&mut w, 1.0);
+    let way = w.position(enemy).distance(before);
+    assert!(way < Kind::Kiln.stats().speed * 0.6, "{way}");
+}
+
+#[test]
+fn it_flickers_past_cliffs_but_never_into_them() {
+    let is_wall = |p: Vec2| (42.0..58.0).contains(&p.x) && p.y > 10.0;
+    let height = move |p: Vec2| if is_wall(p) { 6.0 } else { 0.0 };
+    for x in [48.0, 54.0, 60.0] {
+        let mut w = World::new(Map::new(160, 80, is_wall, height));
+        let c = spawn(&mut w, Kind::Tempest, 0, 39.0, 40.0);
+        w.cast(c, Ability::Flicker, vec2(x, 40.0));
+        w.step();
+        let p = w.position(c);
+        assert!(w.map().clearance_at(p).0 > 1.0, "{x} led to {p}");
+    }
+}
+
+#[test]
+fn the_storm_strikes_only_inside_of_it() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+    let inside = spawn(&mut w, Kind::Core, 1, 70.0, 40.0);
+    let outside = spawn(&mut w, Kind::RepairPad, 1, 70.0, 60.0);
+    w.cast(c, Ability::Storm, vec2(70.0, 40.0));
+    w.order_move(&[c], vec2(30.0, 40.0), false);
+    run(&mut w, 6.5);
+    assert!(w.health(inside) < 0.9 && w.health(outside) == 1.0);
+    assert!(w.zones().is_empty());
+}
+
+#[test]
+fn bots_play_it_and_use_everything() {
+    bots_use_everything_but_the_escape(Kind::Tempest);
+}

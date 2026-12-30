@@ -7,6 +7,9 @@
 use crate::economy::WRECK_SECONDS;
 use crate::grid::Grid;
 use crate::kinds::*;
+use crate::paragon::Fallen;
+use crate::status::Status;
+use crate::toll::AGAINST_BUILDINGS;
 use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
@@ -38,6 +41,7 @@ const SCRAP_SPLASH: f32 = 2.8;
 const JUDGEMENT_SPLASH: f32 = 2.4;
 /// Damage that no commander caused.
 pub(crate) const NOBODY: u8 = u8::MAX;
+const BELL_SPLASH: f32 = 3.6;
 /// Error of radar contacts in meters.
 const RADAR_ERROR: f32 = 3.0;
 
@@ -102,6 +106,16 @@ pub enum Look {
     Lance,
     /// The shot of a bastion.
     Judgement,
+    /// Paragon's attack and its decree.
+    Verse,
+    Decree,
+    /// Tempest's attack and its ball of lightning.
+    Spark,
+    Orb,
+    /// Toll's attack.
+    Bell,
+    /// Brood's attack.
+    Sting,
 }
 
 /// Positions are (map x, height, map y), like in Godot.
@@ -120,6 +134,8 @@ pub struct Projectile {
     target: Option<UnitId>,
     /// Damage factor of homing shots.
     power: f32,
+    /// Enemies that lightning goes on to.
+    jumps: u8,
 }
 
 impl Projectile {
@@ -138,6 +154,7 @@ impl Projectile {
             weapon: weapon.expect("the commander is armed"),
             target: None,
             power: 1.0,
+            jumps: 0,
         }
     }
 }
@@ -236,7 +253,7 @@ impl Combat {
     }
 
     /// From -1 to 1.
-    fn random(&mut self) -> f32 {
+    pub fn random(&mut self) -> f32 {
         self.random ^= self.random << 13;
         self.random ^= self.random >> 17;
         self.random ^= self.random << 5;
@@ -307,7 +324,10 @@ impl World {
         let hooks = self.players.iter().filter_map(|p| p.hero.hook.as_ref());
         let slags = self.slags.iter().map(|slag| &slag.shot);
         let lances = self.lances.iter().map(|lance| &lance.shot);
-        slags.chain(hooks.map(|hook| &hook.shot)).chain(lances)
+        slags
+            .chain(hooks.map(|hook| &hook.shot))
+            .chain(lances)
+            .chain(self.orbs.iter().map(|orb| &orb.shot))
     }
 
     pub fn beams(&self) -> &[Beam] {
@@ -333,6 +353,10 @@ impl World {
         self.fly_slags();
         self.fly_lances();
         self.update_barrows();
+        self.update_paragons();
+        self.update_tempests();
+        self.update_tolls();
+        self.update_broods();
         self.update_zones();
         self.run_structures();
         self.apply_damage();
@@ -470,7 +494,7 @@ impl World {
         let team = self.bodies[i].team;
         let owner = self.bodies[i].owner as usize;
         let mut rate = 1.0;
-        if self.units[i].stoked_until > self.tick {
+        if self.units[i].status.has(Status::Stoked, self.tick) {
             rate *= STOKED_FIRE;
         }
         if kind.is_commander() && self.is_melting_down(owner) {
@@ -514,8 +538,9 @@ impl World {
         let edge = distance - self.bodies[target].radius;
         let is_arc = matches!(weapon.flight, Flight::Arc(_));
         let is_dashing = self.is_dashing(owner);
+        let range = self.weapon_range(i, weapon);
         let gun = &mut self.units[i].gun;
-        let in_range = edge <= weapon.range && distance >= weapon.min_range && gun.in_sight;
+        let in_range = edge <= range && distance >= weapon.min_range && gun.in_sight;
         gun.in_range = in_range;
         if kind.is_commander() {
             // Attacks need a stand, and walking away cancels them.
@@ -586,6 +611,16 @@ impl World {
         }
     }
 
+    /// Longer for a commander that stands firm.
+    fn weapon_range(&self, i: usize, weapon: &Weapon) -> f32 {
+        let body = &self.bodies[i];
+        if body.kind.is_commander() {
+            weapon.range * self.players[body.owner as usize].hero.anchored_reach()
+        } else {
+            weapon.range
+        }
+    }
+
     fn is_untouchable(&self, k: usize) -> bool {
         self.bodies[k].kind == Kind::Core && self.is_core_guarded[self.bodies[k].team as usize]
     }
@@ -638,11 +673,12 @@ impl World {
             Some(Stance::Area { center, radius }) => Some((center, radius)),
             _ => None,
         };
+        let range = self.weapon_range(i, weapon);
         let reach = if kind.is_commander() && !passing {
             // Attack-moving, take on what is close, not whatever is on the horizon.
-            weapon.range + 6.0
+            range + 6.0
         } else if passing || is_arc {
-            weapon.range + 2.5
+            range + 2.5
         } else {
             kind.stats().sight
         };
@@ -727,6 +763,7 @@ impl World {
             age: 0.0,
         });
         let mut power = 1.0;
+        let mut jumps = 0;
         let (velocity, gravity, life, look) = match weapon.flight {
             Flight::Beam => {
                 let end = match self
@@ -772,9 +809,14 @@ impl World {
                 let hero = &mut self.players[self.bodies[i].owner as usize].hero;
                 power = hero.power();
                 hero.attacked();
+                jumps = hero.discharge();
                 let look = match hero.kind {
                     Kind::Barrow => Look::Scrap,
                     Kind::Shrike => Look::Thorn,
+                    Kind::Paragon => Look::Verse,
+                    Kind::Tempest => Look::Spark,
+                    Kind::Toll => Look::Bell,
+                    Kind::Brood => Look::Sting,
                     _ if hero.meltdown > 0.0 => Look::HotIngot,
                     _ => Look::Ingot,
                 };
@@ -799,6 +841,7 @@ impl World {
             weapon,
             target: self.units[i].gun.target,
             power,
+            jumps,
         });
     }
 
@@ -872,18 +915,25 @@ impl World {
             return true;
         }
         self.hit(goal, Some(target as u32), shot.weapon, shot.team);
-        let damage = shot.weapon.damage * shot.power;
+        let mut damage = shot.weapon.damage * shot.power;
+        if shot.look == Look::Bell && !self.bodies[target].kind.is_mobile() {
+            damage *= AGAINST_BUILDINGS;
+        }
         let extra = damage - shot.weapon.damage;
         let by = self
             .find(shot.owner)
             .filter(|&i| self.bodies[i].kind.is_commander())
             .map_or(NOBODY, |i| self.bodies[i].owner);
         self.combat.damage.push((target as u32, extra, by));
+        if shot.jumps > 0 && by != NOBODY {
+            self.jump(target, shot.jumps, damage, by);
+        }
         // Unlike other explosions, those of commanders spare their allies.
         let burst = match shot.look {
             Look::HotIngot => Some((MELTDOWN_SPLASH, damage * 0.6)),
             Look::Scrap => Some((SCRAP_SPLASH, damage * 0.5)),
             Look::Judgement => Some((JUDGEMENT_SPLASH, shot.weapon.damage * 0.5)),
+            Look::Bell => Some((BELL_SPLASH, damage * 0.6)),
             _ => None,
         };
         if let Some((radius, damage)) = burst {
@@ -968,6 +1018,7 @@ impl World {
                 continue;
             }
             let was_alive = self.units[unit].health > 0.0;
+            let amount = amount * self.units[unit].status.damage_taken(self.tick);
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;
@@ -1009,6 +1060,15 @@ impl World {
                 self.winner = Some(1 - body.team);
             }
             self.leave_wreck(p, body.kind);
+            if body.kind.wreck_metal() > 0.0 && body.kind.is_mobile() && !body.kind.is_commander() {
+                self.fallen.push(Fallen {
+                    kind: body.kind,
+                    owner: body.owner,
+                    team: body.team,
+                    position: p,
+                    tick: self.tick,
+                });
+            }
             self.remove(i);
         }
     }

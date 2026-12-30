@@ -6,7 +6,7 @@ signal pressed
 ## With the right mouse button.
 signal taken_back
 
-enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, PICTURE }
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, HAUL, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
 
@@ -186,6 +186,112 @@ func _draw_symbol(ink: Color, hot: Color) -> void:
 			_shape([Vector2(-25, 7), Vector2(-11, 7), Vector2(-7, 14), Vector2(-16, 15)], hot)
 			_shape([Vector2(25, 7), Vector2(11, 7), Vector2(7, 14), Vector2(16, 15)], hot)
 			_shape([Vector2(-10, 19), Vector2(10, 19), Vector2(0, 25)], hot)
+		Symbol.DEVOTION:
+			_shape([Vector2(-3, -25), Vector2(3, -25), Vector2(3, 25), Vector2(-3, 25)], ink)
+			_shape([Vector2(-17, -19), Vector2(17, -19), Vector2(17, 6), Vector2(0, 15), Vector2(-17, 6)], hot)
+			_shape([Vector2(0, -14), Vector2(7, -4), Vector2(0, 7), Vector2(-7, -4)], ink)
+		Symbol.DECREE:
+			_shape([Vector2(-24, 18), Vector2(-18, 24), Vector2(10, -4), Vector2(4, -10)], ink)
+			_shape([Vector2(24, -24), Vector2(20, -2), Vector2(9, 3), Vector2(-3, -9), Vector2(2, -20)], hot)
+			_shape([Vector2(16, -16), Vector2(13, -5), Vector2(5, -13)], ink)
+		Symbol.SHIELD_WALL:
+			for x: float in [-15.0, 15.0]:
+				_shape([Vector2(x - 9, -14), Vector2(x + 9, -14), Vector2(x + 8, 8), Vector2(x, 18), Vector2(x - 8, 8)], hot.darkened(0.3))
+			_shape([Vector2(-13, -21), Vector2(13, -21), Vector2(12, 9), Vector2(0, 23), Vector2(-12, 9)], ink)
+			_shape([Vector2(-2, -15), Vector2(2, -15), Vector2(2, 14), Vector2(-2, 14)], hot)
+		Symbol.ADVANCE:
+			_shape([Vector2(-10, -22), Vector2(12, -22), Vector2(24, 0), Vector2(12, 22), Vector2(-10, 22), Vector2(2, 0)], ink)
+			for i in 3:
+				_shape([Vector2(-26, -14 + i * 12), Vector2(-8, -14 + i * 12), Vector2(-5, -9 + i * 12), Vector2(-26, -9 + i * 12)], hot)
+		Symbol.MIRACLE:
+			_shape([Vector2(-20, 22), Vector2(-12, 13), Vector2(12, 13), Vector2(20, 22)], ink)
+			_shape([Vector2(0, -25), Vector2(11, -9), Vector2(4, -9), Vector2(4, 9), Vector2(-4, 9), Vector2(-4, -9), Vector2(-11, -9)], ink)
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(side * 9, 8), Vector2(side * 18, -14), Vector2(side * 21, -12), Vector2(side * 15, 9)], hot)
+		Symbol.CURRENT:
+			_shape([Vector2(5, -25), Vector2(-15, 4), Vector2(-2, 4), Vector2(1, -4)], ink)
+			_shape([Vector2(-5, 25), Vector2(15, -4), Vector2(2, -4), Vector2(-1, 4)], hot)
+		Symbol.BALL_LIGHTNING:
+			draw_circle(Vector2(5, 0), 14, hot)
+			draw_circle(Vector2(5, 0), 7, ink)
+			for i in 5:
+				var way := Vector2.from_angle(i * TAU / 5.0 + 0.4)
+				_shape([Vector2(5, 0) + way * 13 + way.orthogonal() * 3, Vector2(5, 0) + way * 22, Vector2(5, 0) + way * 13 - way.orthogonal() * 3], ink)
+			_shape([Vector2(-27, -5), Vector2(-15, -4), Vector2(-15, 4), Vector2(-27, 5)], hot.darkened(0.3))
+		Symbol.STATIC_FIELD:
+			draw_arc(Vector2.ZERO, 22, 0, TAU, 32, hot, 4.0)
+			draw_arc(Vector2.ZERO, 13, 0, TAU, 24, hot.darkened(0.3), 3.0)
+			_shape([Vector2(3, -13), Vector2(-8, 2), Vector2(-1, 2), Vector2(0, -2)], ink)
+			_shape([Vector2(-3, 13), Vector2(8, -2), Vector2(1, -2), Vector2(0, 2)], ink)
+		Symbol.FLICKER:
+			_shape([Vector2(-22, -14), Vector2(-14, 0), Vector2(-22, 14), Vector2(-27, 0)], hot.darkened(0.4))
+			_shape([Vector2(-9, -17), Vector2(0, 0), Vector2(-9, 17), Vector2(-15, 0)], hot.darkened(0.15))
+			_shape([Vector2(13, -23), Vector2(25, 0), Vector2(13, 23), Vector2(4, 0)], ink)
+		Symbol.STORM:
+			_shape([Vector2(-24, -6), Vector2(-18, -18), Vector2(-4, -23), Vector2(12, -20), Vector2(24, -8), Vector2(20, -2), Vector2(-20, -2)], ink)
+			for i in 3:
+				var x := -14.0 + i * 13.0
+				_shape([Vector2(x + 4, 1), Vector2(x - 4, 12), Vector2(x + 1, 12), Vector2(x - 2, 24), Vector2(x + 7, 8), Vector2(x + 2, 8)], hot)
+		Symbol.FOOTING:
+			_shape([Vector2(-3, -20), Vector2(3, -20), Vector2(3, 20), Vector2(-3, 20)], ink)
+			_shape([Vector2(-12, -12), Vector2(12, -12), Vector2(12, -7), Vector2(-12, -7)], ink)
+			draw_arc(Vector2(0, -21), 4, 0, TAU, 16, ink, 3.0)
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(0, 24), Vector2(side * 14, 17), Vector2(side * 23, 2), Vector2(side * 12, 9), Vector2(0, 15)], hot)
+		Symbol.KNELL:
+			draw_arc(Vector2(-4, 16), 26, PI * 1.05, PI * 1.6, 16, hot.darkened(0.2), 3.0)
+			_shape([Vector2(6, -14), Vector2(20, -14), Vector2(20, 2), Vector2(13, 13), Vector2(6, 2)], ink)
+			_shape([Vector2(3, -22), Vector2(23, -22), Vector2(20, -15), Vector2(6, -15)], hot)
+			_shape([Vector2(-4, 23), Vector2(4, 16), Vector2(24, 16), Vector2(27, 23)], hot)
+		Symbol.PEAL:
+			_shape([Vector2(-6, -20), Vector2(6, -20), Vector2(11, -4), Vector2(15, 11), Vector2(-15, 11), Vector2(-11, -4)], ink)
+			draw_circle(Vector2(0, 16), 5, hot)
+			for side: float in [-1.0, 1.0]:
+				var facing := 0.0 if side > 0.0 else PI
+				draw_arc(Vector2(side * 9, -2), 11, facing - 0.7, facing + 0.7, 10, hot, 3.0)
+				draw_arc(Vector2(side * 9, -2), 18, facing - 0.6, facing + 0.6, 10, hot, 3.0)
+		Symbol.HAUL:
+			draw_line(Vector2(-25, 14), Vector2(6, -4), ink, 4.0)
+			_shape([Vector2(-27, 8), Vector2(-14, 8), Vector2(-14, 21), Vector2(-27, 21)], hot.darkened(0.2))
+			_shape([Vector2(25, -14), Vector2(17, 7), Vector2(10, 3), Vector2(15, -8)], hot)
+			_shape([Vector2(25, -14), Vector2(3, -17), Vector2(3, -9), Vector2(15, -8)], hot)
+		Symbol.LAST_HOUR:
+			draw_arc(Vector2(0, 0), 22, 0, TAU, 32, ink, 4.0)
+			_shape([Vector2(-2, 2), Vector2(-2, -17), Vector2(2, -17), Vector2(2, 2)], hot)
+			_shape([Vector2(-2, -2), Vector2(12, 7), Vector2(10, 11), Vector2(-2, 2)], hot)
+			for i in 4:
+				var way := Vector2.from_angle(i * PI / 2.0)
+				_shape([way * 14 + way.orthogonal() * 2, way * 19, way * 14 - way.orthogonal() * 2], ink)
+		Symbol.DRONES:
+			for at: Vector2 in [Vector2(0, -12), Vector2(-14, 10), Vector2(14, 10)]:
+				_shape([at + Vector2(0, -11), at + Vector2(5, 3), at + Vector2(0, 0), at + Vector2(-5, 3)], ink)
+				_shape([at + Vector2(-4, 1), at + Vector2(-12, 10), at + Vector2(-2, 5)], hot)
+				_shape([at + Vector2(4, 1), at + Vector2(12, 10), at + Vector2(2, 5)], hot)
+		Symbol.SWARM:
+			for i in 3:
+				var at := Vector2(-15 + i * 13, 13 - i * 12)
+				_shape([at + Vector2(13, -9), at + Vector2(3, 6), at + Vector2(1, 0), at + Vector2(-5, -3)], ink if i == 2 else hot.darkened(0.35 - i * 0.2))
+			_shape([Vector2(-26, 0), Vector2(-10, -14), Vector2(-8, -11), Vector2(-24, 3)], hot)
+			_shape([Vector2(0, 26), Vector2(14, 10), Vector2(17, 12), Vector2(3, 28)], hot)
+		Symbol.CLUTCH:
+			for at: Vector2 in [Vector2(-13, 6), Vector2(13, 6), Vector2(0, -8)]:
+				_shape([at + Vector2(0, -14), at + Vector2(9, -2), at + Vector2(8, 9), at + Vector2(0, 14), at + Vector2(-8, 9), at + Vector2(-9, -2)], ink)
+				_shape([at + Vector2(0, -7), at + Vector2(4, 1), at + Vector2(0, 8), at + Vector2(-4, 1)], hot)
+		Symbol.SKITTER:
+			draw_arc(Vector2(0, 14), 20, PI * 1.08, PI * 1.86, 16, hot, 4.0)
+			_shape([Vector2(24, 12), Vector2(12, 7), Vector2(21, -2)], hot)
+			_shape([Vector2(-8, -20), Vector2(8, -20), Vector2(11, -10), Vector2(0, -2), Vector2(-11, -10)], ink)
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(side * 9, -15), Vector2(side * 22, -20), Vector2(side * 24, -4), Vector2(side * 19, -14), Vector2(side * 9, -10)], ink)
+		Symbol.HIVE:
+			for at: Vector2 in [Vector2(0, -14), Vector2(-13, 7), Vector2(13, 7)]:
+				var cell := PackedVector2Array()
+				var core := PackedVector2Array()
+				for i in 6:
+					cell.append(at + Vector2.from_angle(i * PI / 3.0 + PI / 6.0) * 13)
+					core.append(at + Vector2.from_angle(i * PI / 3.0 + PI / 6.0) * 7)
+				_shape(cell, ink)
+				_shape(core, hot)
 		Symbol.ATTACK:
 			_shape([Vector2(20, -22), Vector2(22, -13), Vector2(-6, 13), Vector2(-13, 6)], ink)
 			_shape([Vector2(-15, 0), Vector2(-1, 14), Vector2(-5, 18), Vector2(-19, 4)], hot)

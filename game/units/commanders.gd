@@ -3,6 +3,10 @@ class_name Commanders
 
 const BONE := Color(0.88, 0.72, 0.46)
 const BLOOD := Color(0.86, 0.33, 0.36)
+const GOLD := Color(0.95, 0.80, 0.42)
+const STORM := Color(0.45, 0.68, 1.0)
+const STEEL := Color(0.68, 0.74, 0.80)
+const AMBER := Color(0.93, 0.66, 0.18)
 
 const LIST := {
 	GameSim.KILN: {
@@ -117,6 +121,158 @@ const LIST := {
 				"tip": "Verdict (ultimate)\nMarks the greatest enemy in the circle and executes it a moment\nlater. The more health it has lost, the more this hurts.\nCover saves the victim.",
 				"accent": Color(1.0, 0.30, 0.16),
 				"sound": "",
+			},
+		],
+	},
+	GameSim.PARAGON: {
+		"name": "Paragon",
+		"title": "Paragon, the Standard Bearer",
+		"summary": "As strong as the army around it. Protects it, and brings back the fallen.",
+		"charge_colors": [Color(0.40, 0.34, 0.22), GOLD],
+		## Copy of `brand/crests/paragon.svg`.
+		"crest": preload("res://game/ui/crest_paragon.svg"),
+		"passive": {
+			"symbol": SkillButton.Symbol.DEVOTION,
+			"tip": "Devotion (passive)\nThe more allied units follow Paragon, the harder it hits and the\nless damage it takes. All allies around it take less damage.",
+		},
+		"abilities": [
+			{
+				"symbol": SkillButton.Symbol.DECREE,
+				"tip": "Decree\nGoes through everyone in a line. Enemies it hits take a third\nmore damage from everything for 5 seconds.",
+				"accent": GOLD,
+				"sound": "lance",
+			},
+			{
+				"symbol": SkillButton.Symbol.SHIELD_WALL,
+				"tip": "Shield Wall\nAllies around Paragon take less than half the damage\nfor 4 seconds.",
+				"accent": GOLD,
+				"sound": "cloak",
+			},
+			{
+				"symbol": SkillButton.Symbol.ADVANCE,
+				"tip": "Advance\nCharges ahead. Allies around it run much faster for a moment.",
+				"accent": GOLD,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.MIRACLE,
+				"tip": "Miracle (ultimate)\nUnits of your team that fell here in the last 25 seconds come\nback. Their wrecks are used up.",
+				"accent": Color(1.0, 0.30, 0.16),
+				"sound": "",
+			},
+		],
+	},
+	GameSim.TEMPEST: {
+		"name": "Tempest",
+		"title": "Tempest, the Caged Storm",
+		"summary": "Throws lightning into crowds. Has to keep moving to stay charged.",
+		"charge_colors": [Color(0.16, 0.22, 0.42), STORM],
+		## Copy of `brand/crests/tempest.svg`.
+		"crest": preload("res://game/ui/crest_tempest.svg"),
+		"passive": {
+			"symbol": SkillButton.Symbol.CURRENT,
+			"tip": "Current (passive)\nMoving charges Tempest. The fuller its charge, the more enemies\nits next attack jumps to, up to seven.",
+		},
+		"abilities": [
+			{
+				"symbol": SkillButton.Symbol.BALL_LIGHTNING,
+				"tip": "Ball Lightning\nA slow ball that strikes everyone it passes.",
+				"accent": STORM,
+				"sound": "lance",
+			},
+			{
+				"symbol": SkillButton.Symbol.STATIC_FIELD,
+				"tip": "Static Field\nHurts enemies around Tempest and halves their speed\nfor 3 seconds.",
+				"accent": STORM,
+				"sound": "",
+			},
+			{
+				"symbol": SkillButton.Symbol.FLICKER,
+				"tip": "Flicker\nIs somewhere else at once, also across cliffs. Leaves a discharge\nbehind and gains half a charge.",
+				"accent": STORM,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.STORM,
+				"tip": "Storm (ultimate)\nFor 6 seconds, lightning strikes again and again within an area\nand slows everyone in it.",
+				"accent": Color(1.0, 0.30, 0.16),
+				"sound": "cloak",
+			},
+		],
+	},
+	GameSim.TOLL: {
+		"name": "Toll",
+		"title": "Toll, the Siege Bell",
+		"summary": "Digs in and outranges everything. Slow, and helpless on the move.",
+		"charge_colors": [Color(0.26, 0.29, 0.32), STEEL],
+		## Copy of `brand/crests/toll.svg`.
+		"crest": preload("res://game/ui/crest_toll.svg"),
+		"passive": {
+			"symbol": SkillButton.Symbol.FOOTING,
+			"tip": "Footing (passive)\nWhen Toll stands still, it digs in within 2 seconds: it reaches much\nfurther and hits harder. Its attacks are strongest against buildings.",
+		},
+		"abilities": [
+			{
+				"symbol": SkillButton.Symbol.KNELL,
+				"tip": "Knell\nA heavy shell with a long way to fall. Hits harder when dug in.",
+				"accent": STEEL,
+				"sound": "mortar",
+			},
+			{
+				"symbol": SkillButton.Symbol.PEAL,
+				"tip": "Peal\nRings its bell: throws all enemies around it back\nand slows them.",
+				"accent": STEEL,
+				"sound": "toll",
+			},
+			{
+				"symbol": SkillButton.Symbol.HAUL,
+				"tip": "Haul\nThrows its anchor and drags itself there. It stands firm at once.",
+				"accent": STEEL,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.LAST_HOUR,
+				"tip": "Last Hour (ultimate)\nShells rain on an area for 5 seconds, from very far away.",
+				"accent": Color(1.0, 0.30, 0.16),
+				"sound": "horn",
+			},
+		],
+	},
+	GameSim.BROOD: {
+		"name": "Brood",
+		"title": "Brood, the Machine Mother",
+		"summary": "Never fights alone. Builds drones and sends them ahead.",
+		"charge_colors": [Color(0.36, 0.27, 0.10), AMBER],
+		## Copy of `brand/crests/brood.svg`.
+		"crest": preload("res://game/ui/crest_brood.svg"),
+		"passive": {
+			"symbol": SkillButton.Symbol.DRONES,
+			"tip": "Drones (passive)\nBrood builds a drone every few seconds, up to eight. They follow it\nand die with it.",
+		},
+		"abilities": [
+			{
+				"symbol": SkillButton.Symbol.SWARM,
+				"tip": "Swarm\nSends all drones to a place. They return after a while.",
+				"accent": AMBER,
+				"sound": "order",
+			},
+			{
+				"symbol": SkillButton.Symbol.CLUTCH,
+				"tip": "Clutch\nFive more drones at once, up to fourteen in all.",
+				"accent": AMBER,
+				"sound": "",
+			},
+			{
+				"symbol": SkillButton.Symbol.SKITTER,
+				"tip": "Skitter\nJumps to a place, also over cliffs, and calls its drones along.",
+				"accent": AMBER,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.HIVE,
+				"tip": "Hive (ultimate)\nFor 9 seconds a hive makes one drone after the other,\nbeyond the usual limit. Those too many soon fall apart.",
+				"accent": Color(1.0, 0.30, 0.16),
+				"sound": "place",
 			},
 		],
 	},

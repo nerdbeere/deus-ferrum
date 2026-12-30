@@ -2,7 +2,7 @@ shader_type spatial;
 // Units are uploaded once per simulation tick; everything in between happens here.
 //
 // COLOR:           packed (side, hit flash, size, walk amount, heat, recoil, ally), walk phase
-//                  (100 more when cloaked),
+//                  (plus 100 for each `Condition`),
 //                  weapon angle relative to the body, way back to its last angle
 // INSTANCE_CUSTOM: way back to the previous tick (own frame), turn back
 // UV:              how the part moves: -1 left leg, 1 right leg, 0 body, 2 turns with
@@ -20,6 +20,7 @@ varying flat vec3 glow;
 varying flat float shine;
 varying flat float molten;
 varying flat float cloaked;
+varying flat vec3 tint;
 varying vec3 local;
 
 vec2 rotate(vec2 v, float angle) {
@@ -38,7 +39,16 @@ void vertex() {
 	float amount = float((packed >> 9) & 31) / 31.0;
 	float heat = float((packed >> 14) & 31) / 31.0;
 	float recoil = float((packed >> 19) & 15) / 15.0;
-	cloaked = step(50.0, COLOR.g);
+	float condition = floor(COLOR.g / 100.0);
+	cloaked = condition == 1.0 ? 1.0 : 0.0;
+	tint = vec3(0.0);
+	if (condition == 2.0) {
+		tint = vec3(0.34, 0.26, 0.1);
+	} else if (condition == 3.0) {
+		tint = vec3(0.45, 0.05, 0.02);
+	} else if (condition == 4.0) {
+		tint = vec3(0.05, 0.16, 0.4);
+	}
 	float hip = UV2.x;
 	float stride = UV2.y;
 	float part = UV.x;
@@ -48,7 +58,7 @@ void vertex() {
 	float phase = 0.0;
 	if (stride > 0.0) {
 		float walked = length(INSTANCE_CUSTOM.xz) * remaining;
-		phase = COLOR.g - cloaked * 100.0 - walked * PI / (2.0 * stride);
+		phase = COLOR.g - condition * 100.0 - walked * PI / (2.0 * stride);
 	}
 	if (part > 2.5 && part < 3.5) {
 		VERTEX.x -= recoil * recoil * 0.45;
@@ -128,7 +138,7 @@ void fragment() {
 		}
 	}
 	ALBEDO = albedo;
-	EMISSION = glow + vec3(0.25, 0.5, 0.75) * cloaked;
+	EMISSION = glow + vec3(0.25, 0.5, 0.75) * cloaked + tint;
 	if (molten > 0.5) {
 		// Slabs of crust drift on the melt.
 		vec2 p = local.xz * 3.2 + vec2(TIME * 0.25, -TIME * 0.18);

@@ -1,0 +1,140 @@
+//! The commander "Brood, the Machine Mother".
+//!
+//! Brood builds drones all the time. They escort it, and it sends them ahead; without them
+//! it is almost harmless, and when it dies they die with it.
+
+use crate::combat::{EffectKind, NOBODY};
+use crate::hero::{Ability, Zone};
+use crate::kinds::Kind;
+use crate::status::Status;
+use crate::world::{DT, TICK_RATE, UnitId, World};
+use glam::Vec2;
+
+/// How many drones it makes on its own, and how many can stay with it.
+const ESCORT: usize = 8;
+const SWARM: usize = 14;
+const BUILD_SECONDS: f32 = 3.5;
+const CLUTCH: usize = 5;
+/// In ticks.
+const RECALL_INTERVAL: u32 = 15;
+const LEASH: f32 = 9.0;
+/// Drones that were sent somewhere come back after this many seconds.
+const SWARM_SECONDS: f32 = 7.0;
+/// Part of its health that every drone beyond `SWARM` loses per second.
+const DECAY: f32 = 0.12;
+const HIVE_INTERVAL: u32 = 18;
+pub(crate) const HIVE_SECONDS: f32 = 9.0;
+
+impl World {
+    fn drones(&self, player: usize) -> Vec<UnitId> {
+        let bodies = self.bodies.iter().zip(&self.ids);
+        bodies
+            .filter(|(body, _)| body.owner as usize == player && body.kind == Kind::Drone)
+            .map(|(_, &id)| id)
+            .collect()
+    }
+
+    pub(crate) fn update_broods(&mut self) {
+        for player in 0..self.players.len() {
+            if self.players[player].hero.kind != Kind::Brood {
+                continue;
+            }
+            let drones = self.drones(player);
+            let hero = &mut self.players[player].hero;
+            hero.swarm = (drones.len() as f32 / SWARM as f32).min(1.0);
+            let Some(i) = self.players[player].commander.and_then(|id| self.find(id)) else {
+                for id in drones {
+                    let k = self.slot(id) as u32;
+                    self.combat.damage.push((k, f32::MAX, NOBODY));
+                }
+                continue;
+            };
+            let p = self.position[i];
+            let hero = &mut self.players[player].hero;
+            hero.swarming = (hero.swarming - DT).max(0.0);
+            hero.assembly += DT / BUILD_SECONDS;
+            if hero.assembly >= 1.0 {
+                hero.assembly = 0.0;
+                if drones.len() < ESCORT {
+                    self.hatch(player, p, 1);
+                }
+            }
+            for &id in drones.iter().skip(SWARM) {
+                let k = self.slot(id);
+                let loss = self.bodies[k].kind.stats().health * DECAY * DT;
+                self.combat.damage.push((k as u32, loss, NOBODY));
+            }
+            let is_swarming = self.players[player].hero.swarming > 0.0;
+            if self.tick.is_multiple_of(RECALL_INTERVAL) && !is_swarming {
+                self.recall(player, &drones, p);
+            }
+        }
+    }
+
+    /// Those that are idle and far away return to their mother.
+    fn recall(&mut self, player: usize, drones: &[UnitId], to: Vec2) {
+        let hives: Vec<Vec2> = self
+            .zones
+            .iter()
+            .filter(|zone| zone.kind == crate::hero::ZoneKind::Hive && zone.owner == player as u8)
+            .map(|zone| zone.position)
+            .collect();
+        let lost: Vec<UnitId> = drones
+            .iter()
+            .copied()
+            .filter(|&id| {
+                let unit = &self.units[self.slot(id)];
+                let q = self.position(id);
+                unit.orders.is_empty()
+                    && unit.gun.target.is_none()
+                    && q.distance(to) > LEASH
+                    && hives.iter().all(|hive| hive.distance(q) > 14.0)
+            })
+            .collect();
+        if !lost.is_empty() {
+            self.order_attack_move(&lost, to, false);
+        }
+    }
+
+    pub(crate) fn hatch(&mut self, player: usize, at: Vec2, count: usize) {
+        let team = self.players[player].team;
+        for n in 0..count {
+            let angle = (self.tick + n as u32 * 5) as f32 * 1.3;
+            let place = at + Vec2::from_angle(angle) * 2.6;
+            self.spawn(Kind::Drone, player as u8, place);
+        }
+        self.effect(EffectKind::Repair, at, 0.4, 2.8, team);
+    }
+
+    pub(crate) fn clutch(&mut self, player: usize, i: usize) {
+        let room = SWARM.saturating_sub(self.drones(player).len());
+        self.hatch(player, self.position[i], CLUTCH.min(room));
+    }
+
+    /// Send all drones at something.
+    pub(crate) fn swarm(&mut self, player: usize, to: Vec2, seconds: f32) {
+        let drones = self.drones(player);
+        if drones.is_empty() {
+            return;
+        }
+        let until = self.tick + (3.0 * TICK_RATE as f32) as u32;
+        for &id in &drones {
+            let k = self.slot(id);
+            self.units[k].status.give(Status::Hastened, until);
+        }
+        self.order_attack_move(&drones, to, false);
+        self.players[player].hero.swarming = seconds;
+    }
+
+    pub(crate) fn send_swarm(&mut self, player: usize, to: Vec2) {
+        self.swarm(player, to, SWARM_SECONDS);
+        let (radius, team) = (Ability::Swarm.radius(), self.players[player].team);
+        self.effect(EffectKind::Stoke, to, 0.4, radius, team);
+    }
+
+    pub(crate) fn run_hive(&mut self, zone: &Zone) {
+        if self.tick.is_multiple_of(HIVE_INTERVAL) {
+            self.hatch(zone.owner as usize, zone.position, 1);
+        }
+    }
+}

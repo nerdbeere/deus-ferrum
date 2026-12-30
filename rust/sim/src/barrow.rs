@@ -59,12 +59,13 @@ impl Hook {
 impl Hero {
     /// Factor for all damage it takes.
     pub fn armor(&self) -> f32 {
-        1.0 - LOADED_ARMOR * self.load / FULL_LOAD
+        self.devoted_armor() - LOADED_ARMOR * self.load / FULL_LOAD
     }
 
     /// Factor for the damage of its attacks.
     pub fn power(&self) -> f32 {
-        self.patient_power() + LOADED_POWER * self.load / FULL_LOAD
+        self.patient_power() * self.devoted_power() * self.anchored_power()
+            + LOADED_POWER * self.load / FULL_LOAD
     }
 
     pub fn reclaimed(&mut self, metal: f32) {

@@ -10,7 +10,10 @@ use crate::hero::{Slag, Zone};
 use crate::kinds::Kind;
 use crate::map::{Map, size_class};
 use crate::movement::Decision;
+use crate::paragon::Fallen;
 use crate::shrike::Lance;
+use crate::status::{Status, Statuses};
+use crate::tempest::Orb;
 use crate::vision::{TEAMS, Vision};
 use glam::{IVec2, Vec2};
 use std::collections::VecDeque;
@@ -74,8 +77,7 @@ pub(crate) struct Unit {
     pub gun: Gun,
     pub health: f32,
     pub last_hit: u32,
-    /// Fights and moves faster until this tick.
-    pub stoked_until: u32,
+    pub status: Statuses,
     /// Seconds until a building is finished.
     pub build_left: f32,
 }
@@ -176,6 +178,10 @@ pub struct World {
     pub(crate) reserved: Vec<Vec2>,
     pub(crate) slags: Vec<Slag>,
     pub(crate) lances: Vec<Lance>,
+    pub(crate) orbs: Vec<Orb>,
+    pub(crate) fallen: Vec<Fallen>,
+    /// Came back from the dead and have no orders yet.
+    pub(crate) raised: Vec<UnitId>,
     pub(crate) zones: Vec<Zone>,
 
     // Scratch buffers reused between ticks.
@@ -233,6 +239,9 @@ impl World {
             reserved: Vec::new(),
             slags: Vec::new(),
             lances: Vec::new(),
+            orbs: Vec::new(),
+            fallen: Vec::new(),
+            raised: Vec::new(),
             zones: Vec::new(),
             desired: Vec::new(),
             intent: Vec::new(),
@@ -354,8 +363,12 @@ impl World {
         1.0 - (self.units[i].build_left / seconds).clamp(0.0, 1.0)
     }
 
+    pub fn has_status(&self, id: UnitId, status: Status) -> bool {
+        self.units[self.slot(id)].status.has(status, self.tick)
+    }
+
     pub fn is_stoked(&self, id: UnitId) -> bool {
-        self.units[self.slot(id)].stoked_until > self.tick
+        self.has_status(id, Status::Stoked)
     }
 
     /// Does the team see this unit with its own eyes?
@@ -425,7 +438,7 @@ impl World {
             gun: Gun::new(heading, id),
             health: stats.health,
             last_hit: 0,
-            stoked_until: 0,
+            status: Statuses::default(),
             build_left: 0.0,
         });
         self.bodies.push(Body {

@@ -170,6 +170,7 @@ impl Bot {
             .copied()
             .filter(|&id| world.owner(id) as usize == self.player && Some(id) != commander)
             .filter(|&id| world.kind(id).is_mobile() && !world.is_moving(id))
+            .filter(|&id| world.kind(id) != Kind::Drone)
             .collect();
         let (waiting, abroad): (Vec<_>, Vec<_>) = idle
             .into_iter()
@@ -204,7 +205,7 @@ fn lane_distance(lane: &[Vec2], p: Vec2) -> f32 {
         .fold(f32::INFINITY, f32::min)
 }
 
-fn closest_lane(lanes: &[Vec<Vec2>], p: Vec2) -> usize {
+pub(crate) fn closest_lane(lanes: &[Vec<Vec2>], p: Vec2) -> usize {
     let distances = lanes.iter().map(|lane| lane_distance(lane, p)).enumerate();
     distances
         .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -271,6 +272,20 @@ pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
         fight_as_barrow(world, id, &near, middle);
     } else if kind == Kind::Shrike {
         fight_as_shrike(world, id, &near, middle);
+    } else if kind == Kind::Paragon {
+        fight_as_paragon(world, id, &near, middle);
+    } else if kind == Kind::Tempest {
+        fight_as_tempest(world, id, &near, middle);
+    } else if kind == Kind::Toll {
+        fight_as_toll(world, id, &near, close);
+    } else if kind == Kind::Brood {
+        if !near.is_empty() {
+            world.cast(id, Ability::Clutch, p);
+            world.cast(id, Ability::Swarm, middle);
+        }
+        if near.len() >= 8 {
+            world.cast(id, Ability::Hive, middle);
+        }
     } else {
         if near.len() >= 4 {
             world.cast(id, Ability::SlagShot, middle);
@@ -363,5 +378,70 @@ fn fight_as_shrike(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
     // Slip away when it gets hurt.
     if !near.is_empty() && health < 0.6 {
         world.cast(id, Ability::Cloak, p);
+    }
+}
+
+fn fight_as_paragon(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
+    let (p, team) = (world.position(id), world.team(id));
+    let is_ally =
+        |other: UnitId| world.team(other) == team && world.kind(other).is_mobile() && other != id;
+    let allies = world.ids().iter().copied().filter(|&other| is_ally(other));
+    let around = allies
+        .filter(|&other| world.position(other).distance(p) < Ability::ShieldWall.radius())
+        .count();
+    if near.len() >= 4 {
+        world.cast(id, Ability::Decree, middle);
+    }
+    if near.len() >= 6 && around >= 6 {
+        world.cast(id, Ability::ShieldWall, p);
+        world.cast(id, Ability::Advance, middle);
+    }
+    // Where most of the fallen lie.
+    let (at, count) = world.best_miracle(id);
+    if count >= 8 {
+        world.cast(id, Ability::Miracle, at);
+    }
+}
+
+fn fight_as_toll(world: &mut World, id: UnitId, near: &[Vec2], close: usize) {
+    let (p, team) = (world.position(id), world.team(id) as usize);
+    // It reaches further than the others look.
+    let far = seen_enemies(world, team, p, Ability::Knell.range());
+    let crowd = |at: &Vec2, radius: f32| far.iter().filter(|q| q.distance(*at) < radius).count();
+    let best = far
+        .iter()
+        .step_by(3)
+        .max_by_key(|at| crowd(at, 6.0))
+        .copied();
+    if let Some(at) = best {
+        world.cast(id, Ability::Knell, at);
+        if crowd(&at, Ability::LastHour.radius()) >= 10 {
+            world.cast(id, Ability::LastHour, at);
+        }
+    }
+    if close >= 5 || !near.is_empty() && world.health(id) < 0.4 {
+        world.cast(id, Ability::Peal, p);
+    }
+}
+
+fn fight_as_tempest(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
+    let p = world.position(id);
+    if near.len() >= 4 {
+        world.cast(id, Ability::BallLightning, middle);
+    }
+    if near.len() >= 10 {
+        world.cast(id, Ability::Storm, middle);
+    }
+    let reach = Ability::StaticField.radius();
+    let around = |at: Vec2| near.iter().filter(|q| q.distance(at) < reach).count();
+    if around(p) >= 3 {
+        world.cast(id, Ability::StaticField, p);
+        return;
+    }
+    let landing = p + (middle - p).clamp_length_max(Ability::Flicker.range());
+    let is_ready = world.cooldowns(world.owner(id) as usize)[1] == 0.0;
+    if is_ready && world.health(id) > 0.7 && around(landing) >= 4 {
+        // The field only reaches those close by, so go there first.
+        world.cast(id, Ability::Flicker, landing);
     }
 }

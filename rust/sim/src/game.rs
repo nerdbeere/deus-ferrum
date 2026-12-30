@@ -1,7 +1,7 @@
 //! A match: how it starts, what players may do, and what each mode adds to the world.
 
 use crate::battle::Battle;
-use crate::bot::Bot;
+use crate::bot::{Bot, closest_lane};
 use crate::hero::Ability;
 use crate::kinds::Kind;
 use crate::maps::MapId;
@@ -306,6 +306,13 @@ impl Match {
         }
         if tick.is_multiple_of(TICK_RATE * 2) {
             let world = &mut self.world;
+            for id in std::mem::take(&mut world.raised) {
+                if world.is_alive(id) {
+                    let lanes = &self.lanes[world.team(id) as usize];
+                    let lane = closest_lane(lanes, world.position(id));
+                    self.waves.marching.push((id, lane));
+                }
+            }
             self.waves.marching.retain(|&(id, _)| world.is_alive(id));
             for team in 0..2 {
                 for (l, lane) in self.lanes[team].iter().enumerate() {

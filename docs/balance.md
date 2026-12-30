@@ -150,6 +150,73 @@ In 16 matches between bots, Barrow died less often than Kiln (20 to 28), but Kil
 | Pounce | 11 s | 20 m, 280 damage within 4.5 m, half of the patience back |
 | Verdict | 42 s | 32 m, after 0.9 s; 1,200 damage plus 35% of the health already lost |
 
+## Commander: Paragon
+
+| Value | Amount |
+|---|---:|
+| Health | 9,200 |
+| Speed | 7.6 m/s |
+| Attack | 230 damage, every 0.8 s, 20 m |
+| Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
+| With full devotion | 90% more damage dealt, 35% less taken |
+| Allies within 16 m | 15% less damage taken |
+
+| Ability | Cooldown | Values |
+|---|---:|---|
+| Decree | 7 s | 32 m, 260 damage; 35% more damage taken for 5 s |
+| Shield Wall | 15 s | 15 m, 55% less damage taken for 4 s |
+| Advance | 10 s | 13 m, 180 damage; allies within 16 m 60% faster for 3.5 s |
+| Miracle | 75 s | 26 m, radius 12 m, after 1 s; units worth up to 180 metal of wrecks from the last 25 s, with 60% health |
+
+## Commander: Tempest
+
+| Value | Amount |
+|---|---:|
+| Health | 7,600 |
+| Speed | 8.2 m/s |
+| Attack | 250 damage, every 0.9 s, 20 m |
+| Full charge | 42 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time |
+
+| Ability | Cooldown | Values |
+|---|---:|---|
+| Ball Lightning | 9 s | 30 m at 11 m/s; 75 damage every 0.2 s to up to 7 enemies within 6 m |
+| Static Field | 13 s | 11 m, 260 damage, half speed for 3 s |
+| Flicker | 9 s | 16 m; 260 damage within 5 m of where it was, half a charge |
+| Storm | 48 s | 34 m, radius 12 m, 6 s; 420 damage 6 times per second |
+
+## Commander: Toll
+
+| Value | Amount |
+|---|---:|
+| Health | 11,500 |
+| Speed | 6.2 m/s |
+| Attack | 430 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; 60% more against buildings |
+| Dug in | after 1.8 s of standing: 35 m, 60% more damage |
+
+| Ability | Cooldown | Values |
+|---|---:|---|
+| Knell | 6 s | 44 m, radius 6 m, 900 damage after 1 s; 60% more when dug in |
+| Peal | 12 s | 13 m, 240 damage, half speed for 2 s |
+| Haul | 11 s | 18 m, 220 damage |
+| Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 800 damage within 5.5 m |
+
+## Commander: Brood
+
+| Value | Amount |
+|---|---:|
+| Health | 8,200 |
+| Speed | 7.4 m/s |
+| Attack | 170 damage, every 0.8 s, 18 m |
+| Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second |
+| A drone | 240 health, 11 m/s, 22 damage every 0.35 s, 12 m |
+
+| Ability | Cooldown | Values |
+|---|---:|---|
+| Swarm | 6 s | 40 m; drones 60% faster for 3 s, back after 7 s |
+| Clutch | 14 s | 5 drones |
+| Skitter | 10 s | 15 m, 280 damage within 3.5 m |
+| Hive | 50 s | 28 m, 9 s, a drone every 0.6 s |
+
 ## Supporting structures
 
 | Structure | Metal | Build time | Reach |

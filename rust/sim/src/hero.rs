@@ -1,13 +1,18 @@
 //! What all commanders share, the commander "Kiln, the Walking Foundry", and building
-//! structures. For the others see `barrow.rs` and `shrike.rs`.
+//! structures. For the others see the files with their names.
 //!
 //! Kiln runs on heat: fighting heats it up, and at full heat it melts down, which makes
 //! its attacks faster and explosive for a while.
 
 use crate::barrow::{AVALANCHE_EMPTY, AVALANCHE_FULL, FULL_LOAD, Hook, STAMPEDE_SECONDS};
+use crate::brood::HIVE_SECONDS;
 use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
 use crate::kinds::{Kind, Structure};
+use crate::paragon::{ADVANCE_DAMAGE, MIRACLE_DELAY};
 use crate::shrike::{CLOAK_SECONDS, Leap};
+use crate::status::Status;
+use crate::tempest::STORM_SECONDS;
+use crate::toll::{HAUL_DAMAGE, KNELL_DAMAGE, KNELL_DELAY, LAST_HOUR_SECONDS};
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -39,6 +44,38 @@ pub enum Ability {
     Pounce,
     /// R: marks the greatest enemy in the circle, and executes it a moment later.
     Verdict,
+    /// Paragon's Q: goes through everyone in a line, who then take more damage for a while.
+    Decree,
+    /// W: allies around it take much less damage for a moment.
+    ShieldWall,
+    /// E: charges ahead, and allies around it run faster.
+    Advance,
+    /// R: allied units that fell here come back.
+    Miracle,
+    /// Tempest's Q: a slow ball that strikes everyone it passes.
+    BallLightning,
+    /// W: hurts and slows everyone around it.
+    StaticField,
+    /// E: is somewhere else at once, and leaves a discharge behind.
+    Flicker,
+    /// R: lightning strikes again and again within an area.
+    Storm,
+    /// Toll's Q: a heavy shell with a long way to fall.
+    Knell,
+    /// W: rings its bell, which throws everyone back.
+    Peal,
+    /// E: throws its anchor and hauls itself there, where it stands firm at once.
+    Haul,
+    /// R: shells rain on an area, very far away.
+    LastHour,
+    /// Brood's Q: sends all its drones.
+    Swarm,
+    /// W: several drones at once.
+    Clutch,
+    /// E: jumps, and calls its drones along.
+    Skitter,
+    /// R: a hive that makes one drone after the other.
+    Hive,
 }
 
 /// How the player aims an ability.
@@ -73,6 +110,30 @@ impl Ability {
                 Ability::Pounce,
                 Ability::Verdict,
             ],
+            Kind::Paragon => [
+                Ability::Decree,
+                Ability::ShieldWall,
+                Ability::Advance,
+                Ability::Miracle,
+            ],
+            Kind::Tempest => [
+                Ability::BallLightning,
+                Ability::StaticField,
+                Ability::Flicker,
+                Ability::Storm,
+            ],
+            Kind::Toll => [
+                Ability::Knell,
+                Ability::Peal,
+                Ability::Haul,
+                Ability::LastHour,
+            ],
+            Kind::Brood => [
+                Ability::Swarm,
+                Ability::Clutch,
+                Ability::Skitter,
+                Ability::Hive,
+            ],
             _ => [
                 Ability::SlagShot,
                 Ability::Stoke,
@@ -89,33 +150,80 @@ impl Ability {
 
     pub fn aim(self) -> Aim {
         match self {
-            Ability::SlagShot | Ability::Hook | Ability::Lance => Aim::Line,
-            Ability::PistonDash => Aim::Dash,
-            Ability::Stoke | Ability::Devour | Ability::Stampede | Ability::Cloak => Aim::Around,
-            Ability::Eruption | Ability::Avalanche | Ability::Verdict => Aim::Area,
-            Ability::Pounce => Aim::Leap,
+            Ability::SlagShot
+            | Ability::Hook
+            | Ability::Lance
+            | Ability::Decree
+            | Ability::BallLightning => Aim::Line,
+            Ability::PistonDash | Ability::Advance | Ability::Haul => Aim::Dash,
+            Ability::Stoke
+            | Ability::Devour
+            | Ability::Stampede
+            | Ability::Cloak
+            | Ability::ShieldWall
+            | Ability::StaticField
+            | Ability::Peal
+            | Ability::Clutch => Aim::Around,
+            Ability::Eruption
+            | Ability::Avalanche
+            | Ability::Verdict
+            | Ability::Miracle
+            | Ability::Storm
+            | Ability::Knell
+            | Ability::LastHour
+            | Ability::Swarm
+            | Ability::Hive => Aim::Area,
+            Ability::Pounce | Ability::Flicker | Ability::Skitter => Aim::Leap,
+        }
+    }
+
+    /// Cooldown in seconds, range, and radius.
+    fn numbers(self) -> (f32, f32, f32) {
+        match self {
+            Ability::SlagShot => (4.0, 30.0, 1.5),
+            Ability::Stoke => (12.0, 0.0, 15.0),
+            Ability::PistonDash => (7.0, 14.0, 2.6),
+            Ability::Eruption => (40.0, 38.0, 10.0),
+            Ability::Hook => (9.0, 24.0, 1.2),
+            Ability::Devour => (14.0, 0.0, 12.0),
+            Ability::Stampede => (11.0, 0.0, 3.2),
+            Ability::Avalanche => (45.0, 34.0, 9.0),
+            Ability::Lance => (5.0, 38.0, 1.0),
+            Ability::Cloak => (14.0, 0.0, 3.0),
+            Ability::Pounce => (11.0, 20.0, 4.5),
+            Ability::Verdict => (42.0, 32.0, 5.0),
+            Ability::Decree => (7.0, 32.0, 1.6),
+            Ability::ShieldWall => (15.0, 0.0, 15.0),
+            Ability::Advance => (10.0, 13.0, 3.0),
+            Ability::Miracle => (75.0, 26.0, 12.0),
+            Ability::BallLightning => (9.0, 30.0, 6.0),
+            Ability::StaticField => (13.0, 0.0, 11.0),
+            Ability::Flicker => (9.0, 16.0, 5.0),
+            Ability::Storm => (48.0, 34.0, 12.0),
+            Ability::Knell => (6.0, 44.0, 6.0),
+            Ability::Peal => (12.0, 0.0, 13.0),
+            Ability::Haul => (11.0, 18.0, 2.6),
+            Ability::LastHour => (55.0, 75.0, 13.0),
+            Ability::Swarm => (6.0, 40.0, 5.0),
+            Ability::Clutch => (14.0, 0.0, 4.0),
+            Ability::Skitter => (10.0, 15.0, 3.5),
+            Ability::Hive => (50.0, 28.0, 5.0),
         }
     }
 
     /// Seconds between uses.
     pub fn cooldown(self) -> f32 {
-        [
-            4.0, 12.0, 7.0, 40.0, 9.0, 14.0, 11.0, 45.0, 5.0, 14.0, 11.0, 42.0,
-        ][self as usize]
+        self.numbers().0
     }
 
     /// How far it reaches from the commander.
     pub fn range(self) -> f32 {
-        [
-            30.0, 0.0, 14.0, 38.0, 24.0, 0.0, 0.0, 34.0, 38.0, 0.0, 20.0, 32.0,
-        ][self as usize]
+        self.numbers().1
     }
 
     /// Half the width of a line, or the radius of an area.
     pub fn radius(self) -> f32 {
-        [
-            1.5, 15.0, 2.6, 10.0, 1.2, 12.0, 3.2, 9.0, 1.0, 3.0, 4.5, 5.0,
-        ][self as usize]
+        self.numbers().2
     }
 }
 
@@ -146,6 +254,8 @@ pub(crate) struct Dash {
     pub direction: Vec2,
     pub way_left: f32,
     hit: Vec<UnitId>,
+    radius: f32,
+    damage: f32,
 }
 
 /// State of a player's commander beyond that of an ordinary unit.
@@ -172,6 +282,18 @@ pub(crate) struct Hero {
     /// Seconds left of the cloak.
     pub cloak: f32,
     pub leap: Option<Leap>,
+    /// Paragon: from 0 to 1, how many allies follow it, and what it draws from them.
+    pub followers: f32,
+    pub devotion: f32,
+    /// Tempest: from 0 to 1, charged by moving.
+    pub current: f32,
+    /// Toll: from 0 to 1, how firmly it stands.
+    pub anchor: f32,
+    /// Brood: from 0 to 1, how many drones it has, and how far the next one is.
+    pub swarm: f32,
+    pub assembly: f32,
+    /// Seconds until its drones come back.
+    pub swarming: f32,
     /// Building that the commander is on its way to.
     pub plan: Option<(Kind, Vec2)>,
 }
@@ -195,6 +317,13 @@ impl Hero {
             patience: 0.0,
             cloak: 0.0,
             leap: None,
+            followers: 0.0,
+            devotion: 0.0,
+            current: 0.0,
+            anchor: 0.0,
+            swarm: 0.0,
+            assembly: 0.0,
+            swarming: 0.0,
             plan: None,
         }
     }
@@ -269,6 +398,14 @@ pub enum ZoneKind {
     Falling,
     /// Follows the victim of a `Verdict`.
     Mark,
+    /// The fallen are about to rise.
+    Miracle,
+    /// Lightning strikes in here.
+    Storm,
+    /// Shells are raining on this place.
+    LastHour,
+    /// Makes drones.
+    Hive,
 }
 
 #[derive(Clone, Copy)]
@@ -300,13 +437,17 @@ impl World {
         self.players[player].hero.heat
     }
 
-    /// What the commander's passive has built up, from 0 to 1: heat, scrap or
-    /// patience.
+    /// What the commander's passive has built up, from 0 to 1: heat, scrap,
+    /// patience, devotion, current, footing or drones.
     pub fn charge(&self, player: usize) -> f32 {
         let hero = &self.players[player].hero;
         match hero.kind {
             Kind::Barrow => hero.load / FULL_LOAD,
             Kind::Shrike => hero.patience,
+            Kind::Paragon => hero.devotion,
+            Kind::Tempest => hero.current,
+            Kind::Toll => hero.anchor,
+            Kind::Brood => hero.swarm,
             _ => hero.heat / FULL_HEAT,
         }
     }
@@ -386,7 +527,7 @@ impl World {
                     if self.bodies[k].team == team
                         && self.position[k].distance(p) < ability.radius()
                     {
-                        self.units[k].stoked_until = until;
+                        self.units[k].status.give(Status::Stoked, until);
                     }
                 }
                 self.effect(EffectKind::Stoke, p, 0.4, ability.radius(), team);
@@ -398,8 +539,80 @@ impl World {
                     direction,
                     way_left: ability.range().min(offset.length().max(5.0)),
                     hit: Vec::new(),
+                    radius: ability.radius(),
+                    damage: DASH_DAMAGE,
                 });
                 self.units[i].orders.clear();
+            }
+            Ability::Decree => self.decree(owner as usize, i, direction),
+            Ability::ShieldWall => self.raise_wall(i),
+            Ability::Advance => {
+                hero.plan = None;
+                hero.dash = Some(Dash {
+                    direction,
+                    way_left: ability.range().min(offset.length().max(5.0)),
+                    hit: Vec::new(),
+                    radius: ability.radius(),
+                    damage: ADVANCE_DAMAGE,
+                });
+                self.units[i].orders.clear();
+                self.hasten(i);
+            }
+            Ability::Haul => {
+                hero.plan = None;
+                hero.dash = Some(Dash {
+                    direction,
+                    way_left: ability.range().min(offset.length().max(5.0)),
+                    hit: Vec::new(),
+                    radius: ability.radius(),
+                    damage: HAUL_DAMAGE,
+                });
+                hero.anchor = 1.0;
+                self.units[i].orders.clear();
+            }
+            Ability::BallLightning => self.throw_orb(i, direction),
+            Ability::StaticField => self.static_field(i),
+            Ability::Flicker => {
+                let to = p + offset.clamp_length_max(ability.range());
+                self.flicker(owner as usize, i, to);
+            }
+            Ability::Peal => self.peal(i),
+            Ability::Swarm => {
+                let to = p + offset.clamp_length_max(ability.range());
+                self.send_swarm(owner as usize, to);
+            }
+            Ability::Clutch => self.clutch(owner as usize, i),
+            Ability::Skitter => {
+                let to = p + offset.clamp_length_max(ability.range());
+                self.leap(owner as usize, i, to);
+                self.swarm(owner as usize, to, 1.0);
+            }
+            Ability::Miracle
+            | Ability::Storm
+            | Ability::Knell
+            | Ability::LastHour
+            | Ability::Hive => {
+                let (kind, duration, damage) = match ability {
+                    Ability::Miracle => (ZoneKind::Miracle, MIRACLE_DELAY, 0.0),
+                    Ability::Storm => (ZoneKind::Storm, STORM_SECONDS, 0.0),
+                    Ability::LastHour => (ZoneKind::LastHour, LAST_HOUR_SECONDS, 0.0),
+                    Ability::Hive => (ZoneKind::Hive, HIVE_SECONDS, 0.0),
+                    _ => {
+                        let damage = KNELL_DAMAGE * hero.anchored_power();
+                        (ZoneKind::Falling, KNELL_DELAY, damage)
+                    }
+                };
+                self.zones.push(Zone {
+                    kind,
+                    position: p + offset.clamp_length_max(ability.range()),
+                    radius: ability.radius(),
+                    team,
+                    owner,
+                    victim: None,
+                    age: 0.0,
+                    duration,
+                    damage,
+                });
             }
             Ability::Eruption => {
                 hero.add_heat(20.0);
@@ -512,10 +725,11 @@ impl World {
         self.velocity[i] = direction * DASH_SPEED;
         self.heading[i] = direction.to_angle();
 
+        let (dash_radius, dash_damage) = (dash.radius, dash.damage);
         let mut hit = std::mem::take(&mut dash.hit);
         for k in 0..self.units.len() {
             let offset = self.position[k] - self.position[i];
-            let reach = Ability::PistonDash.radius() + self.bodies[k].radius;
+            let reach = dash_radius + self.bodies[k].radius;
             if self.bodies[k].team == body.team
                 || offset.length_squared() > reach * reach
                 || hit.contains(&self.ids[k])
@@ -523,7 +737,7 @@ impl World {
                 continue;
             }
             hit.push(self.ids[k]);
-            self.combat.damage.push((k as u32, DASH_DAMAGE, body.owner));
+            self.combat.damage.push((k as u32, dash_damage, body.owner));
             // Throw them out of the way, to the side they are on.
             let side = direction.perp() * direction.perp_dot(offset).signum();
             let throw = 26.0 / self.bodies[k].mass.sqrt();
@@ -639,6 +853,24 @@ impl World {
             zone.age += DT;
             if zone.kind == ZoneKind::Mark {
                 return self.follow_victim(zone);
+            }
+            if zone.kind == ZoneKind::Miracle {
+                if zone.age >= zone.duration {
+                    self.raise_fallen(zone);
+                }
+                return zone.age < zone.duration;
+            }
+            match zone.kind {
+                ZoneKind::Storm => self.storm(zone),
+                ZoneKind::LastHour => new.extend(self.last_hour(zone)),
+                ZoneKind::Hive => self.run_hive(zone),
+                _ => {}
+            }
+            if matches!(
+                zone.kind,
+                ZoneKind::Storm | ZoneKind::LastHour | ZoneKind::Hive
+            ) {
+                return zone.age < zone.duration;
             }
             if zone.kind == ZoneKind::Lava {
                 self.blast(

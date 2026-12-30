@@ -1,46 +1,46 @@
 class_name CommanderChoice
 extends VBoxContainer
-## Cards to choose the own commander, for playing alone and for the lobby.
+## The crests of all commanders to choose from, for playing alone and for the lobby.
 
 signal chosen(kind: int)
 
 var _cards: Dictionary[int, Button] = {}
+var _chosen := -1
+var _title := Style.title("", 24)
+var _summary := Style.label("", 14, Color(Style.BONE, 0.8))
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 7)
+	add_theme_constant_override("separation", 5)
 	add_child(Style.heading("Your commander"))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	add_child(row)
 	for kind: int in Commanders.LIST:
-		var commander := Commanders.of(kind)
 		var card := MatchOptions.card(func() -> void: chosen.emit(kind))
-		card.custom_minimum_size = Vector2(0, 118)
+		card.custom_minimum_size = Vector2(0, 74)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.tooltip_text = _describe(commander)
-		var content := HBoxContainer.new()
-		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_theme_constant_override("separation", 8)
-		content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		MatchOptions.inside(card).add_child(content)
-		content.add_child(crest(kind, 48))
-		var texts := VBoxContainer.new()
-		texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		texts.alignment = BoxContainer.ALIGNMENT_CENTER
-		content.add_child(texts)
-		texts.add_child(Style.title(commander.name, 24))
-		var text := Style.label(commander.summary, 13, Color(Style.BONE, 0.8))
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		texts.add_child(text)
+		card.tooltip_text = _describe(Commanders.of(kind))
+		var picture := crest(kind, 44)
+		picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		MatchOptions.inside(card).add_child(picture)
+		card.mouse_entered.connect(_show.bind(kind))
+		card.mouse_exited.connect(func() -> void: _show(_chosen))
 		row.add_child(card)
 		_cards[kind] = card
+	add_child(_title)
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Without a width, it would wrap after every word and be endlessly high.
+	_summary.custom_minimum_size = Vector2(480, 0)
+	add_child(_summary)
 
 
 func display(kind: int) -> void:
 	for k in _cards:
 		_cards[k].set_pressed_no_signal(k == kind)
+	if kind != _chosen:
+		_chosen = kind
+		_show(kind)
 
 
 static func crest(kind: int, width: float) -> TextureRect:
@@ -52,6 +52,13 @@ static func crest(kind: int, width: float) -> TextureRect:
 	picture.custom_minimum_size = Vector2(width, width * 1.25)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return picture
+
+
+## What the one under the mouse is like, or else the chosen one.
+func _show(kind: int) -> void:
+	if kind in Commanders.LIST:
+		_title.text = Commanders.of(kind).title
+		_summary.text = Commanders.of(kind).summary
 
 
 static func _describe(commander: Dictionary) -> String:

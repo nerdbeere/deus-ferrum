@@ -40,6 +40,8 @@ Menus and tooltips keep the plain word where it explains a rule: "Metal", not "H
 | Paragon | The Standard Bearer | The god never died; doubting it is the crime |
 | Barrow | The Wreck Eater | The god is in every wreck, so every wreck must be eaten |
 | Tempest | The Caged Storm | There never was a god, only the storm it was built to hold |
+| Toll | The Siege Bell | The god sleeps, and has to be woken, whatever breaks |
+| Brood | The Machine Mother | The god will be born again, and every drone may be the one |
 
 ## Tone
 
@@ -120,6 +122,8 @@ Every commander has a shield with three nails on top and one sign in the middle.
 | Paragon | War banner | Dark bone |
 | Barrow | Glowing maw | Moss |
 | Tempest | Crystal in a broken ring | Night blue |
+| Toll | Bell with a burning clapper | Slate |
+| Brood | Ribbed brood chamber between eight legs | Amber brown |
 
 A crest shows who the commander is, never which team it is on. Teams are shown by blue and red alone.
 

@@ -7,6 +7,7 @@ use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::map::size_class;
+use crate::status::Status;
 use crate::world::{Body, DT, UnitId, World};
 use glam::{Vec2, Vec3};
 
@@ -64,12 +65,17 @@ impl Leap {
     }
 }
 
-/// The projectile of `Lance`.
+/// A shot that goes through everyone: `Lance` and `Decree`.
 pub(crate) struct Lance {
     pub shot: Projectile,
     owner: u8,
     way_left: f32,
     damage: f32,
+    /// Factor against giants and commanders.
+    against_great: f32,
+    radius: f32,
+    /// What it does to whoever it hits, and for how many ticks.
+    pub brand: Option<(Status, u32)>,
     hit: Vec<UnitId>,
 }
 
@@ -135,16 +141,33 @@ impl World {
         let hero = &mut self.players[player].hero;
         let damage = LANCE_DAMAGE * hero.patient_power();
         hero.patience = 0.0;
+        let mut lance = self.lance(i, direction, Ability::Lance, Look::Lance, damage);
+        lance.against_great = AGAINST_GREAT;
+        self.lances.push(lance);
+    }
+
+    /// Leaves from the commander's place, and is not in the world yet.
+    pub(crate) fn lance(
+        &self,
+        i: usize,
+        direction: Vec2,
+        ability: Ability,
+        look: Look,
+        damage: f32,
+    ) -> Lance {
         let p = self.position[i];
         let start = Vec3::new(p.x, self.level[i] + 2.2, p.y);
         let velocity = Vec3::new(direction.x, 0.0, direction.y) * LANCE_SPEED;
-        self.lances.push(Lance {
-            shot: Projectile::plain(start, velocity, Look::Lance, self.bodies[i].team),
-            owner: player as u8,
-            way_left: Ability::Lance.range(),
+        Lance {
+            shot: Projectile::plain(start, velocity, look, self.bodies[i].team),
+            owner: self.bodies[i].owner,
+            way_left: ability.range(),
             damage,
+            against_great: 1.0,
+            radius: ability.radius(),
+            brand: None,
             hit: Vec::new(),
-        });
+        }
     }
 
     pub(crate) fn fly_lances(&mut self) {
@@ -157,10 +180,10 @@ impl World {
             let (a, b) = (ground_plane(shot.previous), ground_plane(shot.position));
             let way = b - a;
             let mut found = Vec::new();
-            for target in self.combat.near_line(a, b, Ability::Lance.radius()) {
+            for target in self.combat.near_line(a, b, lance.radius) {
                 let along = (target.position - a).dot(way) / way.length_squared();
                 let closest = a + way * along.clamp(0.0, 1.0);
-                let reach = target.radius + Ability::Lance.radius();
+                let reach = target.radius + lance.radius;
                 if target.team != shot.team && target.position.distance(closest) < reach {
                     found.push(target.unit);
                 }
@@ -172,13 +195,16 @@ impl World {
                 }
                 lance.hit.push(self.ids[k]);
                 let factor = if is_great(self.bodies[k].kind) {
-                    AGAINST_GREAT
+                    lance.against_great
                 } else {
                     1.0
                 };
                 self.combat
                     .damage
                     .push((unit, lance.damage * factor, lance.owner));
+                if let Some((status, ticks)) = lance.brand {
+                    self.units[k].status.give(status, self.tick + ticks);
+                }
                 self.effect(EffectKind::Impact, self.position[k], 1.6, 0.9, shot.team);
             }
             lance.way_left > 0.0 && !self.is_solid(shot.position)
@@ -189,17 +215,7 @@ impl World {
     /// Jump over whatever is in between, to a place that is connected to this one.
     pub(crate) fn leap(&mut self, player: usize, i: usize, to: Vec2) {
         let from = self.position[i];
-        let class = size_class(self.bodies[i].radius);
-        let place = self
-            .map
-            .nearest_passable(class, from, None)
-            .map(|cell| self.map.component(class, cell))
-            .and_then(|component| self.map.nearest_passable(class, to, Some(component)));
-        let to = match place {
-            Some(cell) if cell == self.map.cell_at(to) => to,
-            Some(cell) => self.map.cell_center(cell),
-            None => from,
-        };
+        let to = self.landing_place(i, to);
         let ground = self.map.ground();
         let hero = &mut self.players[player].hero;
         hero.plan = None;
@@ -215,6 +231,22 @@ impl World {
         self.effect(EffectKind::Explosion, from, 0.3, 1.2, team);
     }
 
+    /// The closest place to `to` where a unit fits and from where it can walk back.
+    pub(crate) fn landing_place(&self, i: usize, to: Vec2) -> Vec2 {
+        let from = self.position[i];
+        let class = size_class(self.bodies[i].radius);
+        let place = self
+            .map
+            .nearest_passable(class, from, None)
+            .map(|cell| self.map.component(class, cell))
+            .and_then(|component| self.map.nearest_passable(class, to, Some(component)));
+        match place {
+            Some(cell) if cell == self.map.cell_at(to) => to,
+            Some(cell) => self.map.cell_center(cell),
+            None => from,
+        }
+    }
+
     /// Move a leaping commander. True if it is in the air.
     pub(crate) fn fly_leap(&mut self, player: usize, i: usize) -> bool {
         let Some(leap) = &mut self.players[player].hero.leap else {
@@ -227,7 +259,9 @@ impl World {
         if landed {
             let hero = &mut self.players[player].hero;
             hero.leap = None;
-            hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
+            if hero.kind == Kind::Shrike {
+                hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
+            }
             let heading = self.heading[i];
             self.units[i].settle(at, heading);
             let (radius, team) = (Ability::Pounce.radius(), self.bodies[i].team);

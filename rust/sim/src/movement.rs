@@ -34,7 +34,6 @@ const INSTANT: f32 = 100.0;
 /// Blocked by an ally this often in a row, a unit looks for another spot.
 const PATIENT_SHOTS: u8 = 3;
 /// Speed factor of units fired up by their commander.
-const STOKED_SPEED: f32 = 1.25;
 /// How far from its place an idle unit goes to meet an enemy.
 const LEASH: f32 = 14.0;
 
@@ -110,11 +109,9 @@ impl World {
                 STAMPEDE_SPEED
             } else if body.kind.is_commander() && hero.cloak > 0.0 {
                 CLOAK_SPEED
-            } else if unit.stoked_until > self.tick {
-                STOKED_SPEED
             } else {
                 1.0
-            };
+            } * unit.status.speed(self.tick);
             self.desired.push(decision.velocity * body.boost);
             body.pushing = decision.velocity != Vec2::ZERO && !unit.orders.is_empty();
             if let Some(index) = decision.unsolved_field

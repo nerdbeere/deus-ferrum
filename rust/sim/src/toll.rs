@@ -1,0 +1,86 @@
+//! The commander "Toll, the Siege Bell".
+//!
+//! Standing still, Toll digs in: it then reaches further than any tower and hits harder,
+//! above all buildings. On the move it is slow and weak, so it has to choose its place.
+
+use crate::combat::EffectKind;
+use crate::hero::{Ability, Hero, Zone, ZoneKind};
+use crate::kinds::Kind;
+use crate::status::Status;
+use crate::world::{DT, World};
+use glam::Vec2;
+
+/// Seconds without moving until it stands firm.
+const ANCHOR_SECONDS: f32 = 1.8;
+pub const ANCHORED_RANGE: f32 = 0.75;
+const ANCHORED_POWER: f32 = 0.6;
+pub(crate) const AGAINST_BUILDINGS: f32 = 1.6;
+
+pub(crate) const KNELL_DELAY: f32 = 1.0;
+pub(crate) const KNELL_DAMAGE: f32 = 900.0;
+const PEAL_DAMAGE: f32 = 240.0;
+const PEAL_THROW: f32 = 18.0;
+const PEAL_SECONDS: f32 = 2.0;
+pub(crate) const HAUL_DAMAGE: f32 = 220.0;
+pub(crate) const LAST_HOUR_SECONDS: f32 = 5.0;
+/// In ticks.
+const SHELL_INTERVAL: u32 = 12;
+const SHELL_DAMAGE: f32 = 800.0;
+const SHELL_RADIUS: f32 = 5.5;
+
+impl Hero {
+    /// Factor for the range of its attacks.
+    pub fn anchored_reach(&self) -> f32 {
+        1.0 + ANCHORED_RANGE * self.anchor
+    }
+
+    pub fn anchored_power(&self) -> f32 {
+        1.0 + ANCHORED_POWER * self.anchor
+    }
+}
+
+impl World {
+    pub(crate) fn update_tolls(&mut self) {
+        for player in 0..self.players.len() {
+            if self.players[player].hero.kind != Kind::Toll {
+                continue;
+            }
+            let commander = self.players[player].commander.and_then(|id| self.find(id));
+            // Being pushed around, or hauled, is not walking.
+            let is_firm = commander
+                .is_some_and(|i| self.units[i].orders.is_empty() || self.desired[i] == Vec2::ZERO);
+            let hero = &mut self.players[player].hero;
+            hero.anchor = if is_firm {
+                (hero.anchor + DT / ANCHOR_SECONDS).min(1.0)
+            } else {
+                0.0
+            };
+        }
+    }
+
+    pub(crate) fn peal(&mut self, i: usize) {
+        let (p, team) = (self.position[i], self.bodies[i].team);
+        let radius = Ability::Peal.radius();
+        self.blast(p, radius, PEAL_DAMAGE, self.bodies[i].owner, PEAL_THROW);
+        self.bless(p, radius, 1 - team, Status::Slowed, PEAL_SECONDS);
+        self.effect(EffectKind::Stoke, p, 0.4, radius, team);
+    }
+
+    /// One shell after the other comes down somewhere in the zone.
+    pub(crate) fn last_hour(&mut self, zone: &Zone) -> Option<Zone> {
+        if !self.tick.is_multiple_of(SHELL_INTERVAL) {
+            return None;
+        }
+        let angle = self.combat.random() * std::f32::consts::PI;
+        let distance = (self.combat.random() * 0.5 + 0.5).sqrt() * (zone.radius - 2.0);
+        Some(Zone {
+            kind: ZoneKind::Falling,
+            position: zone.position + Vec2::from_angle(angle) * distance,
+            radius: SHELL_RADIUS,
+            age: 0.0,
+            duration: 0.7,
+            damage: SHELL_DAMAGE,
+            ..*zone
+        })
+    }
+}

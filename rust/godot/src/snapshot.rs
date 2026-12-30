@@ -35,7 +35,7 @@ const MAX_SCORCHES: usize = 700;
 const SCORCH_SECONDS: f32 = 30.0;
 
 /// The last picture in `icons.svg`; the others are in the order of `Kind`.
-const BLIP_ICON: f32 = 15.0;
+const BLIP_ICON: f32 = 31.0;
 
 #[derive(Clone)]
 pub struct ViewSettings {
@@ -156,7 +156,7 @@ pub struct SnapshotMaker {
 /// Half a step in meters. The unit meshes use the same values.
 fn stride(kind: Kind) -> f32 {
     match kind {
-        Kind::Kiln | Kind::Barrow | Kind::Shrike => 1.1,
+        _ if kind.is_commander() => 1.1,
         Kind::Bot => 0.3,
         Kind::AntiArmor => 0.35,
         Kind::Colossus => 1.2,
@@ -166,7 +166,7 @@ fn stride(kind: Kind) -> f32 {
 
 fn icon_pixels(kind: Kind) -> f32 {
     match kind {
-        Kind::Kiln | Kind::Barrow | Kind::Shrike => 46.0,
+        Kind::Drone => 12.0,
         Kind::Bot => 15.0,
         Kind::AntiArmor => 19.0,
         Kind::Tank => 23.0,
@@ -176,6 +176,8 @@ fn icon_pixels(kind: Kind) -> f32 {
         Kind::Factory => 34.0,
         Kind::Bastion => 38.0,
         Kind::Core => 60.0,
+        // Commanders.
+        _ => 46.0,
     }
 }
 
@@ -450,8 +452,8 @@ impl SnapshotMaker {
             let turn = wrap(old_heading - heading);
             let relative = wrap(aim - heading);
             let relative_back = wrap(wrap(old_aim - old_heading) - relative);
-            // Cloaked units are marked by a phase beyond a full turn.
-            let phase = look.phase + if unit.is_cloaked { 100.0 } else { 0.0 };
+            // The condition is in the hundreds, far beyond a full turn.
+            let phase = look.phase + unit.condition as u8 as f32 * 100.0;
             let color = [packed as f32, phase, relative, relative_back];
             push(
                 &mut buffers[kind as usize],
@@ -476,15 +478,7 @@ impl SnapshotMaker {
                 push(&mut buffers[RINGS], axes, position, color, back, 0.0);
             }
             let health = unit.health();
-            let important = matches!(
-                kind,
-                Kind::Kiln
-                    | Kind::Barrow
-                    | Kind::Shrike
-                    | Kind::Colossus
-                    | Kind::Bastion
-                    | Kind::Core
-            );
+            let important = is_hero || matches!(kind, Kind::Colossus | Kind::Bastion | Kind::Core);
             let is_hurt = health < 1.0 && (selected || stats.radius >= 1.0);
             if is_visible && (important || is_hurt) {
                 let top = position + Vec3::Y * (stats.height + if is_hero { 2.6 } else { 0.5 });
@@ -495,13 +489,14 @@ impl SnapshotMaker {
                     (side == ENEMY) as u8 as f32 + 2.0 * (shield * 100.0).round(),
                     health,
                     match kind {
-                        Kind::Kiln | Kind::Barrow | Kind::Shrike => 92.0,
+                        _ if is_hero => 92.0,
                         Kind::Bastion => 80.0,
                         Kind::Core => 150.0,
                         _ => pixels,
                     },
                     match kind {
-                        Kind::Kiln | Kind::Barrow | Kind::Shrike | Kind::Core => 11.0,
+                        _ if is_hero => 11.0,
+                        Kind::Core => 11.0,
                         Kind::Colossus | Kind::Bastion => 7.0,
                         _ => 4.0,
                     },
@@ -544,7 +539,8 @@ impl SnapshotMaker {
                 selected as u8 as f32,
             ];
             let out = match kind {
-                Kind::Kiln | Kind::Barrow | Kind::Shrike | Kind::Colossus => big_icons,
+                Kind::Colossus => big_icons,
+                _ if kind.is_commander() => big_icons,
                 _ if !kind.is_mobile() => big_icons,
                 _ => &mut buffers[ICONS],
             };
@@ -664,7 +660,7 @@ impl SnapshotMaker {
     /// How far enemy bastions near our commander reach.
     fn reaches(&self, known: &Known, me: &PlayerView, out: &mut Vec<f32>) {
         /// Kind of zone, after those of `ZoneKind`.
-        const REACH: f32 = 4.0;
+        const REACH: f32 = 8.0;
         const NEAR: f32 = 14.0;
         let range = Kind::Bastion
             .stats()
@@ -767,6 +763,12 @@ fn shots(known: &Known, team: u8, out: &mut Vec<f32>) {
             Look::Thorn => (1.6, 0.16, glow * 1.8),
             Look::Lance => (4.5, 0.42, glow * 2.2),
             Look::Judgement => (2.6, 0.8, glow * 1.2 + FIRE * 1.4),
+            Look::Verse => (1.2, 0.2, glow * 1.7 + FIRE * 0.4),
+            Look::Decree => (3.4, 0.7, glow * 1.6 + FIRE * 0.7),
+            Look::Spark => (1.8, 0.14, glow * 2.0 + Vec3::splat(0.4)),
+            Look::Orb => (1.3, 1.3, glow * 1.8 + Vec3::splat(0.5)),
+            Look::Bell => (1.2, 0.5, FIRE * 1.2 + STEEL * 0.5),
+            Look::Sting => (1.0, 0.14, glow * 1.8),
         };
         let velocity = shot.velocity.get();
         let axes = along(velocity, length, width);

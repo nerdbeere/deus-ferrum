@@ -96,6 +96,54 @@ A lean raptor with a rail lance and cloaking vanes on its back. It hunts single 
 | E | Pounce | Leaps to a place, also over cliffs, and hurts enemies where it lands |
 | R | Verdict | Marks the greatest enemy in a circle and executes it a moment later. The more health it has lost, the more this hurts. Breaking the line of sight saves it |
 
+### Paragon, the Standard Bearer
+
+An upright knight with a tower shield and a banner. It leads the army instead of replacing it: among many allies it is strong, alone it is weak.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Devotion | The more allied units follow it, the harder it hits and the less damage it takes. All allies around it take a little less damage |
+| Q | Decree | Skillshot along a line. Goes through everyone; those it hits take more damage from everything for a while |
+| W | Shield Wall | Allies around it take less than half the damage for a moment |
+| E | Advance | Charges ahead. Allies around it run much faster |
+| R | Miracle | Units of its team that fell in an area shortly before come back, and their wrecks are used up |
+
+### Tempest, the Caged Storm
+
+A hovering engine built around a crystal. It is made against crowds and has to keep moving to stay charged.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Current | Moving charges it. The fuller the charge, the more enemies its next attack jumps to |
+| Q | Ball Lightning | A slow ball along a line that strikes everyone it passes |
+| W | Static Field | Hurts enemies around it and halves their speed |
+| E | Flicker | Is somewhere else at once, also across cliffs, and leaves a discharge behind |
+| R | Storm | Lightning strikes again and again within an area and slows everyone in it |
+
+### Toll, the Siege Bell
+
+A bell tower on four legs with a long gun. Dug in, it reaches further than a bastion; on the move it is slow and weak. It has to choose its place, and the enemy has to get there.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Footing | Standing still, it digs in: it reaches much further and hits harder. Its attacks are strongest against buildings |
+| Q | Knell | A heavy shell on an area, with a long way to fall |
+| W | Peal | Rings its bell, which throws enemies back and slows them |
+| E | Haul | Throws its anchor and drags itself there. It stands firm at once |
+| R | Last Hour | Shells rain on an area from very far away |
+
+### Brood, the Machine Mother
+
+A low crawler with brood chambers on its back. It never fights alone: it builds drones all the time, and without them it is almost harmless.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Drones | Builds a drone every few seconds, up to a limit. They follow it and die with it |
+| Q | Swarm | Sends all drones to a place. They come back after a while |
+| W | Clutch | Several drones at once |
+| E | Skitter | Jumps to a place, also over cliffs, and calls its drones along |
+| R | Hive | A hive that makes one drone after the other, beyond the usual limit; those too many soon fall apart |
+
 Every commander needs what these two have: one theme that shows in its silhouette, its colors, its passive and all of its abilities.
 
 ### Death and respawn
@@ -106,13 +154,16 @@ Every commander needs what these two have: one theme that shows in its silhouett
 
 ### Commander types and tech trees
 
-Each commander type has its own abilities and its own tech tree. Kiln, Barrow and Shrike can be played; everyone picks theirs in the lobby. Proposed types:
+Each commander type has its own abilities and its own tech tree. All seven can be played; everyone picks theirs in the lobby. Their styles, and proposed tree branches:
 
 | Type | Style | Tree branches |
 |---|---|---|
 | Kiln | Fights in the front line and heats up | Armor, fire, mobility |
 | Barrow | Feeds on wrecks and spends them | Hopper, claw, reclaim |
-| Marshal | Strengthens the army around it | Repair, unit bonuses, shields |
+| Paragon | Strengthens the army around it | Protection, unit bonuses, miracles |
+| Tempest | Strikes crowds and keeps moving | Charge, area, mobility |
+| Toll | Digs in and outranges | Range, siege, footing |
+| Brood | Fights through its drones | Numbers, drone types, hives |
 | Shrike | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
 
 ### Team level
@@ -333,7 +384,7 @@ Every map works in both modes. Principles:
 
 ## Not built yet
 
-Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, voices, and the commanders Paragon and Tempest.
+Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, and voices.
 
 ## Deliberately left out
 

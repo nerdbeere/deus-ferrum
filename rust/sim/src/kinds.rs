@@ -24,6 +24,16 @@ pub enum Kind {
     Barrow,
     /// Commander: a hunter that cloaks and kills single large targets.
     Shrike,
+    /// Commander: a knight that is as strong as the army around it.
+    Paragon,
+    /// Commander: a hovering engine that throws lightning into crowds.
+    Tempest,
+    /// Commander: a walking gun that stands still to outrange everything.
+    Toll,
+    /// Commander: a mother of drones.
+    Brood,
+    /// Belongs to Brood.
+    Drone,
 }
 
 /// How a shot gets to its target.
@@ -79,7 +89,7 @@ pub(crate) const LARGE: f32 = 1.5;
 
 const UNIT_SIGHT: f32 = 35.0;
 
-static STATS: [Stats; 14] = [
+static STATS: [Stats; 19] = [
     Stats {
         radius: 1.4,
         height: 4.2,
@@ -362,6 +372,121 @@ static STATS: [Stats; 14] = [
             spread: 0.0,
         }),
     },
+    Stats {
+        radius: 1.4,
+        height: 4.3,
+        health: 9200.0,
+        speed: 7.6,
+        acceleration: 160.0,
+        turn_rate: 22.0,
+        vehicle: false,
+        mass: 22.0,
+        sight: 45.0,
+        radar: 70.0,
+        weapon: Some(Weapon {
+            range: 20.0,
+            min_range: 0.0,
+            reload: 0.8,
+            damage: 230.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Homing(55.0),
+            muzzle: 2.8,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.3,
+        height: 4.2,
+        health: 7600.0,
+        speed: 8.2,
+        acceleration: 180.0,
+        turn_rate: 24.0,
+        vehicle: false,
+        mass: 16.0,
+        sight: 45.0,
+        radar: 70.0,
+        weapon: Some(Weapon {
+            range: 20.0,
+            min_range: 0.0,
+            reload: 0.9,
+            damage: 250.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Homing(90.0),
+            muzzle: 2.8,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.7,
+        height: 4.6,
+        health: 11500.0,
+        speed: 6.2,
+        acceleration: 140.0,
+        turn_rate: 18.0,
+        vehicle: false,
+        mass: 34.0,
+        sight: 45.0,
+        radar: 70.0,
+        weapon: Some(Weapon {
+            range: 20.0,
+            min_range: 0.0,
+            reload: 1.7,
+            damage: 430.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Homing(42.0),
+            muzzle: 4.0,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.5,
+        height: 3.4,
+        health: 8200.0,
+        speed: 7.4,
+        acceleration: 160.0,
+        turn_rate: 22.0,
+        vehicle: false,
+        mass: 20.0,
+        sight: 45.0,
+        radar: 70.0,
+        weapon: Some(Weapon {
+            range: 18.0,
+            min_range: 0.0,
+            reload: 0.8,
+            damage: 170.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Homing(50.0),
+            muzzle: 2.4,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 0.4,
+        height: 0.7,
+        health: 240.0,
+        speed: 11.0,
+        acceleration: 60.0,
+        turn_rate: 18.0,
+        vehicle: false,
+        mass: 0.7,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 12.0,
+            min_range: 0.0,
+            reload: 0.35,
+            damage: 22.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Bullet(55.0),
+            muzzle: 0.6,
+            spread: 0.03,
+        }),
+    },
 ];
 
 /// What a building costs.
@@ -372,7 +497,7 @@ pub struct Structure {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 14] = [
+    pub const ALL: [Kind; 19] = [
         Kind::Kiln,
         Kind::Bot,
         Kind::AntiArmor,
@@ -387,9 +512,22 @@ impl Kind {
         Kind::Core,
         Kind::Barrow,
         Kind::Shrike,
+        Kind::Paragon,
+        Kind::Tempest,
+        Kind::Toll,
+        Kind::Brood,
+        Kind::Drone,
     ];
 
-    pub const COMMANDERS: [Kind; 3] = [Kind::Kiln, Kind::Barrow, Kind::Shrike];
+    pub const COMMANDERS: [Kind; 7] = [
+        Kind::Kiln,
+        Kind::Barrow,
+        Kind::Shrike,
+        Kind::Paragon,
+        Kind::Tempest,
+        Kind::Toll,
+        Kind::Brood,
+    ];
 
     /// What a factory makes.
     pub const PRODUCTS: [Kind; 5] = [
@@ -409,7 +547,7 @@ impl Kind {
     }
 
     pub fn is_light(self) -> bool {
-        matches!(self, Kind::Bot | Kind::AntiArmor)
+        matches!(self, Kind::Bot | Kind::AntiArmor | Kind::Drone)
     }
 
     /// `None` for everything that the player cannot build.

@@ -3,7 +3,7 @@ extends Node3D
 
 const WALK_SPEED := 9.0
 const SPACING := 7.0
-const ALL_DISTANCE := 36.0
+const ALL_DISTANCE := 48.0
 const ONE_DISTANCE := 17.0
 
 var _walks := true
@@ -30,6 +30,9 @@ func _ready() -> void:
 		"Paragon": ParagonMesh.build(),
 		"Barrow": BarrowMesh.build(),
 		"Tempest": TempestMesh.build(),
+		"Toll": TollMesh.build(),
+		"Brood": BroodMesh.build(),
+		"Drone": BroodMesh.drone(),
 	}
 	for title in meshes:
 		_add(title, meshes[title], _place(_commanders.size(), meshes.size()), material)

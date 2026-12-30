@@ -4,6 +4,13 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+- **Four more commanders**, seven in all:
+  - **Paragon, the Standard Bearer,** is as strong as the army around him. He protects it, and brings back the fallen.
+  - **Tempest, the Caged Storm,** throws lightning into crowds and has to keep moving to stay charged.
+  - **Toll, the Siege Bell,** digs in and outranges everything, but is slow and weak on the move.
+  - **Brood, the Machine Mother,** never fights alone: she builds drones and sends them ahead.
+
 ### Changed
 
 - **Bastions are to be feared.** They look down on you with a horned skull, and follow the rules of League of Legends: come alone and they shoot you, and they never miss. Come with a wave and they shoot it first, unless you hurt an enemy commander next to them. Every further hit on you is harder. A red border shows how far they reach.

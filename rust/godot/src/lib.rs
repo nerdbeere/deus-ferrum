@@ -9,8 +9,8 @@ use godot::prelude::*;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::{
-    Ability, Aim, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, EffectKind, Kind, MARGIN,
-    Mode, REPAIR_RADIUS, UnitId, VISION_CELL,
+    ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT,
+    EffectKind, Kind, MARGIN, Mode, REPAIR_RADIUS, UnitId, VISION_CELL,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -84,6 +84,16 @@ impl GameSim {
     const BARROW: i64 = Kind::Barrow as i64;
     #[constant]
     const SHRIKE: i64 = Kind::Shrike as i64;
+    #[constant]
+    const PARAGON: i64 = Kind::Paragon as i64;
+    #[constant]
+    const TEMPEST: i64 = Kind::Tempest as i64;
+    #[constant]
+    const TOLL: i64 = Kind::Toll as i64;
+    #[constant]
+    const BROOD: i64 = Kind::Brood as i64;
+    #[constant]
+    const DRONE: i64 = Kind::Drone as i64;
     #[constant]
     const BOT: i64 = Kind::Bot as i64;
     #[constant]
@@ -317,7 +327,7 @@ impl GameSim {
             for unit in &self.snapshot.units {
                 let size = match unit.kind {
                     Kind::Core => 9,
-                    Kind::Kiln | Kind::Barrow | Kind::Shrike => 7,
+                    _ if unit.kind.is_commander() => 7,
                     Kind::Colossus | Kind::Bastion | Kind::Factory => 5,
                     _ if unit.kind.is_mobile() => 2,
                     _ => 3,
@@ -419,8 +429,7 @@ impl GameSim {
         self.my_commander() as i64
     }
 
-    /// What the commander's passive has built up, from 0 to 1: Kiln's heat, Barrow's load or
-    /// Shrike's patience.
+    /// What the commander's passive has built up, from 0 to 1: heat, load, patience, ...
     #[func]
     fn charge(&self) -> f32 {
         self.snapshot.charge
@@ -742,12 +751,16 @@ impl GameSim {
     fn reach(&self, kind: i64) -> f32 {
         let kind = Kind::ALL[kind as usize];
         let stats = kind.stats();
+        let footing = match kind {
+            Kind::Toll => 1.0 + ANCHORED_RANGE * self.snapshot.charge,
+            _ => 1.0,
+        };
         match kind {
             Kind::RepairPad => REPAIR_RADIUS,
             _ => stats
                 .weapon
                 .as_ref()
-                .map_or(stats.radar, |weapon| weapon.range),
+                .map_or(stats.radar, |weapon| weapon.range * footing),
         }
     }
 

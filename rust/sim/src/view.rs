@@ -5,6 +5,7 @@ use crate::combat::{EffectKind, Look};
 use crate::game::Match;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
+use crate::status::Status;
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -61,7 +62,37 @@ pub struct UnitView {
     built: u8,
     flash: u8,
     pub is_stoked: bool,
-    pub is_cloaked: bool,
+    pub condition: Condition,
+}
+
+/// The most important thing that is going on with a unit, as far as it can be seen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum Condition {
+    Normal,
+    /// Only its own team, and whoever is very close, gets to see it.
+    Cloaked,
+    /// Protected by Paragon.
+    Walled,
+    Branded,
+    Slowed,
+}
+
+impl Condition {
+    fn of(world: &World, id: UnitId) -> Self {
+        let has = |status| world.has_status(id, status);
+        if world.is_cloaked(id) {
+            Condition::Cloaked
+        } else if has(Status::Walled) {
+            Condition::Walled
+        } else if has(Status::Branded) {
+            Condition::Branded
+        } else if has(Status::Slowed) {
+            Condition::Slowed
+        } else {
+            Condition::Normal
+        }
+    }
 }
 
 impl UnitView {
@@ -80,7 +111,7 @@ impl UnitView {
             built: (world.build_progress(id) * 15.0) as u8,
             flash: ((1.0 - world.seconds_since_hit(id) * 6.0).max(0.0) * 15.0) as u8,
             is_stoked: world.is_stoked(id),
-            is_cloaked: world.is_cloaked(id),
+            condition: Condition::of(world, id),
         }
     }
 
@@ -110,7 +141,7 @@ impl UnitView {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct HeroView {
     pub unit: UnitId,
-    /// From 0 to 1: Kiln's heat, Barrow's load or Shrike's patience.
+    /// From 0 to 1: what its passive has built up.
     pub charge: f32,
     /// In relation to full health.
     pub shield: f32,
