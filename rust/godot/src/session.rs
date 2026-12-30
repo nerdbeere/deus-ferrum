@@ -8,8 +8,8 @@ use godot::classes::Image;
 use godot::classes::image::Format;
 use godot::prelude::*;
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, PORT, Playout, Search, Sender, Server, ServerMessage, Start,
-    connect,
+    ClientMessage, Lobby, LobbyChange, PORT, Playout, Room, RoomInfo, Search, Sender, Server,
+    ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Command, Kind, Map, MapId, Mode};
@@ -33,6 +33,10 @@ struct State {
     /// Why the connection ended or never happened.
     error: String,
     me: u32,
+    /// What friends need to join, in a match on the internet.
+    code: String,
+    /// The connection was lost and is being made again.
+    is_returning: bool,
     lobby: Option<Lobby>,
     sender: Option<Arc<Sender>>,
     game: Option<Arc<Running>>,
@@ -61,6 +65,20 @@ impl Running {
     }
 }
 
+/// Open rooms of the internet server, asked for now and then.
+#[derive(Default)]
+struct RoomList {
+    rooms: Vec<RoomInfo>,
+    /// Why there is no list, or empty.
+    error: String,
+    is_asking: bool,
+    asked: Option<Instant>,
+}
+
+const ASK_ROOMS: Duration = Duration::from_secs(3);
+/// How long to try to get back into a match.
+const RETURN_TIME: Duration = Duration::from_secs(60);
+
 #[derive(Default)]
 struct Link {
     state: Mutex<State>,
@@ -78,6 +96,7 @@ struct Session {
     link: Arc<Link>,
     server: Option<Server>,
     search: Option<Search>,
+    rooms: Arc<Mutex<RoomList>>,
     /// Changes with every new match.
     game: Option<Gd<GameSim>>,
 }
@@ -120,7 +139,7 @@ impl Session {
         self.leave();
         match Server::start(public, mode_from(mode)) {
             Ok(server) => {
-                self.join_address(Ok(server.address()), name.to_string());
+                self.join_address(Ok(server.address()), name.to_string(), Room::Any);
                 self.server = Some(server);
             }
             Err(error) => lock(&self.link.state).error = format!("Could not host: {error}"),
@@ -131,14 +150,75 @@ impl Session {
     #[func]
     fn join(&mut self, address: GString, name: GString) {
         self.leave();
-        let address = address.to_string();
-        let address = address.trim();
-        let full = if address.contains(':') {
-            address.to_string()
-        } else {
-            format!("{address}:{PORT}")
-        };
-        self.join_address(Err(full), name.to_string());
+        self.join_address(Err(with_port(&address)), name.to_string(), Room::Any);
+    }
+
+    /// Open a room on an internet server. Strangers only find it if it is `open`.
+    #[func]
+    fn create_room(&mut self, server: GString, name: GString, open: bool) {
+        self.leave();
+        let room = Room::New { is_open: open };
+        self.join_address(Err(with_port(&server)), name.to_string(), room);
+    }
+
+    #[func]
+    fn join_room(&mut self, server: GString, code: GString, name: GString) {
+        self.leave();
+        let room = Room::Code(code.to_string());
+        self.join_address(Err(with_port(&server)), name.to_string(), room);
+    }
+
+    /// Open rooms of an internet server. Call this regularly while the list is visible.
+    /// `error` says why there are none; `is_known` is false before the first answer.
+    #[func]
+    fn rooms(&mut self, server: GString) -> VarDictionary {
+        let mut list = lock(&self.rooms);
+        let is_due = list.asked.is_none_or(|asked| asked.elapsed() > ASK_ROOMS);
+        if is_due && !list.is_asking {
+            list.is_asking = true;
+            let rooms = self.rooms.clone();
+            let server = with_port(&server);
+            let thread = std::thread::Builder::new().name("room list".into());
+            let thread = thread.spawn(move || {
+                let answer = find(&server).and_then(|address| {
+                    list_rooms(address).map_err(|error| format!("No answer ({error})."))
+                });
+                let (found, error) = match answer {
+                    Ok(found) => (found, String::new()),
+                    Err(error) => (Vec::new(), error),
+                };
+                *lock(&rooms) = RoomList {
+                    rooms: found,
+                    error,
+                    is_asking: false,
+                    asked: Some(Instant::now()),
+                };
+            });
+            list.is_asking = thread.is_ok();
+        }
+        let rooms: Array<VarDictionary> = list
+            .rooms
+            .iter()
+            .map(|room| {
+                vdict! {
+                    "code": room.code.as_str(),
+                    "host": room.host.as_str(),
+                    "players": room.players as i64,
+                    "mode": room.mode as i64,
+                }
+            })
+            .collect();
+        vdict! {
+            "rooms": rooms,
+            "is_known": list.asked.is_some(),
+            "error": list.error.as_str(),
+        }
+    }
+
+    /// Whether the connection was lost during a match and is being made again.
+    #[func]
+    fn is_returning(&self) -> bool {
+        lock(&self.link.state).is_returning
     }
 
     #[func]
@@ -221,6 +301,7 @@ impl Session {
             "turrets": lobby.rules.turrets,
             "repair_pads": lobby.rules.repair_pads,
             "is_host": lobby.host == state.me,
+            "code": state.code.as_str(),
             "can_start": has(0) && has(1),
             "slots": slots,
         }
@@ -332,14 +413,14 @@ impl Session {
     }
 
     /// The address is either known or still has to be looked up.
-    fn join_address(&mut self, address: Result<SocketAddr, String>, name: String) {
+    fn join_address(&mut self, address: Result<SocketAddr, String>, name: String, room: Room) {
         let link = Arc::new(Link::default());
         lock(&link.state).phase = Phase::Connecting;
         self.link = link.clone();
         std::thread::Builder::new()
             .name("client".into())
             .spawn(move || {
-                let error = run(&link, address, &name);
+                let error = run(&link, address, &name, room);
                 let mut state = lock(&link.state);
                 *state = State::default();
                 if !link.is_closed.load(Ordering::Relaxed) {
@@ -356,23 +437,75 @@ impl Drop for Session {
     }
 }
 
-/// Follow the server until the connection ends. Returns why.
-fn run(link: &Link, address: Result<SocketAddr, String>, name: &str) -> String {
-    let address = match address {
+/// `address` is a name or number, optionally with a port.
+fn with_port(address: &GString) -> String {
+    let address = address.to_string();
+    let address = address.trim();
+    if address.contains(':') {
+        address.to_string()
+    } else {
+        format!("{address}:{PORT}")
+    }
+}
+
+fn find(server: &str) -> Result<SocketAddr, String> {
+    let found: Vec<SocketAddr> = server.to_socket_addrs().into_iter().flatten().collect();
+    // The older kind of address works in more places.
+    let best = found.iter().find(|address| address.is_ipv4());
+    let best = best.or(found.first()).copied();
+    best.ok_or_else(|| format!("There is no computer called {server}."))
+}
+
+/// How a connection ended.
+enum End {
+    Refused(String),
+    Lost,
+    /// During a match, which goes on without us.
+    LostInMatch(Room),
+}
+
+/// Follow the server until there is no way to go on. Returns why.
+fn run(link: &Link, address: Result<SocketAddr, String>, name: &str, mut room: Room) -> String {
+    let address = match address.or_else(|text| find(&text)) {
         Ok(address) => address,
-        Err(text) => {
-            let found = text.to_socket_addrs().ok();
-            match found.and_then(|mut all| all.find(SocketAddr::is_ipv4)) {
-                Some(address) => address,
-                None => return format!("There is no computer called {text}."),
-            }
+        Err(error) => return error,
+    };
+    let mut lost: Option<Instant> = None;
+    loop {
+        let end = match connect(address, name, room.clone()) {
+            Ok((sender, receiver)) => follow(link, sender, receiver, &mut lost),
+            Err(_) if lost.is_some() => End::LostInMatch(room.clone()),
+            Err(error) => return format!("No answer from {address} ({error})."),
+        };
+        if link.is_closed.load(Ordering::Relaxed) {
+            return String::new();
         }
-    };
-    let (sender, mut receiver) = match connect(address, name) {
-        Ok(connection) => connection,
-        Err(error) => return format!("No answer from {address} ({error})."),
-    };
-    let sender = Arc::new(sender);
+        room = match end {
+            End::Refused(reason) => return reason,
+            End::Lost => return "The connection to the host was lost.".into(),
+            End::LostInMatch(back) => back,
+        };
+        if lost.get_or_insert_with(Instant::now).elapsed() > RETURN_TIME {
+            return "The connection was lost, and the server does not answer.".into();
+        }
+        {
+            let mut state = lock(&link.state);
+            state.phase = Phase::Connecting;
+            state.is_returning = true;
+            state.game = None;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// From the first message to the end of the connection. `lost` is cleared as soon as a
+/// match is running again.
+fn follow(
+    link: &Link,
+    sender: Arc<Sender>,
+    mut receiver: hb_net::Receiver,
+    lost: &mut Option<Instant>,
+) -> End {
     lock(&link.state).sender = Some(sender.clone());
 
     // Reading on another thread tells when messages really arrive.
@@ -386,10 +519,11 @@ fn run(link: &Link, address: Result<SocketAddr, String>, name: &str) -> String {
         }
     });
     if let Err(error) = reader {
-        return error.to_string();
+        return End::Refused(error.to_string());
     }
 
     let mut refusal = None;
+    let mut back = None;
     let mut playing: Option<Playing> = None;
     for (arrival, message) in messages {
         // The game may have left in the meantime.
@@ -397,7 +531,12 @@ fn run(link: &Link, address: Result<SocketAddr, String>, name: &str) -> String {
             break;
         }
         match message {
-            ServerMessage::Welcome(id) => lock(&link.state).me = id,
+            ServerMessage::Welcome { you, code, key } => {
+                let mut state = lock(&link.state);
+                state.me = you;
+                state.code = code.clone();
+                back = Some(Room::Back { code, key });
+            }
             ServerMessage::Refused(reason) => refusal = Some(reason),
             ServerMessage::Lobby(lobby) => {
                 let mut state = lock(&link.state);
@@ -418,12 +557,19 @@ fn run(link: &Link, address: Result<SocketAddr, String>, name: &str) -> String {
                 if let Some(playing) = &mut playing {
                     playing.known.apply(*update);
                     playing.show(link, &sender, arrival);
+                    *lost = None;
                 }
             }
+            // The receiver takes care of these, or they answer other questions.
+            ServerMessage::Rooms(_) | ServerMessage::Ping | ServerMessage::Packed(_) => {}
         }
     }
     sender.close();
-    refusal.unwrap_or("The connection to the host was lost.".into())
+    match (refusal, back) {
+        (Some(reason), _) => End::Refused(reason),
+        (None, Some(back)) if playing.is_some() => End::LostInMatch(back),
+        _ => End::Lost,
+    }
 }
 
 /// What the client thread needs during a match.
@@ -485,6 +631,7 @@ impl Playing {
             let mut state = lock(&link.state);
             state.game = Some(running);
             state.phase = Phase::Playing;
+            state.is_returning = false;
         }
     }
 }

@@ -1,14 +1,17 @@
 //! A connection to a server.
 
-use crate::protocol::{ClientMessage, ServerMessage, VERSION, encode, read};
+use crate::pack::Unpacker;
+use crate::protocol::{ClientMessage, Room, RoomInfo, ServerMessage, VERSION, encode, read};
 use hb_sim::DT;
 use std::io::{self, BufReader, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
 const LONGEST_MESSAGE: usize = 8 << 20;
+/// The server pings every few seconds. After this much silence it is gone.
+const SILENCE: Duration = Duration::from_secs(10);
 
 pub struct Sender(Mutex<TcpStream>);
 
@@ -26,24 +29,55 @@ impl Sender {
     }
 }
 
-pub struct Receiver(BufReader<TcpStream>);
+pub struct Receiver {
+    reader: BufReader<TcpStream>,
+    sender: Arc<Sender>,
+    unpacker: Unpacker,
+}
 
 impl Receiver {
     /// Waits for the next message.
     pub fn receive(&mut self) -> io::Result<ServerMessage> {
-        read(&mut self.0, LONGEST_MESSAGE)
+        loop {
+            match read(&mut self.reader, LONGEST_MESSAGE)? {
+                ServerMessage::Ping => self.sender.send(&ClientMessage::Pong),
+                ServerMessage::Packed(bytes) => {
+                    let update = self.unpacker.unpack(&bytes)?;
+                    return Ok(ServerMessage::Team(Box::new(update)));
+                }
+                message => return Ok(message),
+            }
+        }
     }
 }
 
-pub fn connect(address: SocketAddr, name: &str) -> io::Result<(Sender, Receiver)> {
+pub fn connect(address: SocketAddr, name: &str, room: Room) -> io::Result<(Arc<Sender>, Receiver)> {
     let stream = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT)?;
     stream.set_nodelay(true)?;
-    let sender = Sender(Mutex::new(stream.try_clone()?));
+    stream.set_read_timeout(Some(SILENCE))?;
+    stream.set_write_timeout(Some(SILENCE))?;
+    let sender = Arc::new(Sender(Mutex::new(stream.try_clone()?)));
     sender.send(&ClientMessage::Hello {
         version: VERSION.to_string(),
         name: name.to_string(),
+        room,
     });
-    Ok((sender, Receiver(BufReader::with_capacity(1 << 16, stream))))
+    let receiver = Receiver {
+        reader: BufReader::with_capacity(1 << 16, stream),
+        sender: sender.clone(),
+        unpacker: Unpacker::default(),
+    };
+    Ok((sender, receiver))
+}
+
+/// The rooms of an internet server that everyone may join.
+pub fn list_rooms(address: SocketAddr) -> io::Result<Vec<RoomInfo>> {
+    let (_, mut receiver) = connect(address, "", Room::List)?;
+    match receiver.receive()? {
+        ServerMessage::Rooms(rooms) => Ok(rooms),
+        ServerMessage::Refused(reason) => Err(io::Error::other(reason)),
+        _ => Err(io::Error::other("unexpected answer")),
+    }
 }
 
 /// Finds an even rhythm in updates that arrive unevenly.

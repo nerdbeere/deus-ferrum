@@ -26,12 +26,15 @@ var _size_label: Label
 var _found: VBoxContainer
 var _address := LineEdit.new()
 var _shown_matches: Array = []
+var _online := OnlinePage.new()
 
 var _lobby_options: MatchOptions
 var _lobby_commander := CommanderChoice.new()
 var _teams: Array[VBoxContainer] = []
 var _start: Button
 var _lobby_hint: Label
+var _lobby_code := HBoxContainer.new()
+var _code_label: Label
 var _shown_lobby := {}
 ## Set when the match starts without showing the lobby: what is still to be set up.
 var _quick_start := {}
@@ -43,6 +46,10 @@ func _ready() -> void:
 	add_child(Backdrop.new())
 	_build_home()
 	_add_page("solo", "Go to war", _build_solo())
+	_online.session = session
+	_online.create.connect(func(server: String, is_open: bool) -> void: session.create_room(server, _name.text, is_open))
+	_online.join.connect(func(server: String, code: String) -> void: session.join_room(server, code, _name.text))
+	_add_page("online", "Play online", _online)
 	_add_page("join", "Join a match", _build_join())
 	_add_page("settings", "Settings", SettingsPage.new())
 	_add_page("licenses", "Licenses", _build_licenses())
@@ -75,7 +82,10 @@ func _process(delta: float) -> void:
 		_update_lobby()
 	elif phase == Session.OFFLINE:
 		_quick_start = {}
-	_message.text = "One moment ..." if is_waiting else session.error()
+	if session.is_returning():
+		_message.text = "The connection was lost. Going back into the match ..."
+	else:
+		_message.text = "One moment ..." if is_waiting else session.error()
 
 	if updater.state == Updater.State.DOWNLOADING:
 		_update_label.text = "Downloading version %s  %d%%" % [updater.version, roundi(updater.progress() * 100.0)]
@@ -138,8 +148,9 @@ func _build_home() -> void:
 	_home.add_child(logo)
 	_home.add_child(_gap(30))
 	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
-	_add_entry("host", "Host a match", "Others in your network can join.", _host)
-	_add_entry("join", "Join a match", "Find matches in your network.", _open.bind("join"))
+	_add_entry("online", "Play online", "Meet friends over the internet.", _open.bind("online"))
+	_add_entry("host", "Host at home", "Others in your network can join.", _host)
+	_add_entry("join", "Join at home", "Find matches in your network.", _open.bind("join"))
 	_add_entry("settings", "Settings", "Display, sound and controls.", _open.bind("settings"))
 	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
 	_home.add_child(_gap(8))
@@ -318,6 +329,12 @@ func _build_lobby() -> Control:
 	_lobby_options.turrets_chosen.connect(session.set_turrets)
 	_lobby_options.repair_pads_chosen.connect(session.set_repair_pads)
 	column.add_child(_lobby_options)
+	column.add_child(_lobby_code)
+	_lobby_code.add_theme_constant_override("separation", 12)
+	_lobby_code.add_child(Style.label("Code for your friends", 16, Color(Style.BONE, 0.65)))
+	_code_label = Style.label("", 28, Style.WHITE_HEAT)
+	_lobby_code.add_child(_code_label)
+	_lobby_code.add_child(Style.button("Copy", func() -> void: DisplayServer.clipboard_set(_code_label.text)))
 	_lobby_hint = Style.label("", 15, Color(Style.BONE, 0.65))
 	_lobby_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lobby_hint.custom_minimum_size = Vector2(0, 24)
@@ -359,10 +376,14 @@ func _update_lobby() -> void:
 				_teams[team].add_child(Style.button("+ Bot", session.add_bot.bind(team)))
 	_lobby_options.display(lobby, is_host)
 	_lobby_commander.display(Commanders.preferred())
+	_lobby_code.visible = lobby.code != ""
+	_code_label.text = lobby.code
 	_start.disabled = not is_host or not lobby.can_start
 	_start.text = "Start" if is_host else "The host starts"
 	if not lobby.can_start:
 		_lobby_hint.text = "Both sides need at least one player. Bots count."
+	elif is_host and lobby.code != "":
+		_lobby_hint.text = "Start when everybody is here."
 	elif is_host:
 		_lobby_hint.text = "Others in your network find this match in their menu, or join with %s" % _own_address()
 	else:

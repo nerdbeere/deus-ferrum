@@ -13,6 +13,38 @@ pub const PORT: u16 = 47810;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MAX_PER_TEAM: usize = 5;
 const MAX_NAME: usize = 20;
+/// The first message comes from strangers.
+pub(crate) const HELLO_LIMIT: usize = 512;
+
+/// Which match somebody wants to get into.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Room {
+    /// The only one there is: somebody's own server.
+    Any,
+    /// Only ask which rooms are open, and hang up.
+    List,
+    New {
+        /// Whether strangers find it in the list.
+        is_open: bool,
+    },
+    Code(String),
+    /// Return to a match after the connection was lost.
+    Back {
+        code: String,
+        key: u64,
+    },
+}
+
+/// For the list of open rooms.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct RoomInfo {
+    pub code: String,
+    pub host: String,
+    pub players: u8,
+    pub mode: Mode,
+    pub is_open: bool,
+    pub is_playing: bool,
+}
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Slot {
@@ -61,7 +93,13 @@ pub enum LobbyChange {
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum ClientMessage {
-    Hello { version: String, name: String },
+    Hello {
+        version: String,
+        name: String,
+        room: Room,
+    },
+    /// The answer to a ping.
+    Pong,
     Lobby(LobbyChange),
     Command(Command),
 }
@@ -76,8 +114,18 @@ pub struct Start {
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum ServerMessage {
-    /// The connection's own number.
-    Welcome(u32),
+    Welcome {
+        /// The connection's own number.
+        you: u32,
+        /// What friends need to join; empty in a local network.
+        code: String,
+        /// Whoever knows it may continue for this player.
+        key: u64,
+    },
+    /// The answer to `Room::List`.
+    Rooms(Vec<RoomInfo>),
+    /// Is anybody there?
+    Ping,
     /// Why there is no connection.
     Refused(String),
     Lobby(Lobby),
@@ -85,6 +133,8 @@ pub enum ServerMessage {
     /// Always followed by the `Team` message of the same tick.
     Player(PlayerView),
     Team(Box<TeamUpdate>),
+    /// The same, as it travels. The receiver unpacks it.
+    Packed(Vec<u8>),
 }
 
 pub fn encode(message: &impl Serialize) -> Vec<u8> {

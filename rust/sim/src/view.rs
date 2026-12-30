@@ -84,6 +84,14 @@ pub enum Condition {
 }
 
 impl Condition {
+    const ALL: [Condition; 5] = [
+        Condition::Normal,
+        Condition::Cloaked,
+        Condition::Walled,
+        Condition::Branded,
+        Condition::Slowed,
+    ];
+
     fn of(world: &World, id: UnitId) -> Self {
         let has = |status| world.has_status(id, status);
         if world.is_cloaked(id) {
@@ -97,6 +105,57 @@ impl Condition {
         } else {
             Condition::Normal
         }
+    }
+}
+
+/// `UnitView` as plain numbers, for packing: the first four change evenly while it moves.
+pub const UNIT_WORDS: usize = 10;
+
+impl UnitView {
+    pub fn to_words(&self) -> [u16; UNIT_WORDS] {
+        [
+            self.position.0,
+            self.position.1,
+            self.heading as u16,
+            self.aim as u16,
+            self.health as u16,
+            self.flash as u16,
+            self.condition as u16,
+            self.kind as u16,
+            self.team as u16 | (self.owner as u16) << 8,
+            self.built as u16 | (self.is_stoked as u16) << 8 | (self.tier as u16) << 9,
+        ]
+    }
+
+    /// `None` if this never came from `to_words`.
+    pub fn from_words(id: UnitId, words: [u16; UNIT_WORDS]) -> Option<Self> {
+        let [
+            x,
+            y,
+            heading,
+            aim,
+            health,
+            flash,
+            condition,
+            kind,
+            side,
+            state,
+        ] = words;
+        Some(Self {
+            id,
+            kind: *Kind::ALL.get(kind as usize)?,
+            team: side as u8,
+            owner: (side >> 8) as u8,
+            position: Spot2(x, y),
+            heading: heading as i16,
+            aim: aim as i16,
+            health: health as u8,
+            built: state as u8,
+            flash: flash as u8,
+            is_stoked: state >> 8 & 1 != 0,
+            condition: *Condition::ALL.get(condition as usize)?,
+            tier: (state >> 9) as u8,
+        })
     }
 }
 

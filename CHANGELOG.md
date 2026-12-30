@@ -6,6 +6,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### New
 
+- **Play online:** create a room and give your friends the code, or let anybody join. This needs an internet server, whose address you enter under "Play online".
+- **Lost the connection?** The game goes back into the match on its own. Until then, a bot plays for you.
 - **Match options:** turn turrets and repair pads on or off, next to the fog of war.
 - **A fountain behind each Core** heals its own team quickly and burns enemies. It replaces the healing around the Core.
 - **Return home (D):** stand still for 6 seconds, and your commander is back at the fountain. Moving, casting and damage interrupt it.
@@ -17,6 +19,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Your commander attacks only when told to:** with a right-click on an enemy or an attack move. "Attack without an order" in the settings brings the old behavior back.
 - **Tempest's Storm is weaker against single enemies:** nobody is struck more than once per second, and each strike does less.
 - **Toll digs in visibly:** it lowers its body, spreads its legs and drives spades into the ground. You can see when it is ready to fire far.
+
+### Changed
+
+- Matches need much less bandwidth.
 
 ## 0.4.0 (30 December 2026)
 

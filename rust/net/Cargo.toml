@@ -7,6 +7,8 @@ edition = "2024"
 hb-sim = { path = "../sim" }
 postcard = { version = "1", features = ["use-std"] }
 serde = { version = "1", features = ["derive"] }
+zstd = "0.13"
+getrandom = "0.3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"

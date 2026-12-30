@@ -1,11 +1,12 @@
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
-use hb_net::{Playout, Start, connect};
+use hb_net::{Playout, Room, Start, connect};
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Command, DT, Kind, Mode};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 struct Player {
-    sender: Sender,
+    sender: Arc<Sender>,
     receiver: Receiver,
     known: Known,
     me: PlayerView,
@@ -13,7 +14,7 @@ struct Player {
 
 impl Player {
     fn join(server: &Server, name: &str) -> Self {
-        let (sender, receiver) = connect(server.address(), name).unwrap();
+        let (sender, receiver) = connect(server.address(), name, Room::Any).unwrap();
         Self {
             sender,
             receiver,

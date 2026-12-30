@@ -2,20 +2,30 @@
 //! what their players want, and `Match::apply` decides whether they may.
 
 use crate::discovery::{Answer, Beacon};
+use crate::door::{self, Guest, Limits, Newcomer};
+use crate::pack::Packer;
 use crate::protocol::*;
+use crate::rooms::random;
 use hb_sim::view::{Observer, PlayerView};
 use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Rules, Seat, Setup};
-use std::io::{self, BufReader, Write};
+use std::io::{self, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, SyncSender, TrySendError};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 const LONGEST_MESSAGE: usize = 1 << 18;
 /// Clients that fall behind by this many messages are dropped: about 5 seconds.
 const BACKLOG: usize = 300;
+/// Messages from all clients that wait to be handled. Beyond that, clients have to wait.
+const INBOX: usize = 2048;
+/// Of those, how many are handled per tick.
+const PER_TICK: usize = 500;
+const PING_INTERVAL: Duration = Duration::from_secs(3);
+/// How long a room of an internet server stays open without anybody.
+const EMPTY_SECONDS: u64 = 60;
 
 pub struct Server {
     stop: Arc<AtomicBool>,
@@ -34,35 +44,37 @@ impl Server {
         } else {
             TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?
         };
-        listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
         let stop = Arc::new(AtomicBool::new(false));
-        let mut hall = Hall {
-            listener,
-            port,
-            // Without it, others still can join by address.
-            beacon: is_public.then(|| Beacon::new().ok()).flatten(),
-            next_client: 0,
-            clients: Vec::new(),
-            inbox: mpsc::channel(),
-            lobby: Lobby {
-                mode,
-                map: if mode == Mode::Battle {
-                    MapId::Duel
-                } else {
-                    MapId::OneLane
-                },
-                fog: true,
-                rules: Rules::default(),
-                slots: Vec::new(),
-                host: u32::MAX,
-                is_playing: false,
-            },
-            game: None,
+        let (newcomers, arrivals) = mpsc::channel();
+        let mut hall = Hall::new(mode, arrivals, None);
+        // Without it, others still can join by address.
+        hall.beacon = is_public
+            .then(|| Beacon::new().ok())
+            .flatten()
+            .map(|beacon| (beacon, port));
+        let limits = Limits {
+            total: 32,
+            per_address: 32,
         };
+        let door = std::thread::Builder::new().name("door".into()).spawn({
+            let stop = stop.clone();
+            move || {
+                let _ = door::keep(&listener, limits, &stop, move |newcomer, room| {
+                    let key = match room {
+                        Room::Back { key, .. } => Some(key),
+                        _ => None,
+                    };
+                    let _ = newcomers.send((newcomer, key));
+                });
+            }
+        })?;
         let thread = std::thread::Builder::new().name("server".into()).spawn({
             let stop = stop.clone();
-            move || hall.run(&stop)
+            move || {
+                hall.run(&stop);
+                let _ = door.join();
+            }
         })?;
         Ok(Self {
             stop,
@@ -93,12 +105,13 @@ impl Drop for Server {
 
 struct Client {
     id: u32,
-    is_local: bool,
-    /// Empty until it introduced itself.
     name: String,
+    /// Whoever knows it may continue for this player.
+    key: u64,
     outbox: SyncSender<Arc<[u8]>>,
     stream: TcpStream,
     is_lost: bool,
+    _guest: Guest,
 }
 
 impl Client {
@@ -114,20 +127,45 @@ enum Event {
     Lost,
 }
 
+struct Stream {
+    observer: Observer,
+    packer: Packer,
+}
+
+impl Stream {
+    fn new(team: usize) -> io::Result<Self> {
+        Ok(Self {
+            observer: Observer::new(team),
+            packer: Packer::new()?,
+        })
+    }
+}
+
 struct Game {
     running: Match,
-    observers: [Observer; 2],
+    /// What each team sees, and how that is packed for its players.
+    streams: [Stream; 2],
     /// Connection of each player; `None` for bots.
     clients: Vec<Option<u32>>,
+    /// The keys of players who may come back, with their names.
+    away: Vec<Option<(u64, String)>>,
+    names: Vec<String>,
     due: Instant,
 }
 
-type Inbox = (mpsc::Sender<(u32, Event)>, mpsc::Receiver<(u32, Event)>);
+type Inbox = (SyncSender<(u32, Event)>, mpsc::Receiver<(u32, Event)>);
+/// Who wants to come in, with their key if they were here before.
+pub(crate) type Newcomers = mpsc::Sender<(Newcomer, Option<u64>)>;
 
-struct Hall {
-    listener: TcpListener,
-    port: u16,
-    beacon: Option<Beacon>,
+pub(crate) struct Hall {
+    arrivals: mpsc::Receiver<(Newcomer, Option<u64>)>,
+    /// Answers searches in the local network, with the port to join.
+    beacon: Option<(Beacon, u16)>,
+    /// Only for rooms of an internet server: what its list shows.
+    info: Option<Arc<Mutex<RoomInfo>>>,
+    next_ping: Instant,
+    /// Since when nobody is here.
+    empty_since: Option<Instant>,
     next_client: u32,
     clients: Vec<Client>,
     /// Filled by the reader threads, with the number of the connection.
@@ -153,10 +191,42 @@ fn message(message: &ServerMessage) -> Arc<[u8]> {
 }
 
 impl Hall {
-    fn run(&mut self, stop: &AtomicBool) {
+    pub fn new(
+        mode: Mode,
+        arrivals: mpsc::Receiver<(Newcomer, Option<u64>)>,
+        info: Option<Arc<Mutex<RoomInfo>>>,
+    ) -> Self {
+        Self {
+            arrivals,
+            beacon: None,
+            info,
+            next_ping: Instant::now(),
+            empty_since: None,
+            next_client: 0,
+            clients: Vec::new(),
+            inbox: mpsc::sync_channel(INBOX),
+            lobby: Lobby {
+                mode,
+                map: if mode == Mode::Battle {
+                    MapId::Duel
+                } else {
+                    MapId::OneLane
+                },
+                fog: true,
+                rules: Rules::default(),
+                slots: Vec::new(),
+                host: u32::MAX,
+                is_playing: false,
+            },
+            game: None,
+        }
+    }
+
+    /// Until `stop`, or until nobody is left in a room of an internet server.
+    pub fn run(&mut self, stop: &AtomicBool) {
         raise_priority();
         let tick = Duration::from_secs_f32(DT);
-        while !stop.load(Ordering::Relaxed) {
+        while !stop.load(Ordering::Relaxed) && !self.is_deserted() {
             let now = Instant::now();
             let due = self.game.as_ref().map_or(now + tick, |game| game.due);
             if now < due {
@@ -164,10 +234,14 @@ impl Hall {
             }
             self.welcome();
             self.answer_searches();
-            while let Ok((client, event)) = self.inbox.1.try_recv() {
+            for _ in 0..PER_TICK {
+                let Ok((client, event)) = self.inbox.1.try_recv() else {
+                    break;
+                };
                 self.handle(client, event);
             }
             self.play();
+            self.ping();
             self.drop_lost();
         }
         for client in &self.clients {
@@ -175,17 +249,69 @@ impl Hall {
         }
     }
 
-    /// Accept new connections. Each has one thread for reading and one for writing.
-    fn welcome(&mut self) {
-        while let Ok((stream, from)) = self.listener.accept() {
-            // Whoever is gone again already needs no answer.
-            let _ = self.add_client(stream, from);
+    fn is_deserted(&mut self) -> bool {
+        if self.info.is_none() || !self.clients.is_empty() {
+            self.empty_since = None;
+            return false;
+        }
+        let since = *self.empty_since.get_or_insert_with(Instant::now);
+        since.elapsed().as_secs() >= EMPTY_SECONDS
+    }
+
+    /// Finds out who is gone without saying so.
+    fn ping(&mut self) {
+        let now = Instant::now();
+        if now >= self.next_ping {
+            self.next_ping = now + PING_INTERVAL;
+            let bytes = message(&ServerMessage::Ping);
+            for client in &mut self.clients {
+                client.send(&bytes);
+            }
         }
     }
 
-    fn add_client(&mut self, stream: TcpStream, from: SocketAddr) -> io::Result<()> {
-        stream.set_nonblocking(false)?;
-        stream.set_nodelay(true)?;
+    fn welcome(&mut self) {
+        while let Ok((newcomer, key)) = self.arrivals.try_recv() {
+            // The old connection may be dead without anybody having noticed yet.
+            if let Some(old) = self.clients.iter_mut().find(|c| Some(c.key) == key) {
+                old.is_lost = true;
+                self.drop_lost();
+            }
+            let player = key.and_then(|key| {
+                let away = &self.game.as_ref()?.away;
+                let is_it = |away: &Option<(u64, String)>| {
+                    away.as_ref().is_some_and(|(other, _)| *other == key)
+                };
+                away.iter().position(is_it)
+            });
+            let count = |team| self.lobby.slots.iter().filter(|s| s.team == team).count();
+            let team = (count(1) < count(0)) as u8;
+            // Whoever is gone again already needs no answer.
+            let _ = if let Some(player) = player {
+                self.take_back(newcomer, player)
+            } else if key.is_some() {
+                newcomer.refuse("This match is over.");
+                Ok(())
+            } else if self.lobby.is_playing {
+                newcomer.refuse("The match has already started.");
+                Ok(())
+            } else if count(team) >= MAX_PER_TEAM {
+                newcomer.refuse("The match is full.");
+                Ok(())
+            } else {
+                self.join(newcomer, team)
+            };
+        }
+    }
+
+    /// Each client has one thread for reading and one for writing.
+    fn add_client(&mut self, newcomer: Newcomer, name: String) -> io::Result<&mut Client> {
+        let Newcomer {
+            mut reader,
+            stream,
+            guest,
+            ..
+        } = newcomer;
         let id = self.next_client;
         self.next_client += 1;
         let (outbox, messages) = mpsc::sync_channel::<Arc<[u8]>>(BACKLOG);
@@ -200,7 +326,6 @@ impl Hall {
                 }
                 let _ = writer.shutdown(Shutdown::Both);
             })?;
-        let mut reader = BufReader::new(stream.try_clone()?);
         let inbox = self.inbox.0.clone();
         std::thread::Builder::new()
             .name("server reader".into())
@@ -212,22 +337,90 @@ impl Hall {
                 }
                 let _ = inbox.send((id, Event::Lost));
             })?;
-        self.clients.push(Client {
+        let client = Client {
             id,
-            is_local: from.ip().is_loopback(),
-            name: String::new(),
+            name,
+            key: random(),
             outbox,
             stream,
             is_lost: false,
+            _guest: guest,
+        };
+        let code = self.info.as_ref().and_then(|info| info.lock().ok());
+        let code = code.map_or(String::new(), |info| info.code.clone());
+        self.clients.push(client);
+        let client = self.clients.last_mut().expect("just added");
+        client.send(&message(&ServerMessage::Welcome {
+            you: id,
+            code,
+            key: client.key,
+        }));
+        Ok(client)
+    }
+
+    fn join(&mut self, newcomer: Newcomer, team: u8) -> io::Result<()> {
+        // On the internet, whoever opened the room comes first.
+        let may_host = newcomer.is_local || self.info.is_some();
+        let name = clean_name(&newcomer.name);
+        let id = self.add_client(newcomer, name.clone())?.id;
+        if self.lobby.host == u32::MAX && may_host {
+            self.lobby.host = id;
+        }
+        self.lobby.slots.push(Slot {
+            name,
+            team,
+            commander: Kind::Kiln,
+            client: Some(id),
         });
+        self.publish_lobby();
+        Ok(())
+    }
+
+    /// Somebody lost the connection during a match and is here again.
+    fn take_back(&mut self, newcomer: Newcomer, player: usize) -> io::Result<()> {
+        let Some(game) = &mut self.game else {
+            return Ok(());
+        };
+        let Some((_, name)) = game.away[player].take() else {
+            return Ok(());
+        };
+        let seat = game.running.setup().seats[player];
+        let stream = Stream::new(seat.team as usize)?;
+        let setup = game.running.setup().clone();
+        let names = game.names.clone();
+        let id = self.add_client(newcomer, name.clone())?.id;
+        if self.lobby.host == u32::MAX && self.info.is_some() {
+            self.lobby.host = id;
+        }
+        self.lobby.slots.push(Slot {
+            name,
+            team: seat.team,
+            commander: seat.commander,
+            client: Some(id),
+        });
+        self.publish_lobby();
+        let start = message(&ServerMessage::Start(Start {
+            setup,
+            names,
+            you: player as u8,
+        }));
+        if let Some(client) = self.clients.last_mut() {
+            client.send(&start);
+        }
+        if let Some(game) = &mut self.game {
+            game.clients[player] = Some(id);
+            game.running.replace_bot(player);
+            // Tells the whole team everything again, which is simple and happens rarely.
+            game.streams[seat.team as usize] = stream;
+        }
         Ok(())
     }
 
     fn answer_searches(&self) {
-        if let Some(beacon) = &self.beacon {
+        if let Some((beacon, port)) = &self.beacon {
             beacon.answer(|| Answer {
                 version: VERSION.to_string(),
-                port: self.port,
+                port: *port,
                 host: self
                     .clients
                     .iter()
@@ -244,64 +437,28 @@ impl Hall {
         let Some(index) = self.clients.iter().position(|client| client.id == id) else {
             return;
         };
-        let has_joined = !self.clients[index].name.is_empty();
         match event {
             Event::Lost => self.clients[index].is_lost = true,
-            Event::Message(ClientMessage::Hello { version, name }) if !has_joined => {
-                self.join(index, &version, &name);
-            }
-            Event::Message(ClientMessage::Lobby(change)) if has_joined => {
-                self.change_lobby(id, change);
-            }
-            Event::Message(ClientMessage::Command(command)) if has_joined => {
-                self.command(id, command);
-            }
+            Event::Message(ClientMessage::Lobby(change)) => self.change_lobby(id, change),
+            Event::Message(ClientMessage::Command(command)) => self.command(id, command),
+            Event::Message(ClientMessage::Pong) => {}
             // Out of order: not our game.
-            Event::Message(_) => self.clients[index].is_lost = true,
+            Event::Message(ClientMessage::Hello { .. }) => self.clients[index].is_lost = true,
         }
-    }
-
-    fn join(&mut self, index: usize, version: &str, name: &str) {
-        let count = |team| self.lobby.slots.iter().filter(|s| s.team == team).count();
-        let team = (count(1) < count(0)) as u8;
-        let refusal = if version != VERSION {
-            Some(format!(
-                "The host plays version {VERSION}, you have {version}."
-            ))
-        } else if self.lobby.is_playing {
-            Some("The match has already started.".into())
-        } else if count(team) >= MAX_PER_TEAM {
-            Some("The match is full.".into())
-        } else {
-            None
-        };
-        let client = &mut self.clients[index];
-        if let Some(reason) = refusal {
-            client.send(&message(&ServerMessage::Refused(reason)));
-            // Closing the outbox lets the writer finish before it hangs up.
-            client.outbox = mpsc::sync_channel(1).0;
-            return;
-        }
-        client.name = clean_name(name);
-        client.send(&message(&ServerMessage::Welcome(client.id)));
-        if self.lobby.host == u32::MAX && client.is_local {
-            self.lobby.host = client.id;
-        }
-        self.lobby.slots.push(Slot {
-            name: client.name.clone(),
-            team,
-            commander: Kind::Kiln,
-            client: Some(client.id),
-        });
-        self.publish_lobby();
     }
 
     fn publish_lobby(&mut self) {
         let bytes = message(&ServerMessage::Lobby(self.lobby.clone()));
         for client in &mut self.clients {
-            if !client.name.is_empty() {
-                client.send(&bytes);
-            }
+            client.send(&bytes);
+        }
+        if let Some(mut info) = self.info.as_ref().and_then(|info| info.lock().ok()) {
+            let host = |slot: &&Slot| slot.client == Some(self.lobby.host);
+            let host = self.lobby.slots.iter().find(host);
+            info.host = host.map_or(String::new(), |slot| slot.name.clone());
+            info.players = self.lobby.slots.len() as u8;
+            info.mode = self.lobby.mode;
+            info.is_playing = self.lobby.is_playing;
         }
     }
 
@@ -399,6 +556,9 @@ impl Hall {
         };
         let names: Vec<String> = slots.iter().map(|slot| slot.name.clone()).collect();
         let clients: Vec<Option<u32>> = slots.iter().map(|slot| slot.client).collect();
+        let (Ok(west), Ok(east)) = (Stream::new(0), Stream::new(1)) else {
+            return;
+        };
         self.lobby.is_playing = true;
         for client in &mut self.clients {
             if let Some(you) = clients.iter().position(|&id| id == Some(client.id)) {
@@ -411,7 +571,9 @@ impl Hall {
         }
         self.game = Some(Game {
             running: Match::new(setup),
-            observers: [Observer::new(0), Observer::new(1)],
+            streams: [west, east],
+            away: vec![None; clients.len()],
+            names,
             clients,
             due: Instant::now(),
         });
@@ -439,7 +601,7 @@ impl Hall {
         }
         game.running.step();
         let step_ms = now.elapsed().as_secs_f32() * 1e3;
-        for (team, observer) in game.observers.iter_mut().enumerate() {
+        for (team, stream) in game.streams.iter_mut().enumerate() {
             let seats = game.running.setup().seats.iter().enumerate();
             let players: Vec<(usize, u32)> = seats
                 .filter(|(_, seat)| seat.team as usize == team)
@@ -448,8 +610,11 @@ impl Hall {
             if players.is_empty() {
                 continue;
             }
-            let update = observer.observe(&game.running, step_ms);
-            let update = message(&ServerMessage::Team(Box::new(update)));
+            let update = stream.observer.observe(&game.running, step_ms);
+            let Ok(update) = stream.packer.pack(update) else {
+                continue;
+            };
+            let update = message(&ServerMessage::Packed(update));
             for (player, id) in players {
                 let Some(client) = self.clients.iter_mut().find(|c| c.id == id) else {
                     continue;
@@ -471,9 +636,15 @@ impl Hall {
                 && let Some(player) = game.clients.iter().position(|&id| id == Some(client.id))
             {
                 game.clients[player] = None;
+                game.away[player] = Some((client.key, client.name.clone()));
                 game.running.replace_by_bot(player);
             }
             self.lobby.slots.retain(|s| s.client != Some(client.id));
+            if self.info.is_some() && self.lobby.host == client.id {
+                // The next one decides.
+                let next = self.lobby.slots.iter().find_map(|slot| slot.client);
+                self.lobby.host = next.unwrap_or(u32::MAX);
+            }
             changed = true;
         }
         if changed {

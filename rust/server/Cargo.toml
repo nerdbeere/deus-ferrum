@@ -1,0 +1,11 @@
+[package]
+name = "hb-server"
+version.workspace = true
+edition = "2024"
+
+[[bin]]
+name = "deus-ferrum-server"
+path = "src/main.rs"
+
+[dependencies]
+hb-net = { path = "../net" }

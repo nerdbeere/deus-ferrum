@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["sim", "net", "godot"]
+members = ["sim", "net", "godot", "server"]
 
 # Set by tools/release.sh, together with the one in project.godot.
 [workspace.package]

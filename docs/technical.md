@@ -110,13 +110,14 @@ The host is authoritative: clients send commands and receive state.
 
 - **One path for all:** the server is a thread that every player connects to over TCP, including the host and those who play alone. The network code is therefore always in use.
 - **LAN:** one player hosts from the normal game client (port 47810, TCP and UDP). Other players find the match in their menu or enter the address.
-- **Internet, later:** the same simulation runs on dedicated servers.
+- **Internet:** a dedicated server without Godot runs many rooms, each a hall with its own thread. See [server.md](server.md).
 - **Fog of war:** units a player cannot see are not sent to that player. In LAN play the host's machine still knows everything.
 - **No prediction in the first version:** click-to-move tolerates some delay. This is reviewed when internet play is added.
 - **Updates:** 30 per second. Units are only sent when something about them changed.
-- **Measured per client:** 21 KB/s in a 1v1 with lanes, 68 KB/s in a 5v5 with 360 units, 1.9 MB/s in the 5,000-unit battle.
+- **Packing:** `net/src/pack.rs` sends how units differ from moving on as before, and compresses that with one zstd stream per team and match. A late 5v5 with 2,000 units takes 136 KB/s per client instead of 755.
 - **Uneven connections:** the client measures how late updates arrive and shows them that much later, at an even pace.
-- **Leaving:** a bot takes over. Coming back into a running match is not possible yet.
+- **Leaving:** a bot takes over. A client that lost the connection returns on its own within a minute and gets its commander back.
+- **Pings:** every 3 seconds, so that both sides notice a dead connection.
 - **Testing:** networked builds are tested with about 80 ms of artificial delay and packet loss from the start.
 
 ## Using Beyond All Reason as a reference

@@ -297,6 +297,12 @@ impl Match {
         }
     }
 
+    /// The player is back.
+    pub fn replace_bot(&mut self, player: usize) {
+        self.setup.seats[player].is_bot = false;
+        self.bots.retain(|bot| bot.player != player);
+    }
+
     pub fn step(&mut self) {
         if self.winner().is_none() {
             match self.setup.mode {
