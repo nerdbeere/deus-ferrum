@@ -98,6 +98,9 @@ static func _maw() -> void:
 static func _hopper() -> void:
 	_paint(KilnMesh.UPPER, KilnMesh.STEEL)
 	_mesh.box(LowPoly.at(Vector3(-0.5, 2.32, 0)), Vector3(1.35, 0.75, 1.4), Vector2(1.15, 1.15))
+	# Dark inside, as long as it is empty.
+	_paint(KilnMesh.UPPER, COLD_IRON)
+	_mesh.box(LowPoly.at(Vector3(-0.5, 2.69, 0)), Vector3(1.5, 0.03, 1.52))
 	_paint(KilnMesh.UPPER, KilnMesh.BRASS)
 	for side: float in [-1.0, 1.0]:
 		_mesh.box(LowPoly.at(Vector3(-0.5, 2.7, side * 0.8)), Vector3(1.72, 0.14, 0.14))

@@ -77,7 +77,7 @@ void vertex() {
 		if (is_crash) {
 			// Heavy pieces that bounce up all over the place.
 			way *= 0.95;
-			size *= 1.7;
+			size *= 0.6;
 			direction.y *= 1.2;
 		}
 		if (is_muzzle || (is_small && UV.x > 0.4)) {

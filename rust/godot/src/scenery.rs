@@ -38,10 +38,16 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             let is_flat = slope(Vec2::X).max(slope(Vec2::Y)) < 0.7;
             let near_choke = layout.chokes().any(|choke| p.distance(choke) < 30.0);
 
+            // The camera looks north, so a tower hides whoever walks behind it.
+            let hides_nobody = (1..=4).all(|i| {
+                let behind = layout.landscape(p - Vec2::new(0.0, i as f32 * 2.5));
+                behind.cliff.max(behind.forest).max(behind.shore) > 0.0
+            });
+
             let kind = if land.core > -9.0 {
                 continue;
             } else if land.forest > 0.4 {
-                if chance < 0.035 && land.forest > 2.0 {
+                if chance < 0.05 && hides_nobody {
                     RUIN
                 } else if chance < 0.62 {
                     PINE
@@ -53,7 +59,7 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             } else if land.cliff > 0.0 {
                 match chance {
                     c if near_choke && height < 3.0 && c < 0.3 => CRYSTAL,
-                    c if height > 5.0 && is_flat && c < 0.05 => RUIN,
+                    c if height > 5.0 && is_flat && hides_nobody && c < 0.08 => RUIN,
                     c if height > 5.0 && is_flat && c < 0.34 => PINE,
                     c if height > 5.0 && is_flat && c < 0.42 => OAK,
                     c if height > 5.0 && is_flat && c < 0.6 => BUSH,
@@ -61,7 +67,7 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
                 }
             } else if land.shore > 0.5 {
                 match chance {
-                    c if land.shore < 6.0 && c < 0.02 => RUIN,
+                    c if land.shore < 6.0 && hides_nobody && c < 0.03 => RUIN,
                     c if land.shore < 6.0 && c < 0.16 => OAK,
                     c if land.shore < 6.0 && c < 0.24 => PINE,
                     c if c < 0.29 => STONE,
