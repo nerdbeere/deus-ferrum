@@ -125,6 +125,8 @@ pub enum Command {
     CancelUpgrade,
     /// Whether the commander attacks on its own while it stands around.
     AutoAttack(bool),
+    /// Improve an own building.
+    UpgradeBuilding(UnitId),
     /// Take the commander home.
     Recall,
     /// Improve an ability, by its number from 0 to 3.
@@ -594,6 +596,7 @@ impl Match {
                 }
             }
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
+            Command::UpgradeBuilding(id) => world.upgrade(player, id),
             Command::AutoAttack(on) => world.players[player].hero.auto_attack = on,
             Command::Recall => world.recall_commander(player),
             Command::Learn { slot } => world.learn(player, slot as usize),

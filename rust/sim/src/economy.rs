@@ -253,7 +253,8 @@ impl World {
             let cost = kind.production().expect("only products are queued");
             let owner = factory.owner as usize;
             // Paid bit by bit; without enough metal it just takes longer.
-            let step = (DT / cost.seconds).min(1.0 - factory.progress);
+            let speed = self.tier_bonus(i, crate::works::TIER_SPEED);
+            let step = (speed * DT / cost.seconds).min(1.0 - factory.progress);
             let paid = (step * cost.metal).min(self.players[owner].metal);
             self.players[owner].metal -= paid;
             factory.progress += paid / cost.metal;

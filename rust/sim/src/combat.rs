@@ -793,7 +793,7 @@ impl World {
             team,
             age: 0.0,
         });
-        let mut power = 1.0;
+        let mut power = self.tier_bonus(i, crate::works::TIER_DAMAGE);
         let mut jumps = 0;
         let (velocity, gravity, life, look) = match weapon.flight {
             Flight::Beam => {
@@ -802,11 +802,11 @@ impl World {
                     .trace(muzzle, goal, 0.1, |t| t.unit as usize != i)
                 {
                     Some((t, unit)) => {
-                        self.hit(muzzle.lerp(goal, t), Some(unit), weapon, team, cause);
+                        self.hit(muzzle.lerp(goal, t), Some(unit), weapon, power, team, cause);
                         muzzle.lerp(goal, t)
                     }
                     None => {
-                        self.hit(goal, None, weapon, team, cause);
+                        self.hit(goal, None, weapon, power, team, cause);
                         goal
                     }
                 };
@@ -899,11 +899,18 @@ impl World {
                 .trace(shot.position, next, 0.05, |t| t.unit != owner);
             if let Some((t, unit)) = met {
                 let place = shot.position.lerp(next, t);
-                self.hit(place, Some(unit), shot.weapon, shot.team, shot.cause);
+                self.hit(
+                    place,
+                    Some(unit),
+                    shot.weapon,
+                    shot.power,
+                    shot.team,
+                    shot.cause,
+                );
                 return false;
             }
             if self.is_solid(next) {
-                self.hit(next, None, shot.weapon, shot.team, shot.cause);
+                self.hit(next, None, shot.weapon, shot.power, shot.team, shot.cause);
                 return false;
             }
             shot.position = next;
@@ -951,6 +958,7 @@ impl World {
             goal,
             Some(target as u32),
             shot.weapon,
+            1.0,
             shot.team,
             shot.cause,
         );
@@ -997,7 +1005,17 @@ impl World {
         false
     }
 
-    fn hit(&mut self, place: Vec3, direct: Option<u32>, weapon: &Weapon, team: u8, cause: Cause) {
+    /// A shot arrives, `power` times as strong as the weapon usually is.
+    fn hit(
+        &mut self,
+        place: Vec3,
+        direct: Option<u32>,
+        weapon: &Weapon,
+        power: f32,
+        team: u8,
+        cause: Cause,
+    ) {
+        let full = weapon.damage * power;
         let at = ground_plane(place);
         let factor = |kind: Kind| {
             if kind.is_light() {
@@ -1008,9 +1026,7 @@ impl World {
         };
         if let Some(unit) = direct {
             let kind = self.bodies[unit as usize].kind;
-            self.combat
-                .damage
-                .push((unit, weapon.damage * factor(kind), cause));
+            self.combat.damage.push((unit, full * factor(kind), cause));
         }
         if weapon.splash > 0.0 {
             let mut hits = std::mem::take(&mut self.combat.damage);
@@ -1024,9 +1040,9 @@ impl World {
                 }
                 let k = target.unit as usize;
                 let strength = 1.0 - 0.75 * (edge.max(0.0) / weapon.splash);
-                let damage = weapon.damage * strength * factor(self.bodies[k].kind);
+                let damage = full * strength * factor(self.bodies[k].kind);
                 hits.push((target.unit, damage, cause));
-                let push = weapon.damage * strength * 0.03 / self.bodies[k].mass;
+                let push = full * strength * 0.03 / self.bodies[k].mass;
                 self.knock[k] += (target.position - at).normalize_or_zero() * push.min(8.0);
             }
             self.combat.damage = hits;

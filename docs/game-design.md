@@ -66,6 +66,7 @@ It plays like a champion in League of Legends:
 - **Fountain:** behind the Core. It heals quickly and burns enemies. A commander that stands still for 6 s returns to it from anywhere.
 - **Passive:** something that gives each commander its own rhythm.
 - **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
+- **Upgrades:** a click on an own building opens its menu, where it can be upgraded to level 3. The commander does not have to be there.
 - **Reclaim:** automatically collects wrecks within a radius, even while fighting.
 
 ### Kiln, the Walking Foundry
@@ -201,7 +202,7 @@ The commander is the default selection, and it moves like any other unit.
 | B | Build menu; the bottom row of the keyboard chooses the building |
 | Bottom row (Z X C V) and G | Queue a unit; with Shift 5, with Ctrl or Cmd 20. Right-click on its button takes one back |
 | T | Repeat: finished units go back into the queue |
-| U | Upgrade the Core, or cancel the upgrade |
+| U | Upgrade the selected building, or the Core; again to cancel the upgrade of the Core |
 | Right-click with a factory selected | Set its rally point; with A its units fight on the way |
 | S | Stop |
 | Q, W, E, R | Commander abilities, whatever is selected: hold to aim, release to cast |

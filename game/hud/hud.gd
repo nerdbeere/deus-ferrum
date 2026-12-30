@@ -8,6 +8,7 @@ signal attack_clicked
 signal stop_clicked
 signal build_menu_clicked
 signal recall_clicked
+signal upgrade_clicked
 ## A unit to queue (or to take back, with a negative count), or a building to place.
 signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
@@ -34,6 +35,16 @@ const TIPS := {
 	GameSim.BOT_WORKS: "Bot works\nAdds 6 bots and 1 anti-armor to every wave.",
 	GameSim.TANK_WORKS: "Tank works\nAdds 2 tanks to every wave, and artillery to every third.",
 	GameSim.AIR_WORKS: "Air works\nAdds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.",
+}
+## What the next level of a building brings.
+const UPGRADES := {
+	GameSim.FACTORY: "Produces 35% faster",
+	GameSim.TURRET: "40% more damage",
+	GameSim.RADAR_TOWER: "Reaches 30% further",
+	GameSim.REPAIR_PAD: "Repairs 50% faster",
+	GameSim.BOT_WORKS: "One more crew in every wave",
+	GameSim.TANK_WORKS: "One more crew in every wave",
+	GameSim.AIR_WORKS: "One more crew in every wave",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -62,6 +73,9 @@ var _build: SkillButton
 var _items: Dictionary[int, SkillButton] = {}
 var _product_row: HBoxContainer
 var _structure_row: HBoxContainer
+var _building_panel: HBoxContainer
+var _building_text: Label
+var _upgrade: SkillButton
 var _factory_row: HBoxContainer
 var _factories: Array = []
 var _selected := -1
@@ -195,6 +209,7 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_selected = -1
 	if not selection.is_empty() and sim.unit_kind(selection[0]) == GameSim.FACTORY:
 		_selected = selection[0]
+	_update_building(sim, selection)
 	if _has_factories:
 		_factories = sim.factories()
 		_update_factories()
@@ -511,8 +526,17 @@ func _add_command_panel(sim: GameSim) -> void:
 		if structures[i] != GameSim.FACTORY:
 			button.tooltip_text += "\n\nThe commander walks there if it is too far away."
 		if structures[i] in WORKS:
-			button.tooltip_text += "\nFragile, so better build it in your base. On top of another one,\nit improves that one: twice, then three times the units."
+			button.tooltip_text += "\nFragile, so better build it in your base. Click it later to upgrade it:\ntwice, then three times the units."
 	_structure_row.hide()
+	_building_panel = HBoxContainer.new()
+	column.add_child(_building_panel)
+	_upgrade = SkillButton.create(SkillButton.Symbol.UPGRADE, "upgrade", "Upgrade this building. It is out of service until that is done.", 48)
+	_upgrade.accent = GREEN
+	_upgrade.pressed.connect(upgrade_clicked.emit)
+	_building_panel.add_child(_upgrade)
+	_building_text = _label(14)
+	_building_panel.add_child(_building_text)
+	_building_panel.hide()
 
 	var row := HBoxContainer.new()
 	column.add_child(row)
@@ -559,6 +583,33 @@ static func _count() -> int:
 	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META):
 		return 20
 	return 5 if Input.is_key_pressed(KEY_SHIFT) else 1
+
+
+## The menu of the selected building: its level, and what the next one brings.
+func _update_building(sim: GameSim, selection: PackedInt32Array) -> void:
+	var id := selection[0] if not selection.is_empty() else -1
+	var building := sim.building(id) if id >= 0 else {}
+	var is_core := id >= 0 and sim.unit_kind(id) == GameSim.CORE
+	_building_panel.visible = is_core or not building.is_empty()
+	if not _building_panel.visible:
+		return
+	var level: int = sim.core_level() if is_core else building.level
+	var price: float = sim.upgrade_cost() if is_core else building.price
+	var title := "Core" if is_core else String(TIPS[building.kind]).get_slice("\n", 0)
+	var effect := "More metal for the whole team,\npaid by the bank" if is_core else "%s,\n40%% more health" % UPGRADES[building.kind]
+	_upgrade.rank = 0 if is_core else level
+	_upgrade.max_rank = 0 if is_core else sim.max_building_level()
+	_upgrade.cooldown = 0.0
+	if is_core and sim.upgrade_seconds() > 0.0:
+		effect = "Upgrading. Click again to cancel: %d" % ceili(sim.upgrade_seconds())
+	elif not is_core and building.built < 1.0:
+		_upgrade.cooldown = 1.0 - building.built
+		effect = "Under construction"
+	elif price < 0.0:
+		effect = "Highest level"
+	_upgrade.is_disabled = price < 0.0 or price > (sim.bank() if is_core else sim.metal())
+	_upgrade.caption = str(roundi(price)) if price >= 0.0 else ""
+	_building_text.text = "%s, level %d\n%s" % [title, level, effect]
 
 
 ## One small button per factory: what it makes, how far, and how much is waiting.

@@ -94,6 +94,7 @@ func _ready() -> void:
 	_hud.attack_clicked.connect(_arm_attack)
 	_hud.learn_clicked.connect(_learn)
 	_hud.recall_clicked.connect(_recall)
+	_hud.upgrade_clicked.connect(_upgrade)
 	_hud.stop_clicked.connect(func() -> void: sim.order_stop(selection))
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
@@ -296,6 +297,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
 
 
+## The selected buildings, or the Core.
+func _upgrade() -> void:
+	if not _is_building_selected():
+		if sim.upgrade_seconds() > 0.0:
+			sim.cancel_upgrade()
+		else:
+			sim.upgrade_core()
+		return
+	var metal := sim.metal()
+	for id in selection:
+		var building := sim.building(id)
+		if building.is_empty() or building.built < 1.0 or building.price < 0.0:
+			continue
+		if building.price > metal:
+			_hud.say("Not enough metal")
+			return
+		metal -= building.price
+		sim.upgrade_building(id)
+		Sounds.play("place")
+
+
+## One of the own buildings that can be upgraded.
+func _is_building_selected() -> bool:
+	return not selection.is_empty() and not sim.building(selection[0]).is_empty()
+
+
 func _recall() -> void:
 	if sim.commander() >= 0 and sim.has_cores():
 		_cancel()
@@ -335,10 +362,7 @@ func _do(action: String) -> void:
 		"follow":
 			_follow = not _follow
 		"upgrade":
-			if sim.upgrade_seconds() > 0.0:
-				sim.cancel_upgrade()
-			else:
-				sim.upgrade_core()
+			_upgrade()
 		"repeat":
 			_hud.toggle_repeat(sim)
 		"help":
@@ -420,7 +444,7 @@ func _why_not_there() -> String:
 	if _structure == GameSim.FACTORY and _ground_at(_mouse()).distance_to(sim.core(0)) > sim.base_radius():
 		return "Factories have to be near your Core"
 	if _structure in Hud.WORKS and _works >= sim.max_works():
-		return "You have %d works. Build on top of one to improve it" % _works
+		return "You have %d works. Click one to upgrade it" % _works
 	return "No room here"
 
 
@@ -626,7 +650,13 @@ func _update_aim(alpha: float) -> void:
 				circles.append(Vector4(mouse.x, mouse.y, sim.reach(_structure), 1))
 				circles.append(Vector4(from.x, from.y, sim.build_range(), 1))
 		Mode.NONE:
-			if _are_factories_selected():
+			if _is_building_selected() and not _are_factories_selected():
+				color = GOOD
+				var place := sim.unit_position(selection[0], 1.0)
+				var reach := sim.reach(sim.unit_kind(selection[0]))
+				if reach > 0.0:
+					circles.append(Vector4(place.x, place.z, reach, 1))
+			elif _are_factories_selected():
 				color = GOOD
 				for factory in sim.factories():
 					if factory.id == selection[0]:
@@ -661,6 +691,10 @@ func _finish_selection(end: Vector2, add: bool) -> void:
 			found = sim.units_in_rect(view, screen, Rect2(Vector2.ZERO, screen), sim.unit_kind(id))
 		elif id >= 0:
 			found.append(id)
+		elif sim.has_factories():
+			var ally := sim.unit_at(view, screen, end, CLICK_REACH, GameSim.ALLY)
+			if ally >= 0 and sim.unit_kind(ally) == GameSim.CORE:
+				found.append(ally)
 	if found.is_empty():
 		return
 	if add:
@@ -678,6 +712,10 @@ func _right_click(point: Vector2, queue: bool) -> void:
 		sim.set_rally(selection, _ground_at(point), false)
 		_show_marker(_ground_at(point), false)
 		return
+	# Buildings cannot go anywhere, so this is meant for the commander.
+	var is_core := not selection.is_empty() and sim.unit_kind(selection[0]) == GameSim.CORE
+	if (is_core or _is_building_selected()) and sim.commander() >= 0:
+		selection = [sim.commander()]
 	var screen := get_viewport().get_visible_rect().size
 	var enemy := sim.unit_at(_camera.view_projection(), screen, point, CLICK_REACH, GameSim.ENEMY)
 	if enemy >= 0 and sim.unit_kind(enemy) == GameSim.CORE and sim.is_core_guarded(1):

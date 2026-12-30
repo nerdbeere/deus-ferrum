@@ -16,6 +16,7 @@ use crate::shrike::Lance;
 use crate::status::{Status, Statuses};
 use crate::tempest::Orb;
 use crate::vision::{TEAMS, Vision};
+use crate::works::TIER_RADAR;
 use glam::{IVec2, Vec2};
 use std::collections::VecDeque;
 
@@ -81,7 +82,7 @@ pub(crate) struct Unit {
     pub status: Statuses,
     /// Seconds until a building is finished.
     pub build_left: f32,
-    /// How often works were improved, starting at 1.
+    /// Level of a building, starting at 1.
     pub tier: u8,
 }
 
@@ -376,7 +377,7 @@ impl World {
         1.0 - (self.units[i].build_left / seconds).clamp(0.0, 1.0)
     }
 
-    /// How good works are, from 1 to `MAX_TIER`. 1 for everything else.
+    /// Level of a building, from 1 to `MAX_TIER`. 1 for everything else.
     pub fn tier(&self, id: UnitId) -> u8 {
         self.units[self.slot(id)].tier
     }
@@ -847,7 +848,11 @@ impl World {
                         if unit.build_left > 0.0 {
                             (p, 12.0, 0.0)
                         } else {
-                            (p, stats.sight, stats.radar)
+                            (
+                                p,
+                                stats.sight,
+                                stats.radar * (1.0 + TIER_RADAR * (unit.tier - 1) as f32),
+                            )
                         }
                     });
                 self.vision.update(&self.map, team, sources);

@@ -67,9 +67,10 @@ pub struct UnitState {
     pub health: f32,
     /// Of commanders.
     pub level: u8,
-    /// Of works.
+    /// Of buildings.
     pub tier: u8,
-    pub is_finished: bool,
+    /// From 0 to 1.
+    pub built: f32,
     pub previous: Vector3,
     pub position: Vector3,
 }
@@ -466,8 +467,8 @@ impl SnapshotMaker {
                         0.4 + 0.6 * lock.warmth as f32 / MAX_WARMTH as f32
                     })
                 }
-                // Better works burn brighter.
-                None if kind.is_works() => (unit.tier - 1) as f32 * 0.5,
+                // Better buildings burn brighter.
+                None if kind.structure().is_some() => (unit.tier - 1) as f32 * 0.5,
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
@@ -477,7 +478,7 @@ impl SnapshotMaker {
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
             }
             let grown = match unit.tier {
-                1 if kind.is_works() => 0.8,
+                1 if kind.structure().is_some() => 0.8,
                 2 => 0.9,
                 _ => 1.0,
             };
@@ -597,7 +598,7 @@ impl SnapshotMaker {
             health: unit.health(),
             level: known.hero(id).map_or(1, |hero| hero.level),
             tier: unit.tier,
-            is_finished: unit.built() >= 1.0,
+            built: unit.built(),
             previous: Vector3::new(previous.x, previous.y, previous.z),
             position: Vector3::new(position.x, position.y, position.z),
         }

@@ -264,7 +264,7 @@ Commanders build them. They add their crew to every wave, right where they stand
 | Air works | 150 | 12 | 3 wasps |
 
 - They have 1,600 health, less than half of a turret.
-- A player can have 8. Built on top of the same kind, they improve twice: two, then three times the crew.
+- A player can have 8. Upgraded, they send two, then three times the crew.
 - Every one that stands and every improvement makes the next one 50% of the first price more expensive.
 
 **Wasp:** 650 health, 8.5 m/s, range 19 m, 130 damage every 1.5 s, 70% of that against light units. It flies over cliffs. Tanks, artillery and Colossi cannot hit it.
@@ -286,6 +286,20 @@ Commanders build them. They add their crew to every wave, right where they stand
 ### Buildings and abilities
 
 Abilities do nothing to bastions, turrets and Cores. Attacks do, including everything that makes attacks stronger, and so do drones and the army. Works, factories, radar towers and repair pads can be hit by abilities.
+
+### Levels of buildings
+
+Every building of a player has three levels. It upgrades itself, takes as long as building it, and is out of service meanwhile.
+
+| Building | Every level adds | Price of level 2 and 3 |
+|---|---|---|
+| Works | One more crew in every wave | Like further works |
+| Turret | 40% damage | 150, 200 |
+| Repair pad | 50% repair | 180, 240 |
+| Radar tower | 30% radar range | 90, 120 |
+| Factory | 35% production speed | 300, 400 |
+
+All of them also gain 40% health per level.
 
 ### Numbers for balancing
 

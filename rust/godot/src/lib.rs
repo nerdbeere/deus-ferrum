@@ -57,18 +57,6 @@ impl GameSim {
         self.running.start.setup.mode
     }
 
-    fn improvable(&self, kind: Kind, at: Vec2) -> bool {
-        kind.is_works()
-            && self.snapshot.units.iter().any(|unit| {
-                let place = Vec2::new(unit.position.x, unit.position.z);
-                unit.kind == kind
-                    && unit.side == OWN
-                    && unit.tier < MAX_TIER
-                    && unit.is_finished
-                    && place.distance(at) < kind.stats().radius + 0.6
-            })
-    }
-
     fn my_commander(&self) -> Kind {
         self.running.start.setup.seats[self.running.start.you as usize].commander
     }
@@ -626,9 +614,6 @@ impl GameSim {
         let at = to_sim(at);
         let core = self.running.map.core(self.team() as usize);
         let is_payable = self.cost(kind as i64) <= self.snapshot.me.metal;
-        if self.improvable(kind, at) {
-            return is_payable;
-        }
         let works: u8 = self.snapshot.me.works.iter().sum();
         let is_allowed = match kind {
             Kind::Factory => self.has_factories() && at.distance(core) < BASE_RADIUS,
@@ -670,10 +655,33 @@ impl GameSim {
             .allow(Kind::ALL[kind as usize])
     }
 
-    /// Would building this here improve works that stand there already?
+    /// Level, price of the next one (-1 if there is none), and whether it is finished, of an
+    /// own building. Empty for everything else.
     #[func]
-    fn can_improve(&self, kind: i64, at: Vector2) -> bool {
-        self.improvable(Kind::ALL[kind as usize], to_sim(at))
+    fn building(&self, id: i64) -> VarDictionary {
+        let unit = self.snapshot.unit(id as UnitId);
+        let Some(unit) = unit.filter(|unit| unit.side == OWN && unit.kind.structure().is_some())
+        else {
+            return VarDictionary::new();
+        };
+        let works = self.snapshot.me.tiers as usize;
+        vdict! {
+            "kind": unit.kind as i64,
+            "level": unit.tier as i64,
+            "price": hb_sim::upgrade_price(unit.kind, unit.tier, works).unwrap_or(-1.0),
+            "built": unit.built,
+        }
+    }
+
+    /// Highest level of buildings.
+    #[func]
+    fn max_building_level(&self) -> i64 {
+        MAX_TIER as i64
+    }
+
+    #[func]
+    fn upgrade_building(&self, id: i64) {
+        self.running.send(Command::UpgradeBuilding(id as UnitId));
     }
 
     /// Whether buildings can add units to the waves.

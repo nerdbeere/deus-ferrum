@@ -49,5 +49,5 @@ pub use stats::{ARMY, ATTACK, DRONES, PARTS, Tally, withstands_abilities};
 pub use status::Status;
 pub use toll::ANCHORED_RANGE;
 pub use vision::{VISION_CELL, Vision};
-pub use works::{MAX_TIER, MAX_WORKS, crew, price};
+pub use works::{MAX_TIER, MAX_WORKS, crew, price, upgrade_price};
 pub use world::{DT, TICK_RATE, UnitId, World, climb};

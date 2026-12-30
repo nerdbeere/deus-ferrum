@@ -6,7 +6,7 @@ signal pressed
 ## With the right mouse button.
 signal taken_back
 
-enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, HAUL, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, PICTURE }
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, HAUL, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, UPGRADE, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
 
@@ -311,6 +311,9 @@ func _draw_symbol(ink: Color, hot: Color) -> void:
 		Symbol.STOP:
 			_shape([Vector2(-8, -20), Vector2(8, -20), Vector2(20, -8), Vector2(20, 8), Vector2(8, 20), Vector2(-8, 20), Vector2(-20, 8), Vector2(-20, -8)], hot)
 			draw_rect(Rect2(-11, -4, 22, 8), ink)
+		Symbol.UPGRADE:
+			_shape([Vector2(0, -24), Vector2(20, -4), Vector2(9, -4), Vector2(9, 6), Vector2(-9, 6), Vector2(-9, -4), Vector2(-20, -4)], hot)
+			_shape([Vector2(-14, 11), Vector2(14, 11), Vector2(14, 20), Vector2(-14, 20)], ink)
 		Symbol.RECALL:
 			draw_arc(Vector2(0, 6), 17, PI * 0.95, PI * 2.05, 24, ink, 5.0)
 			_shape([Vector2(-22, 12), Vector2(22, 12), Vector2(17, 20), Vector2(-17, 20)], ink)

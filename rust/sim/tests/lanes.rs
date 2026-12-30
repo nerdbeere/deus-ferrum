@@ -3,7 +3,7 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::PlayerView;
 use hb_sim::{
-    Ability, Command, DT, Kind, MAX_WORKS, MapId, Match, Mode, Seat, Setup, UnitId, World,
+    ARMY, Ability, Command, DT, Kind, MAX_WORKS, MapId, Match, Mode, Seat, Setup, UnitId, World,
 };
 
 fn game(mode: Mode, is_bot: bool) -> Match {
@@ -241,35 +241,67 @@ fn bots_build_works_and_gain_levels() {
 }
 
 #[test]
-fn works_can_be_improved_by_building_on_top() {
+fn works_can_be_upgraded() {
     let mut game = game(Mode::Lanes, false);
     game.world.set_metal(0, 5000.0);
     let works = build(&mut game, Kind::TankWorks);
     let at = game.world.position(works);
-    assert!(!game.world.can_build(0, Kind::TankWorks, at), "unfinished");
+    game.apply(0, Command::UpgradeBuilding(works));
+    assert_eq!(game.world.tier(works), 1, "unfinished");
     run(&mut game, 13.0);
-    assert!(!game.world.can_build(0, Kind::BotWorks, at), "another kind");
+    assert!(!game.world.can_build(0, Kind::TankWorks, at), "taken");
+    game.apply(1, Command::UpgradeBuilding(works));
+    assert_eq!(game.world.tier(works), 1, "not theirs");
     let price = game.world.price(0, Kind::TankWorks).unwrap();
     for tier in 2..=3 {
-        let command = Command::Build {
-            kind: Kind::TankWorks,
-            at,
-        };
-        game.apply(0, command);
-        run(&mut game, 14.0);
+        game.apply(0, Command::UpgradeBuilding(works));
+        run(&mut game, 13.0);
         assert_eq!(game.world.tier(works), tier);
     }
     assert!(game.world.price(0, Kind::TankWorks).unwrap() > price);
-    assert!(
-        !game.world.can_build(0, Kind::TankWorks, at),
-        "best already"
-    );
-    assert_eq!(units(&game.world, Kind::TankWorks, 0).len(), 1);
+    assert_eq!(game.world.upgrade_price(works), None, "best already");
     let before = units(&game.world, Kind::Tank, 0);
     run(&mut game, 20.0);
     let mut new = units(&game.world, Kind::Tank, 0);
     new.retain(|id| !before.contains(id));
     assert_eq!(new.len(), 6, "three times the crew");
+}
+
+#[test]
+fn an_upgraded_turret_is_stronger_and_costs_metal() {
+    let damage = |upgrades: usize| {
+        // Without bastions and waves, which would interfere.
+        let mut game = game(Mode::Rts, false);
+        game.world.set_metal(0, 5000.0);
+        let turret = build(&mut game, Kind::Turret);
+        run(&mut game, 9.0);
+        for _ in 0..upgrades {
+            let (metal, price) = (game.world.metal(0), game.world.upgrade_price(turret));
+            game.apply(0, Command::UpgradeBuilding(turret));
+            assert!(game.world.metal(0) <= metal - price.unwrap());
+            run(&mut game, 9.0);
+        }
+        assert_eq!(game.world.health(turret), 1.0);
+        game.apply(0, Command::AutoAttack(false));
+        let place = game.world.position(turret) + Vec2::X * 20.0;
+        game.world.spawn(Kind::Colossus, 1, place).unwrap();
+        let before = game.world.tally(0).damage[ARMY as usize];
+        run(&mut game, 3.0);
+        game.world.tally(0).damage[ARMY as usize] - before
+    };
+    let (first, best) = (damage(0), damage(2));
+    assert!(first > 0.0 && best > first * 1.5, "{first} {best}");
+}
+
+#[test]
+fn a_player_without_metal_cannot_upgrade() {
+    let mut game = game(Mode::Lanes, false);
+    game.world.set_metal(0, 5000.0);
+    let turret = build(&mut game, Kind::Turret);
+    run(&mut game, 9.0);
+    game.world.set_metal(0, 10.0);
+    game.apply(0, Command::UpgradeBuilding(turret));
+    assert_eq!(game.world.tier(turret), 1);
 }
 
 #[test]

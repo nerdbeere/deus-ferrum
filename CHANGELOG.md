@@ -13,6 +13,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Return home (D):** stand still for 6 seconds, and your commander is back at the fountain. Moving, casting and damage interrupt it.
 - **Statistics (hold Tab):** kills, deaths and assists of everyone, damage by ability, attacks and army, healing and more. Every finished match is also saved in `matches.csv`, next to the settings of the game.
 
+- **Every building can be upgraded, from its own menu:** click a works, turret, repair pad, radar tower or factory, then the arrow or U. It reaches level 3, and your commander does not have to come back for it. This replaces building works on top of each other.
+
 ### Changed
 
 - **Abilities no longer hurt bastions, turrets and Cores.** Attacks still do, also when an ability makes them stronger.

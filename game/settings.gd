@@ -44,7 +44,7 @@ const KEYS := {
 	"item_5": ["Unit 5", KEY_G],
 	"item_6": ["Building 6", KEY_N],
 	"repeat": ["Repeat production", KEY_T],
-	"upgrade": ["Upgrade the Core", KEY_U],
+	"upgrade": ["Upgrade the building or Core", KEY_U],
 	"jump": ["Go to the commander", KEY_SPACE],
 	"follow": ["Camera follows", KEY_F],
 	"help": ["Show the keybindings", KEY_H],

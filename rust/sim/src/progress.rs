@@ -120,7 +120,7 @@ impl World {
         if body.kind.is_commander() {
             health * self.players[body.owner as usize].progress.health()
         } else {
-            health
+            health * self.tier_bonus(i, crate::works::TIER_HEALTH)
         }
     }
 

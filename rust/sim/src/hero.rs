@@ -970,11 +970,6 @@ impl World {
 
     /// Enough metal, and free ground. The commander may still have to walk there.
     pub fn can_build(&self, player: usize, kind: Kind, at: Vec2) -> bool {
-        if self.improvable(player, kind, at).is_some() {
-            return self
-                .price(player, kind)
-                .is_some_and(|metal| self.players[player].metal >= metal);
-        }
         if !self.rules.allow(kind) {
             return false;
         }
@@ -1010,12 +1005,6 @@ impl World {
             return;
         };
         self.players[player].metal -= metal;
-        if let Some(id) = self.improvable(player, kind, at) {
-            let i = self.slot(id);
-            self.units[i].tier += 1;
-            self.units[i].build_left = seconds;
-            return;
-        }
         if let Some(id) = self.spawn(kind, player as u8, at)
             && let Some(i) = self.find(id)
         {
@@ -1031,7 +1020,7 @@ impl World {
             let Some(structure) = kind.structure() else {
                 continue;
             };
-            let full = kind.stats().health;
+            let full = self.full_health(i);
             let unit = &mut self.units[i];
             if unit.build_left > 0.0 {
                 unit.build_left -= DT;
@@ -1042,6 +1031,7 @@ impl World {
                 continue;
             }
             let (p, team) = (self.position[i], self.bodies[i].team);
+            let repaired = REPAIR_PER_SECOND * self.tier_bonus(i, crate::works::TIER_REPAIR) * DT;
             for k in 0..self.units.len() {
                 let body = self.bodies[k];
                 if body.team == team
@@ -1050,7 +1040,7 @@ impl World {
                 {
                     let full = self.full_health(k);
                     let unit = &mut self.units[k];
-                    unit.health = (unit.health + REPAIR_PER_SECOND * DT).min(full);
+                    unit.health = (unit.health + repaired).min(full);
                 }
             }
             if (self.tick + self.ids[i]).is_multiple_of(60) {

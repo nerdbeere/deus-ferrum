@@ -160,8 +160,7 @@ impl Bot {
         if world.works_of(self.player).count() >= MAX_WORKS {
             let works: Vec<UnitId> = world.works_of(self.player).collect();
             if let Some(&id) = works.iter().min_by_key(|&&id| world.tier(id)) {
-                let (kind, at) = (world.kind(id), world.position(id));
-                world.build(self.player, kind, at);
+                world.upgrade(self.player, id);
             }
             return;
         }

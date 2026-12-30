@@ -66,7 +66,7 @@ pub struct UnitView {
     flash: u8,
     pub is_stoked: bool,
     pub condition: Condition,
-    /// Of works, starting at 1.
+    /// Level of a building, starting at 1.
     pub tier: u8,
 }
 
