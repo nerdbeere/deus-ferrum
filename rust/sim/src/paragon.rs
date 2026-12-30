@@ -114,7 +114,9 @@ impl World {
     }
 
     pub(crate) fn decree(&mut self, player: usize, i: usize, direction: Vec2) {
-        let damage = DECREE_DAMAGE * self.players[player].hero.devoted_power();
+        let damage = DECREE_DAMAGE
+            * self.players[player].hero.devoted_power()
+            * self.ability_power(player, 0);
         let mut lance = self.lance(i, direction, Ability::Decree, Look::Decree, damage);
         lance.brand = Some((Status::Branded, ticks(BRAND_SECONDS)));
         self.lances.push(lance);
@@ -123,13 +125,15 @@ impl World {
     pub(crate) fn raise_wall(&mut self, i: usize) {
         let (p, team) = (self.position[i], self.bodies[i].team);
         let radius = Ability::ShieldWall.radius();
-        self.bless(p, radius, team, Status::Walled, WALL_SECONDS);
+        let seconds = WALL_SECONDS * self.ability_power(self.bodies[i].owner as usize, 1);
+        self.bless(p, radius, team, Status::Walled, seconds);
         self.effect(EffectKind::Repair, p, 0.4, radius, team);
     }
 
     pub(crate) fn hasten(&mut self, i: usize) {
         let (p, team) = (self.position[i], self.bodies[i].team);
-        self.bless(p, AURA, team, Status::Hastened, HASTE_SECONDS);
+        let seconds = HASTE_SECONDS * self.ability_power(self.bodies[i].owner as usize, 2);
+        self.bless(p, AURA, team, Status::Hastened, seconds);
         self.effect(EffectKind::Stoke, p, 0.4, AURA, team);
     }
 
@@ -142,11 +146,12 @@ impl World {
             let metal = |fallen: &Fallen| fallen.kind.wreck_metal();
             metal(b).total_cmp(&metal(a)).then(b.tick.cmp(&a.tick))
         });
+        let most = MIRACLE_METAL * self.ability_power(zone.owner as usize, 3);
         let mut metal = 0.0;
         all.retain(|fallen| {
             let cost = fallen.kind.wreck_metal();
             let is_here = fallen.team == team && fallen.position.distance(at) < zone.radius;
-            if !is_here || metal + cost > MIRACLE_METAL {
+            if !is_here || metal + cost > most {
                 return true;
             }
             let Some(id) = self.spawn(fallen.kind, fallen.owner, fallen.position) else {

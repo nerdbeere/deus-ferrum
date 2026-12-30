@@ -40,8 +40,9 @@ impl World {
                 continue;
             }
             let drones = self.drones(player);
+            let most = self.most_drones(player);
             let hero = &mut self.players[player].hero;
-            hero.swarm = (drones.len() as f32 / SWARM as f32).min(1.0);
+            hero.swarm = (drones.len() as f32 / most as f32).min(1.0);
             let Some(i) = self.players[player].commander.and_then(|id| self.find(id)) else {
                 for id in drones {
                     let k = self.slot(id) as u32;
@@ -59,7 +60,7 @@ impl World {
                     self.hatch(player, p, 1);
                 }
             }
-            for &id in drones.iter().skip(SWARM) {
+            for &id in drones.iter().skip(self.most_drones(player)) {
                 let k = self.slot(id);
                 let loss = self.bodies[k].kind.stats().health * DECAY * DT;
                 self.combat.damage.push((k as u32, loss, NOBODY));
@@ -106,9 +107,28 @@ impl World {
         self.effect(EffectKind::Repair, at, 0.4, 2.8, team);
     }
 
+    /// How many can stay with it. Every rank of `Clutch` makes room for more.
+    fn most_drones(&self, player: usize) -> usize {
+        (SWARM as f32 * self.ability_power(player, 1)).round() as usize
+    }
+
+    /// How fast its drones shoot: the level counts, and `Swarm` while they are sent out.
+    pub(crate) fn drone_rate(&self, player: usize) -> f32 {
+        let is_swarming = self.players[player].hero.swarming > 0.0;
+        let swarm = if is_swarming {
+            self.ability_power(player, 0)
+        } else {
+            1.0
+        };
+        self.progress(player).damage() * swarm
+    }
+
     pub(crate) fn clutch(&mut self, player: usize, i: usize) {
-        let room = SWARM.saturating_sub(self.drones(player).len());
-        self.hatch(player, self.position[i], CLUTCH.min(room));
+        let room = self
+            .most_drones(player)
+            .saturating_sub(self.drones(player).len());
+        let count = (CLUTCH as f32 * self.ability_power(player, 1)).round() as usize;
+        self.hatch(player, self.position[i], count.min(room));
     }
 
     /// Send all drones at something.
@@ -133,7 +153,11 @@ impl World {
     }
 
     pub(crate) fn run_hive(&mut self, zone: &Zone) {
-        if self.tick.is_multiple_of(HIVE_INTERVAL) {
+        let power = self.ability_power(zone.owner as usize, 3);
+        if self
+            .tick
+            .is_multiple_of((HIVE_INTERVAL as f32 / power) as u32)
+        {
             self.hatch(zone.owner as usize, zone.position, 1);
         }
     }

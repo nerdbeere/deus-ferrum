@@ -61,7 +61,9 @@ impl World {
     pub(crate) fn peal(&mut self, i: usize) {
         let (p, team) = (self.position[i], self.bodies[i].team);
         let radius = Ability::Peal.radius();
-        self.blast(p, radius, PEAL_DAMAGE, self.bodies[i].owner, PEAL_THROW);
+        let by = self.bodies[i].owner;
+        let damage = PEAL_DAMAGE * self.ability_power(by as usize, 1);
+        self.blast(p, radius, damage, by, PEAL_THROW);
         self.bless(p, radius, 1 - team, Status::Slowed, PEAL_SECONDS);
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);
     }
@@ -79,7 +81,7 @@ impl World {
             radius: SHELL_RADIUS,
             age: 0.0,
             duration: 0.7,
-            damage: SHELL_DAMAGE,
+            damage: SHELL_DAMAGE * self.ability_power(zone.owner as usize, 3),
             ..*zone
         })
     }

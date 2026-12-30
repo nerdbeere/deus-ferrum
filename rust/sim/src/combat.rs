@@ -502,6 +502,9 @@ impl World {
         if kind.is_commander() && self.is_melting_down(owner) {
             rate *= MELTDOWN_FIRE;
         }
+        if kind == Kind::Drone {
+            rate *= self.drone_rate(owner);
+        }
         self.units[i].gun.reload -= DT * rate;
 
         let p = self.position[i];

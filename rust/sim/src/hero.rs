@@ -560,7 +560,7 @@ impl World {
                     way_left: ability.range().min(offset.length().max(5.0)),
                     hit: Vec::new(),
                     radius: ability.radius(),
-                    damage: ADVANCE_DAMAGE,
+                    damage: ADVANCE_DAMAGE * power,
                 });
                 self.units[i].orders.clear();
                 self.hasten(i);
@@ -572,7 +572,7 @@ impl World {
                     way_left: ability.range().min(offset.length().max(5.0)),
                     hit: Vec::new(),
                     radius: ability.radius(),
-                    damage: HAUL_DAMAGE,
+                    damage: HAUL_DAMAGE * power,
                 });
                 hero.anchor = 1.0;
                 self.units[i].orders.clear();
@@ -605,7 +605,7 @@ impl World {
                     Ability::LastHour => (ZoneKind::LastHour, LAST_HOUR_SECONDS, 0.0),
                     Ability::Hive => (ZoneKind::Hive, HIVE_SECONDS, 0.0),
                     _ => {
-                        let damage = KNELL_DAMAGE * hero.anchored_power();
+                        let damage = KNELL_DAMAGE * hero.anchored_power() * power;
                         (ZoneKind::Falling, KNELL_DELAY, damage)
                     }
                 };

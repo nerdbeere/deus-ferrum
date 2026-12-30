@@ -134,8 +134,9 @@ impl World {
                     .filter(|(distance, _)| *distance < radius)
                     .collect();
                 near.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let damage = ORB_DAMAGE * self.ability_power(orb.owner as usize, 0);
                 for &(_, unit) in near.iter().take(ORB_TARGETS) {
-                    self.combat.damage.push((unit, ORB_DAMAGE, orb.owner));
+                    self.combat.damage.push((unit, damage, orb.owner));
                     self.spark(orb.shot.position, unit as usize, team, 0.16);
                 }
             }
@@ -147,7 +148,9 @@ impl World {
     pub(crate) fn static_field(&mut self, i: usize) {
         let (p, team) = (self.position[i], self.bodies[i].team);
         let radius = Ability::StaticField.radius();
-        self.blast(p, radius, FIELD_DAMAGE, self.bodies[i].owner, 0.0);
+        let by = self.bodies[i].owner;
+        let damage = FIELD_DAMAGE * self.ability_power(by as usize, 1);
+        self.blast(p, radius, damage, by, 0.0);
         self.bless(p, radius, 1 - team, Status::Slowed, FIELD_SECONDS);
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);
     }
@@ -157,7 +160,8 @@ impl World {
         let (from, team) = (self.position[i], self.bodies[i].team);
         let to = self.landing_place(i, to);
         let radius = Ability::Flicker.radius();
-        self.blast(from, radius, FLICKER_DAMAGE, player as u8, 6.0);
+        let damage = FLICKER_DAMAGE * self.ability_power(player, 2);
+        self.blast(from, radius, damage, player as u8, 6.0);
         self.effect(EffectKind::Explosion, from, 1.0, radius * 0.5, team);
         self.position[i] = to;
         self.previous[i] = to;
@@ -188,7 +192,8 @@ impl World {
         let random = self.combat.random() * 0.5 + 0.5;
         let sky = |p: Vec2| Vec3::new(p.x - 4.0, 26.0, p.y - 2.0);
         if let Some(&unit) = near.get((random * near.len() as f32) as usize) {
-            self.combat.damage.push((unit, STORM_DAMAGE, zone.owner));
+            let damage = STORM_DAMAGE * self.ability_power(zone.owner as usize, 3);
+            self.combat.damage.push((unit, damage, zone.owner));
             let from = sky(self.position[unit as usize]);
             self.spark(from, unit as usize, team, 0.5);
         } else {

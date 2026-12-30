@@ -186,6 +186,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hero::Ability;
 
     #[test]
     fn every_level_gives_a_point_and_the_last_ones_fill_all_ranks() {
@@ -203,5 +204,53 @@ mod tests {
             assert_eq!(progress.ranks[slot], most);
         }
         assert_eq!(progress.points(), 0);
+    }
+
+    #[test]
+    fn ranks_improve_every_ability_of_the_newer_commanders() {
+        use crate::map::Map;
+        use crate::status::Status;
+        // What each ability does within three seconds, on its first or its highest rank.
+        let effect = |kind: Kind, slot: usize, is_learned: bool| {
+            let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
+            let c = w.spawn(kind, 0, Vec2::new(40.0, 40.0)).unwrap();
+            let core = w.spawn(Kind::Core, 1, Vec2::new(52.0, 40.0)).unwrap();
+            let ally = w.spawn(Kind::RepairPad, 0, Vec2::new(40.0, 48.0)).unwrap();
+            if is_learned {
+                w.players[0].progress.ranks[slot] = MAX_RANKS[slot];
+            }
+            let ability = Ability::of(kind)[slot];
+            if slot == 0 && kind == Kind::Brood {
+                w.cast(c, Ability::Clutch, Vec2::ZERO);
+            }
+            w.cast(c, ability, Vec2::new(52.0, 40.0));
+            // Walking away, it does not shoot.
+            w.order_move(&[c], Vec2::new(4.0, 40.0), false);
+            let mut protected = 0;
+            for _ in 0..180 {
+                w.step();
+                let has = |status| w.has_status(ally, status) as u32;
+                protected += has(Status::Walled) + has(Status::Hastened);
+            }
+            let drones = w.ids().iter().filter(|&&id| w.kind(id) == Kind::Drone);
+            let damage = (1.0 - w.health(core)) * Kind::Core.stats().health;
+            // More drones are all that this one is about.
+            let damage = if ability == Ability::Clutch {
+                0.0
+            } else {
+                damage
+            };
+            damage + (protected + 100 * drones.count() as u32) as f32
+        };
+        for kind in [Kind::Paragon, Kind::Tempest, Kind::Toll, Kind::Brood] {
+            for slot in 0..4 {
+                // Nobody fell here that a miracle could bring back.
+                if (kind, slot) == (Kind::Paragon, 3) {
+                    continue;
+                }
+                let (first, last) = (effect(kind, slot, false), effect(kind, slot, true));
+                assert!(last > first * 1.1, "{kind:?} {slot}: {first}, {last}");
+            }
+        }
     }
 }
