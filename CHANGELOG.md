@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.5.0 (30 December 2026)
+
 ### New
 
 - **Play online:** create a room and give your friends the code, or let anybody join. This needs an internet server, whose address you enter under "Play online".
