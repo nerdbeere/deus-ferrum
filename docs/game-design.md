@@ -1,0 +1,322 @@
+# Deus Ferrum: Core Game Design
+
+All tunable numbers live in [balance.md](balance.md); technical decisions in [technical.md](technical.md); name, world and look in [identity.md](identity.md).
+
+Rules marked **(proposed)** are defaults that have not been explicitly agreed yet. See [Open questions](#open-questions).
+
+## Pitch
+
+A fast, low poly RTS in which you personally fight as a commander at the head of a huge robot army. You build and command every unit, but your commander is where fights are won and where your extra metal comes from.
+
+Reference points: the scale and economy of Beyond All Reason and Supreme Commander, the controls and hero focus of League of Legends, the accessibility of Heroes of the Storm.
+
+## Pillars
+
+1. **The commander comes first.** Anything that pulls attention away from the commander for long is automated or cut.
+2. **Huge armies of small units.** Units are bought individually, and thousands can be on the map.
+3. **Fight early, fight at the chokes.** The first clash happens within about a minute.
+4. **Easy to understand.** Few systems, few units with clear roles, readable feedback. Depth comes from decisions, not from knowledge or click speed.
+
+## Match
+
+- **Players:** PvP, 1v1 to 5v5. Bots fill empty places and take over for players who leave.
+- **Modes:** Factories and Lanes, see below.
+- **Goal:** destroy the enemy Core. There is no other win condition.
+- **Target length:** 15 to 20 minutes.
+
+### Modes
+
+Both are built for playtesting, to find out which one is more fun.
+
+| | Factories | Lanes |
+|---|---|---|
+| Units | Players build factories, queue units and command every one | Waves arrive every 20 s and march down the lanes on their own |
+| Defenses | Turrets that players build | Two bastions per lane and two at the Core; they cannot be rebuilt |
+| Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | Half to the player, half into bigger waves |
+| The player | Commands an army and a commander | Commands only the commander and builds turrets, radar and repair pads |
+
+The rest of this document describes the Factories mode, unless it says otherwise.
+
+### Flow of a match
+
+| Phase | What happens |
+|---|---|
+| Opening | Place the first factory, choose the first units, send the commander to a choke |
+| First clash | Commanders meet at the neutral wreck fields while the first units arrive |
+| Mid game | Fight over chokes and wrecks, upgrade the Core, bring in T2 |
+| Late game | Giants (T2.5) break defensive lines and threaten the Core |
+
+## Commander
+
+One commander per player, chosen from several types before the match. It is faster than the main army and slower than scouting units.
+
+It plays like a champion in League of Legends:
+
+- **Movement:** full speed and any new direction at once. It walks exactly where the player clicks; allies make room.
+- **Auto-attacks:** single shots that follow their target and cannot miss. Attacking needs a stand, and walking away cancels it, so good players attack between steps.
+- **Abilities:** Q, W, E and the ultimate R, with cooldowns and no other cost. Holding the key shows a preview on the ground, releasing it casts. Right-click or Escape cancels.
+- **Passive:** something that gives each commander its own rhythm.
+- **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
+- **Reclaim:** automatically collects wrecks within a radius, even while fighting.
+
+### Kiln, the Walking Foundry
+
+The first commander: a furnace on legs that carries an open crucible of molten metal. The hotter it is, the brighter it glows. It fights in the front line and gets stronger the longer it stays there.
+
+| Key | Ability | Effect |
+|---|---|---|
+| Passive | Heat | Attacks and abilities build up heat; it fades when Kiln stops fighting. At full heat it melts down: attacks are twice as fast and explode for a few seconds |
+| Q | Slag Shot | Skillshot along a line. Goes through light units, bursts on heavy ones and leaves burning ground |
+| W | Stoke | Shields Kiln. Allies around it move and fire faster |
+| E | Piston Dash | Charges forward and throws enemies aside |
+| R | Eruption | After a short warning the ground erupts under an area and leaves lava |
+
+Every commander needs what Kiln has: one theme that shows in its silhouette, its colors, its passive and all of its abilities.
+
+### Death and respawn
+
+- The commander respawns at the Core. The respawn time grows with match time, up to a cap.
+- While dead, the player can still command units, queue production and place buildings, but collects no reclaim.
+- A dead commander leaves a wreck worth a fixed amount of metal. **(proposed)**
+
+### Commander types and tech trees
+
+Each commander type has its own abilities and its own tech tree. The first version ships one type; others are added once 1v1 is fun. Proposed types:
+
+| Type | Style | Tree branches |
+|---|---|---|
+| Kiln | Fights in the front line and heats up | Armor, fire, mobility |
+| Marshal | Strengthens the army around it | Repair, unit bonuses, shields |
+| Hunter-killer | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
+
+### Team level
+
+The team shares one level, gained from destroyed enemy value and time. Each level gives every player one point for the commander's tech tree. There are no items, no individual experience and no last hits.
+
+To keep it readable for new players, a tree has three short branches, and only the next upgrade of each branch can be picked. Every pick is therefore a choice of 1 out of 3. **(proposed)**
+
+## Controls
+
+The commander is the default selection, and it moves like any other unit.
+
+| Input | Action |
+|---|---|
+| Right-click | Move or attack with the current selection |
+| Left-click, drag | Select units |
+| Right-click on an enemy | Follow and attack it |
+| A + left-click | Attack-move: stop and fight on the way |
+| A + left-drag | Attack area: attack everything inside the circle and nothing else. Artillery shells it even without seeing anyone |
+| Right-drag with several units | Draw a line, straight or curved. The preview shows where each unit will stand and look. With Alt they fight on the way |
+| H | Show or hide the list of controls |
+| Esc | Cancel; otherwise the menu |
+| B | Build menu; the bottom row of the keyboard chooses the building |
+| Bottom row (Z X C V) and G | Queue a unit; with Shift 5, with Ctrl or Cmd 20. Right-click on its button takes one back |
+| T | Repeat: finished units go back into the queue |
+| U | Upgrade the Core, or cancel the upgrade |
+| Right-click with a factory selected | Set its rally point; with A its units fight on the way |
+| S | Stop |
+| Q, W, E, R | Commander abilities, whatever is selected: hold to aim, release to cast |
+| 1 | Select the commander, always. Twice: jump to him |
+| Ctrl + 2–9, then 2–9 | Assign, then select a control group. Twice: jump to it |
+| Double-click | Select all own units of this type on the screen |
+| Shift + order | Queue the order |
+| Space | Select the commander and center the camera on it |
+| Screen edge, middle mouse, wheel | Move and zoom the camera |
+
+The selection only changes when the player changes it. A box drawn around an army leaves the commander out; he joins when clicked, or when nothing else is in the box. Holding the right mouse button steers the commander continuously, and F makes the camera follow him.
+
+An idle commander is never pushed aside by his own army, and a moving one gets through it: everyone makes room for him.
+
+Every unit always travels at its own top speed; keeping a mixed army together is up to the player. Large armies spread over several routes when one is jammed.
+
+Units aim, hold formation and keep their preferred range on their own. Good control is an advantage, but basic control must be enough to use every unit.
+
+## Economy
+
+There are two resources. **Metal** limits how much a player can build. **Energy** limits how advanced it can be. Every player has a personal stock of both.
+
+Costs drain gradually during construction. If a resource runs out, construction slows down to match the income; it does not stop or cancel.
+
+```mermaid
+flowchart LR
+    Core[Core] -->|metal + energy, same for everyone| Player[Player stock]
+    Core -->|small trickle| Bank[Team bank]
+    Wrecks[Wrecks] --> Commander[Commander reclaims]
+    Commander -->|most of it| Player
+    Commander -->|team share| Bank
+    Bank -->|pays for upgrades| Core
+    Player --> Build[Units, factories, turrets]
+```
+
+### Base income
+
+The Core pays the same metal and energy to every player on the team. There are no extractors or generators.
+
+### Reclaim
+
+- Destroyed units leave wrecks worth part of their metal cost. Wrecks decay after a while.
+- Each choke starts with a large neutral wreck field, which is the reason for the first fight.
+- Metal goes to the commander that collects it. Allied commanders in range split it equally.
+- A fixed share of all reclaimed metal goes to the team bank. The rest is personal.
+
+Reclaim is the individual edge, in place of last hitting. It rewards being present and winning the ground.
+
+### Team bank and Core upgrades
+
+The team bank holds metal and pays only for Core upgrades. It is filled by the reclaim share and by a small trickle from the Core, so a team that is losing fights can still upgrade, only later.
+
+There are two separate upgrade tracks:
+
+- **Metal:** more metal income for every player
+- **Energy:** more energy income for every player
+
+Any player can start an upgrade the bank can afford. The whole team is notified, and any teammate can cancel it at no cost during a short window. After that it is final.
+
+### Snowball limits
+
+- Base income is equal within a team and does not depend on winning fights.
+- The Core trickle guarantees some upgrades.
+- Wrecks decay, so a winner cannot store them on the field.
+- Attacks on a base leave their wrecks near the defenders.
+
+## Buildings
+
+There are no builder units. The player picks a building from the build bar and places it; it then constructs itself.
+
+| Building | Where | Purpose |
+|---|---|---|
+| Factory | Near the Core, or in a captured choke slot | Produces units |
+| Turret | Near the Core, or in a captured choke slot | Defends an area |
+
+Commanders build small supporting structures themselves, anywhere near them. If the place is too far away, the commander walks there first. The structure then finishes on its own.
+
+| Structure | Purpose |
+|---|---|
+| Radar tower | Shows enemies as blips over a large area |
+| Turret | Defends the area around it |
+| Repair pad | Repairs allies around it |
+
+- A choke is captured by keeping units or a commander there without enemies present.
+- Each captured choke gives the team a building slot. A forward factory shortens the reinforcement route; a turret helps to hold the ground. **(proposed)**
+
+### Factories
+
+- **Queue:** click adds 1 unit, Shift + click 5, Ctrl + click 20. Without a selected factory, units go to the one with the least to do.
+- **Repeat:** a toggle per factory that loops the whole queue. It is off by default.
+- **Rally point:** set per factory, as move or attack-move.
+- **Slow, not stopped:** units are paid for bit by bit. Without enough metal they just take longer.
+- **Shortcut bar:** all of a player's factories are always on screen, so units can be queued during a fight.
+
+## Units
+
+Players start without units. Every unit is a deliberate choice and is built and controlled individually.
+
+### T1
+
+Available from every factory.
+
+| Unit | Role | Strong against | Weak against |
+|---|---|---|---|
+| Bot | Fast and cheap, comes in masses | Artillery, anti-armor | Tanks, commander, flak |
+| Tank | Front line | Bots, turrets | Anti-armor |
+| Anti-armor | Ranged damage against big targets | Tanks, walkers, giants, commanders | Bots |
+| Artillery | Long range area damage | Turrets, slow groups | Bots, anything close |
+
+### T2
+
+Each factory is upgraded to T2 separately. In a team, one player can tech while others hold the line. T1 units remain useful for the whole match.
+
+| Unit | Role | Strong against | Weak against |
+|---|---|---|---|
+| Assault walker | Breaks through chokes | Tanks, turrets | Anti-armor |
+| Flak tank | Area damage at short range | Bots | Tanks, artillery |
+| Shield carrier | Protects nearby units from shots | Artillery | Bots inside the shield |
+
+### T2.5: giants
+
+Built in a T2 factory. The number alive at once is limited per team. Enemies are told when construction starts, and a destroyed giant leaves a very valuable wreck.
+
+| Unit | Role | Weak against |
+|---|---|---|
+| Colossus | Slow siege machine, threatens the Core | Massed anti-armor, commander abilities, flanking |
+| Hunter | Fast, hunts commanders and flanks | Massed anti-armor, tanks in numbers |
+
+## Weapons
+
+Projectiles are simulated: a shot travels, can be dodged and hits what it actually meets. That rewards moving the commander well and makes flanking and terrain matter.
+
+- **Shells and rockets** fly for a visible time in a low arc, so the ranks behind can fire over those in front. Artillery fires in an arc and hits where it aimed, so moving units can escape.
+- **Lasers** hit at once.
+- **Terrain blocks shots.** Cliffs and rocks are cover; only artillery fires over them.
+- **Allies:** as in Beyond All Reason, units hold their fire while an ally is in the way, but a shot in flight hits an ally who walks into it. Explosions hurt everyone nearby. Units that cannot fire move up to find a gap.
+- **Height counts:** tanks fire over bots, but not the other way round.
+- **Commander abilities** never hurt allies.
+
+## Vision
+
+A team shares everything its units, buildings and commanders see.
+
+| State | What the player sees |
+|---|---|
+| In sight | Everything |
+| On radar only | An anonymous blip at a slightly wrong position: something is there, but not what |
+| Neither | The terrain, always clearly readable, but no enemies |
+
+- **Sight** is blocked by cliffs and rocks, so ambushes behind a choke are possible.
+- **Radar** reaches much further than sight but is blocked by cliffs and rocks as well. It comes from commanders and from a new building, the **radar tower**.
+- **Firing at blips** is possible but inaccurate. Artillery needs a spotter to be precise.
+- **Cloak** hides a unit from both sight and radar. It ends when the unit fires or takes damage, or when an enemy comes close. Only commanders can cloak: it is an ability of the Hunter-killer, with a cooldown like all abilities.
+- Radar jammers are left out at first, to keep the rules easy to learn.
+
+## Strategic zoom
+
+Zoomed out beyond a certain distance, units are shown only as icons of constant screen size, in the team color. The change is a short fade. Selecting and giving orders works exactly as when zoomed in.
+
+The icons follow the same rules as in Beyond All Reason, so its players can read them at once:
+
+| Element | Meaning |
+|---|---|
+| Circle | Unit on legs |
+| Diamond | Vehicle |
+| Symbol inside | Weapon or role |
+| Two small boxes at the bottom | T2 |
+| Silhouette instead of a shape | Commander or giant |
+| Size | Strength of the unit |
+| Plain dot | Radar blip |
+
+Commanders and giants are always drawn on top. Selected units get a bright outline.
+
+## Map
+
+| Map | For | Layout |
+|---|---|---|
+| Ironway | 1v1 | One lane through one wide gap in the ridge, and a narrow flank at each edge |
+| Twin Rivers | 3v3, 5v5 | Two lanes around a lake, a small pass between them, and a narrow flank at each edge |
+| Twin Chokes | 1v1 | The map of the tech demo, with two chokes |
+
+Every map works in both modes. Principles:
+
+- Both commanders reach a choke at the same time.
+- Each choke has a neutral wreck field.
+- The chokes are far enough apart that one army cannot cover both.
+- At least one flanking route leads around each choke.
+- The area around the Core is open enough for a large final fight.
+- Water stops units but not sight or shots; cliffs and forests stop all of them.
+
+## Not built yet
+
+Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, a minimap, sound, and every commander except Kiln.
+
+## Deliberately left out
+
+Last hitting, item shop, individual experience, builder units, extractors, generators, metal/energy conversion, squads, free starting units, large tech trees.
+
+## Later
+
+T2 and giants after the T1 prototype, 5v5, more commander classes, more maps. Air and naval units are not planned.
+
+## Open questions
+
+1. Does the Core need its own weapon or other defenses?
+2. Is one building slot per choke enough in 5v5?
+3. What forces an end if a match runs well past 20 minutes?

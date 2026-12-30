@@ -1,0 +1,494 @@
+//! What one team knows about a tick, small enough to send over a network. This is where
+//! the fog of war is applied: whatever a team must not know never leaves this file.
+
+use crate::combat::{EffectKind, Look};
+use crate::game::Match;
+use crate::hero::{FULL_HEAT, ZoneKind};
+use crate::kinds::Kind;
+use crate::world::{DT, UnitId, World};
+use glam::{Vec2, Vec3};
+use serde::{Deserialize, Serialize};
+use std::f32::consts::PI;
+
+/// Centimeters.
+#[derive(Clone, Copy, PartialEq, Default, Debug, Serialize, Deserialize)]
+pub struct Spot2(u16, u16);
+
+impl Spot2 {
+    fn new(p: Vec2) -> Self {
+        Self((p.x * 100.0).round() as u16, (p.y * 100.0).round() as u16)
+    }
+
+    pub fn get(self) -> Vec2 {
+        Vec2::new(self.0 as f32, self.1 as f32) * 0.01
+    }
+}
+
+/// Centimeters.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Spot3(i32, i16, i32);
+
+impl Spot3 {
+    fn new(p: Vec3) -> Self {
+        let round = |v: f32| (v * 100.0).round();
+        Self(round(p.x) as i32, round(p.y) as i16, round(p.z) as i32)
+    }
+
+    pub fn get(self) -> Vec3 {
+        Vec3::new(self.0 as f32, self.1 as f32, self.2 as f32) * 0.01
+    }
+}
+
+fn pack_angle(angle: f32) -> i16 {
+    (crate::world::wrap_angle(angle) / PI * 32767.0) as i16
+}
+
+pub fn unpack_angle(angle: i16) -> f32 {
+    angle as f32 / 32767.0 * PI
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UnitView {
+    pub id: UnitId,
+    pub kind: Kind,
+    pub team: u8,
+    pub owner: u8,
+    pub position: Spot2,
+    heading: i16,
+    aim: i16,
+    health: u8,
+    /// How far a building is, and how recently the unit was hit, in 15ths.
+    built: u8,
+    flash: u8,
+    pub is_stoked: bool,
+}
+
+impl UnitView {
+    fn new(world: &World, id: UnitId) -> Self {
+        // At least a sliver, so that nobody looks dead before being dead.
+        let health = (world.health(id) * 255.0).ceil() as u8;
+        Self {
+            id,
+            kind: world.kind(id),
+            team: world.team(id),
+            owner: world.owner(id),
+            position: Spot2::new(world.position(id)),
+            heading: pack_angle(world.heading(id)),
+            aim: pack_angle(world.aim(id).0),
+            health,
+            built: (world.build_progress(id) * 15.0) as u8,
+            flash: ((1.0 - world.seconds_since_hit(id) * 6.0).max(0.0) * 15.0) as u8,
+            is_stoked: world.is_stoked(id),
+        }
+    }
+
+    pub fn heading(&self) -> f32 {
+        unpack_angle(self.heading)
+    }
+
+    pub fn aim(&self) -> f32 {
+        unpack_angle(self.aim)
+    }
+
+    /// From 0 to 1.
+    pub fn health(&self) -> f32 {
+        self.health as f32 / 255.0
+    }
+
+    pub fn built(&self) -> f32 {
+        self.built as f32 / 15.0
+    }
+
+    pub fn flash(&self) -> f32 {
+        self.flash as f32 / 15.0
+    }
+}
+
+/// The special state of a commander that can be seen from outside.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct HeroView {
+    pub unit: UnitId,
+    /// From 0 to 1.
+    pub heat: f32,
+    /// In relation to full health.
+    pub shield: f32,
+    pub is_melting_down: bool,
+    pub since_attack: f32,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct ShotView {
+    pub look: Look,
+    pub team: u8,
+    pub position: Spot3,
+    /// Centimeters per second.
+    pub velocity: Spot3,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct BeamView {
+    pub team: u8,
+    pub from: Spot3,
+    pub to: Spot3,
+    pub width: f32,
+    /// In ticks.
+    pub age: u8,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct EffectView {
+    pub kind: EffectKind,
+    pub team: u8,
+    pub position: Spot3,
+    size: u16,
+    /// In ticks.
+    age: u8,
+}
+
+impl EffectView {
+    pub fn size(&self) -> f32 {
+        self.size as f32 * 0.01
+    }
+
+    /// Seconds.
+    pub fn age(&self) -> f32 {
+        self.age as f32 * DT
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct ZoneView {
+    pub kind: ZoneKind,
+    pub team: u8,
+    pub position: Vec2,
+    pub radius: f32,
+    pub age: f32,
+    pub duration: f32,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct WreckView {
+    pub position: Spot2,
+    /// Whole metal.
+    pub metal: u16,
+}
+
+/// What changed for a team since the last update.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct TeamUpdate {
+    pub tick: u32,
+    pub step_ms: f32,
+    /// New units, and those that are different now.
+    pub units: Vec<UnitView>,
+    /// Dead or out of sight.
+    pub gone: Vec<UnitId>,
+    /// All the following lists are complete.
+    pub blips: Vec<Spot2>,
+    pub heroes: Vec<HeroView>,
+    pub shots: Vec<ShotView>,
+    pub beams: Vec<BeamView>,
+    pub effects: Vec<EffectView>,
+    pub zones: Vec<ZoneView>,
+    /// Commander that reclaims, and the wreck.
+    pub reclaiming: Vec<(UnitId, Spot2)>,
+    /// Only now and then.
+    pub wrecks: Option<Vec<WreckView>>,
+    /// Two bits per vision cell, sight and radar. Only if it changed.
+    pub fog: Option<Vec<u8>>,
+    pub winner: Option<u8>,
+    /// Seconds until the next wave.
+    pub next_wave: Option<f32>,
+}
+
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct FactoryView {
+    pub unit: UnitId,
+    /// Runs of the same kind.
+    pub queue: Vec<(Kind, u8)>,
+    pub progress: f32,
+    pub repeat: bool,
+    pub rally: Vec2,
+    pub rally_attack: bool,
+}
+
+/// What only the player knows.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct PlayerView {
+    pub commander: Option<UnitId>,
+    pub respawn: f32,
+    pub cooldowns: [f32; 4],
+    pub metal: f32,
+    pub income: f32,
+    pub reclaimed: f32,
+    pub units: u16,
+    pub bank: f32,
+    pub level: u8,
+    pub upgrade_cost: Option<f32>,
+    /// Seconds left to cancel.
+    pub upgrade: Option<f32>,
+    pub factories: Vec<FactoryView>,
+}
+
+impl PlayerView {
+    pub fn new(world: &World, player: usize) -> Self {
+        let me = &world.players[player];
+        let team = &world.teams[me.team as usize];
+        let factories = world.factories.iter();
+        Self {
+            commander: me.commander,
+            respawn: world.respawn_seconds(player).unwrap_or(0.0),
+            cooldowns: world.cooldowns(player),
+            metal: me.metal,
+            income: me.income,
+            reclaimed: me.reclaimed,
+            units: world
+                .bodies
+                .iter()
+                .filter(|b| b.owner as usize == player && b.kind.is_mobile())
+                .count() as u16,
+            bank: team.bank,
+            level: team.level as u8,
+            upgrade_cost: world.upgrade_cost(me.team as usize),
+            upgrade: team.upgrade,
+            factories: factories
+                .filter(|f| f.owner as usize == player)
+                .map(|f| {
+                    let mut queue: Vec<(Kind, u8)> = Vec::new();
+                    for &kind in &f.queue {
+                        match queue.last_mut() {
+                            Some((last, count)) if *last == kind && *count < u8::MAX => *count += 1,
+                            _ => queue.push((kind, 1)),
+                        }
+                    }
+                    FactoryView {
+                        unit: f.unit,
+                        queue,
+                        progress: f.progress,
+                        repeat: f.repeat,
+                        rally: f.rally,
+                        rally_attack: f.rally_attack,
+                    }
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Makes the updates for one team, and remembers what it already knows.
+pub struct Observer {
+    team: usize,
+    round: u32,
+    /// By unit id: round in which it was last visible, and what was sent.
+    known: Vec<Option<(u32, UnitView)>>,
+    visible: Vec<UnitId>,
+    fog: Vec<u8>,
+}
+
+const WRECK_INTERVAL: u32 = 6;
+
+impl Observer {
+    pub fn new(team: usize) -> Self {
+        Self {
+            team,
+            round: 0,
+            known: Vec::new(),
+            visible: Vec::new(),
+            fog: Vec::new(),
+        }
+    }
+
+    pub fn observe(&mut self, game: &Match, step_ms: f32) -> TeamUpdate {
+        let world = &game.world;
+        let has_fog = game.setup().fog;
+        let team = self.team;
+        self.round += 1;
+        let mut update = TeamUpdate {
+            tick: world.tick(),
+            step_ms,
+            winner: game.winner(),
+            next_wave: game.next_wave(),
+            ..TeamUpdate::default()
+        };
+
+        let mut visible = Vec::with_capacity(self.visible.len());
+        for &id in world.ids() {
+            if has_fog && !world.is_seen(team, id) {
+                if world.is_on_radar(team, id) {
+                    let edge = world.map().size();
+                    let place = world.radar_position(id).clamp(Vec2::ZERO, edge);
+                    update.blips.push(Spot2::new(place));
+                }
+                continue;
+            }
+            let unit = UnitView::new(world, id);
+            if self.known.len() <= id as usize {
+                self.known.resize(id as usize + 1, None);
+            }
+            let known = &mut self.known[id as usize];
+            if *known != Some((self.round - 1, unit)) {
+                update.units.push(unit);
+            }
+            *known = Some((self.round, unit));
+            visible.push(id);
+        }
+        for &id in &self.visible {
+            if self.known[id as usize].is_some_and(|(round, _)| round != self.round) {
+                update.gone.push(id);
+                self.known[id as usize] = None;
+            }
+        }
+        self.visible = visible;
+
+        let vision = world.vision();
+        let sees = |p: Vec2| !has_fog || vision.sees(team, vision.cell_at(p));
+        let sees_high = |p: Vec3| sees(Vec2::new(p.x, p.z));
+        for (player, state) in world.players.iter().enumerate() {
+            if let Some(unit) = state.commander
+                && (!has_fog || world.is_seen(team, unit))
+            {
+                update.heroes.push(HeroView {
+                    unit,
+                    heat: world.heat(player) / FULL_HEAT,
+                    shield: world.shield(player) / Kind::Commander.stats().health,
+                    is_melting_down: world.is_melting_down(player),
+                    since_attack: world.since_actions(player).1.min(10.0),
+                });
+            }
+        }
+        for &(player, wreck) in world.reclaiming() {
+            if let Some(unit) = world.commander(player as usize)
+                && (!has_fog || world.is_seen(team, unit))
+            {
+                update.reclaiming.push((unit, Spot2::new(wreck)));
+            }
+        }
+        let shots = world.projectiles().iter().chain(world.slags());
+        update.shots = shots
+            .filter(|shot| shot.team as usize == team || sees_high(shot.position))
+            .map(|shot| ShotView {
+                look: shot.look,
+                team: shot.team,
+                position: Spot3::new(shot.position),
+                velocity: Spot3::new((shot.position - shot.previous) / DT),
+            })
+            .collect();
+        let beams = world.beams().iter();
+        update.beams = beams
+            .filter(|beam| sees_high(beam.from) || sees_high(beam.to))
+            .map(|beam| BeamView {
+                team: beam.team,
+                from: Spot3::new(beam.from),
+                to: Spot3::new(beam.to),
+                width: beam.width,
+                age: beam.age,
+            })
+            .collect();
+        let effects = world.effects().iter();
+        update.effects = effects
+            .filter(|effect| sees_high(effect.position))
+            .map(|effect| EffectView {
+                kind: effect.kind,
+                team: effect.team,
+                position: Spot3::new(effect.position),
+                size: (effect.size * 100.0) as u16,
+                age: (effect.age / DT).round() as u8,
+            })
+            .collect();
+        let zones = world.zones().iter();
+        update.zones = zones
+            .filter(|zone| zone.team as usize == team || sees(zone.position))
+            .map(|zone| ZoneView {
+                kind: zone.kind,
+                team: zone.team,
+                position: zone.position,
+                radius: zone.radius,
+                age: zone.age,
+                duration: zone.duration,
+            })
+            .collect();
+        if self.round % WRECK_INTERVAL == 1 {
+            let wrecks = world.wrecks().iter();
+            let seen = wrecks.filter(|wreck| sees(wreck.position) || wreck.left.is_infinite());
+            update.wrecks = Some(
+                seen.map(|wreck| WreckView {
+                    position: Spot2::new(wreck.position),
+                    metal: wreck.metal.ceil() as u16,
+                })
+                .collect(),
+            );
+        }
+
+        let cells = vision.columns * vision.rows;
+        let mut fog = vec![0u8; cells.div_ceil(4)];
+        for cell in 0..cells {
+            let sight = !has_fog || vision.sees(team, cell);
+            let bits = sight as u8 | (vision.has_radar(team, cell) as u8) << 1;
+            fog[cell / 4] |= bits << (cell % 4 * 2);
+        }
+        if fog != self.fog {
+            update.fog = Some(fog.clone());
+            self.fog = fog;
+        }
+        update
+    }
+}
+
+const NOWHERE: u32 = u32::MAX;
+
+/// Everything a client knows, put together from the updates.
+#[derive(Default)]
+pub struct Known {
+    pub units: Vec<UnitView>,
+    /// Index into `units` by id, or `NOWHERE`.
+    by_id: Vec<u32>,
+    pub wrecks: Vec<WreckView>,
+    pub fog: Vec<u8>,
+    /// The latest update, without the parts above.
+    pub now: TeamUpdate,
+}
+
+impl Known {
+    pub fn unit(&self, id: UnitId) -> Option<&UnitView> {
+        let index = *self.by_id.get(id as usize)?;
+        (index != NOWHERE).then(|| &self.units[index as usize])
+    }
+
+    pub fn hero(&self, id: UnitId) -> Option<&HeroView> {
+        self.now.heroes.iter().find(|hero| hero.unit == id)
+    }
+
+    pub fn apply(&mut self, mut update: TeamUpdate) {
+        for unit in update.units.drain(..) {
+            let id = unit.id as usize;
+            if self.by_id.len() <= id {
+                self.by_id.resize(id + 1, NOWHERE);
+            }
+            if self.by_id[id] == NOWHERE {
+                self.by_id[id] = self.units.len() as u32;
+                self.units.push(unit);
+            } else {
+                self.units[self.by_id[id] as usize] = unit;
+            }
+        }
+        for id in update.gone.drain(..) {
+            let index = std::mem::replace(&mut self.by_id[id as usize], NOWHERE);
+            self.units.swap_remove(index as usize);
+            if let Some(moved) = self.units.get(index as usize) {
+                self.by_id[moved.id as usize] = index;
+            }
+        }
+        if let Some(wrecks) = update.wrecks.take() {
+            self.wrecks = wrecks;
+        }
+        if let Some(fog) = update.fog.take() {
+            self.fog = fog;
+        }
+        self.now = update;
+    }
+
+    /// Sight and radar of a vision cell.
+    pub fn vision(&self, cell: usize) -> (bool, bool) {
+        let bits = self.fog.get(cell / 4).copied().unwrap_or(0) >> (cell % 4 * 2);
+        (bits & 1 != 0, bits & 2 != 0)
+    }
+}

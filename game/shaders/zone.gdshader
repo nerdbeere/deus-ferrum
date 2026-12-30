@@ -1,0 +1,42 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
+// Dangerous ground: a warning that fills up (0), and lava (1).
+//
+// COLOR:           kind, unused, team, duration
+// INSTANCE_CUSTOM: age in w
+// UV.x:            0 in the middle, 1 at the edge
+
+#include "ground.gdshaderinc"
+
+const float TICK = 1.0 / 30.0;
+
+uniform float alpha = 1.0;
+
+varying flat float kind;
+varying flat float progress;
+varying vec2 place;
+
+void vertex() {
+	kind = COLOR.r;
+	progress = clamp((INSTANCE_CUSTOM.w + alpha * TICK) / COLOR.a, 0.0, 1.0);
+	vec4 world = MODEL_MATRIX * vec4(VERTEX, 1.0);
+	VERTEX.y += ground_height(world.xz) + 0.12 - world.y;
+	place = world.xz;
+}
+
+void fragment() {
+	float edge = UV.x;
+	if (kind < 0.5) {
+		float ring = smoothstep(0.9, 0.94, edge);
+		float fill = step(edge, progress) * 0.35;
+		ALBEDO = vec3(1.9, 0.5, 0.08);
+		ALPHA = max(ring, fill + 0.12);
+	} else {
+		// Dark crust with glowing cracks.
+		vec2 p = place * 1.3;
+		float cracks = abs(sin(p.x + sin(p.y * 1.3 + TIME * 0.7)) + sin(p.y * 1.1 + sin(p.x * 0.9)));
+		float heat = (1.0 - smoothstep(0.05, 0.6, cracks)) * (1.0 - progress * 0.7);
+		ALBEDO = mix(vec3(0.05, 0.02, 0.015), vec3(2.4, 0.75, 0.1), heat);
+		ALPHA = smoothstep(1.0, 0.8, edge + 0.08 * sin(p.x * 2.0) * sin(p.y * 2.3)) * (1.0 - smoothstep(0.7, 1.0, progress)) * 0.92;
+	}
+}

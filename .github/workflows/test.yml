@@ -1,0 +1,28 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  RUST: 1.93.0
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUST --profile minimal -c clippy,rustfmt && rustup default $RUST
+      - run: python3 tools/version.py
+      - run: cargo fmt --check
+        working-directory: rust
+      - run: cargo clippy --locked --all-targets -- --deny warnings
+        working-directory: rust
+      - run: cargo test --locked
+        working-directory: rust

@@ -1,0 +1,247 @@
+//! A simple computer player. It only knows what its team sees.
+
+use crate::game::{Mode, march};
+use crate::hero::{Ability, BASE_RADIUS};
+use crate::kinds::Kind;
+use crate::world::{TICK_RATE, UnitId, World};
+use glam::Vec2;
+
+/// What its factories make, over and over.
+const MIX: [Kind; 12] = [
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Tank,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::AntiArmor,
+    Kind::Bot,
+    Kind::Tank,
+    Kind::AntiArmor,
+    Kind::Artillery,
+];
+
+pub(crate) struct Bot {
+    pub player: usize,
+    /// Which lane it cares about.
+    lane: usize,
+    is_retreating: bool,
+    made: usize,
+    attacks: usize,
+}
+
+impl Bot {
+    pub fn new(world: &World, player: usize) -> Self {
+        let team = world.players[player].team;
+        let earlier = world.players[..player].iter().filter(|p| p.team == team);
+        Self {
+            player,
+            lane: earlier.count(),
+            is_retreating: false,
+            made: 0,
+            attacks: 0,
+        }
+    }
+
+    pub fn update(&mut self, world: &mut World, mode: Mode, lanes: &[Vec<Vec2>]) {
+        // The endless battle has its own opponent.
+        if mode == Mode::Battle {
+            return;
+        }
+        let lane = &lanes[self.lane % lanes.len()];
+        // Not all bots in the same tick.
+        let turn = world.tick() + self.player as u32 * 3;
+        fight_as_commander(world, self.player);
+        if turn.is_multiple_of(TICK_RATE / 2) {
+            self.lead(world, lane);
+        }
+        if mode == Mode::Rts && turn.is_multiple_of(TICK_RATE) {
+            self.manage(world);
+            self.send_army(world, lanes);
+        }
+    }
+
+    /// Where the commander goes: back when hurt, to wrecks, or along with the army.
+    fn lead(&mut self, world: &mut World, lane: &[Vec2]) {
+        let Some(id) = world.commander(self.player) else {
+            self.is_retreating = false;
+            return;
+        };
+        let team = world.players[self.player].team as usize;
+        let p = world.position(id);
+        let health = world.health(id);
+        self.is_retreating = health < if self.is_retreating { 0.85 } else { 0.35 };
+        if self.is_retreating {
+            world.order_move(&[id], world.map().base(team), false);
+            return;
+        }
+        let enemies = seen_enemies(world, team, p, 28.0);
+        if enemies.len() < 6 {
+            let wrecks = world.wrecks().iter().map(|wreck| wreck.position);
+            let near = wrecks
+                .filter(|w| (8.0..32.0).contains(&w.distance(p)))
+                .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
+            if let Some(wreck) = near {
+                world.order_attack_move(&[id], wreck, false);
+                return;
+            }
+        }
+        // Close behind whoever is furthest ahead on this lane.
+        let goal = lane[lane.len() - 1];
+        let front = world
+            .ids()
+            .iter()
+            .copied()
+            .filter(|&other| world.team(other) as usize == team)
+            .filter(|&other| world.kind(other).is_mobile() && world.kind(other) != Kind::Commander)
+            .map(|other| world.position(other))
+            .filter(|&q| lane_distance(lane, q) < 30.0)
+            .min_by(|a, b| a.distance(goal).total_cmp(&b.distance(goal)));
+        let target = match front {
+            Some(front) => front + (world.map().base(team) - front).clamp_length_max(7.0),
+            // Alone, wait at the middle of the lane.
+            None => lane[lane.len() / 2 - 1],
+        };
+        if p.distance(target) > 5.0 {
+            world.order_attack_move(&[id], target, false);
+        }
+    }
+
+    fn manage(&mut self, world: &mut World) {
+        let player = self.player;
+        let team = world.players[player].team as usize;
+        let own = world
+            .factories
+            .iter()
+            .filter(|f| f.owner as usize == player);
+        let (count, waiting) = own.fold((0, 0), |(n, q), f| (n + 1, q + f.queue.len()));
+        let wanted = 1 + (world.tick() / (TICK_RATE * 150)) as usize;
+        if count < wanted.min(3) && world.metal(player) > if count == 0 { 200.0 } else { 320.0 } {
+            self.place_factory(world);
+        }
+        if count > 0 && waiting < count * 3 {
+            for _ in 0..4 {
+                world.produce(player, None, MIX[self.made % MIX.len()], 1);
+                self.made += 1;
+            }
+        }
+        if world
+            .upgrade_cost(team)
+            .is_some_and(|cost| world.bank(team) >= cost)
+        {
+            world.start_upgrade(team);
+        }
+    }
+
+    fn place_factory(&self, world: &mut World) {
+        let team = world.players[self.player].team as usize;
+        let core = world.map().core(team);
+        let ahead = (world.map().base(team) - core).normalize();
+        for ring in [18.0f32, 26.0, 34.0, 42.0] {
+            for step in 0..9 {
+                // To both sides of the way out, but not on it.
+                let side = if (step + self.lane).is_multiple_of(2) {
+                    1.0
+                } else {
+                    -1.0
+                };
+                let angle = side * (0.7 + step as f32 * 0.16);
+                let at = core + Vec2::from_angle(angle).rotate(ahead) * ring.min(BASE_RADIUS - 2.0);
+                if world.can_build(self.player, Kind::Factory, at) {
+                    world.build(self.player, Kind::Factory, at);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Gather at home until there are enough, then attack along one of the lanes.
+    fn send_army(&mut self, world: &mut World, lanes: &[Vec<Vec2>]) {
+        let team = world.players[self.player].team as usize;
+        let home = world.map().base(team);
+        let commander = world.commander(self.player);
+        let idle: Vec<UnitId> = world
+            .ids()
+            .iter()
+            .copied()
+            .filter(|&id| world.owner(id) as usize == self.player && Some(id) != commander)
+            .filter(|&id| world.kind(id).is_mobile() && !world.is_moving(id))
+            .collect();
+        let (waiting, abroad): (Vec<_>, Vec<_>) = idle
+            .into_iter()
+            .partition(|&id| world.position(id).distance(home) < 45.0);
+        let enough = 14 + 4 * self.attacks.min(12);
+        if waiting.len() >= enough {
+            march(
+                world,
+                &waiting,
+                &lanes[(self.lane + self.attacks) % lanes.len()],
+            );
+            self.attacks += 1;
+        }
+        for (l, lane) in lanes.iter().enumerate() {
+            let here: Vec<UnitId> = abroad
+                .iter()
+                .copied()
+                .filter(|&id| closest_lane(lanes, world.position(id)) == l)
+                .collect();
+            march(world, &here, lane);
+        }
+    }
+}
+
+fn lane_distance(lane: &[Vec2], p: Vec2) -> f32 {
+    lane.windows(2)
+        .map(|w| {
+            let way = w[1] - w[0];
+            let t = ((p - w[0]).dot(way) / way.length_squared()).clamp(0.0, 1.0);
+            p.distance(w[0] + way * t)
+        })
+        .fold(f32::INFINITY, f32::min)
+}
+
+fn closest_lane(lanes: &[Vec<Vec2>], p: Vec2) -> usize {
+    let distances = lanes.iter().map(|lane| lane_distance(lane, p)).enumerate();
+    distances
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map_or(0, |(i, _)| i)
+}
+
+fn seen_enemies(world: &World, team: usize, p: Vec2, reach: f32) -> Vec<Vec2> {
+    let ids = world.ids().iter().copied();
+    ids.filter(|&id| world.team(id) as usize != team && world.is_seen(team, id))
+        .map(|id| world.position(id))
+        .filter(|q| q.distance(p) < reach)
+        .collect()
+}
+
+/// Use abilities where they pay off, and escape when it gets dangerous.
+pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
+    let Some(id) = world.commander(player) else {
+        return;
+    };
+    if !world.tick().is_multiple_of(10) {
+        return;
+    }
+    let team = world.players[player].team as usize;
+    let p = world.position(id);
+    let near = seen_enemies(world, team, p, 26.0);
+    let close = near.iter().filter(|q| q.distance(p) < 12.0).count();
+    if near.len() >= 4 {
+        let middle = near.iter().sum::<Vec2>() / near.len() as f32;
+        world.cast(id, Ability::SlagShot, middle);
+        if near.len() >= 12 {
+            world.cast(id, Ability::Eruption, middle);
+        }
+    }
+    if close >= 4 {
+        world.cast(id, Ability::Stoke, p);
+    }
+    // Fall back to recover, like a careful player.
+    if world.health(id) < 0.35 && !near.is_empty() {
+        let home = world.map().base(team);
+        world.cast(id, Ability::PistonDash, home);
+        world.order_move(&[id], home, false);
+    }
+}

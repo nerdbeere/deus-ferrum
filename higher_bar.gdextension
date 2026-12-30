@@ -1,0 +1,14 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.5
+reloadable = true
+
+[libraries]
+
+macos.debug = "res://rust/target/debug/libhb_godot.dylib"
+macos.release = "res://rust/target/release/libhb_godot.dylib"
+windows.debug.x86_64 = "res://rust/target/debug/hb_godot.dll"
+windows.release.x86_64 = "res://rust/target/release/hb_godot.dll"
+linux.debug.x86_64 = "res://rust/target/debug/libhb_godot.so"
+linux.release.x86_64 = "res://rust/target/release/libhb_godot.so"

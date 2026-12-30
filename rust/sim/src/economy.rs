@@ -1,0 +1,363 @@
+//! Players, metal, factories and wrecks.
+
+use crate::hero::Hero;
+use crate::kinds::Kind;
+use crate::world::{DT, UnitId, World};
+use glam::Vec2;
+use std::collections::VecDeque;
+
+/// Metal per second for every player, by level of the Core.
+pub const INCOME: [f32; 4] = [8.0, 11.0, 14.0, 18.0];
+/// Metal per player of the team to get from each level to the next.
+const UPGRADE_COST: [f32; 3] = [250.0, 500.0, 900.0];
+/// Teammates can still cancel an upgrade for this long.
+pub const CANCEL_SECONDS: f32 = 5.0;
+/// Metal per second and player that the Core puts into the bank.
+const TRICKLE: f32 = 1.0;
+
+pub const RECLAIM_RADIUS: f32 = 14.0;
+/// Metal per second from each wreck, and how many at once.
+const RECLAIM_RATE: f32 = 12.0;
+const RECLAIM_WRECKS: usize = 5;
+const WRECK_SECONDS: f32 = 45.0;
+/// Wrecks closer together than this become one pile.
+const PILE: f32 = 1.6;
+const PILE_METAL: f32 = 60.0;
+const MAX_WRECKS: usize = 1200;
+const LONGEST_QUEUE: usize = 200;
+
+pub(crate) struct Player {
+    pub team: u8,
+    pub commander: Option<UnitId>,
+    /// Tick at which a dead commander returns.
+    pub respawn: Option<u32>,
+    pub hero: Hero,
+    pub metal: f32,
+    /// Metal per second.
+    pub income: f32,
+    pub reclaimed: f32,
+    pub max_units: usize,
+}
+
+impl Player {
+    pub fn new(team: u8) -> Self {
+        Self {
+            team,
+            commander: None,
+            respawn: None,
+            hero: Hero::new(),
+            metal: 400.0,
+            income: INCOME[0],
+            reclaimed: 0.0,
+            max_units: 1000,
+        }
+    }
+}
+
+/// What a team owns together.
+#[derive(Default)]
+pub(crate) struct Team {
+    pub bank: f32,
+    /// Index into `INCOME`.
+    pub level: usize,
+    /// Seconds until an upgrade is final.
+    pub upgrade: Option<f32>,
+}
+
+pub(crate) struct Factory {
+    pub unit: UnitId,
+    pub owner: u8,
+    pub queue: VecDeque<Kind>,
+    /// Of the first in the queue, from 0 to 1.
+    pub progress: f32,
+    /// Finished units go back to the end of the queue.
+    pub repeat: bool,
+    pub rally: Vec2,
+    pub rally_attack: bool,
+}
+
+impl Factory {
+    pub fn new(unit: UnitId, owner: u8, rally: Vec2) -> Self {
+        Self {
+            unit,
+            owner,
+            queue: VecDeque::new(),
+            progress: 0.0,
+            repeat: false,
+            rally,
+            rally_attack: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Wreck {
+    pub position: Vec2,
+    pub metal: f32,
+    /// Seconds until it is gone; infinite for those that belong to the map.
+    pub left: f32,
+}
+
+impl World {
+    pub fn wrecks(&self) -> &[Wreck] {
+        &self.wrecks
+    }
+
+    /// Player and wreck position of everything being reclaimed right now.
+    pub fn reclaiming(&self) -> &[(u8, Vec2)] {
+        &self.reclaiming
+    }
+
+    /// The shared metal of a team.
+    pub fn bank(&self, team: usize) -> f32 {
+        self.teams[team].bank
+    }
+
+    /// Price of the next Core upgrade; `None` at the highest level.
+    pub fn upgrade_cost(&self, team: usize) -> Option<f32> {
+        let players = self
+            .players
+            .iter()
+            .filter(|p| p.team as usize == team && p.income > 0.0);
+        let players = players.count() as f32;
+        UPGRADE_COST
+            .get(self.teams[team].level)
+            .map(|cost| cost * players)
+    }
+
+    pub fn set_metal(&mut self, player: usize, metal: f32) {
+        self.players[player].metal = metal;
+    }
+
+    pub fn add_wreck(&mut self, position: Vec2, metal: f32, seconds: f32) {
+        self.wrecks.push(Wreck {
+            position,
+            metal,
+            left: seconds,
+        });
+    }
+
+    pub(crate) fn leave_wreck(&mut self, at: Vec2, kind: Kind) {
+        let metal = kind.wreck_metal();
+        if metal <= 0.0 {
+            return;
+        }
+        let pile = self.wrecks.iter_mut().find(|wreck| {
+            wreck.left.is_finite()
+                && wreck.metal + metal < PILE_METAL
+                && wreck.position.distance_squared(at) < PILE * PILE
+        });
+        if let Some(pile) = pile {
+            pile.metal += metal;
+            pile.left = WRECK_SECONDS;
+            return;
+        }
+        if self.wrecks.len() >= MAX_WRECKS
+            && let Some(oldest) = self.wrecks.iter().position(|w| w.left.is_finite())
+        {
+            self.wrecks.remove(oldest);
+        }
+        self.add_wreck(at, metal, WRECK_SECONDS);
+    }
+
+    pub(crate) fn run_economy(&mut self) {
+        for player in &mut self.players {
+            player.metal += player.income * DT;
+            if player.income > 0.0 {
+                self.teams[player.team as usize].bank += TRICKLE * DT;
+            }
+        }
+        for t in 0..self.teams.len() {
+            let team = &mut self.teams[t];
+            if let Some(left) = &mut team.upgrade {
+                *left -= DT;
+                if *left <= 0.0 {
+                    team.upgrade = None;
+                    team.level += 1;
+                    let income = INCOME[team.level];
+                    let players = self.players.iter_mut();
+                    players
+                        .filter(|p| p.team as usize == t && p.income > 0.0)
+                        .for_each(|p| p.income = income);
+                }
+            }
+        }
+        self.reclaim();
+        self.run_factories();
+    }
+
+    /// Commanders take apart the closest wrecks around them, even while fighting.
+    fn reclaim(&mut self) {
+        self.reclaiming.clear();
+        for wreck in &mut self.wrecks {
+            wreck.left -= DT;
+        }
+        for player in 0..self.players.len() {
+            let Some(id) = self.players[player].commander else {
+                continue;
+            };
+            let p = self.position(id);
+            let mut near: Vec<(f32, usize)> = self
+                .wrecks
+                .iter()
+                .enumerate()
+                .map(|(k, wreck)| (wreck.position.distance(p), k))
+                .filter(|(distance, _)| *distance < RECLAIM_RADIUS)
+                .collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut metal = 0.0;
+            for &(_, k) in near.iter().take(RECLAIM_WRECKS) {
+                let wreck = &mut self.wrecks[k];
+                let part = (RECLAIM_RATE * DT).min(wreck.metal);
+                wreck.metal -= part;
+                metal += part;
+                self.reclaiming.push((player as u8, wreck.position));
+            }
+            let player = &mut self.players[player];
+            player.metal += metal * (1.0 - self.team_share);
+            player.reclaimed += metal;
+            self.teams[player.team as usize].bank += metal * self.team_share;
+        }
+        self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
+    }
+
+    fn run_factories(&mut self) {
+        let mut factories = std::mem::take(&mut self.factories);
+        factories.retain_mut(|factory| {
+            let Some(i) = self.find(factory.unit) else {
+                return false;
+            };
+            let Some(&kind) = factory.queue.front() else {
+                return true;
+            };
+            if self.units[i].build_left > 0.0 {
+                return true;
+            }
+            let cost = kind.production().expect("only products are queued");
+            let owner = factory.owner as usize;
+            // Paid bit by bit; without enough metal it just takes longer.
+            let step = (DT / cost.seconds).min(1.0 - factory.progress);
+            let paid = (step * cost.metal).min(self.players[owner].metal);
+            self.players[owner].metal -= paid;
+            factory.progress += paid / cost.metal;
+            if factory.progress < 0.9999 || self.is_army_full(owner, kind) {
+                return true;
+            }
+            let ahead = (factory.rally - self.position[i]).normalize_or(Vec2::X);
+            let exit = self.position[i] + ahead * (3.2 + kind.stats().radius);
+            if let Some(id) = self.spawn(kind, factory.owner, exit) {
+                if factory.rally_attack {
+                    self.order_attack_move(&[id], factory.rally, false);
+                } else {
+                    self.order_move(&[id], factory.rally, false);
+                }
+            }
+            factory.progress = 0.0;
+            factory.queue.pop_front();
+            if factory.repeat {
+                factory.queue.push_back(kind);
+            }
+            true
+        });
+        self.factories = factories;
+    }
+
+    fn is_army_full(&self, player: usize, next: Kind) -> bool {
+        let bodies = self.bodies.iter();
+        let team = self.players[player].team;
+        if next == Kind::Colossus {
+            // One giant per team, so that they stay special.
+            return bodies
+                .filter(|b| b.team == team && b.kind == Kind::Colossus)
+                .count()
+                >= 1;
+        }
+        bodies
+            .filter(|b| b.owner as usize == player && b.kind.is_mobile())
+            .count()
+            >= self.players[player].max_units
+    }
+
+    /// The chosen factory of a player, or the one with the least to do.
+    fn factory(&mut self, player: usize, wanted: Option<UnitId>) -> Option<&mut Factory> {
+        let own = self
+            .factories
+            .iter_mut()
+            .filter(|f| f.owner as usize == player);
+        match wanted {
+            Some(id) => own.into_iter().find(|f| f.unit == id),
+            None => own.min_by_key(|f| f.queue.len()),
+        }
+    }
+
+    pub fn produce(&mut self, player: usize, factory: Option<UnitId>, kind: Kind, count: usize) {
+        if kind.production().is_none() {
+            return;
+        }
+        // Spread over all factories if none is chosen.
+        for _ in 0..count.min(LONGEST_QUEUE) {
+            if let Some(factory) = self.factory(player, factory)
+                && factory.queue.len() < LONGEST_QUEUE
+            {
+                factory.queue.push_back(kind);
+            }
+        }
+    }
+
+    /// Take back the last `count` units of a kind.
+    pub fn cancel(&mut self, player: usize, factory: Option<UnitId>, kind: Kind, count: usize) {
+        for _ in 0..count.min(LONGEST_QUEUE) {
+            let found = self
+                .factories
+                .iter_mut()
+                .filter(|f| f.owner as usize == player && factory.is_none_or(|id| f.unit == id))
+                .filter_map(|f| f.queue.iter().rposition(|&k| k == kind).map(|at| (at, f)))
+                .max_by_key(|(at, _)| *at);
+            let Some((at, factory)) = found else { return };
+            factory.queue.remove(at);
+            if at == 0 {
+                let paid = factory.progress * kind.production().map_or(0.0, |cost| cost.metal);
+                factory.progress = 0.0;
+                self.players[player].metal += paid;
+            }
+        }
+    }
+
+    pub fn set_repeat(&mut self, player: usize, factory: Option<UnitId>, repeat: bool) {
+        for f in &mut self.factories {
+            if f.owner as usize == player && factory.is_none_or(|id| f.unit == id) {
+                f.repeat = repeat;
+            }
+        }
+    }
+
+    /// Where new units go. Without a list, for all of the player's factories.
+    pub fn set_rally(&mut self, player: usize, factories: &[UnitId], at: Vec2, attack: bool) {
+        for f in &mut self.factories {
+            let chosen = factories.is_empty() || factories.contains(&f.unit);
+            if f.owner as usize == player && chosen {
+                f.rally = at;
+                f.rally_attack = attack;
+            }
+        }
+    }
+
+    pub fn start_upgrade(&mut self, team: usize) {
+        let Some(cost) = self.upgrade_cost(team) else {
+            return;
+        };
+        let team = &mut self.teams[team];
+        if self.has_factories && team.upgrade.is_none() && team.bank >= cost {
+            team.bank -= cost;
+            team.upgrade = Some(CANCEL_SECONDS);
+        }
+    }
+
+    pub fn cancel_upgrade(&mut self, team: usize) {
+        if let Some(cost) = self.upgrade_cost(team)
+            && self.teams[team].upgrade.take().is_some()
+        {
+            self.teams[team].bank += cost;
+        }
+    }
+}

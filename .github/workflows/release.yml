@@ -1,0 +1,104 @@
+# Runs for tags like v0.2.0, which tools/release.sh creates.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  RUST: 1.93.0
+  GODOT_FILES: https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable
+  TEMPLATES: 4.8.stable
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: test "v$(python3 tools/version.py)" = "$GITHUB_REF_NAME"
+      - run: rustup toolchain install $RUST --profile minimal -t aarch64-apple-darwin,x86_64-apple-darwin && rustup default $RUST
+      - name: Install Godot
+        run: |
+          curl -fsSL -o /tmp/godot.zip "${GODOT_FILES}_macos.arm64.zip"
+          ditto -x -k /tmp/godot.zip /tmp/godot
+          curl -fsSL -o /tmp/templates.zip "${GODOT_FILES}_export_templates.tpz"
+          folder="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES"
+          mkdir -p "$folder"
+          unzip -qj /tmp/templates.zip templates/macos.zip templates/version.txt -d "$folder"
+          echo "GODOT=$(ls -d /tmp/godot/*.app)/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - run: tools/build_mac.sh build
+      - run: python3 tools/update_test.py build/deus-ferrum-macos.zip
+      - run: python3 tools/update_test.py build/deus-ferrum-macos.zip --restart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: build/deus-ferrum-macos.zip
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install $RUST --profile minimal && rustup default $RUST
+      - run: cargo build --release --locked -p hb-godot
+        working-directory: rust
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip "${GODOT_FILES}_win64.exe.zip"
+          7z x -y -ogodot-editor godot.zip > /dev/null
+          touch godot-editor/.gdignore
+          curl -fsSL -o templates.zip "${GODOT_FILES}_export_templates.tpz"
+          folder="$APPDATA/Godot/export_templates/$TEMPLATES"
+          mkdir -p "$folder"
+          7z e -y "-o$folder" templates.zip templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt > /dev/null
+          rm godot.zip templates.zip
+      - name: Export
+        run: |
+          godot="$(ls godot-editor/*_console.exe)"
+          mkdir -p build/game
+          touch build/.gdignore
+          "$godot" --headless --path . --import
+          "$godot" --headless --path . --export-release Windows "$PWD/build/game/Deus Ferrum.exe"
+          ls -la build/game
+          test -f build/game/hb_godot.dll
+          cd build/game
+          7z a -tzip ../deus-ferrum-windows.zip . > /dev/null
+      - run: python tools/update_test.py build/deus-ferrum-windows.zip
+      - run: python tools/update_test.py build/deus-ferrum-windows.zip --restart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: build/deus-ferrum-windows.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [test, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: build
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python3 tools/manifest.py "$version" build "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          cat build/latest.json
+          gh release create "$GITHUB_REF_NAME" build/*.zip build/latest.json \
+            --verify-tag --generate-notes --title "Deus Ferrum $version"

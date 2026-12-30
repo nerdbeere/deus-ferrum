@@ -1,0 +1,784 @@
+//! Exposes the simulation to Godot. Map (x, y) is Godot (x, z).
+
+mod scenery;
+mod session;
+mod snapshot;
+mod terrain;
+
+use godot::prelude::*;
+use hb_sim::glam::Vec2;
+use hb_sim::maps::WATER_LEVEL;
+use hb_sim::{
+    Ability, BASE_RADIUS, BUILD_RANGE, CANCEL_SECONDS, Command, DT, Kind, MARGIN, Mode,
+    REPAIR_RADIUS, UnitId, VISION_CELL,
+};
+use session::Running;
+use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
+use std::sync::Arc;
+use std::time::Instant;
+
+struct HigherBar;
+
+#[gdextension]
+unsafe impl ExtensionLibrary for HigherBar {}
+
+/// A match as this player sees it. Everything read here comes from the latest update of
+/// the server; what the player's team does not see does not exist here.
+#[derive(GodotClass)]
+#[class(no_init, base = RefCounted)]
+struct GameSim {
+    running: Arc<Running>,
+    snapshot: Arc<Snapshot>,
+    scenery: [Vec<f32>; scenery::KINDS],
+    terrain: VarArray,
+}
+
+impl GameSim {
+    fn create(running: Arc<Running>) -> Gd<Self> {
+        let layout = running.start.setup.map.layout();
+        let ground = running.map.ground();
+        Gd::from_object(Self {
+            snapshot: running.latest(),
+            scenery: scenery::place(layout, ground),
+            terrain: terrain::mesh_arrays(layout, ground),
+            running,
+        })
+    }
+
+    fn team(&self) -> u8 {
+        self.running.start.setup.seats[self.running.start.you as usize].team
+    }
+
+    fn mode(&self) -> Mode {
+        self.running.start.setup.mode
+    }
+}
+
+#[godot_api]
+impl GameSim {
+    #[constant]
+    const COMMANDER: i64 = Kind::Commander as i64;
+    #[constant]
+    const BOT: i64 = Kind::Bot as i64;
+    #[constant]
+    const ANTI_ARMOR: i64 = Kind::AntiArmor as i64;
+    #[constant]
+    const TANK: i64 = Kind::Tank as i64;
+    #[constant]
+    const ARTILLERY: i64 = Kind::Artillery as i64;
+    #[constant]
+    const COLOSSUS: i64 = Kind::Colossus as i64;
+    #[constant]
+    const RADAR_TOWER: i64 = Kind::RadarTower as i64;
+    #[constant]
+    const TURRET: i64 = Kind::Turret as i64;
+    #[constant]
+    const REPAIR_PAD: i64 = Kind::RepairPad as i64;
+    #[constant]
+    const FACTORY: i64 = Kind::Factory as i64;
+    #[constant]
+    const BASTION: i64 = Kind::Bastion as i64;
+    #[constant]
+    const CORE: i64 = Kind::Core as i64;
+
+    #[constant]
+    const OWN: i64 = OWN as i64;
+    #[constant]
+    const ENEMY: i64 = ENEMY as i64;
+    #[constant]
+    const ALLY: i64 = ALLY as i64;
+
+    // Buffers for `buffer_size` and `buffer`; unit kinds are buffers as well.
+    #[constant]
+    const SHOTS: i64 = snapshot::SHOTS as i64;
+    #[constant]
+    const BURSTS: i64 = snapshot::BURSTS as i64;
+    #[constant]
+    const SHOCKS: i64 = snapshot::SHOCKS as i64;
+    #[constant]
+    const RINGS: i64 = snapshot::RINGS as i64;
+    #[constant]
+    const BARS: i64 = snapshot::BARS as i64;
+    #[constant]
+    const ICONS: i64 = snapshot::ICONS as i64;
+    #[constant]
+    const SCORCHES: i64 = snapshot::SCORCHES as i64;
+    #[constant]
+    const ZONES: i64 = snapshot::ZONES as i64;
+    #[constant]
+    const SHIELDS: i64 = snapshot::SHIELDS as i64;
+    #[constant]
+    const WRECKS: i64 = snapshot::WRECKS as i64;
+
+    #[constant]
+    const PINE: i64 = scenery::PINE as i64;
+    #[constant]
+    const OAK: i64 = scenery::OAK as i64;
+    #[constant]
+    const BUSH: i64 = scenery::BUSH as i64;
+    #[constant]
+    const TUFT: i64 = scenery::TUFT as i64;
+    #[constant]
+    const STONE: i64 = scenery::STONE as i64;
+    #[constant]
+    const CRYSTAL: i64 = scenery::CRYSTAL as i64;
+
+    /// Take over the latest tick. True if there was a new one.
+    #[func]
+    fn poll(&mut self) -> bool {
+        let latest = self.running.latest();
+        if Arc::ptr_eq(&latest, &self.snapshot) {
+            return false;
+        }
+        self.snapshot = latest;
+        true
+    }
+
+    /// How far rendering is between the previous tick (0) and the latest one (1).
+    #[func]
+    fn alpha(&self) -> f32 {
+        let age = Instant::now().saturating_duration_since(self.snapshot.due);
+        ((age.as_secs_f32() - self.snapshot.delay) / DT).clamp(0.0, 1.0)
+    }
+
+    /// Time the server needed for the latest tick.
+    #[func]
+    fn step_milliseconds(&self) -> f32 {
+        self.snapshot.step_ms
+    }
+
+    /// How uneven the connection is, in milliseconds.
+    #[func]
+    fn delay_milliseconds(&self) -> f32 {
+        self.snapshot.delay * 1e3
+    }
+
+    /// Since the start of the match.
+    #[func]
+    fn seconds(&self) -> f32 {
+        self.snapshot.tick as f32 * DT
+    }
+
+    #[func]
+    fn map_size(&self) -> Vector2 {
+        to_godot(self.running.map.size())
+    }
+
+    /// Where the own units enter the game.
+    #[func]
+    fn base(&self) -> Vector2 {
+        to_godot(self.running.map.base(self.team() as usize))
+    }
+
+    /// Place of the own (0) or the enemy (1) Core.
+    #[func]
+    fn core(&self, side: i64) -> Vector2 {
+        let team = (self.team() as i64 ^ side) as usize;
+        to_godot(self.running.map.core(team))
+    }
+
+    /// Remaining health from 0 to 1 of the own (0) or the enemy (1) Core.
+    #[func]
+    fn core_health(&self, side: i64) -> f32 {
+        self.snapshot.cores[side as usize]
+    }
+
+    #[func]
+    fn has_factories(&self) -> bool {
+        self.mode() == Mode::Rts
+    }
+
+    #[func]
+    fn has_cores(&self) -> bool {
+        self.mode() != Mode::Battle
+    }
+
+    /// 1 for victory, -1 for defeat, 0 while the match is running.
+    #[func]
+    fn result(&self) -> i64 {
+        match self.snapshot.victory {
+            Some(true) => 1,
+            Some(false) => -1,
+            None => 0,
+        }
+    }
+
+    /// Seconds until the next wave, or -1 if there are none.
+    #[func]
+    fn next_wave(&self) -> f32 {
+        self.snapshot.next_wave.unwrap_or(-1.0)
+    }
+
+    #[func]
+    fn terrain_arrays(&self) -> VarArray {
+        self.terrain.clone()
+    }
+
+    /// Size of the texture that `fog_data` fills, in RG8 format: sight and radar.
+    #[func]
+    fn fog_size(&self) -> Vector2i {
+        let cells = self.map_size() / VISION_CELL as f32;
+        Vector2i::new(cells.x.ceil() as i32, cells.y.ceil() as i32)
+    }
+
+    #[func]
+    fn fog_data(&self) -> PackedByteArray {
+        PackedByteArray::from(self.snapshot.fog.as_slice())
+    }
+
+    /// Own units, without buildings.
+    #[func]
+    fn army_size(&self) -> i64 {
+        self.snapshot.me.units as i64
+    }
+
+    /// The player's commander, or -1 while it is dead.
+    #[func]
+    fn commander(&self) -> i64 {
+        self.snapshot.me.commander.map_or(-1, i64::from)
+    }
+
+    #[func]
+    fn commander_health(&self) -> f32 {
+        self.snapshot.commander_health
+    }
+
+    #[func]
+    fn full_health(&self) -> f32 {
+        Kind::Commander.stats().health
+    }
+
+    #[func]
+    fn respawn_seconds(&self) -> f32 {
+        self.snapshot.me.respawn
+    }
+
+    #[func]
+    fn cooldown(&self, ability: i64) -> f32 {
+        self.snapshot.me.cooldowns[ability as usize]
+    }
+
+    #[func]
+    fn full_cooldown(&self, ability: i64) -> f32 {
+        Ability::ALL[ability as usize].cooldown()
+    }
+
+    #[func]
+    fn ability_range(&self, ability: i64) -> f32 {
+        Ability::ALL[ability as usize].range()
+    }
+
+    #[func]
+    fn ability_radius(&self, ability: i64) -> f32 {
+        Ability::ALL[ability as usize].radius()
+    }
+
+    /// From 0 to 1.
+    #[func]
+    fn heat(&self) -> f32 {
+        self.snapshot.heat
+    }
+
+    #[func]
+    fn is_melting_down(&self) -> bool {
+        self.snapshot.is_melting_down
+    }
+
+    /// Shield in relation to full health.
+    #[func]
+    fn shield(&self) -> f32 {
+        self.snapshot.shield
+    }
+
+    /// Heights of the terrain, one float per texel, covering the map and its margin.
+    #[func]
+    fn height_data(&self) -> PackedByteArray {
+        let ground = self.running.map.ground();
+        let bytes: Vec<u8> = ground
+            .heights()
+            .iter()
+            .flat_map(|height| height.to_le_bytes())
+            .collect();
+        PackedByteArray::from(bytes)
+    }
+
+    #[func]
+    fn height_size(&self) -> Vector2i {
+        let (columns, rows) = self.running.map.ground().size();
+        Vector2i::new(columns as i32, rows as i32)
+    }
+
+    /// How far the terrain goes on beyond the map.
+    #[func]
+    fn margin(&self) -> f32 {
+        MARGIN as f32
+    }
+
+    #[func]
+    fn water_level(&self) -> f32 {
+        WATER_LEVEL
+    }
+
+    /// Transforms and colors for one kind of plant or stone, see `scenery.rs`.
+    #[func]
+    fn scenery(&self, kind: i64) -> PackedFloat32Array {
+        PackedFloat32Array::from(self.scenery[kind as usize].as_slice())
+    }
+
+    #[func]
+    fn unit_radius(&self, kind: i64) -> f32 {
+        Kind::ALL[kind as usize].stats().radius
+    }
+
+    #[func]
+    fn order_move(&self, ids: PackedInt32Array, target: Vector2, queue: bool, attack: bool) {
+        self.running.send(Command::Move {
+            ids: unit_ids(&ids),
+            target: to_sim(target),
+            queue,
+            attack,
+        });
+    }
+
+    #[func]
+    fn order_attack(&self, ids: PackedInt32Array, target: i64) {
+        self.running.send(Command::Attack {
+            ids: unit_ids(&ids),
+            target: target as UnitId,
+        });
+    }
+
+    #[func]
+    fn order_stop(&self, ids: PackedInt32Array) {
+        self.running.send(Command::Stop {
+            ids: unit_ids(&ids),
+        });
+    }
+
+    #[func]
+    fn cast(&self, ability: i64, target: Vector2) {
+        self.running.send(Command::Cast {
+            ability: Ability::ALL[ability as usize],
+            target: to_sim(target),
+        });
+    }
+
+    /// Spread units along a line that the player drew. With `attack`, they fight on the way.
+    #[func]
+    fn order_line(
+        &self,
+        ids: PackedInt32Array,
+        points: PackedVector2Array,
+        queue: bool,
+        attack: bool,
+    ) {
+        self.running.send(Command::Line {
+            ids: unit_ids(&ids),
+            points: points.as_slice().iter().map(|&p| to_sim(p)).collect(),
+            queue,
+            attack,
+        });
+    }
+
+    /// Where `order_line` would send the units: a MultiMesh buffer of transforms, turned
+    /// the way each unit will face and scaled to its size.
+    #[func]
+    fn preview_line(
+        &self,
+        ids: PackedInt32Array,
+        points: PackedVector2Array,
+    ) -> PackedFloat32Array {
+        let units: Vec<_> = unit_ids(&ids)
+            .into_iter()
+            .filter_map(|id| self.snapshot.unit(id))
+            .filter(|unit| unit.kind.is_mobile())
+            .map(|unit| (unit.kind, Vec2::new(unit.position.x, unit.position.z)))
+            .collect();
+        let points: Vec<Vec2> = points.as_slice().iter().map(|&p| to_sim(p)).collect();
+        if units.is_empty() || points.is_empty() {
+            return PackedFloat32Array::new();
+        }
+        let spots = hb_sim::along_line(&self.running.map, &points, &units);
+        let buffer = spots.iter().zip(&units).flat_map(|(spot, (kind, _))| {
+            let size = kind.stats().radius;
+            let (x, z) = (spot.facing.x * size, spot.facing.y * size);
+            let (p, y) = (
+                spot.place,
+                self.running.map.ground().height(spot.place) + 0.12,
+            );
+            [x, 0.0, -z, p.x, 0.0, size, 0.0, y, z, 0.0, x, p.y]
+        });
+        buffer.collect()
+    }
+
+    #[func]
+    fn order_attack_area(&self, ids: PackedInt32Array, center: Vector2, radius: f32) {
+        self.running.send(Command::AttackArea {
+            ids: unit_ids(&ids),
+            center: to_sim(center),
+            radius,
+        });
+    }
+
+    /// Have the commander build something; it walks there first if necessary.
+    #[func]
+    fn build(&self, kind: i64, at: Vector2) {
+        self.running.send(Command::Build {
+            kind: Kind::ALL[kind as usize],
+            at: to_sim(at),
+        });
+    }
+
+    /// Is there enough metal and free ground? Factories have to be near the Core.
+    #[func]
+    fn can_build(&self, kind: i64, at: Vector2) -> bool {
+        let kind = Kind::ALL[kind as usize];
+        let radius = kind.stats().radius;
+        let at = to_sim(at);
+        let core = self.running.map.core(self.team() as usize);
+        let is_allowed =
+            kind != Kind::Factory || self.has_factories() && at.distance(core) < BASE_RADIUS;
+        is_allowed
+            && self.cost(kind as i64) <= self.snapshot.me.metal
+            && self.running.map.clearance_at(at).0 > radius + 0.3
+            && self
+                .snapshot
+                .units
+                .iter()
+                .filter(|unit| !unit.kind.is_mobile())
+                .all(|unit| {
+                    let place = Vec2::new(unit.position.x, unit.position.z);
+                    place.distance(at) > unit.kind.stats().radius + radius + 1.0
+                })
+    }
+
+    /// Metal for a building or a unit.
+    #[func]
+    fn cost(&self, kind: i64) -> f32 {
+        let kind = Kind::ALL[kind as usize];
+        let cost = kind.structure().or(kind.production());
+        cost.map_or(0.0, |cost| cost.metal)
+    }
+
+    #[func]
+    fn base_radius(&self) -> f32 {
+        BASE_RADIUS
+    }
+
+    // Factories. Everything with a `factory` of -1 is for all of them.
+
+    /// Own factories: id, progress, repeat, rally, queue (pairs of kind and count).
+    #[func]
+    fn factories(&self) -> Array<VarDictionary> {
+        let factories = self.snapshot.me.factories.iter().map(|factory| {
+            let queue: PackedInt32Array = factory
+                .queue
+                .iter()
+                .flat_map(|&(kind, count)| [kind as i32, count as i32])
+                .collect();
+            vdict! {
+                "id": factory.unit as i64,
+                "progress": factory.progress,
+                "repeat": factory.repeat,
+                "rally": to_godot(factory.rally),
+                "queue": queue,
+            }
+        });
+        factories.collect()
+    }
+
+    /// Queue units, or take them back with a negative count.
+    #[func]
+    fn produce(&self, factory: i64, kind: i64, count: i64) {
+        let factory = UnitId::try_from(factory).ok();
+        let kind = Kind::ALL[kind as usize];
+        let amount = count.unsigned_abs().min(200) as u8;
+        self.running.send(if count > 0 {
+            Command::Produce {
+                factory,
+                kind,
+                count: amount,
+            }
+        } else {
+            Command::Cancel {
+                factory,
+                kind,
+                count: amount,
+            }
+        });
+    }
+
+    #[func]
+    fn set_repeat(&self, factory: i64, repeat: bool) {
+        let factory = UnitId::try_from(factory).ok();
+        self.running.send(Command::Repeat { factory, repeat });
+    }
+
+    #[func]
+    fn set_rally(&self, factories: PackedInt32Array, at: Vector2, attack: bool) {
+        self.running.send(Command::Rally {
+            factories: unit_ids(&factories),
+            at: to_sim(at),
+            attack,
+        });
+    }
+
+    // The team's bank and Core.
+
+    #[func]
+    fn bank(&self) -> f32 {
+        self.snapshot.me.bank
+    }
+
+    #[func]
+    fn core_level(&self) -> i64 {
+        self.snapshot.me.level as i64 + 1
+    }
+
+    /// Metal for the next level, or -1 at the highest one.
+    #[func]
+    fn upgrade_cost(&self) -> f32 {
+        self.snapshot.me.upgrade_cost.unwrap_or(-1.0)
+    }
+
+    /// Seconds left to cancel an upgrade, or -1.
+    #[func]
+    fn upgrade_seconds(&self) -> f32 {
+        self.snapshot.me.upgrade.unwrap_or(-1.0)
+    }
+
+    #[func]
+    fn cancel_window(&self) -> f32 {
+        CANCEL_SECONDS
+    }
+
+    #[func]
+    fn upgrade_core(&self) {
+        self.running.send(Command::Upgrade);
+    }
+
+    #[func]
+    fn cancel_upgrade(&self) {
+        self.running.send(Command::CancelUpgrade);
+    }
+
+    #[func]
+    fn income(&self) -> f32 {
+        self.snapshot.me.income
+    }
+
+    #[func]
+    fn reclaimed(&self) -> f32 {
+        self.snapshot.me.reclaimed
+    }
+
+    /// Reach of a building: weapon, radar or repair range.
+    #[func]
+    fn reach(&self, kind: i64) -> f32 {
+        let kind = Kind::ALL[kind as usize];
+        let stats = kind.stats();
+        match kind {
+            Kind::RepairPad => REPAIR_RADIUS,
+            _ => stats
+                .weapon
+                .as_ref()
+                .map_or(stats.radar, |weapon| weapon.range),
+        }
+    }
+
+    #[func]
+    fn build_range(&self) -> f32 {
+        BUILD_RANGE
+    }
+
+    #[func]
+    fn metal(&self) -> f32 {
+        self.snapshot.me.metal
+    }
+
+    /// Which buffers are filled from the next tick on.
+    #[func]
+    fn set_view(&self, models: bool, icons: bool) {
+        self.running.change_settings(|settings| {
+            settings.models = models;
+            settings.icons = icons;
+        });
+    }
+
+    #[func]
+    fn set_selection(&self, ids: PackedInt32Array) {
+        let selection = unit_ids(&ids).into_iter().collect();
+        self.running
+            .change_settings(|settings| settings.selection = selection);
+    }
+
+    #[func]
+    fn ground_height(&self, at: Vector2) -> f32 {
+        self.running.map.ground().height(to_sim(at))
+    }
+
+    /// Does the player see this unit?
+    #[func]
+    fn has_unit(&self, id: i64) -> bool {
+        self.snapshot.unit(id as UnitId).is_some()
+    }
+
+    /// What a unit is, or -1 if the player does not see it.
+    #[func]
+    fn unit_kind(&self, id: i64) -> i64 {
+        let unit = self.snapshot.unit(id as UnitId);
+        unit.map_or(-1, |unit| unit.kind as i64)
+    }
+
+    /// Names of the commanders in sight, except the own one: position, name and side.
+    #[func]
+    fn commander_names(&self, alpha: f32) -> Array<VarDictionary> {
+        let units = self.snapshot.units.iter();
+        let commanders = units.filter(|unit| unit.kind == Kind::Commander && unit.side != OWN);
+        let names = commanders.map(|unit| {
+            vdict! {
+                "position": unit.previous.lerp(unit.position, alpha),
+                "name": self.running.start.names[unit.owner as usize].as_str(),
+                "side": unit.side as i64,
+            }
+        });
+        names.collect()
+    }
+
+    /// Rendered position of a unit, or the origin if the player does not see it.
+    #[func]
+    fn unit_position(&self, id: i64, alpha: f32) -> Vector3 {
+        self.snapshot
+            .unit(id as UnitId)
+            .map_or(Vector3::ZERO, |unit| {
+                unit.previous.lerp(unit.position, alpha)
+            })
+    }
+
+    /// The given units without the dead ones.
+    #[func]
+    fn living(&self, ids: PackedInt32Array) -> PackedInt32Array {
+        let ids = ids.as_slice().iter().copied();
+        ids.filter(|&id| self.has_unit(id as i64)).collect()
+    }
+
+    /// Number of MultiMesh instances in a buffer.
+    #[func]
+    fn buffer_size(&self, buffer: i64) -> i64 {
+        (self.snapshot.buffers[buffer as usize].len() / INSTANCE_FLOATS) as i64
+    }
+
+    /// MultiMesh buffer (transform, color, custom data), padded to `capacity` instances.
+    #[func]
+    fn buffer(&self, buffer: i64, capacity: i64) -> PackedFloat32Array {
+        let data = &self.snapshot.buffers[buffer as usize];
+        let mut out = PackedFloat32Array::new();
+        out.resize(capacity as usize * INSTANCE_FLOATS);
+        out.as_mut_slice()[..data.len()].copy_from_slice(data);
+        out
+    }
+
+    /// Own units whose center is inside a screen rectangle; with a `kind` other than -1
+    /// only those. Buildings only come along when asked for.
+    #[func]
+    fn units_in_rect(
+        &self,
+        view: Projection,
+        screen: Vector2,
+        rect: Rect2,
+        kind: i64,
+    ) -> PackedInt32Array {
+        self.on_screen(view, screen)
+            .filter(|&(unit, p)| unit.side == OWN && rect.contains_point(p))
+            .filter(|(unit, _)| match kind {
+                -1 => unit.kind.is_mobile(),
+                _ => unit.kind as i64 == kind,
+            })
+            .map(|(unit, _)| unit.id as i32)
+            .collect()
+    }
+
+    /// The unit of a side closest to a screen point within `reach` pixels, or -1.
+    /// Large ones can be clicked anywhere.
+    #[func]
+    fn unit_at(
+        &self,
+        view: Projection,
+        screen: Vector2,
+        point: Vector2,
+        reach: f32,
+        side: i64,
+    ) -> i64 {
+        let ground = view * Vector4::new(0.0, 0.0, 0.0, 1.0);
+        // Pixels per meter at a distance of one meter.
+        let scale = (view * Vector4::new(0.0, 1.0, 0.0, 1.0) - ground).y.abs() * 0.5 * screen.y;
+        self.on_screen(view, screen)
+            .filter(|(unit, _)| unit.side as i64 == side)
+            .map(|(unit, p)| {
+                let q = unit.position;
+                let distance = (view * Vector4::new(q.x, q.y, q.z, 1.0)).w;
+                let size = unit.kind.stats().radius * scale / distance.max(0.1);
+                (unit.id, (p.distance_to(point) - size).max(0.0), size)
+            })
+            .filter(|&(_, d, _)| d < reach)
+            // Small ones in front of large ones win.
+            .min_by(|a, b| (a.1.total_cmp(&b.1)).then(a.2.total_cmp(&b.2)))
+            .map_or(-1, |(id, ..)| id as i64)
+    }
+
+    /// Where a camera ray hits the ground.
+    #[func]
+    fn raycast_ground(&self, origin: Vector3, direction: Vector3) -> Vector2 {
+        let height = |t: f32| {
+            let p = origin + direction * t;
+            p.y - self.running.map.ground().height(Vec2::new(p.x, p.z))
+        };
+        let (mut low, mut high) = (0.0, 0.0);
+        while high < 1000.0 && height(high) > 0.0 {
+            low = high;
+            high += 1.0;
+        }
+        for _ in 0..12 {
+            let middle = (low + high) * 0.5;
+            if height(middle) > 0.0 {
+                low = middle
+            } else {
+                high = middle
+            }
+        }
+        let hit = origin + direction * high;
+        let size = self.map_size();
+        Vector2::new(hit.x.clamp(0.0, size.x), hit.z.clamp(0.0, size.y))
+    }
+}
+
+impl GameSim {
+    fn on_screen(
+        &self,
+        view: Projection,
+        screen: Vector2,
+    ) -> impl Iterator<Item = (&UnitState, Vector2)> {
+        self.snapshot.units.iter().filter_map(move |unit| {
+            let p = unit.position;
+            let middle = p.y + unit.kind.stats().height * 0.5;
+            let clip = view * Vector4::new(p.x, middle, p.z, 1.0);
+            (clip.w > 0.0).then(|| {
+                let x = (clip.x / clip.w + 1.0) * 0.5 * screen.x;
+                let y = (1.0 - clip.y / clip.w) * 0.5 * screen.y;
+                (unit, Vector2::new(x, y))
+            })
+        })
+    }
+}
+
+fn to_sim(v: Vector2) -> Vec2 {
+    Vec2::new(v.x, v.y)
+}
+
+fn to_godot(v: Vec2) -> Vector2 {
+    Vector2::new(v.x, v.y)
+}
+
+fn unit_ids(ids: &PackedInt32Array) -> Vec<UnitId> {
+    ids.as_slice().iter().map(|&id| id as UnitId).collect()
+}

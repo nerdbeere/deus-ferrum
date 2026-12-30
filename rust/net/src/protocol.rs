@@ -1,0 +1,110 @@
+//! What server and clients tell each other. Every message is a length (4 bytes, little
+//! endian) and its content in postcard format.
+
+use hb_sim::view::{PlayerView, TeamUpdate};
+use hb_sim::{Command, MapId, Mode, Setup};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use std::io::{self, Read};
+
+/// For matches (TCP) and for finding them (UDP).
+pub const PORT: u16 = 47810;
+/// Only equal versions play together, because messages and rules may differ.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const MAX_PER_TEAM: usize = 5;
+const MAX_NAME: usize = 20;
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Slot {
+    pub name: String,
+    pub team: u8,
+    /// Which connection plays here; `None` for a bot.
+    pub client: Option<u32>,
+}
+
+/// What is agreed on before a match.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Lobby {
+    pub mode: Mode,
+    pub map: MapId,
+    pub fog: bool,
+    pub slots: Vec<Slot>,
+    /// The connection that may change things.
+    pub host: u32,
+    pub is_playing: bool,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub enum LobbyChange {
+    /// Everybody may change their own team; the rest is up to the host.
+    Team {
+        slot: u8,
+        team: u8,
+    },
+    Mode(Mode),
+    Map(MapId),
+    Fog(bool),
+    AddBot(u8),
+    Remove(u8),
+    Start,
+    /// End the match for everyone.
+    BackToLobby,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub enum ClientMessage {
+    Hello { version: String, name: String },
+    Lobby(LobbyChange),
+    Command(Command),
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Start {
+    pub setup: Setup,
+    pub names: Vec<String>,
+    /// Index of the receiving player.
+    pub you: u8,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub enum ServerMessage {
+    /// The connection's own number.
+    Welcome(u32),
+    /// Why there is no connection.
+    Refused(String),
+    Lobby(Lobby),
+    Start(Start),
+    /// Always followed by the `Team` message of the same tick.
+    Player(PlayerView),
+    Team(Box<TeamUpdate>),
+}
+
+pub fn encode(message: &impl Serialize) -> Vec<u8> {
+    // Space for the length, which is only known afterwards.
+    let mut bytes = postcard::to_extend(message, vec![0; 4]).expect("messages are plain data");
+    let length = bytes.len() as u32 - 4;
+    bytes[..4].copy_from_slice(&length.to_le_bytes());
+    bytes
+}
+
+pub fn read<T: DeserializeOwned>(from: &mut impl Read, limit: usize) -> io::Result<T> {
+    let mut length = [0; 4];
+    from.read_exact(&mut length)?;
+    let length = u32::from_le_bytes(length) as usize;
+    if length > limit {
+        return Err(io::Error::other("message too long"));
+    }
+    let mut bytes = vec![0; length];
+    from.read_exact(&mut bytes)?;
+    postcard::from_bytes(&bytes).map_err(io::Error::other)
+}
+
+pub fn clean_name(name: &str) -> String {
+    let name: String = name.chars().filter(|c| !c.is_control()).collect();
+    let name: String = name.trim().chars().take(MAX_NAME).collect();
+    if name.is_empty() {
+        "Player".into()
+    } else {
+        name
+    }
+}

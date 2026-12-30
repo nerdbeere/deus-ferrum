@@ -1,0 +1,9 @@
+[package]
+name = "hb-sim"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+glam = { version = "0.30", features = ["serde"] }
+rayon = "1"
+serde = { version = "1", features = ["derive"] }

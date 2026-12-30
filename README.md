@@ -1,0 +1,45 @@
+![Deus Ferrum](brand/key-art.png)
+
+# Deus Ferrum
+
+A low poly strategy game with thousands of units, in which you fight in the front line yourself, as a commander. Early playtest version: numbers are not balanced, and a lot is missing.
+
+- **Factories:** build factories, queue units and command every one of them.
+- **Lanes:** waves march down the lanes on their own. Break the towers that stop them.
+- 1v1 to 5v5 over LAN, with bots for empty places, or alone against bots.
+
+## Download
+
+Get the latest version from [Releases](https://github.com/nerdbeere/deus-ferrum/releases/latest). After that, the game updates itself.
+
+**macOS 11 or later:** `deus-ferrum-macos.zip`
+
+1. Unpack it and move the app to your Applications folder. Updates need this step.
+2. Open it. macOS refuses the first time, because the app is not registered with Apple.
+3. Go to System Settings, Privacy & Security, and choose "Open Anyway".
+4. Allow access to the local network if macOS asks. It is needed to find matches.
+
+**Windows 10 or later:** `deus-ferrum-windows.zip`
+
+1. Unpack it into a folder of your own, for example in Documents.
+2. Start `Deus Ferrum.exe`. If Windows warns, choose "More info" and "Run anyway".
+3. Allow access to private networks, to play over LAN.
+
+All players of a LAN match need the same version.
+
+## Development
+
+Needs Godot 4.8 and Rust 1.93.
+
+```sh
+cd rust && cargo build && cargo test
+```
+
+Then open the project in Godot. After changing Rust code, build again and restart the editor.
+
+`tools/release.sh 0.2.0` publishes a new version from `main`: GitHub tests and builds it, and installed games update themselves.
+
+- [Game design](docs/game-design.md)
+- [Balance](docs/balance.md)
+- [Technical decisions](docs/technical.md)
+- [Identity](docs/identity.md)

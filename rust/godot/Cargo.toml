@@ -1,0 +1,13 @@
+[package]
+name = "hb-godot"
+version.workspace = true
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hb-net = { path = "../net" }
+hb-sim = { path = "../sim" }
+# 0.5 needs Rust 1.94.
+godot = { version = "0.4.5", features = ["api-4-5"] }

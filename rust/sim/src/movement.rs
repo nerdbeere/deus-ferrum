@@ -1,0 +1,580 @@
+//! Unit movement.
+//!
+//! Each tick: every unit picks a desired velocity (straight to its place when the way
+//! is clear, otherwise along the flow field), adjusts it to pass others, and then
+//! overlaps with units and walls are resolved on positions.
+
+use crate::field::Field;
+use crate::kinds::{Flight, Kind, LARGE, Stats};
+use crate::world::{
+    Body, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
+};
+use glam::Vec2;
+use rayon::prelude::*;
+
+/// Units notice each other when their edges are closer than this.
+const SIGHT: f32 = 2.5;
+const AVOID_TIME: f32 = 1.0;
+const SOLVER_ITERATIONS: usize = 4;
+/// Pairs further apart than this cannot touch within one tick.
+const CONTACT_MARGIN: f32 = 0.6;
+const ARRIVE_DISTANCE: f32 = 0.12;
+const WAYPOINT_DISTANCE: f32 = 2.0;
+/// Give up on an occupied place after this many ticks without getting closer.
+const PATIENCE: u16 = TICK_RATE as u16;
+/// A unit that was pushed aside waits this long before it walks back.
+const CALM_TICKS: u16 = TICK_RATE as u16 / 2;
+const LINE_CHECK_INTERVAL: u32 = 6;
+/// Something idle that holds its ground only yields to units this many times heavier.
+const OVERPOWER: f32 = 4.0;
+/// Turn rate factor that is enough for any turn within one tick.
+const INSTANT: f32 = 100.0;
+/// Blocked by an ally this often in a row, a unit looks for another spot.
+const PATIENT_SHOTS: u8 = 3;
+/// Speed factor of units fired up by their commander.
+const STOKED_SPEED: f32 = 1.25;
+/// How far from its place an idle unit goes to meet an enemy.
+const LEASH: f32 = 14.0;
+
+/// What a unit wants to do in this tick.
+pub(crate) struct Decision {
+    velocity: Vec2,
+    /// This field ended before it reached the unit.
+    unsolved_field: Option<usize>,
+}
+
+impl Decision {
+    fn go(velocity: Vec2) -> Self {
+        Self {
+            velocity,
+            unsolved_field: None,
+        }
+    }
+}
+
+/// What a unit does about its current target.
+enum Fight {
+    None,
+    Hold,
+    Approach(Vec2),
+}
+
+impl Unit {
+    /// Track progress toward a point; true once the unit hardly gets closer any more.
+    fn is_stuck(&mut self, distance: f32, stats: &Stats) -> bool {
+        // Heavy units push their way through a crowd slowly, but they get there.
+        let share = if stats.mass > 5.0 { 0.08 } else { 0.25 };
+        let progress = stats.speed * PATIENCE as f32 * DT * share;
+        if distance < self.closest - progress {
+            self.closest = distance;
+            self.impatience = 0;
+        } else {
+            self.impatience += 1;
+        }
+        self.impatience > PATIENCE
+    }
+}
+
+impl World {
+    pub(crate) fn move_units(&mut self) {
+        self.decide();
+        self.collect_pairs();
+        self.avoid();
+        self.accelerate();
+        self.collect_contacts();
+        for _ in 0..SOLVER_ITERATIONS {
+            self.separate_units();
+            self.separate_walls();
+        }
+        self.finish_movement();
+    }
+
+    /// Every unit picks its desired velocity. Units only change themselves here, so this
+    /// runs on all cores; whatever concerns others is collected and applied in order.
+    fn decide(&mut self) {
+        let mut units = std::mem::take(&mut self.units);
+        let mut decisions = std::mem::take(&mut self.decisions);
+        units
+            .par_iter_mut()
+            .enumerate()
+            .with_min_len(PARALLEL_CHUNK)
+            .map(|(i, unit)| self.desired_velocity(i, unit))
+            .collect_into_vec(&mut decisions);
+
+        self.desired.clear();
+        for ((decision, unit), body) in decisions.iter().zip(&units).zip(&mut self.bodies) {
+            body.boost = if unit.stoked_until > self.tick {
+                STOKED_SPEED
+            } else {
+                1.0
+            };
+            self.desired.push(decision.velocity * body.boost);
+            body.pushing = decision.velocity != Vec2::ZERO && !unit.orders.is_empty();
+            if let Some(index) = decision.unsolved_field
+                && let Some(field) = &self.fields[index]
+                && !field.complete
+            {
+                let (goal, class) = (field.goal, field.class);
+                let field = Field::solve(&self.map, goal, class, None, &self.traffic);
+                self.fields[index] = Some(field);
+            }
+        }
+        self.units = units;
+        self.decisions = decisions;
+    }
+
+    // While `decide` runs, `self.units` is empty; use the passed unit.
+    fn desired_velocity(&self, i: usize, unit: &mut Unit) -> Decision {
+        let stats = self.bodies[i].kind.stats();
+        if stats.speed == 0.0 {
+            return Decision::go(Vec2::ZERO);
+        }
+        let p = self.position[i];
+        match self.fight_or_move(i, unit) {
+            Fight::None => {}
+            Fight::Hold => {
+                unit.restart_progress();
+                unit.calm = 0;
+                return Decision::go(Vec2::ZERO);
+            }
+            Fight::Approach(target) => {
+                unit.restart_progress();
+                unit.calm = 0;
+                return Decision::go((target - p).normalize_or_zero() * stats.speed);
+            }
+        }
+        if unit.orders.is_empty() {
+            return Decision::go(self.return_to_anchor(i, unit));
+        }
+
+        let recheck = (self.tick + i as u32).is_multiple_of(LINE_CHECK_INTERVAL);
+        let order = &unit.orders[0];
+        let (place, facing, field_index) = (order.place, order.facing, order.field);
+        let near_target = p.distance(order.center) < order.crowd_radius * 1.5 + 2.0;
+        let offset = place - p;
+        let distance = offset.length();
+
+        let is_waypoint = unit.orders.len() > 1;
+        let reached = distance
+            < if is_waypoint {
+                WAYPOINT_DISTANCE
+            } else {
+                ARRIVE_DISTANCE
+            };
+        // Close to a crowded target, standing next to the place is good enough.
+        if reached || (near_target && unit.is_stuck(distance, stats)) {
+            unit.orders.pop_front();
+            if is_waypoint {
+                unit.restart_progress();
+                // Do not slow down; the next tick steers toward the next point.
+                return Decision::go(self.velocity[i]);
+            }
+            unit.settle(if reached { place } else { p }, facing);
+            return Decision::go(Vec2::ZERO);
+        }
+
+        if recheck || unit.closest.is_infinite() || distance < 1.0 {
+            unit.clear_line = self.map.clear_line(p, place, stats.radius);
+        }
+        if unit.clear_line {
+            let speed = if is_waypoint {
+                stats.speed
+            } else {
+                arrival_speed(stats, distance)
+            };
+            return Decision::go(offset / distance * speed);
+        }
+
+        let field = self.fields[field_index].as_ref().expect("in use");
+        if let Some(direction) = field.direction(&self.map, p) {
+            return Decision::go(direction * stats.speed);
+        }
+        // Pushed off the solved area, or squeezed against a wall.
+        let Some(cell) = self.map.nearest_passable(field.class, p, None) else {
+            return Decision::go(Vec2::ZERO);
+        };
+        let direction = (self.map.cell_center(cell) - p).normalize_or_zero();
+        Decision {
+            unsolved_field: field
+                .distance(&self.map, cell)
+                .is_infinite()
+                .then_some(field_index),
+            ..Decision::go(direction * stats.speed)
+        }
+    }
+
+    fn fight_or_move(&self, i: usize, unit: &Unit) -> Fight {
+        let kind = self.bodies[i].kind;
+        let stance = match unit.orders.front() {
+            Some(order) => order.stance,
+            // The commander only moves when told to.
+            None if kind == Kind::Commander => Stance::Pass,
+            None => Stance::Engage,
+        };
+        if unit.gun.ground.is_some() && unit.gun.in_range {
+            return Fight::Hold;
+        }
+        let (Some(weapon), Some(target)) = (
+            &kind.stats().weapon,
+            unit.gun.target.and_then(|id| self.find(id)),
+        ) else {
+            return Fight::None;
+        };
+        if stance == Stance::Pass {
+            return Fight::None;
+        }
+        let (p, q) = (self.position[i], self.position[target]);
+        let distance = p.distance(q);
+        let crowded = unit.gun.blocked >= PATIENT_SHOTS && distance > weapon.range * 0.15;
+        if unit.gun.in_range && !crowded {
+            return Fight::Hold;
+        }
+        if unit.orders.is_empty() && unit.anchor.distance(q) > weapon.range + LEASH {
+            return Fight::None;
+        }
+        let too_close = distance < weapon.min_range;
+        if too_close || matches!(weapon.flight, Flight::Arc(_)) || !unit.gun.is_way_clear {
+            return Fight::None;
+        }
+        if crowded {
+            // Walk around whoever is in the way; half of the units go left, half right.
+            let side = if self.ids[i].is_multiple_of(2) {
+                0.8
+            } else {
+                -0.8
+            };
+            return Fight::Approach(p + Vec2::from_angle(side).rotate(q - p));
+        }
+        Fight::Approach(q)
+    }
+
+    /// Idle units make way for others and walk back afterwards.
+    fn return_to_anchor(&self, i: usize, unit: &mut Unit) -> Vec2 {
+        let p = self.position[i];
+        let stats = self.bodies[i].kind.stats();
+        let offset = unit.anchor - p;
+        let distance = offset.length();
+        unit.calm = unit.calm.saturating_add(1);
+        // Once on the way back, go all the way.
+        let tolerance = if self.velocity[i] == Vec2::ZERO {
+            stats.radius + 0.3
+        } else {
+            ARRIVE_DISTANCE
+        };
+        if distance < tolerance || unit.calm < CALM_TICKS {
+            return Vec2::ZERO;
+        }
+        if unit.is_stuck(distance, stats) || !self.map.clear_line(p, unit.anchor, stats.radius) {
+            unit.settle(p, unit.facing);
+            return Vec2::ZERO;
+        }
+        offset / distance * arrival_speed(stats, distance)
+    }
+
+    /// Sidestep units on a collision course.
+    fn avoid(&mut self) {
+        // Read the undisturbed intentions so that the result does not depend on pair order.
+        self.intent.clone_from(&self.desired);
+        let intent = &self.intent;
+        for &(a, b) in &self.pairs {
+            let (a, b) = (a as usize, b as usize);
+            let relative = intent[a] - intent[b];
+            let closing = relative.length_squared();
+            // Standing still or travelling together: contact handling is enough.
+            let together = intent[a].dot(intent[b]) > 0.5 * intent[a].length() * intent[b].length();
+            if closing < 1.0 || together {
+                continue;
+            }
+            let offset = self.position[b] - self.position[a];
+            let time = offset.dot(relative) / closing;
+            if !(0.0..AVOID_TIME).contains(&time) {
+                continue;
+            }
+            let (body_a, body_b) = (self.bodies[a], self.bodies[b]);
+            let reach = body_a.radius + body_b.radius + 0.2;
+            let miss = offset - relative * time;
+            let gap = miss.length();
+            if gap >= reach {
+                continue;
+            }
+            // Head-on, both keep to their right, which sorts opposing groups into lanes.
+            let right = Vec2::new(-relative.y, relative.x) / closing.sqrt();
+            let side = (-miss / reach + right * (1.0 - gap / reach)).normalize_or(right);
+            let urgency = (1.0 - time / AVOID_TIME) * (1.0 - gap / reach);
+            let total = body_a.mass + body_b.mass;
+            for (me, other, sign, other_body) in [(a, b, 1.0, body_b), (b, a, -1.0, body_a)] {
+                // The commander goes exactly where the player clicks.
+                if intent[me] == Vec2::ZERO || self.bodies[me].kind == Kind::Commander {
+                    continue;
+                }
+                let share = other_body.mass / total;
+                let weight = if intent[other] != Vec2::ZERO {
+                    share
+                } else if holds_ground(&other_body, self.bodies[me].team) {
+                    1.0
+                } else {
+                    // It will get out of the way.
+                    0.5 * share
+                };
+                let speed = self.bodies[me].kind.stats().speed;
+                self.desired[me] += side * sign * urgency * weight * speed * 1.5;
+            }
+        }
+    }
+
+    fn accelerate(&mut self) {
+        for i in 0..self.units.len() {
+            if self.knock[i] != Vec2::ZERO {
+                self.position[i] += self.knock[i] * DT;
+                self.knock[i] *= 0.86;
+                if self.knock[i].length_squared() < 0.1 {
+                    self.knock[i] = Vec2::ZERO;
+                }
+            }
+            if self.dash(i) {
+                continue;
+            }
+            let stats = self.bodies[i].kind.stats();
+            let limit = stats.speed * self.bodies[i].boost;
+            let mut wanted = self.desired[i].clamp_length_max(limit);
+            if wanted == Vec2::ZERO {
+                self.velocity[i] = Vec2::ZERO;
+                continue;
+            }
+            if stats.vehicle {
+                self.turn_toward(i, wanted.to_angle(), 1.0);
+                let error = wrap_angle(wanted.to_angle() - self.heading[i]);
+                wanted *= error.cos().max(0.0);
+            }
+            if self.bodies[i].kind == Kind::Commander {
+                // Like a MOBA hero: full speed and new directions at once.
+                self.velocity[i] = wanted;
+            } else {
+                let change = wanted - self.velocity[i];
+                self.velocity[i] += change.clamp_length_max(stats.acceleration * DT);
+            }
+            self.position[i] += self.velocity[i] * DT;
+        }
+    }
+
+    fn turn_toward(&mut self, i: usize, angle: f32, rate: f32) {
+        let max_turn = self.bodies[i].kind.stats().turn_rate * rate * DT;
+        let turn = wrap_angle(angle - self.heading[i]);
+        self.heading[i] = wrap_angle(self.heading[i] + turn.clamp(-max_turn, max_turn));
+    }
+
+    fn collect_pairs(&mut self) {
+        self.pairs.clear();
+        self.neighbors.clear();
+        self.large.clear();
+        for (i, (&p, body)) in self.position.iter().zip(&self.bodies).enumerate() {
+            let item = (i as u32, p, body.radius);
+            // A few giants would make the cells too coarse for everyone else.
+            if body.radius > LARGE {
+                self.large.push(item);
+            } else {
+                self.neighbors.push(item);
+            }
+        }
+        // Any two units that can notice each other are in adjacent cells.
+        self.grid.rebuild(
+            2.0 * LARGE + SIGHT,
+            self.map.size(),
+            &self.neighbors,
+            |item| item.1,
+        );
+        let grid = &self.grid;
+        let test = |pairs: &mut Vec<(u32, u32)>, item: Neighbor, others: &[Neighbor]| {
+            let (a, pa, ra) = item;
+            for &(b, pb, rb) in others {
+                let reach = ra + rb + SIGHT;
+                if pa.distance_squared(pb) < reach * reach {
+                    pairs.push((a, b));
+                }
+            }
+        };
+        self.row_pairs.resize_with(grid.rows, Vec::new);
+        self.row_pairs
+            .par_iter_mut()
+            .enumerate()
+            .with_min_len(4)
+            .for_each(|(row, pairs)| {
+                pairs.clear();
+                for column in 0..grid.columns {
+                    let here = grid.span(row, column, column);
+                    if here.is_empty() {
+                        continue;
+                    }
+                    // Half of the surrounding cells; the other half finds this one.
+                    let last = (column + 1).min(grid.columns - 1);
+                    let right = grid.span(row, column, last);
+                    let below = if row + 1 < grid.rows {
+                        grid.span(row + 1, column.saturating_sub(1), last)
+                    } else {
+                        &[]
+                    };
+                    for (k, &item) in here.iter().enumerate() {
+                        test(pairs, item, &right[k + 1..]);
+                        test(pairs, item, below);
+                    }
+                }
+            });
+        for pairs in &self.row_pairs {
+            self.pairs.extend_from_slice(pairs);
+        }
+        for (k, &item) in self.large.iter().enumerate() {
+            test(&mut self.pairs, item, &self.large[k + 1..]);
+            let reach = Vec2::splat(item.2 + LARGE + SIGHT);
+            for row in grid.row(item.1.y - reach.y)..=grid.row(item.1.y + reach.y) {
+                let (first, last) = (
+                    grid.column(item.1.x - reach.x),
+                    grid.column(item.1.x + reach.x),
+                );
+                test(&mut self.pairs, item, grid.span(row, first, last));
+            }
+        }
+    }
+
+    fn collect_contacts(&mut self) {
+        self.contacts.clear();
+        for &(a, b) in &self.pairs {
+            let reach =
+                self.bodies[a as usize].radius + self.bodies[b as usize].radius + CONTACT_MARGIN;
+            let distance = self.position[a as usize].distance_squared(self.position[b as usize]);
+            if distance < reach * reach {
+                self.contacts.push((a, b));
+            }
+        }
+    }
+
+    fn separate_units(&mut self) {
+        for &(a, b) in &self.contacts {
+            let (a, b) = (a as usize, b as usize);
+            let offset = self.position[b] - self.position[a];
+            let (body_a, body_b) = (self.bodies[a], self.bodies[b]);
+            let reach = body_a.radius + body_b.radius;
+            let distance_squared = offset.length_squared();
+            if distance_squared >= reach * reach {
+                continue;
+            }
+            let distance = distance_squared.sqrt();
+            let normal = if distance > 1e-4 {
+                offset / distance
+            } else {
+                // Same spot: any direction works, as long as it varies between pairs.
+                Vec2::from_angle((a * 7 + b * 13) as f32)
+            };
+            if body_a.pushing != body_b.pushing && body_a.team == body_b.team {
+                let idle = if body_a.pushing { b } else { a };
+                self.units[idle].calm = 0;
+            }
+            let share_a = push_share(&body_a, &body_b);
+            let push = normal * (reach - distance);
+            self.position[a] -= push * share_a;
+            self.position[b] += push * (1.0 - share_a);
+        }
+    }
+
+    fn separate_walls(&mut self) {
+        let size = self.map.size();
+        for (p, body) in self.position.iter_mut().zip(&self.bodies) {
+            let (clearance, away) = self.map.clearance_at(*p);
+            if clearance < body.radius {
+                *p += away.normalize_or_zero() * (body.radius - clearance);
+                *p = p.clamp(Vec2::splat(body.radius), size - body.radius);
+            }
+        }
+    }
+
+    fn finish_movement(&mut self) {
+        for i in 0..self.units.len() {
+            if self.is_hero_dashing(i) {
+                continue;
+            }
+            let stats = self.bodies[i].kind.stats();
+            let actual = (self.position[i] - self.previous[i]) / DT;
+            if self.desired[i] == Vec2::ZERO {
+                self.velocity[i] = Vec2::ZERO;
+                self.drift[i] = Vec2::ZERO;
+                if self.units[i].gun.in_range && !stats.vehicle {
+                    let rate = if self.bodies[i].kind == Kind::Commander {
+                        INSTANT
+                    } else {
+                        1.0
+                    };
+                    self.turn_toward(i, self.units[i].gun.aim, rate);
+                } else if self.units[i].calm >= CALM_TICKS {
+                    self.turn_toward(i, self.units[i].facing, 0.4);
+                }
+                continue;
+            }
+            self.velocity[i] = actual.clamp_length_max(stats.speed * self.bodies[i].boost);
+            self.drift[i] = self.drift[i].lerp(self.velocity[i], 0.25);
+            if self.bodies[i].kind == Kind::Commander {
+                // The player's own unit answers at once.
+                self.turn_toward(i, self.desired[i].to_angle(), INSTANT);
+            } else if !stats.vehicle && self.drift[i].length() > stats.speed * 0.2 {
+                // Looking along the smoothed path hides the jostling in a crowd.
+                self.turn_toward(i, self.drift[i].to_angle(), 1.0);
+            }
+            if self.bodies[i].pushing
+                && actual.length_squared() < self.desired[i].length_squared() * 0.16
+                && let Some(order) = self.units[i].orders.front()
+            {
+                // Waiting at the destination is not a traffic jam.
+                let p = self.position[i];
+                if p.distance(order.center) > order.crowd_radius * 2.0 + 5.0 {
+                    self.traffic.add_stuck(p, stats.radius);
+                }
+            }
+        }
+    }
+}
+
+/// Enemies, commanders and buildings do not step aside for others.
+fn holds_ground(idle: &Body, other_team: u8) -> bool {
+    idle.team != other_team || idle.kind == Kind::Commander || !idle.kind.is_mobile()
+}
+
+/// How much of an overlap `a` resolves by moving; `b` does the rest.
+fn push_share(a: &Body, b: &Body) -> f32 {
+    let firm = |me: &Body, other: &Body| {
+        !me.pushing
+            && (other.pushing || me.kind == Kind::Commander || !me.kind.is_mobile())
+            && holds_ground(me, other.team)
+            && other.mass < me.mass * OVERPOWER
+    };
+    match (firm(a, b), firm(b, a)) {
+        (true, false) => return 0.0,
+        (false, true) => return 1.0,
+        _ => {}
+    }
+    // Only orders give right of way. Units walking back to their place have none, or a
+    // settled crowd would keep displacing itself.
+    let mass = |me: &Body, other: &Body| {
+        if other.pushing && other.kind == Kind::Commander && other.team == me.team {
+            // The army makes room for its commander.
+            me.mass * 0.05
+        } else if other.pushing && !me.pushing {
+            me.mass * 0.2
+        } else {
+            me.mass
+        }
+    };
+    let (mass_a, mass_b) = (mass(a, b), mass(b, a));
+    mass_b / (mass_a + mass_b)
+}
+
+impl World {
+    fn is_hero_dashing(&self, i: usize) -> bool {
+        self.bodies[i].kind == Kind::Commander && self.is_dashing(self.bodies[i].owner as usize)
+    }
+}
+
+fn arrival_speed(stats: &Stats, distance: f32) -> f32 {
+    // Brake in time, and never step past the target within one tick.
+    (2.0 * stats.acceleration * distance)
+        .sqrt()
+        .min(distance / DT)
+        .min(stats.speed)
+}

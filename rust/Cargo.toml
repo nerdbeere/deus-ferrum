@@ -1,0 +1,14 @@
+[workspace]
+resolver = "3"
+members = ["sim", "net", "godot"]
+
+# Set by tools/release.sh, together with the one in project.godot.
+[workspace.package]
+version = "0.1.0"
+
+# The simulation is far too slow unoptimized to play the game in a dev build.
+[profile.dev]
+opt-level = 3
+
+[profile.release]
+lto = "thin"

@@ -1,0 +1,102 @@
+//! Where plants and stones stand. Purely decorative: trees only grow where units cannot
+//! walk anyway, everything on open ground is small enough to step over.
+
+use hb_sim::glam::Vec2;
+use hb_sim::maps::{Layout, WATER_LEVEL, noise};
+use hb_sim::{Ground, MARGIN};
+
+pub const PINE: usize = 0;
+pub const OAK: usize = 1;
+pub const BUSH: usize = 2;
+pub const TUFT: usize = 3;
+pub const STONE: usize = 4;
+pub const CRYSTAL: usize = 5;
+pub const KINDS: usize = 6;
+
+const STEP: f32 = 2.1;
+
+/// MultiMesh buffers (transform and color) per kind.
+pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
+    let mut out: [Vec<f32>; KINDS] = Default::default();
+    let reach = MARGIN as f32 * 0.5;
+    let columns = ((layout.size.x + 2.0 * reach) / STEP) as usize;
+    let rows = ((layout.size.y + 2.0 * reach) / STEP) as usize;
+    for y in 0..rows {
+        for x in 0..columns {
+            let cell = Vec2::new(x as f32, y as f32) * STEP - reach;
+            // Different numbers for different questions about the same place.
+            let dice = |k: f32| noise(cell + Vec2::new(k * 17.3, k * 5.9));
+            let p = cell + Vec2::new(dice(1.0), dice(2.0)) * STEP * 0.9;
+            let height = ground.height(p);
+            if height < WATER_LEVEL + 0.35 {
+                continue;
+            }
+            let land = layout.landscape(p);
+            let chance = dice(3.0);
+            let slope = |d: Vec2| (ground.height(p + d) - height).abs();
+            let is_flat = slope(Vec2::X).max(slope(Vec2::Y)) < 0.7;
+            let near_choke = layout.chokes().any(|choke| p.distance(choke) < 30.0);
+
+            let kind = if land.core > -9.0 {
+                continue;
+            } else if land.forest > 0.4 {
+                if chance < 0.62 {
+                    PINE
+                } else if chance < 0.8 {
+                    OAK
+                } else {
+                    BUSH
+                }
+            } else if land.cliff > 0.0 {
+                match chance {
+                    c if near_choke && height < 3.0 && c < 0.3 => CRYSTAL,
+                    c if height > 5.0 && is_flat && c < 0.34 => PINE,
+                    c if height > 5.0 && is_flat && c < 0.42 => OAK,
+                    c if height > 5.0 && is_flat && c < 0.6 => BUSH,
+                    _ => continue,
+                }
+            } else if land.shore > 0.5 {
+                match chance {
+                    c if land.shore < 6.0 && c < 0.16 => OAK,
+                    c if land.shore < 6.0 && c < 0.24 => PINE,
+                    c if c < 0.29 => STONE,
+                    _ => continue,
+                }
+            } else if land.road < 4.0 {
+                continue;
+            } else {
+                let by_the_water = land.water > -3.0;
+                match chance {
+                    c if by_the_water && c < 0.6 => TUFT,
+                    c if c < 0.24 => TUFT,
+                    c if c < 0.25 => STONE,
+                    c if c > 0.993 => BUSH,
+                    _ => continue,
+                }
+            };
+            let size = 0.75 + dice(4.0) * 0.6;
+            let (sin, cos) = (dice(5.0) * std::f32::consts::TAU).sin_cos();
+            let tint = 0.82 + dice(6.0) * 0.36;
+            let warm = dice(7.0) * 0.14;
+            out[kind].extend_from_slice(&[
+                cos * size,
+                0.0,
+                sin * size,
+                p.x,
+                0.0,
+                size * (0.9 + dice(8.0) * 0.35),
+                0.0,
+                height - 0.05,
+                -sin * size,
+                0.0,
+                cos * size,
+                p.y,
+                tint + warm,
+                tint,
+                tint - warm,
+                1.0,
+            ]);
+        }
+    }
+    out
+}

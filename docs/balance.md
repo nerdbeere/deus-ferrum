@@ -1,0 +1,165 @@
+# Balance: Starting Values
+
+First guesses for playtesting, none of them tested. Rules are explained in [game-design.md](game-design.md).
+
+## Start of a match
+
+| Value | Amount |
+|---|---:|
+| Metal per player | 500 |
+| Energy per player | 1,000 |
+| Units | 0 |
+| First contact at a choke | 45–60 s |
+
+After the first factory, a player has 300 metal left for units.
+
+## Core income
+
+Per player and minute.
+
+| Level | Metal | Energy |
+|---|---:|---:|
+| 1 | 480 | 1,200 |
+| 2 | 660 | 1,650 |
+| 3 | 840 | 2,100 |
+| 4 | 1,080 | 2,700 |
+
+## Core upgrades
+
+Paid in metal from the team bank. **Costs are multiplied by the number of players on the team.**
+
+| Upgrade to level | Metal track | Energy track |
+|---|---:|---:|
+| 2 | 250 | 200 |
+| 3 | 500 | 400 |
+| 4 | 900 | 700 |
+
+Core trickle into the team bank: 60 metal per minute, multiplied by the number of players.
+
+Cancel window after an upgrade is started: 5 s.
+
+Pace check per player:
+
+- With the trickle alone, metal level 2 is affordable at 4:10 and level 3 at 12:30.
+- At metal level 2 with the target reclaim share, the bank gains about 154 per minute. All upgrades together cost 2,950, about 19 minutes at that rate. In a normal match a team therefore has to choose.
+
+## Reclaim
+
+| Value | Amount |
+|---|---:|
+| Wreck value | 40% of the unit's metal cost |
+| Share to the team bank | 25% |
+| Share to the commander | 75% |
+| Wreck decay | 45 s |
+| Neutral wreck field, per choke | 300 metal, no decay |
+| Commander wreck | 150 metal |
+| Target reclaim share of a player's metal | about 30% |
+
+Example: both sides lose units worth 1,000 metal, leaving 800 in wrecks. If the winner collects everything, 600 goes to the player and 200 to the team bank.
+
+## Respawn
+
+`respawn seconds = min(6 + 1.5 × match minutes, 40)`
+
+| Minute | 0 | 5 | 10 | 15 | 20 | 23+ |
+|---|---:|---:|---:|---:|---:|---:|
+| Seconds | 6 | 13.5 | 21 | 28.5 | 36 | 40 |
+
+## Buildings
+
+| Building | Metal | Energy | Build time |
+|---|---:|---:|---:|
+| Factory | 200 | 400 | 15 s |
+| Factory upgrade to T2 | 800 | 2,500 | 45 s |
+| Large turret | 100 | 200 | 10 s |
+
+Capturing a choke takes 10 s.
+
+## Units
+
+| Tier | Unit | Metal | Energy | Build time |
+|---|---|---:|---:|---:|
+| T1 | Bot | 5 | 10 | 1 s |
+| T1 | Anti-armor | 25 | 60 | 3 s |
+| T1 | Tank | 40 | 100 | 4 s |
+| T1 | Artillery | 75 | 250 | 7 s |
+| T2 | Flak tank | 175 | 800 | 12 s |
+| T2 | Shield carrier | 350 | 1,750 | 20 s |
+| T2 | Assault walker | 400 | 2,000 | 22 s |
+| T2.5 | Colossus | 2,500 | 8,000 | 120 s |
+| T2.5 | Hunter | 2,500 | 8,000 | 120 s |
+
+Health, damage, range and speed are in `rust/sim/src/kinds.rs`. They are first guesses in roughly BAR's proportions.
+
+## Vision
+
+The duel map is 384 × 256 m.
+
+| Source | Sight | Radar |
+|---|---:|---:|
+| Units | 35 m | – |
+| Commander | 45 m | 70 m |
+| Radar tower | 40 m | 130 m |
+
+Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an enemy.
+
+## Commander: Kiln
+
+| | Cooldown | Range | Effect |
+|---|---:|---:|---|
+| Attack | 0.55 s | 21 m | 260 damage |
+| Q Slag Shot | 4 s | 30 m | 480 damage, burst radius 4.5 m |
+| W Stoke | 12 s | 15 m around | 2,500 shield; allies move 25% and fire 50% faster for 5 s |
+| E Piston Dash | 7 s | 14 m | 250 damage |
+| R Eruption | 40 s | 38 m | 1,800 damage within 10 m after 0.9 s, then lava for 4 s |
+
+Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
+
+## Supporting structures
+
+| Structure | Metal | Build time | Reach |
+|---|---:|---:|---:|
+| Radar tower | 60 | 6 s | 130 m |
+| Turret | 100 | 8 s | 30 m |
+| Repair pad | 120 | 8 s | 14 m |
+
+## Playtest rules
+
+Energy does not exist yet, so only metal counts.
+
+| | Factories | Lanes |
+|---|---:|---:|
+| Metal at the start | 500 | 150 |
+| Metal per second | 8, 11, 14 or 18 by Core level | 2 |
+| Reclaimed metal for the team | 25% | 50% |
+
+Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest wrecks.
+
+**Waves:** one per lane every 20 s, the first after 10 s. A 1v1 wave is worth 70 metal and grows by 3 each time; more players per team and fewer lanes make it larger. Half of the metal reclaimed for the team goes into the next wave. Every 15th wave brings a Colossus.
+
+| Building | Health | Range | Damage per second |
+|---|---:|---:|---:|
+| Core | 40,000 | – | – |
+| Bastion | 16,000 | 30 m | 420 |
+| Factory | 5,000 | – | – |
+
+Bastions shoot at commanders only when nobody else is close.
+
+## Limits
+
+| Limit | 1v1 | 5v5 |
+|---|---:|---:|
+| Units per player | 1,000 | 500 |
+| Units on the map | 2,000 | 5,000 |
+| Giants alive per team | 1 | 2 |
+
+The unit limits are ceilings. Typical matches will have fewer units, because mixed armies cost far more per unit than bots.
+
+## Pace targets
+
+| Event | Target |
+|---|---|
+| First contact | before 1:00 |
+| First T2 factory | 4–5 min |
+| First giant | 10–12 min |
+| End of match | 15–20 min |

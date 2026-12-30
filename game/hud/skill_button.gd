@@ -1,0 +1,155 @@
+class_name SkillButton
+extends Control
+## A square button with a drawn symbol, its key, and a cooldown that wipes around it.
+
+signal pressed
+## With the right mouse button.
+signal taken_back
+
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, PICTURE }
+
+const INK := Color(0.96, 0.90, 0.82)
+
+var symbol: Symbol
+var key := ""
+var caption := ""
+var accent := Color(1.0, 0.55, 0.15)
+var is_active := false
+## 0 when ready, 1 right after use.
+var cooldown := 0.0
+var seconds_left := 0.0
+var is_disabled := false
+## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
+var picture := 0
+
+var _hovered := false
+
+
+static func create(symbol_: Symbol, key_: String, tip: String, size_ := 58.0) -> SkillButton:
+	var button := SkillButton.new()
+	button.symbol = symbol_
+	button.key = key_
+	button.tooltip_text = tip
+	button.custom_minimum_size = Vector2.ONE * size_
+	return button
+
+
+## A button with the strategic icon of a unit or building.
+static func create_for(kind: int, key_: String, tip: String, size_: float) -> SkillButton:
+	var button := create(Symbol.PICTURE, key_, tip, size_)
+	button.picture = kind
+	return button
+
+
+func _ready() -> void:
+	mouse_entered.connect(func() -> void: _hovered = true)
+	mouse_exited.connect(func() -> void: _hovered = false)
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			pressed.emit()
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			taken_back.emit()
+			accept_event()
+
+
+func _draw() -> void:
+	var area := Rect2(Vector2.ZERO, size)
+	var ready := cooldown <= 0.0 and not is_disabled
+	draw_rect(area, Color(0.07, 0.075, 0.095, 0.92))
+	var back := accent.darkened(0.62) if ready else Color(0.13, 0.13, 0.15)
+	draw_rect(area.grow(-3), back.lightened(0.12) if _hovered else back)
+	draw_set_transform(size * 0.5, 0.0, size / 64.0)
+	_draw_symbol(INK if ready else Color(0.5, 0.5, 0.52), accent if ready else Color(0.4, 0.4, 0.42))
+	draw_set_transform(Vector2.ZERO)
+	if cooldown > 0.0:
+		_draw_wipe()
+	var border := INK if is_active else (accent if ready else Color(0.25, 0.25, 0.28))
+	draw_rect(area.grow(-1.5), border, false, 3.0 if is_active else 2.0)
+	var font := Style.BOLD_FONT
+	if key != "":
+		draw_rect(Rect2(3, size.y - 18, 9 + 8 * key.length(), 15), Color(0, 0, 0, 0.7))
+		draw_string(font, Vector2(7, size.y - 6), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	if caption != "":
+		draw_string(font, Vector2(0, 14), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 11, INK)
+	if seconds_left > 0.05:
+		var text := "%.1f" % seconds_left if seconds_left < 1.0 else str(ceili(seconds_left))
+		draw_string_outline(font, Vector2(0, size.y * 0.5 + 8), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, 5, Color.BLACK)
+		draw_string(font, Vector2(0, size.y * 0.5 + 8), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color.WHITE)
+
+
+## Dark sector that shrinks clockwise.
+func _draw_wipe() -> void:
+	var middle := size * 0.5
+	var points: PackedVector2Array = [middle]
+	var steps := maxi(2, ceili(cooldown * 32))
+	for i in steps + 1:
+		var angle := -PI / 2.0 + TAU * (1.0 - cooldown * (1.0 - float(i) / steps))
+		var way := Vector2.from_angle(angle)
+		points.append(middle + way * (middle.x - 3.0) / maxf(absf(way.x), absf(way.y)))
+	draw_colored_polygon(points, Color(0, 0, 0, 0.62))
+
+
+func _shape(points: PackedVector2Array, color: Color) -> void:
+	draw_colored_polygon(points, color)
+
+
+## In a square from -32 to 32.
+func _draw_symbol(ink: Color, hot: Color) -> void:
+	match symbol:
+		Symbol.PICTURE:
+			@warning_ignore("integer_division")
+			var cell := Rect2(picture % 4 * 128, picture / 4 * 128, 128, 128)
+			draw_texture_rect_region(preload("res://game/icons.svg"), Rect2(-26, -26, 52, 52), cell, ink)
+		Symbol.HEAT:
+			_shape([Vector2(0, -22), Vector2(15, 2), Vector2(11, 17), Vector2(0, 22), Vector2(-11, 17), Vector2(-15, 4), Vector2(-7, -4)], hot)
+			_shape([Vector2(1, -4), Vector2(7, 8), Vector2(4, 17), Vector2(-4, 17), Vector2(-7, 9)], ink)
+		Symbol.SLAG:
+			_shape([Vector2(-24, 6), Vector2(-4, -4), Vector2(-4, 16)], hot.darkened(0.25))
+			_shape([Vector2(-20, -10), Vector2(2, -9), Vector2(0, 2)], hot.darkened(0.25))
+			_shape([Vector2(4, -14), Vector2(18, -11), Vector2(24, 2), Vector2(16, 14), Vector2(2, 14), Vector2(-6, 2)], hot)
+			_shape([Vector2(8, -6), Vector2(16, -3), Vector2(15, 6), Vector2(6, 7)], ink)
+		Symbol.STOKE:
+			_shape([Vector2(0, -23), Vector2(19, -14), Vector2(16, 10), Vector2(0, 23), Vector2(-16, 10), Vector2(-19, -14)], ink)
+			_shape([Vector2(0, -12), Vector2(9, 2), Vector2(5, 12), Vector2(-5, 12), Vector2(-9, 3)], hot)
+		Symbol.DASH:
+			for i in 3:
+				var x := -22.0 + i * 14.0
+				var color := hot.darkened(0.45 - i * 0.22)
+				_shape([Vector2(x, -16), Vector2(x + 9, -16), Vector2(x + 21, 0), Vector2(x + 9, 16), Vector2(x, 16), Vector2(x + 11, 0)], ink if i == 2 else color)
+		Symbol.ERUPTION:
+			_shape([Vector2(-24, 21), Vector2(-9, 0), Vector2(9, 0), Vector2(24, 21)], ink.darkened(0.3))
+			_shape([Vector2(-7, 0), Vector2(-11, -22), Vector2(-2, -13), Vector2(1, -25), Vector2(5, -12), Vector2(12, -20), Vector2(7, 0)], hot)
+			_shape([Vector2(-5, 2), Vector2(5, 2), Vector2(9, 21), Vector2(-3, 21)], hot)
+		Symbol.ATTACK:
+			_shape([Vector2(20, -22), Vector2(22, -13), Vector2(-6, 13), Vector2(-13, 6)], ink)
+			_shape([Vector2(-15, 0), Vector2(-1, 14), Vector2(-5, 18), Vector2(-19, 4)], hot)
+			_shape([Vector2(-13, 10), Vector2(-9, 14), Vector2(-19, 23), Vector2(-23, 19)], ink)
+		Symbol.AREA:
+			draw_arc(Vector2.ZERO, 21, 0, TAU, 32, ink, 3.5)
+			for i in 4:
+				var way := Vector2.from_angle(i * PI / 2.0)
+				_shape([way * 6 + way.orthogonal() * 5, way * 14, way * 6 - way.orthogonal() * 5], hot)
+		Symbol.STOP:
+			_shape([Vector2(-8, -20), Vector2(8, -20), Vector2(20, -8), Vector2(20, 8), Vector2(8, 20), Vector2(-8, 20), Vector2(-20, 8), Vector2(-20, -8)], hot)
+			draw_rect(Rect2(-11, -4, 22, 8), ink)
+		Symbol.BUILD:
+			_shape([Vector2(-18, -20), Vector2(12, -20), Vector2(20, -12), Vector2(20, -6), Vector2(-18, -6)], ink)
+			_shape([Vector2(-5, -6), Vector2(5, -6), Vector2(5, 22), Vector2(-5, 22)], hot)
+		Symbol.RADAR:
+			draw_arc(Vector2(0, 2), 19, PI * 1.15, PI * 1.85, 16, ink, 5.0)
+			draw_circle(Vector2(0, 0), 5, hot)
+			_shape([Vector2(-3, 5), Vector2(3, 5), Vector2(10, 22), Vector2(-10, 22)], ink)
+		Symbol.TURRET:
+			_shape([Vector2(-20, 20), Vector2(-13, 6), Vector2(13, 6), Vector2(20, 20)], ink)
+			_shape([Vector2(-10, 4), Vector2(-7, -8), Vector2(7, -8), Vector2(10, 4)], hot)
+			_shape([Vector2(2, -9), Vector2(20, -21), Vector2(24, -15), Vector2(6, -3)], ink)
+		Symbol.REPAIR:
+			_shape([Vector2(-7, -21), Vector2(7, -21), Vector2(7, -7), Vector2(21, -7), Vector2(21, 7), Vector2(7, 7), Vector2(7, 21), Vector2(-7, 21), Vector2(-7, 7), Vector2(-21, 7), Vector2(-21, -7), Vector2(-7, -7)], hot)

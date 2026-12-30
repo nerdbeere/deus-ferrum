@@ -1,0 +1,137 @@
+# Technical Decisions
+
+Supports the rules in [game-design.md](game-design.md).
+
+**Current focus:** playtests. Two modes and three maps can be played over LAN, with bots for empty places.
+
+## Constraints
+
+- Engine: Godot
+- 5,000 units on the map, individually controllable
+- LAN play first, internet play later without a rewrite
+
+## Architecture
+
+| Part | Responsibility |
+|---|---|
+| Simulation library (Rust, loaded through GDExtension) | All game rules, movement, combat, economy |
+| Godot client | Rendering, camera, input, UI, sound |
+
+- The simulation does not depend on Godot, so it can also run headless as a dedicated server.
+- Units are entries in data arrays. There is no Godot node, physics body or script per unit.
+- The simulation runs at a fixed 30 ticks per second on its own thread, so neither side waits for the other. Decisions, targeting and neighbor search use all CPU cores; their results are applied in a fixed order, so a run stays reproducible.
+- **Rendering:** GPU instancing per unit type. Units are uploaded once per tick; the shader interpolates and animates them in between, so the cost per frame hardly depends on the unit count.
+- **Renderer:** Godot's Mobile renderer. On an M4 Pro at 3840 × 1600 it needs less than half the GPU time of Forward+ for the same picture, and 4× MSAA is nearly free.
+- **Frame rate:** VSync is off. The game starts in a window; F11 switches to fullscreen. macOS limits windowed games to the monitor's refresh rate, and sometimes does so in fullscreen as well.
+
+### Code
+
+| Path | Content |
+|---|---|
+| `rust/sim` | Simulation library. `game.rs` holds the match rules, `economy.rs` metal and factories, `maps.rs` the maps, `bot.rs` the computer player, `view.rs` what a team may know |
+| `rust/net` | Server, client, LAN search and messages |
+| `rust/godot` | Binding for Godot: `Session` (menu, lobby, connection) and `GameSim` (a running match) |
+| `game` | `main` switches between `menu` and `match`; `hud`, `units`, `world` and `shaders` belong to the match; `ui` holds fonts and colors |
+
+After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Benchmarks: `cargo run --release -p hb-sim --example battle` (fighting) and `--example stress` (movement only). Network traffic: `cargo run --release -p hb-net --example traffic`.
+
+### Playing on several computers
+
+All need the same version, so the easiest way is the published one: see the README. The host refuses players with another version.
+
+### Releases and updates
+
+- `tools/release.sh 0.2.0` sets the version in `project.godot` and `rust/Cargo.toml`, and pushes a tag. GitHub Actions (`.github/workflows/release.yml`) runs all tests, builds for macOS and Windows, and publishes a release only if everything worked.
+- `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
+- `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. This runs for every release, on both systems.
+- `tools/build_mac.sh` builds the macOS app on this computer.
+- The apps are not registered with Apple or Microsoft, so both systems warn at the first start. Avoiding that needs a paid developer account.
+
+### Movement
+
+- **Paths:** one flow field per destination and unit size, shared by the whole group. Short moves only solve the part of the map they need.
+- **Clear way:** a unit that can see its destination walks straight to it.
+- **Formation:** a group lines up in rows facing its direction of travel, with tanks in front and artillery behind. Every unit gets its own place.
+- **Arrival:** in a crowd, a unit that no longer makes progress settles where it is.
+- **Passing:** units sidestep oncoming traffic to their right, so opposing groups form lanes.
+- **Contact:** idle allies make way and walk back afterwards. Idle enemies hold their ground unless the unit pushing them is much heavier, and so does an idle commander.
+- **Obstacles:** placing or removing a building updates the map and all active paths at once.
+
+- **Fighting:** a unit whose shots are blocked by allies several times in a row walks around them.
+- **Congestion:** places where units are stuck cost extra, and the paths of large groups are solved again regularly. Armies therefore spread over both chokes once one is jammed.
+
+### Commanders and map
+
+- `rust/sim/src/hero.rs` holds Kiln's abilities, its heat, and structures. Its model is `game/units/kiln_mesh.gd`, built from boxes and prisms by `game/low_poly.gd`.
+- Previews of abilities, areas and building sites are drawn by the terrain shader, so they follow the ground exactly.
+- `rust/sim/src/maps.rs` describes each map as a landscape of cliffs, water, forests and roads. The simulation, the terrain colors and the placement of plants all use it.
+- When testing, use a small window or run headless, never fullscreen.
+
+### Projectiles
+
+- Projectiles are entries in data arrays, like units. Each tick checks the whole stretch flown, with height, so fast shots cannot skip a target.
+- Dense armies block most of their own fire. In the 5,000-unit battle, 100 to 250 shots are in the air at once.
+- A flight is fully determined when the shot is fired, so the network will only have to send the shot.
+
+### Vision
+
+- Per team, a grid of 4 m cells stores what is in sight and on radar. It is updated 10 times per second.
+- Which cells see each other is computed once per map and again near a new building. An update only merges these lists.
+- `rust/sim/src/view.rs` is the only place that decides what a team may know. It runs on the server, so hidden units are never sent.
+- Units only target what their team sees. Artillery may also fire at radar contacts.
+
+### Strategic zoom
+
+- Icons are one textured square per unit, sized in pixels by the shader. The pictures are our own, in `game/icons.svg`.
+- Models fade to icons between 95 and 115 m of camera distance. Beyond that, models and shadows are not drawn at all.
+
+### Order of work
+
+1. ~~Movement: use of both chokes~~ done
+2. ~~Strategic zoom icons~~ done
+3. ~~Combat with simulated projectiles~~ done, numbers not balanced
+4. ~~Fog of war and radar~~ done
+5. ~~Metal, reclaim, factories, Core upgrades~~ done; energy is missing
+6. ~~LAN play, lobby, bots, two modes~~ done
+7. More commanders. Cloak comes with Shrike
+
+## Networking
+
+The host is authoritative: clients send commands and receive state.
+
+- **One path for all:** the server is a thread that every player connects to over TCP, including the host and those who play alone. The network code is therefore always in use.
+- **LAN:** one player hosts from the normal game client (port 47810, TCP and UDP). Other players find the match in their menu or enter the address.
+- **Internet, later:** the same simulation runs on dedicated servers.
+- **Fog of war:** units a player cannot see are not sent to that player. In LAN play the host's machine still knows everything.
+- **No prediction in the first version:** click-to-move tolerates some delay. This is reviewed when internet play is added.
+- **Updates:** 30 per second. Units are only sent when something about them changed.
+- **Measured per client:** 21 KB/s in a 1v1 with lanes, 68 KB/s in a 5v5 with 360 units, 1.9 MB/s in the 5,000-unit battle.
+- **Uneven connections:** the client measures how late updates arrive and shows them that much later, at an even pace.
+- **Leaving:** a bot takes over. Coming back into a running match is not possible yet.
+- **Testing:** networked builds are tested with about 80 ms of artificial delay and packet loss from the start.
+
+## Using Beyond All Reason as a reference
+
+The release model is undecided, so nothing is copied from BAR.
+
+- **Code and unit definitions** are GPL-2.0-or-later. We study the ideas and write our own.
+- **Art and audio** are licensed per file, and much of it may not be used outside BAR. That includes all recorded unit icons checked so far. We make our own, and only follow the same icon rules (shape, symbol, tier mark).
+- **Maps** have separate licenses that have not been checked. We use layout principles only.
+
+## First prototype
+
+1v1 on one machine against a basic AI:
+
+1. One map with two Cores and two chokes with wreck fields
+2. Commander with right-click movement, main gun, Shockwave (Q) and respawn
+3. Core income, reclaim, team bank and both upgrade tracks
+4. Factories and turrets that construct themselves; queue, repeat and rally points
+5. The four T1 units
+6. Stress test with 5,000 fighting units
+
+It has to answer two questions:
+
+- Is fighting over the chokes with the commander fun?
+- Do 5,000 units run smoothly with this architecture?
+
+It is built in the [order of work](#order-of-work) above. T2, giants and 5v5 follow after LAN play.

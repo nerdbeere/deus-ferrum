@@ -1,0 +1,581 @@
+//! The commander "Kiln, the Walking Foundry", and building structures.
+//!
+//! Kiln runs on heat: fighting heats it up, and at full heat it melts down, which makes
+//! its attacks faster and explosive for a while.
+
+use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
+use crate::kinds::{Kind, Structure};
+use crate::world::{DT, UnitId, World};
+use glam::{Vec2, Vec3};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum Ability {
+    /// Q: molten shot that goes through light units and bursts on heavy ones.
+    SlagShot,
+    /// W: shields Kiln and fires up the allies around it.
+    Stoke,
+    /// E: dash that throws enemies aside.
+    PistonDash,
+    /// R: the ground erupts after a short warning.
+    Eruption,
+}
+
+impl Ability {
+    pub const ALL: [Ability; 4] = [
+        Ability::SlagShot,
+        Ability::Stoke,
+        Ability::PistonDash,
+        Ability::Eruption,
+    ];
+
+    /// Seconds between uses.
+    pub fn cooldown(self) -> f32 {
+        [4.0, 12.0, 7.0, 40.0][self as usize]
+    }
+
+    /// How far it reaches from the commander.
+    pub fn range(self) -> f32 {
+        [30.0, 0.0, 14.0, 38.0][self as usize]
+    }
+
+    /// Half the width of a line, or the radius of an area.
+    pub fn radius(self) -> f32 {
+        [1.5, 15.0, 2.6, 10.0][self as usize]
+    }
+}
+
+pub const FULL_HEAT: f32 = 100.0;
+const MELTDOWN_SECONDS: f32 = 6.0;
+const HEAT_DECAY_DELAY: f32 = 4.0;
+const HEAT_DECAY: f32 = 6.0;
+const ATTACK_HEAT: f32 = 6.0;
+
+const SLAG_SPEED: f32 = 44.0;
+const SLAG_DAMAGE: f32 = 480.0;
+const SLAG_BURST: f32 = 4.5;
+const STOKE_SECONDS: f32 = 5.0;
+const STOKE_SHIELD: f32 = 2500.0;
+const DASH_SPEED: f32 = 46.0;
+const DASH_DAMAGE: f32 = 250.0;
+const ERUPTION_DELAY: f32 = 0.9;
+const ERUPTION_DAMAGE: f32 = 1800.0;
+const LAVA_DAMAGE: f32 = 160.0;
+
+pub const BUILD_RANGE: f32 = 18.0;
+/// Factories have to be this close to the Core.
+pub const BASE_RADIUS: f32 = 48.0;
+pub const REPAIR_RADIUS: f32 = 14.0;
+const REPAIR_PER_SECOND: f32 = 70.0;
+
+pub(crate) struct Dash {
+    pub direction: Vec2,
+    pub way_left: f32,
+    hit: Vec<UnitId>,
+}
+
+/// State of a player's commander beyond that of an ordinary unit.
+pub(crate) struct Hero {
+    pub cooldowns: [f32; 4],
+    pub heat: f32,
+    /// Seconds left of the meltdown.
+    pub meltdown: f32,
+    since_heated: f32,
+    pub shield: f32,
+    shield_left: f32,
+    pub dash: Option<Dash>,
+    /// Seconds since the last ability or attack, for animation.
+    pub since_cast: f32,
+    pub since_attack: f32,
+    /// Building that the commander is on its way to.
+    pub plan: Option<(Kind, Vec2)>,
+}
+
+impl Hero {
+    pub fn new() -> Self {
+        Self {
+            cooldowns: [0.0; 4],
+            heat: 0.0,
+            meltdown: 0.0,
+            since_heated: 0.0,
+            shield: 0.0,
+            shield_left: 0.0,
+            dash: None,
+            since_cast: 10.0,
+            since_attack: 10.0,
+            plan: None,
+        }
+    }
+
+    pub fn add_heat(&mut self, amount: f32) {
+        if self.meltdown > 0.0 {
+            return;
+        }
+        self.since_heated = 0.0;
+        self.heat = (self.heat + amount).min(FULL_HEAT);
+        if self.heat >= FULL_HEAT {
+            self.meltdown = MELTDOWN_SECONDS;
+        }
+    }
+
+    /// An attack leaves the barrel.
+    pub fn attacked(&mut self) {
+        self.since_attack = 0.0;
+        self.add_heat(ATTACK_HEAT);
+    }
+
+    fn update(&mut self) {
+        for cooldown in &mut self.cooldowns {
+            *cooldown = (*cooldown - DT).max(0.0);
+        }
+        self.since_cast += DT;
+        self.since_attack += DT;
+        self.since_heated += DT;
+        self.shield_left -= DT;
+        if self.shield_left <= 0.0 {
+            self.shield = 0.0;
+        }
+        if self.meltdown > 0.0 {
+            self.meltdown = (self.meltdown - DT).max(0.0);
+            self.heat = FULL_HEAT * self.meltdown / MELTDOWN_SECONDS;
+        } else if self.since_heated > HEAT_DECAY_DELAY {
+            self.heat = (self.heat - HEAT_DECAY * DT).max(0.0);
+        }
+    }
+
+    /// What is left of the damage after the shield.
+    pub fn absorb(&mut self, damage: f32) -> f32 {
+        let absorbed = damage.min(self.shield);
+        self.shield -= absorbed;
+        damage - absorbed
+    }
+}
+
+/// The projectile of `SlagShot`.
+pub(crate) struct Slag {
+    pub shot: Projectile,
+    owner: u8,
+    way_left: f32,
+    hit: Vec<UnitId>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum ZoneKind {
+    /// About to erupt.
+    Warning,
+    /// Burning ground.
+    Lava,
+}
+
+#[derive(Clone, Copy)]
+pub struct Zone {
+    pub kind: ZoneKind,
+    pub position: Vec2,
+    pub radius: f32,
+    pub team: u8,
+    pub owner: u8,
+    /// Seconds.
+    pub age: f32,
+    pub duration: f32,
+}
+
+impl World {
+    pub fn zones(&self) -> &[Zone] {
+        &self.zones
+    }
+
+    /// Seconds until each ability is ready.
+    pub fn cooldowns(&self, player: usize) -> [f32; 4] {
+        self.players[player].hero.cooldowns
+    }
+
+    pub fn heat(&self, player: usize) -> f32 {
+        self.players[player].hero.heat
+    }
+
+    pub fn is_melting_down(&self, player: usize) -> bool {
+        self.players[player].hero.meltdown > 0.0
+    }
+
+    pub fn shield(&self, player: usize) -> f32 {
+        self.players[player].hero.shield
+    }
+
+    /// Seconds since the commander's last ability and last attack.
+    pub fn since_actions(&self, player: usize) -> (f32, f32) {
+        let hero = &self.players[player].hero;
+        (hero.since_cast, hero.since_attack)
+    }
+
+    pub fn is_dashing(&self, player: usize) -> bool {
+        self.players[player].hero.dash.is_some()
+    }
+
+    pub fn metal(&self, player: usize) -> f32 {
+        self.players[player].metal
+    }
+
+    /// Use a commander ability. Does nothing while it is not ready.
+    pub fn cast(&mut self, id: UnitId, ability: Ability, target: Vec2) {
+        let Some(i) = self.find(id) else { return };
+        let (team, owner) = (self.bodies[i].team, self.bodies[i].owner);
+        let hero = &mut self.players[owner as usize].hero;
+        let slot = ability as usize;
+        if self.bodies[i].kind != Kind::Commander || hero.cooldowns[slot] > 0.0 {
+            return;
+        }
+        hero.cooldowns[slot] = ability.cooldown();
+        hero.since_cast = 0.0;
+        let p = self.position[i];
+        let offset = target - p;
+        let direction = offset.normalize_or(Vec2::from_angle(self.heading[i]));
+        if ability != Ability::Stoke {
+            // Turn at once; the shot leaves in the same moment.
+            self.heading[i] = direction.to_angle();
+            self.units[i].gun.aim = self.heading[i];
+            self.units[i].facing = self.heading[i];
+        }
+        match ability {
+            Ability::SlagShot => {
+                let start = p + direction * self.bodies[i].radius;
+                let position = Vec3::new(start.x, self.level[i] + 1.5, start.y);
+                self.slags.push(Slag {
+                    shot: Projectile::plain(
+                        position,
+                        Vec3::new(direction.x, 0.0, direction.y) * SLAG_SPEED,
+                        Look::Slag,
+                        team,
+                    ),
+                    owner,
+                    way_left: ability.range(),
+                    hit: Vec::new(),
+                });
+            }
+            Ability::Stoke => {
+                hero.shield = STOKE_SHIELD;
+                hero.shield_left = STOKE_SECONDS;
+                hero.add_heat(12.0);
+                let until = self.tick + (STOKE_SECONDS / DT) as u32;
+                for k in 0..self.units.len() {
+                    if self.bodies[k].team == team
+                        && self.position[k].distance(p) < ability.radius()
+                    {
+                        self.units[k].stoked_until = until;
+                    }
+                }
+                self.effect(EffectKind::Stoke, p, 0.4, ability.radius(), team);
+            }
+            Ability::PistonDash => {
+                hero.add_heat(10.0);
+                hero.plan = None;
+                hero.dash = Some(Dash {
+                    direction,
+                    way_left: ability.range().min(offset.length().max(5.0)),
+                    hit: Vec::new(),
+                });
+                self.units[i].orders.clear();
+            }
+            Ability::Eruption => {
+                hero.add_heat(20.0);
+                self.zones.push(Zone {
+                    kind: ZoneKind::Warning,
+                    position: p + offset.clamp_length_max(ability.range()),
+                    radius: ability.radius(),
+                    team,
+                    owner,
+                    age: 0.0,
+                    duration: ERUPTION_DELAY,
+                });
+            }
+        }
+    }
+
+    fn effect(&mut self, kind: EffectKind, at: Vec2, above: f32, size: f32, team: u8) {
+        let height = self.map.ground().height(at) + above;
+        self.combat.effects.push(Effect {
+            kind,
+            position: Vec3::new(at.x, height, at.y),
+            size,
+            team,
+            age: 0.0,
+        });
+    }
+
+    pub(crate) fn update_heroes(&mut self) {
+        for player in 0..self.players.len() {
+            self.players[player].hero.update();
+            let commander = self.players[player].commander;
+            let Some(i) = commander.and_then(|id| self.find(id)) else {
+                self.players[player].hero.dash = None;
+                self.players[player].hero.plan = None;
+                continue;
+            };
+            if let Some((kind, at)) = self.players[player].hero.plan
+                && self.position[i].distance(at) <= BUILD_RANGE
+            {
+                self.players[player].hero.plan = None;
+                self.units[i].orders.clear();
+                let (p, heading) = (self.position[i], self.heading[i]);
+                self.units[i].settle(p, heading);
+                self.place_structure(player, kind, at);
+            }
+        }
+    }
+
+    /// Move a dashing commander. True if it is dashing.
+    pub(crate) fn dash(&mut self, i: usize) -> bool {
+        let body = self.bodies[i];
+        let hero = &mut self.players[body.owner as usize].hero;
+        if body.kind != Kind::Commander {
+            return false;
+        }
+        let Some(dash) = &mut hero.dash else {
+            return false;
+        };
+        let step = (DASH_SPEED * DT).min(dash.way_left);
+        let direction = dash.direction;
+        let from = self.position[i];
+        let to = from + direction * step;
+        dash.way_left -= step;
+        let blocked = !self.map.clear_line(from, to, body.radius);
+        if !blocked {
+            self.position[i] = to;
+        }
+        let finished = blocked || dash.way_left <= 0.0;
+        self.velocity[i] = direction * DASH_SPEED;
+        self.heading[i] = direction.to_angle();
+
+        let mut hit = std::mem::take(&mut dash.hit);
+        for k in 0..self.units.len() {
+            let offset = self.position[k] - self.position[i];
+            let reach = Ability::PistonDash.radius() + self.bodies[k].radius;
+            if self.bodies[k].team == body.team
+                || offset.length_squared() > reach * reach
+                || hit.contains(&self.ids[k])
+            {
+                continue;
+            }
+            hit.push(self.ids[k]);
+            self.combat.damage.push((k as u32, DASH_DAMAGE));
+            // Throw them out of the way, to the side they are on.
+            let side = direction.perp() * direction.perp_dot(offset).signum();
+            let throw = 26.0 / self.bodies[k].mass.sqrt();
+            self.knock[k] += (side + direction * 0.4).normalize() * throw.min(24.0);
+        }
+        self.effect(EffectKind::Ember, self.position[i], 0.6, 1.5, body.team);
+        if finished {
+            self.players[body.owner as usize].hero.dash = None;
+            let (p, heading) = (self.position[i], self.heading[i]);
+            self.velocity[i] = Vec2::ZERO;
+            self.units[i].settle(p, heading);
+        } else if let Some(dash) = &mut self.players[body.owner as usize].hero.dash {
+            dash.hit = hit;
+        }
+        true
+    }
+
+    pub(crate) fn fly_slags(&mut self) {
+        let mut slags = std::mem::take(&mut self.slags);
+        slags.retain_mut(|slag| {
+            let team = slag.shot.team;
+            slag.shot.previous = slag.shot.position;
+            slag.shot.position += slag.shot.velocity * DT;
+            slag.way_left -= SLAG_SPEED * DT;
+            let (a, b) = (
+                ground_plane(slag.shot.previous),
+                ground_plane(slag.shot.position),
+            );
+            let mut heavy = None;
+            let mut burnt = Vec::new();
+            for target in self.combat.near_line(a, b, Ability::SlagShot.radius()) {
+                let way = b - a;
+                let along = (target.position - a).dot(way) / way.length_squared().max(1e-6);
+                let closest = a + way * along.clamp(0.0, 1.0);
+                let reach = target.radius + Ability::SlagShot.radius();
+                let k = target.unit as usize;
+                if target.team == team
+                    || target.position.distance_squared(closest) > reach * reach
+                    || slag.hit.contains(&self.ids[k])
+                {
+                    continue;
+                }
+                if self.bodies[k].kind.is_light() {
+                    burnt.push(target.unit);
+                    slag.hit.push(self.ids[k]);
+                } else {
+                    heavy = Some(closest);
+                }
+            }
+            self.players[slag.owner as usize]
+                .hero
+                .add_heat(burnt.len() as f32 * 3.0);
+            for unit in burnt {
+                self.combat.damage.push((unit, SLAG_DAMAGE));
+            }
+            self.effect(EffectKind::Ember, b, 1.2, 0.8, team);
+            let solid = self.is_solid(slag.shot.position);
+            if heavy.is_none() && !solid && slag.way_left > 0.0 {
+                return true;
+            }
+            let at = heavy.unwrap_or(if solid { a } else { b });
+            let hits = self.blast(at, SLAG_BURST, SLAG_DAMAGE, team, 6.0);
+            self.players[slag.owner as usize]
+                .hero
+                .add_heat((hits as f32 * 4.0).min(20.0));
+            self.effect(EffectKind::Explosion, at, 0.6, SLAG_BURST * 0.8, team);
+            self.zones.push(Zone {
+                kind: ZoneKind::Lava,
+                position: at,
+                radius: 3.2,
+                team,
+                owner: slag.owner,
+                age: 0.0,
+                duration: 2.5,
+            });
+            false
+        });
+        self.slags = slags;
+    }
+
+    /// Damage all enemies in a circle. Returns how many.
+    fn blast(&mut self, at: Vec2, radius: f32, damage: f32, team: u8, throw: f32) -> usize {
+        let mut hits = 0;
+        for k in 0..self.units.len() {
+            let offset = self.position[k] - at;
+            if self.bodies[k].team == team || offset.length() - self.bodies[k].radius > radius {
+                continue;
+            }
+            hits += 1;
+            self.combat.damage.push((k as u32, damage));
+            if throw > 0.0 {
+                let push = throw * 3.0 / self.bodies[k].mass.sqrt();
+                self.knock[k] += offset.normalize_or_zero() * push.min(24.0);
+            }
+        }
+        hits
+    }
+
+    pub(crate) fn update_zones(&mut self) {
+        let mut zones = std::mem::take(&mut self.zones);
+        let mut new = Vec::new();
+        zones.retain_mut(|zone| {
+            zone.age += DT;
+            if zone.kind == ZoneKind::Lava {
+                self.blast(zone.position, zone.radius, LAVA_DAMAGE * DT, zone.team, 0.0);
+            } else if zone.age >= zone.duration {
+                let hits = self.blast(zone.position, zone.radius, ERUPTION_DAMAGE, zone.team, 7.0);
+                self.players[zone.owner as usize]
+                    .hero
+                    .add_heat((hits as f32 * 2.0).min(40.0));
+                self.effect(
+                    EffectKind::Eruption,
+                    zone.position,
+                    0.2,
+                    zone.radius,
+                    zone.team,
+                );
+                new.push(Zone {
+                    kind: ZoneKind::Lava,
+                    age: 0.0,
+                    duration: 4.0,
+                    radius: zone.radius * 0.85,
+                    ..*zone
+                });
+            }
+            zone.age < zone.duration
+        });
+        zones.append(&mut new);
+        self.zones = zones;
+    }
+
+    /// Build something. Factories go up near the Core on their own; for everything else
+    /// the commander walks there first if it is too far away.
+    pub fn build(&mut self, player: usize, kind: Kind, at: Vec2) {
+        if !self.can_build(player, kind, at) {
+            return;
+        }
+        if kind == Kind::Factory {
+            self.place_structure(player, kind, at);
+        } else if let Some(id) = self.players[player].commander {
+            if self.position(id).distance(at) > BUILD_RANGE {
+                self.order_move(&[id], at, false);
+            }
+            self.players[player].hero.plan = Some((kind, at));
+        }
+    }
+
+    /// Enough metal, and free ground. The commander may still have to walk there.
+    pub fn can_build(&self, player: usize, kind: Kind, at: Vec2) -> bool {
+        let team = self.players[player].team as usize;
+        let allowed = kind != Kind::Factory
+            || self.has_factories && at.distance(self.map.core(team)) < BASE_RADIUS;
+        allowed
+            && kind.structure().is_some_and(|structure| {
+                self.players[player].metal >= structure.metal
+                    && fits_structure(self.map.clearance_at(at).0, kind)
+                    && self
+                        .bodies
+                        .iter()
+                        .zip(&self.position)
+                        .filter(|(body, _)| !body.kind.is_mobile())
+                        .all(|(body, p)| p.distance(at) > body.radius + kind.stats().radius + 1.0)
+            })
+    }
+
+    fn place_structure(&mut self, player: usize, kind: Kind, at: Vec2) {
+        if !self.can_build(player, kind, at) {
+            return;
+        }
+        let Some(Structure { metal, seconds }) = kind.structure() else {
+            return;
+        };
+        self.players[player].metal -= metal;
+        if let Some(id) = self.spawn(kind, player as u8, at)
+            && let Some(i) = self.find(id)
+        {
+            self.units[i].build_left = seconds;
+            self.units[i].health = kind.stats().health * 0.1;
+        }
+    }
+
+    /// Structures build themselves up, and repair pads do their work.
+    pub(crate) fn run_structures(&mut self) {
+        for i in 0..self.units.len() {
+            let kind = self.bodies[i].kind;
+            let Some(structure) = kind.structure() else {
+                continue;
+            };
+            let full = kind.stats().health;
+            let unit = &mut self.units[i];
+            if unit.build_left > 0.0 {
+                unit.build_left -= DT;
+                unit.health = (unit.health + full * 0.9 * DT / structure.seconds).min(full);
+                continue;
+            }
+            if kind != Kind::RepairPad {
+                continue;
+            }
+            let (p, team) = (self.position[i], self.bodies[i].team);
+            for k in 0..self.units.len() {
+                let body = self.bodies[k];
+                if body.team == team
+                    && self.units[k].build_left <= 0.0
+                    && self.position[k].distance_squared(p) < REPAIR_RADIUS * REPAIR_RADIUS
+                {
+                    let unit = &mut self.units[k];
+                    unit.health =
+                        (unit.health + REPAIR_PER_SECOND * DT).min(body.kind.stats().health);
+                }
+            }
+            if (self.tick + self.ids[i]).is_multiple_of(60) {
+                self.effect(EffectKind::Repair, p, 0.3, REPAIR_RADIUS, team);
+            }
+        }
+    }
+}
+
+fn fits_structure(clearance: f32, kind: Kind) -> bool {
+    clearance > kind.stats().radius + 0.3
+}

@@ -1,0 +1,12 @@
+[package]
+name = "hb-net"
+version.workspace = true
+edition = "2024"
+
+[dependencies]
+hb-sim = { path = "../sim" }
+postcard = { version = "1", features = ["use-std"] }
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
