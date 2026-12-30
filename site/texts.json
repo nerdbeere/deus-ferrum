@@ -1,0 +1,131 @@
+{
+	"about": "What the website says in addition to the texts of the game. Numbers do not belong here: they come from the simulation. In tips, {Q}, {W}, {E} and {R} become the names of the abilities. Every unit needs an entry under units, and every commander one under commanders.",
+	"commanders": {
+		"Kiln": {
+			"color": "#ff851f",
+			"belief": "The god can be recast, if enough is melted down.",
+			"tips": [
+				"Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
+				"Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
+				"{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
+			]
+		},
+		"Barrow": {
+			"color": "#e0b875",
+			"belief": "The god is in every wreck, so every wreck must be eaten.",
+			"tips": [
+				"Win the wrecks first. An empty hopper means weak attacks and thin armor.",
+				"{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
+				"{R} empties the hopper. Use it to end a fight, not to open one."
+			]
+		},
+		"Shrike": {
+			"color": "#db545c",
+			"belief": "The god was murdered, and the guilty are still walking.",
+			"tips": [
+				"Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
+				"Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
+				"{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
+			]
+		},
+		"Paragon": {
+			"color": "#f2cc6b",
+			"belief": "The god never died; doubting it is the crime.",
+			"tips": [
+				"Walk with your wave. Alone you are weak, among many allies you hit much harder.",
+				"{Q} first, then attack: everything your army does hurts the branded more.",
+				"{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
+			]
+		},
+		"Tempest": {
+			"color": "#73adff",
+			"belief": "There never was a god, only the storm it was built to hold.",
+			"tips": [
+				"Step between attacks. Every meter charges the next one.",
+				"{Q} is slow: throw it so that it travels along the wave, not across it.",
+				"{E} leaves a discharge where you were. Let them come close first."
+			]
+		},
+		"Toll": {
+			"color": "#adbdcc",
+			"belief": "The god sleeps, and has to be woken, whatever breaks.",
+			"tips": [
+				"Choose your place before the fight. Dug in, you outrange bastions.",
+				"{E} digs you in at once. It is a way in as much as a way out.",
+				"{W} throws back whoever got too close. Keep it for that."
+			]
+		},
+		"Brood": {
+			"color": "#eda82e",
+			"belief": "The god will be born again, and every drone may be the one.",
+			"tips": [
+				"Count your drones before you fight. Without them you are almost harmless.",
+				"Living drones repair you, wherever they are. The more of them, the faster.",
+				"{R} makes more drones than you can keep. Send them out with {Q} before they fall apart."
+			]
+		}
+	},
+	"units": {
+		"Bot": {
+			"source": "In every wave, and more from the Bot works"
+		},
+		"AntiArmor": {
+			"source": "In every wave, and more from the Bot works"
+		},
+		"Tank": {
+			"source": "From the Tank works"
+		},
+		"Artillery": {
+			"source": "From the Tank works"
+		},
+		"Wasp": {
+			"name": "Wasp",
+			"text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
+			"source": "From the Air works"
+		},
+		"Drone": {
+			"name": "Drone",
+			"text": "Follows Brood, repairs her and dies with her. Fast, but it does not reach far.",
+			"source": "Built by Brood"
+		},
+		"Colossus": {
+			"text": "Walking siege machine. Its beams hit at once, but not aircraft.",
+			"source": "Now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
+		},
+		"Bastion": {
+			"name": "Bastion",
+			"text": "Guards the lane. Its shots never miss, and hurt commanders more with every hit. Abilities do nothing to it.",
+			"source": "Along every lane, and next to each Core"
+		},
+		"Core": {
+			"name": "Core",
+			"text": "Lose it, and you lose the match. In Lanes, nobody can hurt it while one of its two bastions stands.",
+			"source": "One for each team"
+		},
+		"BotWorks": {
+			"source": "In your base from the start"
+		},
+		"TankWorks": {
+			"source": "In your base from the start"
+		},
+		"AirWorks": {
+			"source": "In your base from the start"
+		},
+		"Factory": {
+			"is_retired": true,
+			"source": "Factories mode"
+		},
+		"Turret": {
+			"is_retired": true,
+			"source": "Factories mode"
+		},
+		"RadarTower": {
+			"is_retired": true,
+			"source": "Factories mode"
+		},
+		"RepairPad": {
+			"is_retired": true,
+			"source": "Factories mode"
+		}
+	}
+}

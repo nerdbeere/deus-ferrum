@@ -19,7 +19,9 @@
 <header class="hero">
 	<img class="backdrop" src="images/title.webp" alt="" width="1920" height="1080">
 	<nav>
+		<a href="#trailer">Trailer</a>
 		<a href="#commanders">Commanders</a>
+		<a href="units.html">Units</a>
 		<a href="#lanes">Lanes</a>
 		<a href="#install">Install</a>
 		<a href="#changelog">Changelog</a>
@@ -28,7 +30,7 @@
 	<div class="intro">
 		<h1><img src="images/wordmark.svg" alt="Deus Ferrum" width="820" height="180"></h1>
 		<p class="lead">Lead thousands of machines, and fight among them.</p>
-		<div class="downloads">
+		<div class="downloads" id="download">
 			<a class="download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download for macOS</a>
 			<a class="download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download for Windows</a>
 		</div>
@@ -37,6 +39,11 @@
 </header>
 
 <main>
+	<section id="trailer">
+		<video src="media/films/trailer.mp4" poster="media/films/trailer.webp" width="1280" height="720" controls playsinline preload="none"></video>
+		<p class="dim">Everything you see was filmed in the game.</p>
+	</section>
+
 	<section class="wide">
 		<img src="images/battle.webp" alt="Hundreds of blue and red machines clash in a narrow pass" width="1600" height="900" loading="lazy">
 		<div class="text">
@@ -44,7 +51,7 @@
 			<p>Now everyone fights over what is still warm. Send an army of thousands through ash and embers, while your commander stands in the front line, aims every ability by hand and takes the wrecks of the fallen for the next wave.</p>
 			<ul class="facts">
 				<li><b>5,000</b> units in one battle</li>
-				<li><b>7</b> commanders</li>
+				<li><b><!-- commander count --></b> commanders</li>
 				<li><b>1v1 to 5v5</b> over the internet or LAN</li>
 				<li><b>Bots</b> for every empty place</li>
 			</ul>
@@ -53,50 +60,19 @@
 
 	<section id="commanders">
 		<h2>Choose who leads</h2>
+		<p>Each commander fights in its own way. See them in action, with every number behind their abilities.</p>
 		<div class="cards">
-			<article>
-				<img src="images/kiln.webp" alt="Kiln, a furnace on legs with a cannon and a hammer" width="776" height="800" loading="lazy">
-				<h3>Kiln</h3>
-				<p class="role">The Walking Foundry</p>
-				<p>The longer it fights, the hotter it gets. At full heat it melts down, and every blow explodes.</p>
-			</article>
-			<article>
-				<img src="images/barrow.webp" alt="Barrow, a six-legged scrapper with a claw and a crane" width="846" height="800" loading="lazy">
-				<h3>Barrow</h3>
-				<p class="role">The Wreck Eater</p>
-				<p>Lives off the fallen. Empty it is weak, full it is hard to stop. Then it hurls the whole load at you.</p>
-			</article>
-			<article>
-				<img src="images/shrike.webp" alt="Shrike, a lean raptor with a lance and a hooked talon" width="674" height="800" loading="lazy">
-				<h3>Shrike</h3>
-				<p class="role">The Impaler</p>
-				<p>Hunts giants and other commanders. Cloaks, waits, strikes once, and is gone.</p>
-			</article>
-			<article>
-				<img src="images/paragon.webp" alt="Paragon, a knight with a tower shield and a banner" width="483" height="800" loading="lazy">
-				<h3>Paragon</h3>
-				<p class="role">The Standard Bearer</p>
-				<p>As strong as the army around him. He protects it, and brings back the fallen.</p>
-			</article>
-			<article>
-				<img src="images/tempest.webp" alt="Tempest, a hovering engine that holds lightning" width="748" height="800" loading="lazy">
-				<h3>Tempest</h3>
-				<p class="role">The Caged Storm</p>
-				<p>Throws lightning into crowds. It has to keep moving to stay charged.</p>
-			</article>
-			<article>
-				<img src="images/toll.webp" alt="Toll, a heavy walking gun" width="510" height="800" loading="lazy">
-				<h3>Toll</h3>
-				<p class="role">The Siege Bell</p>
-				<p>Digs in and outranges everything. On the move it is slow and weak.</p>
-			</article>
-			<article>
-				<img src="images/brood.webp" alt="Brood, a many-legged machine that builds drones" width="831" height="800" loading="lazy">
-				<h3>Brood</h3>
-				<p class="role">The Machine Mother</p>
-				<p>Never fights alone. She builds drones and sends them ahead.</p>
-			</article>
+<!-- commanders -->
 		</div>
+	</section>
+
+	<section id="units">
+		<h2>Know every machine</h2>
+		<p>Health, damage, range and price of everything that walks, rolls, flies or stands in the way. Straight from the game, and new with every version.</p>
+		<div class="strip">
+<!-- units -->
+		</div>
+		<p><a class="download" href="units.html">All units and their numbers</a></p>
 	</section>
 
 	<section id="lanes">

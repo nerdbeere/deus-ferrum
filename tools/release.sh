@@ -17,6 +17,10 @@ python3 tools/changelog.py check
 echo "Testing ..."
 (cd rust && cargo fmt --check && cargo clippy --quiet --locked --all-targets -- --deny warnings && cargo test --quiet --locked)
 
+echo "Preparing the website ..."
+python3 tools/media.py
+python3 tools/website.py build/site
+
 python3 tools/version.py "$version"
 python3 tools/changelog.py release "$version"
 (cd rust && cargo update --workspace --offline --quiet)

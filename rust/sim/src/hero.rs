@@ -6,12 +6,16 @@
 
 use crate::barrow::{AVALANCHE_EMPTY, AVALANCHE_FULL, FULL_LOAD, Hook, STAMPEDE_SECONDS};
 use crate::brood::{HIVE_SECONDS, NURSED_RECOVERY};
-use crate::combat::{Effect, EffectKind, Look, Projectile, ground_plane};
+use crate::catalog::{Fact, Facts};
+use crate::combat::{
+    Effect, EffectKind, Look, MELTDOWN_FIRE, MELTDOWN_SHARE, MELTDOWN_SPLASH, Projectile,
+    STOKED_FIRE, ground_plane,
+};
 use crate::kinds::{Kind, Structure};
 use crate::paragon::{ADVANCE_DAMAGE, MIRACLE_DELAY};
 use crate::shrike::{CLOAK_SECONDS, Leap, PATIENT_RECOVERY};
 use crate::stats::Cause;
-use crate::status::Status;
+use crate::status::{STOKED_SPEED, Status};
 use crate::tempest::STORM_SECONDS;
 use crate::toll::{HAUL_DAMAGE, KNELL_DAMAGE, KNELL_DELAY, LAST_HOUR_SECONDS};
 use crate::world::{DT, UnitId, World};
@@ -241,15 +245,55 @@ const STOKE_SECONDS: f32 = 5.0;
 const STOKE_SHIELD: f32 = 2200.0;
 const DASH_SPEED: f32 = 46.0;
 const DASH_DAMAGE: f32 = 220.0;
-const ERUPTION_DELAY: f32 = 0.9;
+pub(crate) const ERUPTION_DELAY: f32 = 0.9;
 const ERUPTION_DAMAGE: f32 = 1580.0;
 const LAVA_DAMAGE: f32 = 140.0;
+/// Of the burning ground that a slag shot and an eruption leave.
+const SLAG_LAVA_SECONDS: f32 = 2.5;
+const ERUPTION_LAVA_SECONDS: f32 = 4.0;
+
+/// Of Kiln.
+pub(crate) const FACTS: Facts = [
+    &[],
+    &[
+        Fact::share("Heat from every attack", ATTACK_HEAT / FULL_HEAT),
+        Fact::new("Meltdown lasts", MELTDOWN_SECONDS, "s"),
+        Fact::share("Meltdown: faster attacks", MELTDOWN_FIRE - 1.0),
+        Fact::new("Meltdown: burst radius", MELTDOWN_SPLASH, "m"),
+        Fact::share("Meltdown: burst damage", MELTDOWN_SHARE),
+        Fact::new("Cools down after", HEAT_DECAY_DELAY, "s"),
+    ],
+    &[
+        Fact::new("Damage", SLAG_DAMAGE, "").grows(),
+        Fact::new("Burst radius", SLAG_BURST, "m"),
+        Fact::new("Burning ground, damage per second", LAVA_DAMAGE, "").grows(),
+        Fact::new("Burning ground lasts", SLAG_LAVA_SECONDS, "s"),
+    ],
+    &[
+        Fact::new("Shield", STOKE_SHIELD, "").grows(),
+        Fact::new("Lasts", STOKE_SECONDS, "s"),
+        Fact::share("Allies move faster", STOKED_SPEED - 1.0),
+        Fact::share("Allies fire faster", STOKED_FIRE - 1.0),
+    ],
+    &[Fact::new("Damage", DASH_DAMAGE, "").grows()],
+    &[
+        Fact::new("Damage", ERUPTION_DAMAGE, "").grows(),
+        Fact::new("Erupts after", ERUPTION_DELAY, "s"),
+        Fact::new("Lava, damage per second", LAVA_DAMAGE, "").grows(),
+        Fact::new("Lava lasts", ERUPTION_LAVA_SECONDS, "s"),
+    ],
+];
 
 pub const BUILD_RANGE: f32 = 18.0;
 /// Factories have to be this close to the Core.
 pub const BASE_RADIUS: f32 = 48.0;
 pub const REPAIR_RADIUS: f32 = 14.0;
 const REPAIR_PER_SECOND: f32 = 70.0;
+
+pub(crate) const REPAIR_FACTS: [Fact; 2] = [
+    Fact::new("Repair radius", REPAIR_RADIUS, "m"),
+    Fact::new("Health per second for each ally", REPAIR_PER_SECOND, ""),
+];
 
 pub(crate) struct Dash {
     pub direction: Vec2,
@@ -866,7 +910,7 @@ impl World {
                 slot: 0,
                 victim: None,
                 age: 0.0,
-                duration: 2.5,
+                duration: SLAG_LAVA_SECONDS,
                 damage: LAVA_DAMAGE * power,
             });
             false
@@ -953,7 +997,7 @@ impl World {
                 new.push(Zone {
                     kind: ZoneKind::Lava,
                     age: 0.0,
-                    duration: 4.0,
+                    duration: ERUPTION_LAVA_SECONDS,
                     radius: zone.radius * 0.85,
                     damage: LAVA_DAMAGE * self.ability_power(zone.owner as usize, 3),
                     ..*zone

@@ -21,6 +21,16 @@ pub enum Status {
     Nursed,
 }
 
+/// Factors for all damage that a unit takes.
+pub(crate) const WALLED: f32 = 0.45;
+pub(crate) const PLATED: f32 = 0.7;
+pub(crate) const GUARDED: f32 = 0.85;
+pub(crate) const BRANDED: f32 = 1.35;
+/// Factors for its speed.
+pub(crate) const STOKED_SPEED: f32 = 1.25;
+pub(crate) const HASTENED_SPEED: f32 = 1.6;
+pub(crate) const SLOWED_SPEED: f32 = 0.5;
+
 const COUNT: usize = 8;
 
 /// Until which tick each of them lasts.
@@ -41,14 +51,14 @@ impl Statuses {
     pub fn damage_taken(&self, now: u32) -> f32 {
         let mut factor = 1.0;
         if self.has(Status::Walled, now) {
-            factor *= 0.45;
+            factor *= WALLED;
         } else if self.has(Status::Plated, now) {
-            factor *= 0.7;
+            factor *= PLATED;
         } else if self.has(Status::Guarded, now) {
-            factor *= 0.85;
+            factor *= GUARDED;
         }
         if self.has(Status::Branded, now) {
-            factor *= 1.35;
+            factor *= BRANDED;
         }
         factor
     }
@@ -57,13 +67,13 @@ impl Statuses {
     pub fn speed(&self, now: u32) -> f32 {
         let mut factor: f32 = 1.0;
         if self.has(Status::Stoked, now) {
-            factor = 1.25;
+            factor = STOKED_SPEED;
         }
         if self.has(Status::Hastened, now) {
-            factor = 1.6;
+            factor = HASTENED_SPEED;
         }
         if self.has(Status::Slowed, now) {
-            factor *= 0.5;
+            factor *= SLOWED_SPEED;
         }
         factor
     }

@@ -44,7 +44,12 @@ All need the same version, so the easiest way is the published one: see the READ
 - `tools/release.sh 0.3.0` runs all tests, sets the version in `project.godot`, `rust/Cargo.toml` and `CHANGELOG.md`, and pushes a tag. GitHub Actions (`.github/workflows/release.yml`) only builds for macOS and Windows and publishes both with the changelog. No tests run on GitHub, to save its minutes: run `cargo test`, `cargo fmt --check` and `cargo clippy` before pushing.
 - `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
 - `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. Run it on macOS and Windows after changing `game/updater.gd` or the export.
-- `site/` is the website. `tools/website.sh` adds fonts, logos and the changelog, and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
+- `site/` is the website. `tools/website.sh` puts it together and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
+  - **Commanders and units:** `tools/pages.py` makes their pages. Numbers come from the simulation (`cargo run -p hb-sim --example catalog`), names and texts from `commanders.gd` and `hud.gd`. What only the website says is in `site/texts.json`. A new unit or commander needs an entry there, or the release stops before anything is published.
+  - **Numbers of an ability** are listed in `FACTS`, next to the constants in the file of its commander.
+  - Between two releases, the website keeps the numbers of the published version, which it reads from its own `data/catalog.json`.
+  - **Films and pictures:** `tools/media.py` takes them in the real game with `tools/film.gd`, cuts them and leaves them in `build/media`. This happens on its own when models, shaders or scenery changed, takes 10 to 20 minutes, and needs Godot, ffmpeg and cwebp. They are only kept on `gh-pages`.
+  - To look at it: `python3 tools/media.py && python3 tools/website.py build/site && python3 -m http.server --directory build/site`.
 - `tools/build_mac.sh` builds the macOS app on this computer.
 - The apps are not registered with Apple or Microsoft, so both systems warn at the first start. Avoiding that needs a paid developer account.
 

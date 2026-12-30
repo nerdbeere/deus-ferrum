@@ -30,20 +30,24 @@ const LOB: f32 = 0.06;
 const HIT_CELL: f32 = 3.0;
 const TARGET_CELL: f32 = 8.0;
 const BUILDING_HEIGHT: f32 = 5.0;
-const COMMANDER_REGENERATION: f32 = 40.0;
+pub const COMMANDER_REGENERATION: f32 = 40.0;
 /// Time from the decision to attack until the shot leaves. Moving away cancels it.
 const ATTACK_WINDUP: f32 = 0.1;
 /// Reload factor of units fired up by their commander.
-const STOKED_FIRE: f32 = 1.5;
-const MELTDOWN_FIRE: f32 = 2.0;
-const MELTDOWN_SPLASH: f32 = 4.0;
-const SCRAP_SPLASH: f32 = 2.8;
+pub(crate) const STOKED_FIRE: f32 = 1.5;
+pub(crate) const MELTDOWN_FIRE: f32 = 2.0;
+/// How far the attacks of some commanders burst, and with which part of their damage.
+pub(crate) const MELTDOWN_SPLASH: f32 = 4.0;
+pub(crate) const MELTDOWN_SHARE: f32 = 0.6;
+pub(crate) const SCRAP_SPLASH: f32 = 2.8;
+pub(crate) const SCRAP_SHARE: f32 = 0.5;
 /// The blast of a bastion's shot, which spares commanders.
 const JUDGEMENT_SPLASH: f32 = 2.4;
-const BELL_SPLASH: f32 = 3.6;
+pub(crate) const BELL_SPLASH: f32 = 3.6;
+pub(crate) const BELL_SHARE: f32 = 0.6;
 /// Damage of abilities to everyone but commanders in Lanes matches: whoever clears waves
 /// best should not win by that alone.
-const AGAINST_WAVES: f32 = 0.6;
+pub const AGAINST_WAVES: f32 = 0.6;
 /// Error of radar contacts in meters.
 const RADAR_ERROR: f32 = 3.0;
 
@@ -1011,10 +1015,10 @@ impl World {
         }
         // Unlike other explosions, those of commanders spare their allies.
         let burst = match shot.look {
-            Look::HotIngot => Some((MELTDOWN_SPLASH, damage * 0.6)),
-            Look::Scrap => Some((SCRAP_SPLASH, damage * 0.5)),
+            Look::HotIngot => Some((MELTDOWN_SPLASH, damage * MELTDOWN_SHARE)),
+            Look::Scrap => Some((SCRAP_SPLASH, damage * SCRAP_SHARE)),
             Look::Judgement => Some((JUDGEMENT_SPLASH, shot.weapon.damage * 0.5)),
-            Look::Bell => Some((BELL_SPLASH, damage * 0.6)),
+            Look::Bell => Some((BELL_SPLASH, damage * BELL_SHARE)),
             _ => None,
         };
         if let Some((radius, damage)) = burst {

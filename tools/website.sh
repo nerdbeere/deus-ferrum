@@ -5,9 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-python3 tools/website.py "$work/site"
-
 git fetch --quiet origin
+python3 tools/media.py
+python3 tools/website.py "$work/site" --published
+
 parent="$(git rev-parse --quiet --verify origin/gh-pages || true)"
 export GIT_INDEX_FILE="$work/index"
 git --work-tree="$work/site" add --all --force .

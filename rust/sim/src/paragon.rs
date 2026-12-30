@@ -3,10 +3,11 @@
 //! Paragon is as strong as the army around it: every ally close by strengthens it, and it
 //! protects them in return. Alone it is weak.
 
+use crate::catalog::{Fact, Facts};
 use crate::combat::{EffectKind, Look};
 use crate::hero::{Ability, Hero, Zone};
 use crate::kinds::Kind;
-use crate::status::Status;
+use crate::status::{BRANDED, GUARDED, HASTENED_SPEED, Status, WALLED};
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 
@@ -32,6 +33,38 @@ const MIRACLE_SECONDS: f32 = 25.0;
 /// Most that comes back at once, in metal of their wrecks.
 const MIRACLE_METAL: f32 = 130.0;
 const RAISED_HEALTH: f32 = 0.6;
+
+pub(crate) const FACTS: Facts = [
+    &[],
+    &[
+        Fact::new("Allies for full devotion", FULL_CONGREGATION, ""),
+        Fact::new("Within", AURA, "m"),
+        Fact::share("Full: stronger attacks and Decree", DEVOTED_POWER),
+        Fact::share("Full: less damage taken", DEVOTED_ARMOR),
+        Fact::share("Allies take less damage", 1.0 - GUARDED),
+    ],
+    &[
+        Fact::new("Damage", DECREE_DAMAGE, "").grows(),
+        Fact::share("Victims take more damage", BRANDED - 1.0),
+        Fact::new("For", BRAND_SECONDS, "s"),
+    ],
+    &[
+        Fact::share("Allies take less damage", 1.0 - WALLED),
+        Fact::new("Lasts", WALL_SECONDS, "s").grows(),
+    ],
+    &[
+        Fact::new("Damage", ADVANCE_DAMAGE, "").grows(),
+        Fact::share("Allies move faster", HASTENED_SPEED - 1.0),
+        Fact::new("For", HASTE_SECONDS, "s").grows(),
+        Fact::new("Allies within", AURA, "m"),
+    ],
+    &[
+        Fact::new("Fell within the last", MIRACLE_SECONDS, "s"),
+        Fact::new("Wrecks worth at most, in metal", MIRACLE_METAL, "").grows(),
+        Fact::share("Health of the risen", RAISED_HEALTH),
+        Fact::new("Rise after", MIRACLE_DELAY, "s"),
+    ],
+];
 
 /// A unit that died, for `Miracle`.
 pub(crate) struct Fallen {

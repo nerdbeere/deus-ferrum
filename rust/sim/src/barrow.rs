@@ -3,11 +3,12 @@
 //! Barrow lives off wrecks: whatever it reclaims also fills its hopper. A full hopper makes
 //! it tougher and lets it hit harder, until it hurls everything at once or dies.
 
-use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
-use crate::hero::{Ability, Hero};
+use crate::catalog::{Fact, Facts};
+use crate::combat::{Beam, EffectKind, Look, Projectile, SCRAP_SHARE, SCRAP_SPLASH, ground_plane};
+use crate::hero::{Ability, ERUPTION_DELAY, Hero};
 use crate::kinds::{Kind, LARGE};
 use crate::stats::Cause;
-use crate::status::Status;
+use crate::status::{PLATED, Status};
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 
@@ -38,6 +39,38 @@ const TRAMPLE_INTERVAL: u32 = 9;
 /// Damage of an avalanche by how full the hopper is.
 pub(crate) const AVALANCHE_EMPTY: f32 = 750.0;
 pub(crate) const AVALANCHE_FULL: f32 = 3200.0;
+
+pub(crate) const FACTS: Facts = [
+    &[
+        Fact::new("Burst radius", SCRAP_SPLASH, "m"),
+        Fact::share("Burst damage", SCRAP_SHARE),
+    ],
+    &[
+        Fact::new("Metal for a full hopper", FULL_LOAD / LOAD_PER_METAL, ""),
+        Fact::share("Full: less damage taken", LOADED_ARMOR),
+        Fact::share("Full: stronger attacks", LOADED_POWER),
+        Fact::new("Reclaims within", RECLAIM_REACH, "m"),
+    ],
+    &[Fact::new("Damage", HOOK_DAMAGE, "").grows()],
+    &[
+        Fact::new("Repair", DEVOUR_REPAIR, "").grows(),
+        Fact::new("More repair for each metal", REPAIR_PER_METAL, "").grows(),
+        Fact::new("Metal at most", DEVOUR_METAL, ""),
+        Fact::share("Allies take less damage", 1.0 - PLATED),
+        Fact::new("For", PLATE_SECONDS, "s").grows(),
+    ],
+    &[
+        Fact::new("Lasts", STAMPEDE_SECONDS, "s").grows(),
+        Fact::share("Faster", STAMPEDE_SPEED - 1.0),
+        Fact::new("Trample damage", TRAMPLE_DAMAGE, "").grows(),
+        Fact::new("Tramples every", TRAMPLE_INTERVAL as f32 * DT, "s"),
+    ],
+    &[
+        Fact::new("Damage, empty hopper", AVALANCHE_EMPTY, "").grows(),
+        Fact::new("Damage, full hopper", AVALANCHE_FULL, "").grows(),
+        Fact::new("Lands after", ERUPTION_DELAY, "s"),
+    ],
+];
 
 /// The claw on its chain: first it flies, then it brings back what it caught.
 pub(crate) struct Hook {

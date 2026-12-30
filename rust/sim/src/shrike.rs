@@ -4,12 +4,13 @@
 //! it strikes, slips away and waits, instead of standing in the front line.
 
 use crate::brood::SKITTER_DAMAGE;
-use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
+use crate::catalog::{Fact, Facts};
+use crate::combat::{Beam, EffectKind, Look, Projectile, STOKED_FIRE, ground_plane};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::map::size_class;
 use crate::stats::Cause;
-use crate::status::Status;
+use crate::status::{HASTENED_SPEED, STOKED_SPEED, Status};
 use crate::world::{Body, DT, UnitId, World};
 use glam::{Vec2, Vec3};
 
@@ -31,6 +32,8 @@ pub(crate) const CLOAK_SPEED: f32 = 1.3;
 /// Vanishing, it calls its allies to the hunt.
 const CALL_RADIUS: f32 = 14.0;
 const CALL_SECONDS: f32 = 4.0;
+/// The first part of it, in which they charge.
+const CHARGE_SECONDS: f32 = CALL_SECONDS * 0.5;
 /// An enemy this close sees it anyway.
 const CLOAK_REVEAL: f32 = 8.0;
 
@@ -45,6 +48,45 @@ const VERDICT_DAMAGE: f32 = 1340.0;
 const VERDICT_SHARE: f32 = 0.35;
 /// The victim gets away beyond this distance, or behind a cliff.
 const VERDICT_REACH: f32 = 45.0;
+
+pub(crate) const FACTS: Facts = [
+    &[],
+    &[
+        Fact::new("Full after", PATIENCE_SECONDS, "s"),
+        Fact::new(
+            "Full after, cloaked",
+            PATIENCE_SECONDS / CLOAKED_PATIENCE,
+            "s",
+        ),
+        Fact::share("Full: stronger attack or Lance", PATIENT_POWER),
+        Fact::new("Full: health per second", PATIENT_RECOVERY, ""),
+    ],
+    &[
+        Fact::new("Damage", LANCE_DAMAGE, "").grows(),
+        Fact::share("More to giants and commanders", AGAINST_GREAT - 1.0),
+    ],
+    &[
+        Fact::new("Hidden for", CLOAK_SECONDS, "s").grows(),
+        Fact::share("Hidden: faster", CLOAK_SPEED - 1.0),
+        Fact::new("Seen by enemies within", CLOAK_REVEAL, "m"),
+        Fact::new("Allies within", CALL_RADIUS, "m"),
+        Fact::share("Allies charge: faster", HASTENED_SPEED - 1.0),
+        Fact::new("Charge lasts", CHARGE_SECONDS, "s"),
+        Fact::share("Allies move faster", STOKED_SPEED - 1.0),
+        Fact::share("Allies fire faster", STOKED_FIRE - 1.0),
+        Fact::new("For", CALL_SECONDS, "s").grows(),
+    ],
+    &[
+        Fact::new("Landing damage", LANDING_DAMAGE, "").grows(),
+        Fact::share("Patience back", LANDING_PATIENCE),
+    ],
+    &[
+        Fact::new("Damage", VERDICT_DAMAGE, "").grows(),
+        Fact::share("Plus, of the health already lost", VERDICT_SHARE),
+        Fact::new("Strikes after", VERDICT_DELAY, "s"),
+        Fact::new("Escape beyond", VERDICT_REACH, "m"),
+    ],
+];
 
 pub(crate) struct Leap {
     from: Vec2,
@@ -148,7 +190,7 @@ impl World {
     pub(crate) fn call_hunt(&mut self, i: usize, power: f32) {
         let (p, team) = (self.position[i], self.bodies[i].team);
         self.bless(p, CALL_RADIUS, team, Status::Stoked, CALL_SECONDS * power);
-        self.bless(p, CALL_RADIUS, team, Status::Hastened, CALL_SECONDS * 0.5);
+        self.bless(p, CALL_RADIUS, team, Status::Hastened, CHARGE_SECONDS);
         self.effect(EffectKind::Stoke, p, 0.4, CALL_RADIUS, team);
     }
 

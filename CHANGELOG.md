@@ -4,6 +4,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **More on the website:** a trailer, films and all numbers of every commander, and a [list of all units](https://deusferrum.dev/units.html).
+
 ## 0.7.2 (31 December 2026)
 
 ### Better

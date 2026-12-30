@@ -3,11 +3,12 @@
 //! Tempest charges itself by moving, and the charge makes its lightning jump from enemy to
 //! enemy. It is made against crowds, and has to keep moving.
 
-use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
+use crate::catalog::{Fact, Facts};
+use crate::combat::{Beam, EffectKind, Look, Projectile, STOKED_FIRE, ground_plane};
 use crate::hero::{Ability, Hero, Zone};
 use crate::kinds::Kind;
 use crate::stats::{Cause, withstands_abilities};
-use crate::status::Status;
+use crate::status::{SLOWED_SPEED, STOKED_SPEED, Status};
 use crate::world::{DT, World};
 use glam::{Vec2, Vec3};
 
@@ -40,6 +41,46 @@ const STORM_INTERVAL: u32 = 5;
 /// The same enemy is not struck again for this many ticks. So the storm is terrible for a
 /// crowd, but does not kill whoever is alone in it.
 const STRUCK_TICKS: u32 = 30;
+
+pub(crate) const FACTS: Facts = [
+    &[],
+    &[
+        Fact::new("Full after a way of", CHARGE_WAY, "m"),
+        Fact::new("Full: jumps to more enemies", JUMPS, ""),
+        Fact::new("Each within", JUMP_REACH, "m"),
+        Fact::share(
+            "Lone enemy: more damage for each unused jump",
+            GROUNDED_SHARE,
+        ),
+    ],
+    &[
+        Fact::new("Damage of each strike", ORB_DAMAGE, "").grows(),
+        Fact::new("Strikes every", ORB_INTERVAL as f32 * DT, "s"),
+        Fact::new("Enemies at once", ORB_TARGETS as f32, ""),
+        Fact::new("Flies at", ORB_SPEED, "m/s"),
+    ],
+    &[
+        Fact::new("Damage", FIELD_DAMAGE, "").grows(),
+        Fact::new("Shield", FIELD_SHIELD, "").grows(),
+        Fact::new("Shield lasts", FIELD_SHIELD_SECONDS, "s"),
+        Fact::share("Enemies move slower", 1.0 - SLOWED_SPEED),
+        Fact::new("For", FIELD_SECONDS, "s"),
+        Fact::share("Allies move faster", STOKED_SPEED - 1.0),
+        Fact::share("Allies fire faster", STOKED_FIRE - 1.0),
+        Fact::new("For", FIELD_SHIELD_SECONDS, "s").grows(),
+    ],
+    &[
+        Fact::new("Discharge damage", FLICKER_DAMAGE, "").grows(),
+        Fact::share("Charge gained", FLICKER_CHARGE),
+    ],
+    &[
+        Fact::new("Damage of each strike", STORM_DAMAGE, "").grows(),
+        Fact::new("Lasts", STORM_SECONDS, "s"),
+        Fact::new("Strikes per second", 1.0 / (STORM_INTERVAL as f32 * DT), ""),
+        Fact::new("Same enemy at most every", STRUCK_TICKS as f32 * DT, "s"),
+        Fact::share("Enemies move slower", 1.0 - SLOWED_SPEED),
+    ],
+];
 
 /// The slow ball of lightning of `BallLightning`.
 pub(crate) struct Orb {

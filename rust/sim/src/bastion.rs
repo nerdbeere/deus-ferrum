@@ -2,6 +2,7 @@
 //! shot, whoever comes with others is spared until the others are gone, and whoever hurts
 //! a commander next to one is next.
 
+use crate::catalog::Fact;
 use crate::kinds::{Kind, Weapon};
 use crate::stats::Cause;
 use crate::world::{TICK_RATE, Unit, UnitId, World};
@@ -15,6 +16,13 @@ pub const MAX_WARMTH: u8 = 3;
 const COOL_TICKS: u32 = 5 * TICK_RATE;
 /// Commanders this close to a bastion of their team can count on it.
 const CALL_RADIUS: f32 = 56.0;
+
+pub(crate) const FACTS: [Fact; 4] = [
+    Fact::share("Extra damage to commanders", AGAINST_COMMANDERS - 1.0),
+    Fact::share("More with every further shot at a commander", WARMING),
+    Fact::share("More at most", WARMING * MAX_WARMTH as f32),
+    Fact::share("Extra damage taken once its line is broken", BRITTLE - 1.0),
+];
 
 /// Whom it shoots first. Commanders come last among those that can walk.
 fn rank(kind: Kind) -> u8 {

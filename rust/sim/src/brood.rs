@@ -3,11 +3,12 @@
 //! Brood builds drones all the time. They escort it, and it sends them ahead; without them
 //! it is almost harmless, and when it dies they die with it.
 
+use crate::catalog::{Fact, Facts};
 use crate::combat::EffectKind;
 use crate::hero::{Ability, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
-use crate::status::Status;
+use crate::status::{HASTENED_SPEED, Status};
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 
@@ -21,6 +22,8 @@ const RECALL_INTERVAL: u32 = 15;
 const LEASH: f32 = 9.0;
 /// Drones that were sent somewhere come back after this many seconds.
 const SWARM_SECONDS: f32 = 7.0;
+/// Meanwhile, they run faster for this long.
+const SWARM_HASTE_SECONDS: f32 = 3.0;
 /// Part of its health that every drone beyond `SWARM` loses per second.
 const DECAY: f32 = 0.12;
 /// Health per second that a full swarm repairs.
@@ -37,6 +40,42 @@ const DIVE_DAMAGE: f32 = 140.0;
 pub(crate) const SKITTER_DAMAGE: f32 = 200.0;
 const HIVE_INTERVAL: u32 = 18;
 pub(crate) const HIVE_SECONDS: f32 = 9.0;
+
+pub(crate) const FACTS: Facts = [
+    &[],
+    &[
+        Fact::new("A drone every", BUILD_SECONDS, "s"),
+        Fact::new("On its own up to", ESCORT as f32, "drones"),
+        Fact::new("At most", SWARM as f32, "drones"),
+        Fact::new("Full swarm: health per second", NURSED_RECOVERY, ""),
+    ],
+    &[
+        Fact::new("Dive damage", DIVE_DAMAGE, "").grows(),
+        Fact::new("Dives after", DIVE_DELAY, "s"),
+        Fact::share("Fire rate of the drones", 1.0).grows(),
+        Fact::share("Drones move faster", HASTENED_SPEED - 1.0),
+        Fact::new("For", SWARM_HASTE_SECONDS, "s"),
+        Fact::new("Back after", SWARM_SECONDS, "s"),
+    ],
+    &[
+        Fact::new("New drones", CLUTCH as f32, "drones").grows(),
+        Fact::new("At most in all", SWARM as f32, "drones").grows(),
+        Fact::share("Allies: health repaired per second", NURSE_RATE),
+        Fact::share("Commanders: health repaired per second", NURSE_COMMANDERS),
+        Fact::new("Repairs for", NURSE_SECONDS, "s").grows(),
+    ],
+    &[Fact::new("Landing damage", SKITTER_DAMAGE, "").grows()],
+    &[
+        Fact::new("Lasts", HIVE_SECONDS, "s"),
+        Fact::new(
+            "Drones made, about",
+            HIVE_SECONDS / (HIVE_INTERVAL as f32 * DT),
+            "drones",
+        )
+        .grows(),
+        Fact::share("Health lost per second by those too many", DECAY),
+    ],
+];
 
 impl World {
     fn drones(&self, player: usize) -> Vec<UnitId> {
@@ -155,7 +194,7 @@ impl World {
         if drones.is_empty() {
             return;
         }
-        let until = self.tick + (3.0 * TICK_RATE as f32) as u32;
+        let until = self.tick + (SWARM_HASTE_SECONDS * TICK_RATE as f32) as u32;
         for &id in &drones {
             let k = self.slot(id);
             self.units[k].status.give(Status::Hastened, until);

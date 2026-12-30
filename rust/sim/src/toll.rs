@@ -3,11 +3,12 @@
 //! Standing still, Toll digs in: it then reaches further than any tower and hits harder,
 //! above all buildings. On the move it is slow and weak, so it has to choose its place.
 
-use crate::combat::EffectKind;
+use crate::catalog::{Fact, Facts};
+use crate::combat::{BELL_SHARE, BELL_SPLASH, EffectKind};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
-use crate::status::Status;
+use crate::status::{PLATED, SLOWED_SPEED, Status};
 use crate::world::{DT, World};
 use glam::Vec2;
 
@@ -29,6 +30,37 @@ pub(crate) const LAST_HOUR_SECONDS: f32 = 5.0;
 const SHELL_INTERVAL: u32 = 12;
 const SHELL_DAMAGE: f32 = 920.0;
 const SHELL_RADIUS: f32 = 5.5;
+
+pub(crate) const FACTS: Facts = [
+    &[
+        Fact::new("Burst radius", BELL_SPLASH, "m"),
+        Fact::share("Burst damage", BELL_SHARE),
+        Fact::share("More against buildings", AGAINST_BUILDINGS - 1.0),
+    ],
+    &[
+        Fact::new("Dug in after", ANCHOR_SECONDS, "s"),
+        Fact::share("Dug in: longer range", ANCHORED_RANGE),
+        Fact::share("Dug in: stronger attacks and Knell", ANCHORED_POWER),
+    ],
+    &[
+        Fact::new("Damage", KNELL_DAMAGE, "").grows(),
+        Fact::new("Lands after", KNELL_DELAY, "s"),
+    ],
+    &[
+        Fact::new("Damage", PEAL_DAMAGE, "").grows(),
+        Fact::share("Enemies move slower", 1.0 - SLOWED_SPEED),
+        Fact::new("For", PEAL_SECONDS, "s"),
+        Fact::share("Allies take less damage", 1.0 - PLATED),
+        Fact::new("For", COURAGE_SECONDS, "s").grows(),
+    ],
+    &[Fact::new("Damage", HAUL_DAMAGE, "").grows()],
+    &[
+        Fact::new("Damage of each shell", SHELL_DAMAGE, "").grows(),
+        Fact::new("Shell radius", SHELL_RADIUS, "m"),
+        Fact::new("A shell every", SHELL_INTERVAL as f32 * DT, "s"),
+        Fact::new("Lasts", LAST_HOUR_SECONDS, "s"),
+    ],
+];
 
 impl Hero {
     /// Factor for the range of its attacks.

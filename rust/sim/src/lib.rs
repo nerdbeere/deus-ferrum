@@ -6,6 +6,7 @@ mod bastion;
 mod battle;
 mod bot;
 mod brood;
+pub mod catalog;
 mod combat;
 mod economy;
 mod field;
@@ -34,7 +35,9 @@ mod world;
 
 pub use bastion::{Lock, MAX_WARMTH};
 pub use battle::Battle;
-pub use combat::{Beam, Effect, EffectKind, Look, Projectile};
+pub use combat::{
+    AGAINST_WAVES, Beam, COMMANDER_REGENERATION, Effect, EffectKind, Look, Projectile,
+};
 pub use economy::{CANCEL_SECONDS, INCOME, RECLAIM_RADIUS, Wreck};
 pub use formation::{Spot, along_line};
 pub use fountain::{FOUNTAIN_RADIUS, RECALL_SECONDS};
@@ -47,7 +50,7 @@ pub use hero::{
 pub use kinds::*;
 pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;
-pub use progress::{MAX_LEVEL, MAX_RANKS, Progress};
+pub use progress::{MAX_LEVEL, MAX_RANKS, Progress, ULTIMATE_LEVELS};
 pub use sleeper::{SLEEPER_RADIUS, SleeperView};
 pub use stats::{ARMY, ATTACK, DRONES, PARTS, Tally, withstands_abilities};
 pub use status::Status;
