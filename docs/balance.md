@@ -118,11 +118,11 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 10,500 |
+| Health | 9,700 |
 | Speed | 7.2 m/s |
 | Attack | 225 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
-| With a full hopper | 25% less damage taken, attacks 80% stronger |
+| With a full hopper | 20% less damage taken, attacks 60% stronger |
 | Reclaim | 5 wrecks at once within 15 m (others: within 14 m) |
 
 | Ability | Cooldown | Values |
@@ -152,11 +152,11 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 9,200 |
+| Health | 8,700 |
 | Speed | 7.6 m/s |
 | Attack | 230 damage, every 0.8 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
-| With full devotion | 70% more damage dealt, 22% less taken |
+| With full devotion | 50% more damage dealt, 22% less taken |
 | Allies within 16 m | 15% less damage taken |
 
 | Ability | Cooldown | Values |
@@ -204,9 +204,9 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 10,000 |
 | Speed | 7.4 m/s |
-| Attack | 210 damage, every 0.8 s, 18 m |
+| Attack | 240 damage, every 0.8 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 130 health per second |
-| A drone | 340 health, 11 m/s, 27 damage every 0.35 s, 12 m |
+| A drone | 400 health, 11 m/s, 32 damage every 0.35 s, 12 m |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
@@ -217,16 +217,16 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Bots against each other
 
-168 Lanes matches, every pair of commanders four times on each side (`cargo run --release -p hb-sim --example series -- 4`):
+126 Lanes matches, every pair of commanders three times on each side (`cargo run --release -p hb-sim --example series -- 3`):
 
-| Commander | Wins of 48 |
+| Commander | Wins of 36 |
 |---|---:|
-| Paragon | 33 |
-| Kiln | 32 |
-| Barrow | 32 |
-| Toll | 23 |
-| Brood | 19 |
-| Shrike | 16 |
+| Paragon | 26 |
+| Barrow | 24 |
+| Shrike | 18 |
+| Kiln | 16 |
+| Toll | 15 |
+| Brood | 14 |
 | Tempest | 13 |
 
 Bots do not play all of them equally well, so this only shows that nobody is hopeless or unbeatable. Small advantages add up in a 1v1: twice the damage of one ability moved a commander by about 5 wins of 36.
@@ -336,6 +336,13 @@ The last series, 42 matches 1v1 between bots: whoever is ahead in metal at minut
 - A commander that hurts an enemy commander within 56 m of a bastion becomes its target at once, unless it already shoots at a commander.
 - A shot does 480 damage to units and 648 to commanders, every 1.1 s. Every further shot at commanders does 50% more, up to 2.5 times. This ends 5 s after the last one.
 - Alone, a commander at full health survives about 7 shots.
+
+**Units of a wave follow the rules of minions:**
+
+- They stay with the unit they attack until it is dead or out of range.
+- They choose the closest enemy unit; those that attack a commander seem 40% closer. Then buildings, then drones, and commanders last, and only up to 2.5 m beyond their range.
+- A commander that attacks an enemy commander, even once, becomes the target of all enemy units within 24 m of the victim that are at most 6 m out of range. This ends 3 s after its last attack. Aimed abilities do not count for units, but do for bastions.
+- Commanders stay with their target, too, until the player chooses another one.
 
 The two at the Core return 2 minutes after their fall, each on its own, but not while enemies are within 26 m.
 

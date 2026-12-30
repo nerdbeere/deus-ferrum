@@ -1,5 +1,6 @@
 //! Game simulation for Deus Ferrum. Knows nothing about Godot or the network.
 
+mod aggro;
 mod barrow;
 mod bastion;
 mod battle;

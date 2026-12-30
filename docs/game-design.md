@@ -42,6 +42,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 
 - **Levels:** commanders gain experience near dying enemies. Each level makes them stronger and lets the player improve one ability.
 - **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold; each level adds a crew to every wave. They are upgraded from anywhere and cannot be destroyed, so nobody has to walk home to build.
+- **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
 - **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
 - **Catching up:** metal and experience are worth more to whoever is behind.

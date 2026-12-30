@@ -350,7 +350,7 @@ static STATS: [Stats; 23] = [
     Stats {
         radius: 1.5,
         height: 3.6,
-        health: 10500.0,
+        health: 9700.0,
         speed: 7.2,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -396,7 +396,7 @@ static STATS: [Stats; 23] = [
     Stats {
         radius: 1.4,
         height: 4.3,
-        health: 9200.0,
+        health: 8700.0,
         speed: 7.6,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -477,7 +477,7 @@ static STATS: [Stats; 23] = [
             range: 18.0,
             min_range: 0.0,
             reload: 0.8,
-            damage: 210.0,
+            damage: 240.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(50.0),
@@ -488,7 +488,7 @@ static STATS: [Stats; 23] = [
     Stats {
         radius: 0.4,
         height: 0.7,
-        health: 340.0,
+        health: 400.0,
         speed: 11.0,
         acceleration: 60.0,
         turn_rate: 18.0,
@@ -500,7 +500,7 @@ static STATS: [Stats; 23] = [
             range: 12.0,
             min_range: 0.0,
             reload: 0.35,
-            damage: 27.0,
+            damage: 32.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Bullet(55.0),
@@ -608,6 +608,11 @@ impl Kind {
     /// Goes over cliffs and everyone else.
     pub fn flies(self) -> bool {
         self == Kind::Wasp
+    }
+
+    /// Marches in waves, instead of following someone.
+    pub fn is_wave_unit(self) -> bool {
+        self.is_mobile() && !self.is_commander() && self != Kind::Drone
     }
 
     /// Whether its weapon can be raised to aircraft.

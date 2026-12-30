@@ -4,6 +4,19 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **Waves behave like minions in League of Legends:**
+  - Units stay with their target until it is dead or out of range, instead of switching to whoever is closest.
+  - They fight units first, then buildings. Commanders come last.
+  - **Attack an enemy commander, and its wave turns on you** for a few seconds. Aimed abilities do not provoke units, only bastions.
+- Your commander stays with its target as well, until you choose another one.
+- **Balance for the new rules:** Barrow and Paragon are a little weaker, Brood and her drones a little stronger.
+
+### Fixed
+
+- A match could end with a crash when a crowd pushed a unit off the edge of the map.
+
 ## 0.5.1 (30 December 2026)
 
 ### Changed

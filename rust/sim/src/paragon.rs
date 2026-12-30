@@ -18,7 +18,7 @@ const FULL_CONGREGATION: f32 = 18.0;
 const AURA_INTERVAL: u32 = 6;
 const DEVOTION_PER_SECOND: f32 = 0.5;
 /// With full devotion: extra damage it deals, and part of all damage it does not feel.
-const DEVOTED_POWER: f32 = 0.7;
+const DEVOTED_POWER: f32 = 0.5;
 const DEVOTED_ARMOR: f32 = 0.22;
 
 const DECREE_DAMAGE: f32 = 260.0;

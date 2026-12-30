@@ -540,15 +540,14 @@ impl World {
     fn separate_walls(&mut self) {
         let size = self.map.size();
         for (p, body) in self.position.iter_mut().zip(&self.bodies) {
-            if body.kind.flies() {
-                *p = p.clamp(Vec2::splat(body.radius), size - body.radius);
-                continue;
+            if !body.kind.flies() {
+                let (clearance, away) = self.map.clearance_at(*p);
+                if clearance < body.radius {
+                    *p += away.normalize_or_zero() * (body.radius - clearance);
+                }
             }
-            let (clearance, away) = self.map.clearance_at(*p);
-            if clearance < body.radius {
-                *p += away.normalize_or_zero() * (body.radius - clearance);
-                *p = p.clamp(Vec2::splat(body.radius), size - body.radius);
-            }
+            // A crowd can push harder than the walls at the edge of the map push back.
+            *p = p.clamp(Vec2::splat(body.radius), size - body.radius);
         }
     }
 

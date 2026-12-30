@@ -63,6 +63,10 @@ pub(crate) struct Gun {
     pub ground: Option<Vec2>,
     reload: f32,
     windup: f32,
+    /// A unit goes for a commander until this tick, because it attacked another one.
+    pub angry_until: u32,
+    /// The target was set from outside, so nobody checked yet what is in between.
+    pub is_new: bool,
     /// How often a bastion shot at commanders in a row, and when it forgets that.
     pub warmth: u8,
     pub cold_from: u32,
@@ -82,6 +86,8 @@ impl Gun {
             reload: (id % 16) as f32 * 0.05,
             ground: None,
             windup: 0.0,
+            angry_until: 0,
+            is_new: false,
             warmth: 0,
             cold_from: 0,
         }
@@ -226,6 +232,8 @@ pub(crate) struct Target {
 }
 
 pub(crate) struct Combat {
+    /// Per unit, whether it attacks a commander.
+    pub is_threat: Vec<bool>,
     projectiles: Vec<Projectile>,
     pub beams: Vec<Beam>,
     pub effects: Vec<Effect>,
@@ -242,6 +250,7 @@ pub(crate) struct Combat {
 impl Combat {
     pub fn new() -> Self {
         Self {
+            is_threat: Vec::new(),
             projectiles: Vec::new(),
             beams: Vec::new(),
             effects: Vec::new(),
@@ -418,6 +427,7 @@ impl World {
     /// The expensive part of aiming: who to shoot at, and what is in between. Units only
     /// change themselves here, so this runs on all cores.
     fn pick_targets(&mut self) {
+        self.find_threats();
         let mut units = std::mem::take(&mut self.units);
         units
             .par_iter_mut()
@@ -455,7 +465,11 @@ impl World {
                     || area
                         .is_some_and(|(center, radius)| self.position(id).distance(center) > radius)
             });
-            if lost || turn.is_multiple_of(RETARGET_INTERVAL) {
+            // Those with a mind for one target at a time only look around without one.
+            let is_loyal = self.is_lanes
+                && (self.is_wave_unit(i) || self.bodies[i].kind.is_commander())
+                && self.keeps_target(i, unit, weapon);
+            if lost || !is_loyal && turn.is_multiple_of(RETARGET_INTERVAL) {
                 unit.gun.target = self.choose_target(i, unit, weapon);
             }
         }
@@ -470,7 +484,7 @@ impl World {
             }
             _ => None,
         };
-        let changed = unit.gun.target != previous;
+        let changed = unit.gun.target != previous || std::mem::take(&mut unit.gun.is_new);
         if let Some(target) = unit.gun.target.and_then(|id| self.find(id))
             && (changed || turn.is_multiple_of(SIGHT_INTERVAL))
         {
@@ -609,6 +623,9 @@ impl World {
         }
         self.units[i].gun.reload = weapon.reload * (1.0 + 0.05 * self.combat.random());
         self.shoot(i, weapon, muzzle, goal);
+        if kind.is_commander() && self.bodies[target].kind.is_commander() {
+            self.call_wave(target, i);
+        }
     }
 
     /// Artillery with an area to attack but nothing to see in it.
@@ -629,7 +646,7 @@ impl World {
     }
 
     /// Longer for a commander that stands firm.
-    fn weapon_range(&self, i: usize, weapon: &Weapon) -> f32 {
+    pub(crate) fn weapon_range(&self, i: usize, weapon: &Weapon) -> f32 {
         let body = &self.bodies[i];
         if body.kind.is_commander() {
             weapon.range * self.players[body.owner as usize].hero.anchored_reach()
@@ -694,6 +711,7 @@ impl World {
         let kind = self.bodies[i].kind;
         let team = self.bodies[i].team as usize;
         let is_arc = matches!(weapon.flight, Flight::Arc(_));
+        let is_wave_unit = self.is_wave_unit(i);
         // Whoever is ready to walk over looks further than the weapon reaches.
         let passing = match unit.orders.front() {
             Some(order) => order.stance == Stance::Pass,
@@ -741,6 +759,17 @@ impl World {
                         if edge > reach || distance < weapon.min_range || outside || too_high {
                             continue;
                         }
+                        let rank = if is_wave_unit {
+                            self.wave_rank(k as usize, edge, weapon)
+                        } else {
+                            Some(0.0)
+                        };
+                        let Some(rank) = rank else { continue };
+                        let threat = if is_wave_unit {
+                            self.threat(k as usize)
+                        } else {
+                            1.0
+                        };
                         let light = self.bodies[k as usize].kind.is_light();
                         let wasteful = if light && weapon.against_light < 1.0 {
                             1.6
@@ -755,7 +784,8 @@ impl World {
                         };
                         // Large targets are as close as their edge.
                         let distance = (distance - self.bodies[k as usize].radius).max(0.0);
-                        let score = distance * wasteful * (1.0 + taste as f32 / 200.0);
+                        let score =
+                            rank + distance * wasteful * threat * (1.0 + taste as f32 / 200.0);
                         if score < best[3].0 {
                             best[3] = (score, k);
                             best.sort_by(|a, b| a.0.total_cmp(&b.0));

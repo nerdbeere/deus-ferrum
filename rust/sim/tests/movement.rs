@@ -403,3 +403,29 @@ fn the_commander_gets_through_his_own_marching_army() {
     println!("commander through army: {time} s, {ideal} s when free");
     assert!(time < ideal * 1.3, "{time} s");
 }
+
+#[test]
+fn a_crowd_pushes_nobody_off_the_map() {
+    let size = vec2(160.0, 80.0);
+    let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
+    let ids: Vec<UnitId> = (0..400)
+        .filter_map(|k| {
+            let at = vec2(110.0 + (k % 40) as f32, 62.0 + (k / 40) as f32 * 1.4);
+            // Small ones, which the edge of the map hardly notices.
+            let kind = if k % 40 == 0 { Kind::Tank } else { Kind::Bot };
+            w.spawn(kind, 0, at)
+        })
+        .collect();
+    for corner in [size, vec2(140.0, 80.0), vec2(160.0, 60.0)] {
+        for &id in &ids {
+            w.order_move(&[id], corner, false);
+        }
+        for _ in 0..400 {
+            w.step();
+            for &id in &ids {
+                let p = w.position(id);
+                assert!(p.cmpge(Vec2::ZERO).all() && p.cmplt(size).all(), "{p}");
+            }
+        }
+    }
+}

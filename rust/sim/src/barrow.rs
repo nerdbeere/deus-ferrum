@@ -14,8 +14,8 @@ pub const FULL_LOAD: f32 = 100.0;
 /// How much of the hopper one metal fills.
 const LOAD_PER_METAL: f32 = 0.7;
 /// With a full hopper: part of all damage that it does not feel, and extra damage it deals.
-const LOADED_ARMOR: f32 = 0.25;
-const LOADED_POWER: f32 = 0.8;
+const LOADED_ARMOR: f32 = 0.2;
+const LOADED_POWER: f32 = 0.6;
 /// It reaches a little further than other commanders.
 pub(crate) const RECLAIM_REACH: f32 = 15.0;
 pub(crate) const RECLAIM_WRECKS: usize = 5;
