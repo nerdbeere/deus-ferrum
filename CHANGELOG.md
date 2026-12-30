@@ -29,7 +29,6 @@ What changes for players. Each release on GitHub shows its part of this file, an
   - **Tempest** is tougher and attacks faster. Its full charge now also counts against a lone enemy, and Static Field shields it.
   - **Brood** is repaired by her drones.
   - **Kiln, Barrow and Paragon** are a little weaker. Barrow no longer collects wrecks faster than others.
-- The Sleeper wakes with less health.
 - Matches need much less bandwidth.
 
 ## 0.4.0 (30 December 2026)
