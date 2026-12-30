@@ -5,8 +5,10 @@ shader_type spatial;
 //                  weapon angle relative to the body, way back to its last angle
 // INSTANCE_CUSTOM: way back to the previous tick (own frame), turn back
 // UV:              how the part moves: -1 left leg, 1 right leg, 0 body, 2 turns with
-//                  the weapon, 3 recoiling gun, 4 swinging arm
-//                  paint: 0 iron, 1 team, 2 glowing, 3 steel, 4 brass, 5 fire
+//                  the weapon, 3 recoiling gun, 4 swinging arm,
+//                  5 heap that grows with the heat
+//                  paint: 0 iron, 1 team, 2 glowing, 3 steel, 4 brass, 5 fire, 6 iron that
+//                  never glows
 // UV2:             hip height, stride
 
 uniform float alpha = 1.0;
@@ -47,6 +49,10 @@ void vertex() {
 	}
 	if (part > 2.5 && part < 3.5) {
 		VERTEX.x -= recoil * recoil * 0.45;
+	} else if (part > 4.5) {
+		// Sinks into the hopper as it gets emptier.
+		const float BOTTOM = 3.1;
+		VERTEX.y = mix(BOTTOM, VERTEX.y, heat);
 	} else if (part > 3.5) {
 		// Swings from the shoulder, against the leg on its side.
 		vec2 joint = vec2(0.0, 3.5);
@@ -82,7 +88,7 @@ void vertex() {
 	vec3 color = team_colors[team];
 	glow = vec3(0.17, 0.14, 0.11) * flash;
 	shine = 0.0;
-	if (paint == 0) {
+	if (paint == 0 || paint == 6) {
 		albedo = vec3(0.045, 0.047, 0.058);
 		shine = 0.15;
 	} else if (paint == 1) {

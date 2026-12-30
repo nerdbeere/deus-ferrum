@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
-// Dangerous ground: a warning that fills up (0), and lava (1).
+// Dangerous ground: a warning that fills up (0, or 2 for falling scrap), and lava (1).
 //
 // COLOR:           kind, unused, team, duration
 // INSTANCE_CUSTOM: age in w
@@ -26,10 +26,10 @@ void vertex() {
 
 void fragment() {
 	float edge = UV.x;
-	if (kind < 0.5) {
+	if (kind < 0.5 || kind > 1.5) {
 		float ring = smoothstep(0.9, 0.94, edge);
 		float fill = step(edge, progress) * 0.35;
-		ALBEDO = vec3(1.9, 0.5, 0.08);
+		ALBEDO = kind < 0.5 ? vec3(1.9, 0.5, 0.08) : vec3(1.3, 1.1, 0.85);
 		ALPHA = max(ring, fill + 0.12);
 	} else {
 		// Dark crust with glowing cracks.

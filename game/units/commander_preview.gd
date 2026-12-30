@@ -8,6 +8,7 @@ const ONE_DISTANCE := 17.0
 
 var _walks := true
 var _team := 0
+var _is_charged := true
 var _phase := 0.0
 var _yaw := 0.0
 var _pitch := -0.3
@@ -37,8 +38,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _walks:
 		_phase = fmod(_phase + WALK_SPEED * delta, TAU)
-	# See `unit.gdshader` for the packing: team, full size, walk amount.
-	var packed := _team | 15 << 5 | (31 if _walks else 0) << 9
+	# See `unit.gdshader` for the packing: team, full size, walk amount, heat.
+	var packed := _team | 15 << 5 | (31 if _walks else 0) << 9 | (31 if _is_charged else 0) << 14
 	for commander in _commanders:
 		commander.set_instance_color(0, Color(packed, _phase, 0, 0))
 	_camera.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
@@ -60,6 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_walks = not _walks
 		elif event.keycode == KEY_T:
 			_team = 1 - _team
+		elif event.keycode == KEY_C:
+			_is_charged = not _is_charged
 		elif event.keycode == KEY_0:
 			_focus = 0.0
 			_distance = ALL_DISTANCE

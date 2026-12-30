@@ -6,6 +6,10 @@ class_name BarrowMesh
 
 const HIP := 1.5 * KilnMesh.SIZE
 const STRIDE := 1.1
+## Scrap that grows with the load.
+const HEAP := 5.0
+## Its load is no heat, so it does not glow at the seams.
+const COLD_IRON := 6.0
 
 static var _mesh: LowPoly
 
@@ -38,7 +42,7 @@ static func _leg(side: float, i: int) -> void:
 	var knee := Vector3(along * 1.12, 1.95, side * 1.5)
 	var foot := Vector3(along * 1.5, 0.04, side * 1.95)
 	var ankle := knee.lerp(foot, 0.6)
-	_paint(motion, KilnMesh.IRON)
+	_paint(motion, COLD_IRON)
 	_mesh.beam(hip, knee, Vector2(0.36, 0.34), Vector2(0.8, 0.8))
 	_mesh.beam(knee, ankle, Vector2(0.34, 0.32), Vector2(0.75, 0.75))
 	_paint(motion, KilnMesh.STEEL)
@@ -51,11 +55,11 @@ static func _leg(side: float, i: int) -> void:
 
 
 static func _hull() -> void:
-	_paint(KilnMesh.BODY, KilnMesh.IRON)
+	_paint(KilnMesh.BODY, COLD_IRON)
 	_mesh.prism(LowPoly.at(Vector3(0, 1.0, 0)), 8, 0.75, 1.15, 0.45)
 	_paint(KilnMesh.BODY, KilnMesh.BRASS)
 	_mesh.prism(LowPoly.at(Vector3(0, 1.45, 0)), 8, 1.22, 1.22, 0.12)
-	_paint(KilnMesh.UPPER, KilnMesh.IRON)
+	_paint(KilnMesh.UPPER, COLD_IRON)
 	_mesh.prism(LowPoly.at(Vector3(0, 1.55, 0)), 8, 1.1, 1.3, 0.4)
 	# Shell plates that overlap towards the back.
 	_paint(KilnMesh.UPPER, KilnMesh.TEAM)
@@ -69,7 +73,7 @@ static func _hull() -> void:
 
 
 static func _maw() -> void:
-	_paint(KilnMesh.UPPER, KilnMesh.IRON)
+	_paint(KilnMesh.UPPER, COLD_IRON)
 	_mesh.box(LowPoly.at(Vector3(1.32, 1.72, 0)), Vector3(0.7, 0.66, 1.1), Vector2(0.8, 0.85))
 	# Glowing throat between two rows of teeth.
 	_paint(KilnMesh.UPPER, KilnMesh.FIRE)
@@ -104,14 +108,14 @@ static func _hopper() -> void:
 		var place := Vector3(random.randf_range(-0.98, 0.0), random.randf_range(2.66, 2.8), random.randf_range(-0.55, 0.55))
 		place.y += 0.32 * (1.0 - Vector2(place.x + 0.5, place.z).length() / 0.8)
 		var turn := Vector3(random.randf_range(-40, 40), random.randf_range(0, 180), random.randf_range(-40, 40))
-		_paint(KilnMesh.UPPER, KilnMesh.IRON if i % 3 == 0 else KilnMesh.STEEL)
+		_paint(HEAP, COLD_IRON if i % 3 == 0 else KilnMesh.STEEL)
 		_mesh.box(LowPoly.at(place, turn), Vector3(random.randf_range(0.25, 0.55), random.randf_range(0.14, 0.32), random.randf_range(0.2, 0.42)), Vector2(0.8, 0.7))
 	# A gun barrel, a wheel and a leg still stick out.
-	_paint(KilnMesh.UPPER, KilnMesh.IRON)
+	_paint(HEAP, COLD_IRON)
 	_mesh.beam(Vector3(-0.6, 2.8, -0.25), Vector3(-0.95, 3.6, -0.75), Vector2(0.17, 0.17))
 	_mesh.beam(Vector3(-0.93, 3.55, -0.72), Vector3(-1.0, 3.72, -0.83), Vector2(0.25, 0.25))
 	_mesh.prism(LowPoly.at(Vector3(-0.2, 2.95, -0.4), Vector3(65, 25, 0)), 8, 0.32, 0.32, 0.18)
-	_paint(KilnMesh.UPPER, KilnMesh.BRASS)
+	_paint(HEAP, KilnMesh.BRASS)
 	_mesh.prism(LowPoly.at(Vector3(-0.2, 2.95, -0.4), Vector3(65, 25, 0)), 6, 0.13, 0.13, 0.24)
 
 
@@ -122,7 +126,7 @@ static func _crane() -> void:
 	]
 	for i in 4:
 		var width := 0.42 - i * 0.05
-		_paint(KilnMesh.UPPER, KilnMesh.IRON)
+		_paint(KilnMesh.UPPER, COLD_IRON)
 		_mesh.beam(points[i], points[i + 1], Vector2(width, width), Vector2(0.85, 0.85))
 		_paint(KilnMesh.UPPER, KilnMesh.TEAM)
 		var outward := (points[i + 1] - points[i]).normalized().cross(Vector3.FORWARD) * width * 0.5
@@ -131,7 +135,7 @@ static func _crane() -> void:
 		_mesh.joint(points[i + 1], width * 0.56, width * 1.2)
 	# Grabber with its latest find.
 	var hand := points[4] + Vector3(0.05, -0.3, 0)
-	_paint(KilnMesh.UPPER, KilnMesh.IRON)
+	_paint(KilnMesh.UPPER, COLD_IRON)
 	_mesh.beam(points[4], hand, Vector2(0.2, 0.2), Vector2(1.6, 1.6))
 	_paint(KilnMesh.UPPER, KilnMesh.STEEL)
 	for i in 3:
@@ -146,13 +150,13 @@ static func _crane() -> void:
 static func _mortar() -> void:
 	var root := Vector3(0.0, 2.42, 1.12)
 	var direction := Vector3(0.87, 0.5, 0)
-	_paint(KilnMesh.UPPER, KilnMesh.IRON)
+	_paint(KilnMesh.UPPER, COLD_IRON)
 	_mesh.box(LowPoly.at(Vector3(0.05, 2.2, 1.12)), Vector3(0.8, 0.5, 0.55), Vector2(0.7, 0.9))
 	_paint(KilnMesh.UPPER, KilnMesh.BRASS)
 	_mesh.joint(root, 0.26, 0.84)
 	# `beam` makes square tubes, so the barrel is made of prisms.
 	var tilt := Vector3(0, 0, -60)
-	_paint(KilnMesh.CANNON, KilnMesh.IRON)
+	_paint(KilnMesh.CANNON, COLD_IRON)
 	_mesh.prism(LowPoly.at(root - direction * 0.45, tilt), 8, 0.32, 0.4, 0.8)
 	_mesh.prism(LowPoly.at(root + direction * 0.35, tilt), 8, 0.34, 0.38, 1.05)
 	_paint(KilnMesh.CANNON, KilnMesh.BRASS)
@@ -168,7 +172,7 @@ static func _claw() -> void:
 	var shoulder := Vector3(0.55, 2.1, -1.1)
 	var elbow := Vector3(0.95, 2.5, -1.75)
 	var wrist := Vector3(1.6, 2.0, -1.65)
-	_paint(KilnMesh.HAMMER, KilnMesh.IRON)
+	_paint(KilnMesh.HAMMER, COLD_IRON)
 	_mesh.beam(shoulder, elbow, Vector2(0.42, 0.42), Vector2(0.9, 0.9))
 	_mesh.beam(elbow, wrist, Vector2(0.4, 0.4))
 	_paint(KilnMesh.HAMMER, KilnMesh.BRASS)

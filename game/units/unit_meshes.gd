@@ -7,8 +7,10 @@ const FORWARD := Vector3(0, 0, -90)
 
 static func build(kind: int) -> ArrayMesh:
 	match kind:
-		GameSim.COMMANDER:
+		GameSim.KILN:
 			return KilnMesh.build()
+		GameSim.BARROW:
+			return BarrowMesh.build()
 		GameSim.BOT:
 			return _bot()
 		GameSim.ANTI_ARMOR:
