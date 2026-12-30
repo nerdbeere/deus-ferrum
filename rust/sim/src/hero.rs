@@ -953,6 +953,9 @@ impl World {
                 .price(player, kind)
                 .is_some_and(|metal| self.players[player].metal >= metal);
         }
+        if !self.rules.allow(kind) {
+            return false;
+        }
         let team = self.players[player].team as usize;
         let allowed = kind != Kind::Factory
             || self.has_factories && at.distance(self.map.core(team)) < BASE_RADIUS;

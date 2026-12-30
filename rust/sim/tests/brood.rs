@@ -27,6 +27,7 @@ fn bots_use_everything_but_the_escape(kind: Kind) {
         mode: Mode::Lanes,
         map: MapId::OneLane,
         fog: true,
+        rules: Default::default(),
         seats: seats.collect(),
     });
     let mut used = [false; 4];

@@ -1,6 +1,8 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::{Known, Observer, PlayerView};
-use hb_sim::{Command, Kind, Map, MapId, Match, Mode, Seat, Setup, TICK_RATE, UnitId, World};
+use hb_sim::{
+    Command, Kind, Map, MapId, Match, Mode, Rules, Seat, Setup, TICK_RATE, UnitId, World,
+};
 
 fn setup(mode: Mode, map: MapId, per_team: usize, is_bot: bool) -> Setup {
     let seats = (0..per_team * 2).map(|i| Seat {
@@ -12,6 +14,7 @@ fn setup(mode: Mode, map: MapId, per_team: usize, is_bot: bool) -> Setup {
         mode,
         map,
         fog: true,
+        rules: Default::default(),
         seats: seats.collect(),
     }
 }
@@ -487,4 +490,22 @@ fn updates_add_up_to_what_the_team_sees() {
         }
     }
     assert!(hidden > 0, "the fog hides something");
+}
+
+#[test]
+fn rules_decide_what_can_be_built() {
+    for (turrets, repair_pads) in [(true, true), (false, true), (true, false)] {
+        let mut setup = setup(Mode::Lanes, MapId::OneLane, 1, false);
+        setup.rules = Rules {
+            turrets,
+            repair_pads,
+        };
+        let mut game = Match::new(setup);
+        run(&mut game, 0.1);
+        game.world.set_metal(0, 1000.0);
+        let at = game.world.map().base(0) + vec2(6.0, 14.0);
+        assert_eq!(game.world.can_build(0, Kind::Turret, at), turrets);
+        assert_eq!(game.world.can_build(0, Kind::RepairPad, at), repair_pads);
+        assert!(game.world.can_build(0, Kind::RadarTower, at));
+    }
 }

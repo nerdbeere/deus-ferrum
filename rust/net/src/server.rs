@@ -4,7 +4,7 @@
 use crate::discovery::{Answer, Beacon};
 use crate::protocol::*;
 use hb_sim::view::{Observer, PlayerView};
-use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Seat, Setup};
+use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Rules, Seat, Setup};
 use std::io::{self, BufReader, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::Arc;
@@ -53,6 +53,7 @@ impl Server {
                     MapId::OneLane
                 },
                 fog: true,
+                rules: Rules::default(),
                 slots: Vec::new(),
                 host: u32::MAX,
                 is_playing: false,
@@ -338,6 +339,8 @@ impl Hall {
             LobbyChange::Mode(mode) if is_host => self.lobby.mode = mode,
             LobbyChange::Map(map) if is_host => self.lobby.map = map,
             LobbyChange::Fog(fog) if is_host => self.lobby.fog = fog,
+            LobbyChange::Turrets(on) if is_host => self.lobby.rules.turrets = on,
+            LobbyChange::RepairPads(on) if is_host => self.lobby.rules.repair_pads = on,
             LobbyChange::AddBot(team) if is_host && has_room(team) => {
                 // Whichever is played least so far, for variety.
                 let slots = &self.lobby.slots;
@@ -384,6 +387,7 @@ impl Hall {
             mode: self.lobby.mode,
             map: self.lobby.map,
             fog: self.lobby.fog,
+            rules: self.lobby.rules,
             seats: slots
                 .iter()
                 .map(|slot| Seat {

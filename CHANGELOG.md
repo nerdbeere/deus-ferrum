@@ -4,6 +4,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Match options:** turn turrets and repair pads on or off, next to the fog of war.
+
 ## 0.4.0 (30 December 2026)
 
 ### New

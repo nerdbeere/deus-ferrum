@@ -21,7 +21,7 @@ var _wait := 0.0
 
 var _solo: MatchOptions
 var _solo_commander := CommanderChoice.new()
-var _solo_choice := { "mode": Session.MODE_RTS, "map": 0, "fog": true, "size": 1 }
+var _solo_choice := { "mode": Session.MODE_RTS, "map": 0, "fog": true, "turrets": true, "repair_pads": true, "size": 1 }
 var _size_label: Label
 var _found: VBoxContainer
 var _address := LineEdit.new()
@@ -184,6 +184,8 @@ func _build_solo() -> Control:
 	_solo.mode_chosen.connect(_choose_solo.bind("mode"))
 	_solo.map_chosen.connect(_choose_solo.bind("map"))
 	_solo.fog_chosen.connect(_choose_solo.bind("fog"))
+	_solo.turrets_chosen.connect(_choose_solo.bind("turrets"))
+	_solo.repair_pads_chosen.connect(_choose_solo.bind("repair_pads"))
 	column.add_child(_solo)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -220,7 +222,7 @@ func _change_size(by: int) -> void:
 
 func _show_solo() -> void:
 	_solo_commander.display(Commanders.preferred())
-	_solo.display(_solo_choice.mode, _solo_choice.map, _solo_choice.fog, true)
+	_solo.display(_solo_choice, true)
 	_size_label.text = "%d vs %d" % [_solo_choice.size, _solo_choice.size]
 
 
@@ -230,7 +232,7 @@ func _start_solo() -> void:
 
 
 func _start_battle() -> void:
-	_quick_start = { "mode": Session.MODE_BATTLE, "map": 2, "fog": true, "size": 1 }
+	_quick_start = { "mode": Session.MODE_BATTLE, "map": 2, "fog": true, "turrets": true, "repair_pads": true, "size": 1 }
 	session.host(_name.text, false, Session.MODE_BATTLE)
 
 
@@ -313,6 +315,8 @@ func _build_lobby() -> Control:
 	_lobby_options.mode_chosen.connect(session.set_mode)
 	_lobby_options.map_chosen.connect(session.set_map)
 	_lobby_options.fog_chosen.connect(session.set_fog)
+	_lobby_options.turrets_chosen.connect(session.set_turrets)
+	_lobby_options.repair_pads_chosen.connect(session.set_repair_pads)
 	column.add_child(_lobby_options)
 	_lobby_hint = Style.label("", 15, Color(Style.BONE, 0.65))
 	_lobby_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -353,7 +357,7 @@ func _update_lobby() -> void:
 		for team in 2:
 			if sizes[team] < MAX_PER_TEAM:
 				_teams[team].add_child(Style.button("+ Bot", session.add_bot.bind(team)))
-	_lobby_options.display(lobby.mode, lobby.map, lobby.fog, is_host)
+	_lobby_options.display(lobby, is_host)
 	_lobby_commander.display(Commanders.preferred())
 	_start.disabled = not is_host or not lobby.can_start
 	_start.text = "Start" if is_host else "The host starts"
@@ -371,6 +375,10 @@ func _prepare_quick_start(lobby: Dictionary, sizes: Array) -> void:
 		session.set_map(_quick_start.map)
 	elif lobby.fog != _quick_start.fog:
 		session.set_fog(_quick_start.fog)
+	elif lobby.turrets != _quick_start.turrets:
+		session.set_turrets(_quick_start.turrets)
+	elif lobby.repair_pads != _quick_start.repair_pads:
+		session.set_repair_pads(_quick_start.repair_pads)
 	elif sizes[1] < _quick_start.size:
 		session.add_bot(1)
 	elif sizes[0] < _quick_start.size:

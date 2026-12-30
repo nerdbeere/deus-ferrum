@@ -2,7 +2,7 @@
 //! endian) and its content in postcard format.
 
 use hb_sim::view::{PlayerView, TeamUpdate};
-use hb_sim::{Command, Kind, MapId, Mode, Setup};
+use hb_sim::{Command, Kind, MapId, Mode, Rules, Setup};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
@@ -29,6 +29,7 @@ pub struct Lobby {
     pub mode: Mode,
     pub map: MapId,
     pub fog: bool,
+    pub rules: Rules,
     pub slots: Vec<Slot>,
     /// The connection that may change things.
     pub host: u32,
@@ -49,6 +50,8 @@ pub enum LobbyChange {
     Mode(Mode),
     Map(MapId),
     Fog(bool),
+    Turrets(bool),
+    RepairPads(bool),
     AddBot(u8),
     Remove(u8),
     Start,

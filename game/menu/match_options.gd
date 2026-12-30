@@ -5,6 +5,8 @@ extends VBoxContainer
 signal mode_chosen(mode: int)
 signal map_chosen(map: int)
 signal fog_chosen(on: bool)
+signal turrets_chosen(on: bool)
+signal repair_pads_chosen(on: bool)
 
 const MODES := {
 	Session.MODE_RTS: ["Factories", "Build factories, queue units and command every one of them."],
@@ -20,6 +22,8 @@ var _modes: Dictionary[int, Button] = {}
 var _maps: Array[Button] = []
 var _pictures_shown: Array[TextureRect] = []
 var _fog := CheckBox.new()
+var _turrets := CheckBox.new()
+var _repair_pads := CheckBox.new()
 
 
 static func create(session: Session) -> MatchOptions:
@@ -71,7 +75,17 @@ func _ready() -> void:
 	_fog.text = "Fog of war"
 	_fog.tooltip_text = "Without it, everybody sees everything."
 	_fog.toggled.connect(func(on: bool) -> void: fog_chosen.emit(on))
-	add_child(_fog)
+	_turrets.text = "Turrets"
+	_turrets.tooltip_text = "Commanders may build turrets. The bastions are always there."
+	_turrets.toggled.connect(func(on: bool) -> void: turrets_chosen.emit(on))
+	_repair_pads.text = "Repair pads"
+	_repair_pads.tooltip_text = "Commanders may build repair pads, which heal everyone around them."
+	_repair_pads.toggled.connect(func(on: bool) -> void: repair_pads_chosen.emit(on))
+	var rules := HBoxContainer.new()
+	rules.add_theme_constant_override("separation", 22)
+	for box: CheckBox in [_fog, _turrets, _repair_pads]:
+		rules.add_child(box)
+	add_child(rules)
 
 
 ## Make the picture of one more map, if any is missing. One per frame keeps things smooth.
@@ -87,15 +101,19 @@ func _process(_delta: float) -> void:
 		_pictures_shown[i].texture = _pictures[i]
 
 
-func display(mode: int, map: int, fog: bool, may_change: bool) -> void:
+## `choice` has the mode, the map, fog, turrets and repair_pads.
+func display(choice: Dictionary, may_change: bool) -> void:
 	for m in _modes:
-		_modes[m].set_pressed_no_signal(m == mode)
-		_modes[m].disabled = not may_change and m != mode
+		_modes[m].set_pressed_no_signal(m == choice.mode)
+		_modes[m].disabled = not may_change and m != choice.mode
 	for i in _maps.size():
-		_maps[i].set_pressed_no_signal(i == map)
-		_maps[i].disabled = not may_change and i != map
-	_fog.set_pressed_no_signal(fog)
-	_fog.disabled = not may_change
+		_maps[i].set_pressed_no_signal(i == choice.map)
+		_maps[i].disabled = not may_change and i != choice.map
+	_fog.set_pressed_no_signal(choice.fog)
+	_turrets.set_pressed_no_signal(choice.turrets)
+	_repair_pads.set_pressed_no_signal(choice.repair_pads)
+	for box: CheckBox in [_fog, _turrets, _repair_pads]:
+		box.disabled = not may_change
 
 
 static func card(action: Callable) -> Button:

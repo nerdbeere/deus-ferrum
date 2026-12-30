@@ -27,6 +27,7 @@ fn main() {
             MapId::OneLane
         },
         fog: true,
+        rules: Default::default(),
         seats: seats.collect(),
     });
     for minute in 1..=minutes {

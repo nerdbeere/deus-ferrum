@@ -16,6 +16,7 @@ fn game(mode: Mode, is_bot: bool) -> Match {
         mode,
         map: MapId::OneLane,
         fog: false,
+        rules: Default::default(),
         seats: vec![seat(0), seat(1)],
     });
     run(&mut game, 0.1);

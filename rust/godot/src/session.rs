@@ -218,6 +218,8 @@ impl Session {
             "mode": lobby.mode as i64,
             "map": lobby.map as i64,
             "fog": lobby.fog,
+            "turrets": lobby.rules.turrets,
+            "repair_pads": lobby.rules.repair_pads,
             "is_host": lobby.host == state.me,
             "can_start": has(0) && has(1),
             "slots": slots,
@@ -280,6 +282,17 @@ impl Session {
     #[func]
     fn set_fog(&self, fog: bool) {
         self.change(LobbyChange::Fog(fog));
+    }
+
+    /// Whether commanders may build turrets.
+    #[func]
+    fn set_turrets(&self, on: bool) {
+        self.change(LobbyChange::Turrets(on));
+    }
+
+    #[func]
+    fn set_repair_pads(&self, on: bool) {
+        self.change(LobbyChange::RepairPads(on));
     }
 
     #[func]

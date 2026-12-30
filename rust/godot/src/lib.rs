@@ -633,7 +633,7 @@ impl GameSim {
         let is_allowed = match kind {
             Kind::Factory => self.has_factories() && at.distance(core) < BASE_RADIUS,
             _ if kind.is_works() => self.has_works() && (works as usize) < MAX_WORKS,
-            _ => true,
+            _ => self.is_allowed(kind as i64),
         };
         is_allowed
             && is_payable
@@ -653,6 +653,16 @@ impl GameSim {
                     let place = Vec2::new(unit.position.x, unit.position.z);
                     place.distance(at) > building_distance(unit.kind, kind)
                 })
+    }
+
+    /// Whether the rules of this match have this building at all.
+    #[func]
+    fn is_allowed(&self, kind: i64) -> bool {
+        self.running
+            .start
+            .setup
+            .rules
+            .allow(Kind::ALL[kind as usize])
     }
 
     /// Would building this here improve works that stand there already?

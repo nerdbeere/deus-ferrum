@@ -176,6 +176,7 @@ fn bots_play_the_commander_of_their_seat() {
         mode: Mode::Lanes,
         map: MapId::OneLane,
         fog: true,
+        rules: Default::default(),
         seats: seats.to_vec(),
     });
     let mut used = [false; 4];

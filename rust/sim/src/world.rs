@@ -5,6 +5,7 @@ use crate::combat::{Combat, Gun};
 use crate::economy::{Factory, Player, Team, Wreck};
 use crate::field::{Field, Traffic};
 use crate::formation::{self, Member, Spot};
+use crate::game::Rules;
 use crate::grid::Grid;
 use crate::hero::{Slag, Zone};
 use crate::kinds::Kind;
@@ -173,6 +174,7 @@ pub struct World {
     pub(crate) team_share: f32,
     /// Whether players may build factories.
     pub(crate) has_factories: bool,
+    pub(crate) rules: Rules,
     /// Whether commanders gain levels, and works add to the waves.
     pub(crate) is_lanes: bool,
     pub(crate) winner: Option<u8>,
@@ -238,6 +240,7 @@ impl World {
             reclaiming: Vec::new(),
             team_share: 0.25,
             has_factories: true,
+            rules: Rules::default(),
             is_lanes: false,
             winner: None,
             is_core_guarded: [false; TEAMS],

@@ -32,7 +32,7 @@ pub use battle::Battle;
 pub use combat::{Beam, Effect, EffectKind, Look, Projectile};
 pub use economy::{CANCEL_SECONDS, INCOME, RECLAIM_RADIUS, Wreck};
 pub use formation::{Spot, along_line};
-pub use game::{BURNOUT_MINUTE, Command, Match, Mode, Seat, Setup};
+pub use game::{BURNOUT_MINUTE, Command, Match, Mode, Rules, Seat, Setup};
 pub use glam;
 pub use hero::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind,

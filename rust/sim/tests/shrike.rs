@@ -172,6 +172,7 @@ fn bots_play_it_and_use_everything() {
         mode: Mode::Lanes,
         map: MapId::OneLane,
         fog: true,
+        rules: Default::default(),
         seats: seats.collect(),
     });
     let mut used = [false; 4];

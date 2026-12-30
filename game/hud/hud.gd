@@ -118,7 +118,7 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_commander = Commanders.of(sim.commander_kind())
 	_add_top_bar(sim)
 	_add_commander_panel()
-	_add_command_panel()
+	_add_command_panel(sim)
 	_add_minimap(sim)
 	add_child(_announcer)
 	_announcer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -460,7 +460,7 @@ func _draw_core(side: int) -> void:
 	bar.draw_string(Style.BOLD_FONT, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14)
 
 
-func _add_command_panel() -> void:
+func _add_command_panel(sim: GameSim) -> void:
 	var panel := _panel(Control.PRESET_BOTTOM_RIGHT)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
@@ -482,6 +482,7 @@ func _add_command_panel() -> void:
 	_structure_row = HBoxContainer.new()
 	column.add_child(_structure_row)
 	var structures := STRUCTURES if _has_factories else (WORKS if _has_works else [] as Array[int]) + STRUCTURES.slice(1)
+	structures = structures.filter(func(kind: int) -> bool: return sim.is_allowed(kind))
 	for i in structures.size():
 		var button := _add_item(_structure_row, structures[i], i)
 		if structures[i] != GameSim.FACTORY:

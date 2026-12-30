@@ -29,11 +29,38 @@ pub struct Seat {
     pub is_bot: bool,
 }
 
+/// What commanders may build besides works and factories.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Rules {
+    pub turrets: bool,
+    pub repair_pads: bool,
+}
+
+impl Default for Rules {
+    fn default() -> Self {
+        Self {
+            turrets: true,
+            repair_pads: true,
+        }
+    }
+}
+
+impl Rules {
+    pub fn allow(self, kind: Kind) -> bool {
+        match kind {
+            Kind::Turret => self.turrets,
+            Kind::RepairPad => self.repair_pads,
+            _ => true,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Setup {
     pub mode: Mode,
     pub map: MapId,
     pub fog: bool,
+    pub rules: Rules,
     pub seats: Vec<Seat>,
 }
 
@@ -176,6 +203,7 @@ impl Match {
         let lanes = [layout.lanes(0), layout.lanes(1)];
         let is_rts = setup.mode == Mode::Rts;
         world.has_factories = is_rts;
+        world.rules = setup.rules;
         let players = setup.seats.len();
         for (i, player) in world.players.iter_mut().enumerate() {
             (player.metal, player.income) = match setup.mode {

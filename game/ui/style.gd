@@ -41,6 +41,7 @@ static func theme() -> Theme:
 	_theme.set_stylebox("focus", "LineEdit", _button(Color.TRANSPARENT, WHITE_HEAT))
 	_theme.set_color("font_color", "LineEdit", BONE)
 	_theme.set_color("font_color", "CheckBox", BONE)
+	_theme.set_color("checkbox_unchecked_color", "CheckBox", Color(3, 2.8, 2.5))
 	_theme.set_color("font_pressed_color", "CheckBox", BONE)
 	_theme.set_color("font_hover_pressed_color", "CheckBox", WHITE_HEAT)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
