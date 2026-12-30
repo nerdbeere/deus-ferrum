@@ -58,6 +58,10 @@ static func prepare(session: Session) -> void:
 		_pictures.append(ImageTexture.create_from_image(session.map_picture(_pictures.size())))
 
 
+static func pictures() -> Array[Texture2D]:
+	return _pictures
+
+
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		prepare(_session)

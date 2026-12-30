@@ -145,13 +145,13 @@ fn wrong_codes_and_full_servers_say_so() {
 }
 
 #[test]
-fn only_open_rooms_are_listed_until_they_start() {
+fn the_list_shows_open_rooms_and_says_when_they_play() {
     let online = Online::start(4);
     let _secret = Player::enter(&online, "Secret", NEW).unwrap();
     let mut open = Player::enter(&online, "Open", Room::New { is_open: true }).unwrap();
     open.lobby(|lobby| lobby.slots.len() == 1);
     std::thread::sleep(Duration::from_millis(100));
-    let rooms = list_rooms(online.address).unwrap();
+    let rooms = list_rooms(online.address).unwrap().list.rooms;
     assert_eq!(rooms.len(), 1);
     assert_eq!(
         (rooms[0].host.as_str(), &rooms[0].code),
@@ -162,7 +162,49 @@ fn only_open_rooms_are_listed_until_they_start() {
     open.change(LobbyChange::Start);
     open.lobby(|lobby| lobby.is_playing);
     std::thread::sleep(Duration::from_millis(100));
-    assert!(list_rooms(online.address).unwrap().is_empty());
+    let list = list_rooms(online.address).unwrap().list;
+    assert!(list.rooms[0].is_playing);
+    assert_eq!((list.rooms[0].people, list.rooms[0].bots), (1, 1));
+    // Counts, but nobody learns more about it.
+    assert_eq!((list.rooms.len(), list.people), (1, 2));
+}
+
+#[test]
+fn only_the_host_opens_and_closes_a_room_for_strangers() {
+    let online = Online::start(2);
+    let mut anna = Player::enter(&online, "Anna", NEW).unwrap();
+    let ben = Player::enter(&online, "Ben", Room::Code(anna.code.clone())).unwrap();
+    anna.lobby(|lobby| lobby.slots.len() == 2);
+    ben.change(LobbyChange::Open(true));
+    std::thread::sleep(Duration::from_millis(150));
+    assert!(list_rooms(online.address).unwrap().list.rooms.is_empty());
+    anna.change(LobbyChange::Open(true));
+    anna.lobby(|lobby| lobby.is_open);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(list_rooms(online.address).unwrap().list.rooms.len(), 1);
+}
+
+#[test]
+fn other_versions_learn_what_to_do() {
+    let online = Online::start(1);
+    let ask = |version: &str| {
+        let hello = ClientMessage::Hello {
+            version: version.into(),
+            name: String::new(),
+            room: Room::List,
+        };
+        let content = postcard::to_stdvec(&hello).unwrap();
+        let mut stream = TcpStream::connect(online.address).unwrap();
+        let length = (content.len() as u32).to_le_bytes();
+        stream.write_all(&length).unwrap();
+        stream.write_all(&content).unwrap();
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).unwrap();
+        String::from_utf8_lossy(&answer).into_owned()
+    };
+    assert!(ask("0.0.9").contains("Restart the game"));
+    assert!(ask("999.0.0").contains("Try again later"));
+    assert!(ask("nonsense \u{1f480}\u{1f480}\u{1f480}\u{1f480}\u{1f480}").contains("version"));
 }
 
 #[test]
@@ -357,4 +399,20 @@ fn who_is_kicked_from_a_match_cannot_return_to_it() {
         key: anna.key,
     };
     assert!(Player::enter(&online, "Anna", back).is_err());
+}
+
+#[test]
+fn bots_make_room_for_people_but_people_do_not() {
+    let online = Online::start(1);
+    let mut anna = Player::enter(&online, "Anna", NEW).unwrap();
+    for team in [0, 0, 0, 0, 1, 1, 1, 1, 1] {
+        anna.change(LobbyChange::AddBot(team));
+    }
+    anna.lobby(|lobby| lobby.slots.len() == 10);
+    let enter = |name: &str| Player::enter(&online, name, Room::Code(anna.code.clone()));
+    let _guests: Vec<Player> = (0..9).map(|_| enter("Guest").unwrap()).collect();
+    assert_eq!(enter("Late").err().unwrap(), "The match is full.");
+    let lobby = anna.lobby(|lobby| lobby.slots.iter().all(|slot| slot.client.is_some()));
+    let west = lobby.slots.iter().filter(|slot| slot.team == 0).count();
+    assert_eq!((lobby.slots.len(), west), (10, 5));
 }

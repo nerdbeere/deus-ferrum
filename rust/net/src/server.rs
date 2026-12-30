@@ -209,6 +209,8 @@ impl Hall {
         arrivals: mpsc::Receiver<(Newcomer, Option<u64>)>,
         info: Option<Arc<Mutex<RoomInfo>>>,
     ) -> Self {
+        let is_open = info.as_ref().and_then(|info| info.lock().ok());
+        let is_open = is_open.is_some_and(|info| info.is_open);
         Self {
             arrivals,
             beacon: None,
@@ -235,6 +237,7 @@ impl Hall {
                 slots: Vec::new(),
                 host: u32::MAX,
                 is_playing: false,
+                is_open,
             },
             game: None,
         }
@@ -381,13 +384,24 @@ impl Hall {
             } else if self.lobby.is_playing {
                 newcomer.refuse("The match has already started.");
                 Ok(())
-            } else if count(team) >= MAX_PER_TEAM {
+            } else if let Some(team) = self.make_room(team) {
+                self.join(newcomer, team)
+            } else {
                 newcomer.refuse("The match is full.");
                 Ok(())
-            } else {
-                self.join(newcomer, team)
             };
         }
+    }
+
+    /// Where one more person can play: on that team if it has a free place, or else
+    /// instead of a bot.
+    fn make_room(&mut self, team: u8) -> Option<u8> {
+        let slots = &mut self.lobby.slots;
+        if slots.iter().filter(|slot| slot.team == team).count() < MAX_PER_TEAM {
+            return Some(team);
+        }
+        let bot = slots.iter().rposition(|slot| slot.client.is_none())?;
+        Some(slots.remove(bot).team)
     }
 
     /// Each client has one thread for reading and one for writing.
@@ -552,8 +566,15 @@ impl Hall {
             let host = |slot: &&Slot| slot.client == Some(self.lobby.host);
             let host = self.lobby.slots.iter().find(host);
             info.host = host.map_or(String::new(), |slot| slot.name.clone());
-            info.players = self.lobby.slots.len() as u8;
-            info.mode = self.lobby.mode;
+            info.people = self.clients.len() as u8;
+            info.bots = self
+                .lobby
+                .slots
+                .iter()
+                .filter(|s| s.client.is_none())
+                .count() as u8;
+            info.map = self.lobby.map;
+            info.is_open = self.lobby.is_open;
             info.is_playing = self.lobby.is_playing;
         }
     }
@@ -593,6 +614,7 @@ impl Hall {
             LobbyChange::Map(map) if is_host => self.lobby.map = map,
             LobbyChange::Fog(fog) if is_host => self.lobby.fog = fog,
             LobbyChange::Turrets(on) if is_host => self.lobby.rules.turrets = on,
+            LobbyChange::Open(on) if is_host => self.lobby.is_open = on,
             LobbyChange::RepairPads(on) if is_host => self.lobby.rules.repair_pads = on,
             LobbyChange::AddBot(team) if is_host && has_room(team) => {
                 // Whichever is played least so far, for variety.

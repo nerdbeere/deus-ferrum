@@ -1,6 +1,8 @@
 //! Lets connections in: whoever says hello properly is handed on, all others are dropped.
 
-use crate::protocol::{ClientMessage, HELLO_LIMIT, Room, ServerMessage, VERSION, encode, read};
+use crate::protocol::{
+    ClientMessage, HELLO_LIMIT, Room, ServerMessage, VERSION, encode, mismatch, read,
+};
 use std::collections::HashMap;
 use std::io::{self, BufReader, Write};
 use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
@@ -140,9 +142,7 @@ fn greet(stream: TcpStream, address: IpAddr, guest: Guest) -> io::Result<(Newcom
         guest,
     };
     if version != VERSION {
-        newcomer.refuse(&format!(
-            "The host plays version {VERSION}, you have {version}."
-        ));
+        newcomer.refuse(&mismatch(&version));
         return Err(io::Error::other("other version"));
     }
     newcomer.stream.set_read_timeout(Some(SILENCE))?;

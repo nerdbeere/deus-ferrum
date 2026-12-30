@@ -10,11 +10,11 @@ mod protocol;
 mod rooms;
 mod server;
 
-pub use client::{Playout, Receiver, Sender, connect, list_rooms};
+pub use client::{Answer, Playout, Receiver, Sender, connect, list_rooms};
 pub use discovery::{Found, Search};
 pub use protocol::{
-    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Room, RoomInfo, ServerMessage, Slot,
-    Start,
+    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Room, RoomInfo, RoomList, ServerMessage,
+    Slot, Start,
 };
 pub use rooms::{Options, serve};
 pub use server::Server;

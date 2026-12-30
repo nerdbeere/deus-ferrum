@@ -6,7 +6,17 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### New
 
-- **Play online without entering an address:** the game knows its server now. You can still enter another one.
+- **Play online without entering an address:** the game knows its server now. If you run your own, tick "Another server".
+- **Play now** joins the public match where most people wait, or opens one.
+- **A list of all public matches** with map, players and bots, also of those that are already running. Below it you see how many people are online, and your ping.
+- **Public or private:** choose it when you open a match, and change it in the lobby. Friends always get in with the code.
+- **Fill with bots:** one click in the lobby evens out both sides. When a match is full, bots make room for people.
+
+### Changed
+
+- **Play at home** is one page now, for hosting and for joining in your own network.
+- The main menu shows which page is open.
+- If your version does not fit the server, the game tells you what to do.
 - The website has moved to [deusferrum.dev](https://deusferrum.dev/).
 
 ## 0.5.2 (30 December 2026)

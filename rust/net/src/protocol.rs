@@ -35,15 +35,25 @@ pub enum Room {
     },
 }
 
-/// For the list of open rooms.
+/// A room that everybody may see.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct RoomInfo {
     pub code: String,
     pub host: String,
-    pub players: u8,
-    pub mode: Mode,
+    pub people: u8,
+    pub bots: u8,
+    pub map: MapId,
     pub is_open: bool,
     pub is_playing: bool,
+    /// Length of the match so far.
+    pub seconds: u32,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct RoomList {
+    pub rooms: Vec<RoomInfo>,
+    /// Everybody on the server, also in rooms that are not in the list.
+    pub people: u16,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -66,6 +76,8 @@ pub struct Lobby {
     /// The connection that may change things.
     pub host: u32,
     pub is_playing: bool,
+    /// On an internet server: whether strangers find it in the list.
+    pub is_open: bool,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -84,6 +96,7 @@ pub enum LobbyChange {
     Fog(bool),
     Turrets(bool),
     RepairPads(bool),
+    Open(bool),
     AddBot(u8),
     Remove(u8),
     Start,
@@ -123,7 +136,7 @@ pub enum ServerMessage {
         key: u64,
     },
     /// The answer to `Room::List`.
-    Rooms(Vec<RoomInfo>),
+    Rooms(RoomList),
     /// Is anybody there?
     Ping,
     /// Why there is no connection.
@@ -135,6 +148,21 @@ pub enum ServerMessage {
     Team(Box<TeamUpdate>),
     /// The same, as it travels. The receiver unpacks it.
     Packed(Vec<u8>),
+}
+
+/// Why two versions cannot play together, and what to do about it.
+pub(crate) fn mismatch(theirs: &str) -> String {
+    let number = |version: &str| -> Vec<u32> {
+        let parts = version.split('.');
+        parts.map(|part| part.parse().unwrap_or(0)).collect()
+    };
+    // What strangers send does not have to be a version.
+    let theirs: String = theirs.chars().take(12).collect();
+    if number(&theirs) < number(VERSION) {
+        format!("This needs version {VERSION}, you have {theirs}. Restart the game to update it.")
+    } else {
+        format!("The server still has version {VERSION}, you have {theirs}. Try again later.")
+    }
 }
 
 pub fn encode(message: &impl Serialize) -> Vec<u8> {

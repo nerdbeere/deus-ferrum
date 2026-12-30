@@ -4,7 +4,7 @@ class_name Settings
 const FILE := "user://settings.cfg"
 const DEFAULTS := {
 	"player/name": "",
-	"online/server": "",
+	"online/own_server": "",
 	## A name from `Commanders`.
 	"player/commander": "Kiln",
 	"display/fullscreen": true,

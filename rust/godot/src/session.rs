@@ -8,11 +8,12 @@ use godot::classes::Image;
 use godot::classes::image::Format;
 use godot::prelude::*;
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, PORT, Playout, Room, RoomInfo, Search, Sender, Server,
-    ServerMessage, Start, connect, list_rooms,
+    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Playout, Room, RoomList, Search, Sender,
+    Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Command, Kind, Map, MapId, Mode};
+use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
@@ -67,10 +68,13 @@ impl Running {
 
 /// Open rooms of the internet server, asked for now and then.
 #[derive(Default)]
-struct RoomList {
-    rooms: Vec<RoomInfo>,
-    /// Why there is no list, or empty.
+struct Browser {
+    list: Option<RoomList>,
+    ping: Duration,
+    /// Why there is no list.
     error: String,
+    /// Which server this is about.
+    server: String,
     is_asking: bool,
     asked: Option<Instant>,
 }
@@ -96,7 +100,7 @@ struct Session {
     link: Arc<Link>,
     server: Option<Server>,
     search: Option<Search>,
-    rooms: Arc<Mutex<RoomList>>,
+    rooms: Arc<Mutex<Browser>>,
     /// Changes with every new match.
     game: Option<Gd<GameSim>>,
 }
@@ -169,49 +173,70 @@ impl Session {
     }
 
     /// Open rooms of an internet server. Call this regularly while the list is visible.
-    /// `error` says why there are none; `is_known` is false before the first answer.
+    /// `error` says why there is no list; `is_known` is false before the first answer.
     #[func]
     fn rooms(&mut self, server: GString) -> VarDictionary {
+        let server = with_port(&server);
+        let asked = server.clone();
         let mut list = lock(&self.rooms);
+        if list.server != server && !list.is_asking {
+            *list = Browser {
+                server: server.clone(),
+                ..Browser::default()
+            };
+        }
         let is_due = list.asked.is_none_or(|asked| asked.elapsed() > ASK_ROOMS);
         if is_due && !list.is_asking {
             list.is_asking = true;
             let rooms = self.rooms.clone();
-            let server = with_port(&server);
             let thread = std::thread::Builder::new().name("room list".into());
             let thread = thread.spawn(move || {
                 let answer = find(&server).and_then(|address| {
-                    list_rooms(address).map_err(|error| format!("No answer ({error})."))
+                    list_rooms(address).map_err(|error| match error.kind() {
+                        // The server has said why itself.
+                        ErrorKind::Other => error.to_string(),
+                        _ => "The server does not answer.".into(),
+                    })
                 });
-                let (found, error) = match answer {
-                    Ok(found) => (found, String::new()),
-                    Err(error) => (Vec::new(), error),
+                let (list, ping, error) = match answer {
+                    Ok(answer) => (Some(answer.list), answer.ping, String::new()),
+                    Err(error) => (None, Duration::ZERO, error),
                 };
-                *lock(&rooms) = RoomList {
-                    rooms: found,
+                *lock(&rooms) = Browser {
+                    list,
+                    ping,
                     error,
+                    server,
                     is_asking: false,
                     asked: Some(Instant::now()),
                 };
             });
             list.is_asking = thread.is_ok();
         }
-        let rooms: Array<VarDictionary> = list
-            .rooms
+        // The answer about another server may still be on its way.
+        let known = list.list.as_ref().filter(|_| list.server == asked);
+        let rooms: Array<VarDictionary> = known
             .iter()
+            .flat_map(|known| &known.rooms)
             .map(|room| {
                 vdict! {
                     "code": room.code.as_str(),
                     "host": room.host.as_str(),
-                    "players": room.players as i64,
-                    "mode": room.mode as i64,
+                    "people": room.people as i64,
+                    "bots": room.bots as i64,
+                    "map": room.map as i64,
+                    "is_playing": room.is_playing,
+                    "minutes": room.seconds as i64 / 60,
+                    "is_full": room.people as usize >= 2 * MAX_PER_TEAM,
                 }
             })
             .collect();
         vdict! {
             "rooms": rooms,
-            "is_known": list.asked.is_some(),
-            "error": list.error.as_str(),
+            "people": known.map_or(0, |known| known.people as i64),
+            "ping": list.ping.as_millis() as i64,
+            "is_known": known.is_some(),
+            "error": if list.server == asked { list.error.as_str() } else { "" },
         }
     }
 
@@ -302,6 +327,7 @@ impl Session {
             "repair_pads": lobby.rules.repair_pads,
             "is_host": lobby.host == state.me,
             "code": state.code.as_str(),
+            "is_open": lobby.is_open,
             "can_start": has(0) && has(1),
             "slots": slots,
         }
@@ -363,6 +389,12 @@ impl Session {
     #[func]
     fn set_fog(&self, fog: bool) {
         self.change(LobbyChange::Fog(fog));
+    }
+
+    /// Whether strangers find the room in the list of the server.
+    #[func]
+    fn set_open(&self, fog: bool) {
+        self.change(LobbyChange::Open(fog));
     }
 
     /// Whether commanders may build turrets.

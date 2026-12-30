@@ -1,7 +1,7 @@
 //! A connection to a server.
 
 use crate::pack::Unpacker;
-use crate::protocol::{ClientMessage, Room, RoomInfo, ServerMessage, VERSION, encode, read};
+use crate::protocol::{ClientMessage, Room, RoomList, ServerMessage, VERSION, encode, read};
 use hb_sim::DT;
 use std::io::{self, BufReader, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
@@ -52,7 +52,14 @@ impl Receiver {
 }
 
 pub fn connect(address: SocketAddr, name: &str, room: Room) -> io::Result<(Arc<Sender>, Receiver)> {
-    let stream = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT)?;
+    greet(
+        TcpStream::connect_timeout(&address, CONNECT_TIMEOUT)?,
+        name,
+        room,
+    )
+}
+
+fn greet(stream: TcpStream, name: &str, room: Room) -> io::Result<(Arc<Sender>, Receiver)> {
     stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(SILENCE))?;
     stream.set_write_timeout(Some(SILENCE))?;
@@ -70,11 +77,22 @@ pub fn connect(address: SocketAddr, name: &str, room: Room) -> io::Result<(Arc<S
     Ok((sender, receiver))
 }
 
-/// The rooms of an internet server that everyone may join.
-pub fn list_rooms(address: SocketAddr) -> io::Result<Vec<RoomInfo>> {
-    let (_, mut receiver) = connect(address, "", Room::List)?;
+/// What an internet server says about itself.
+pub struct Answer {
+    pub list: RoomList,
+    /// There and back.
+    pub ping: Duration,
+}
+
+/// The rooms of an internet server that everyone may see.
+pub fn list_rooms(address: SocketAddr) -> io::Result<Answer> {
+    let start = Instant::now();
+    let stream = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT)?;
+    // The systems do this among themselves, so nobody's program adds to it.
+    let ping = start.elapsed();
+    let (_, mut receiver) = greet(stream, "", Room::List)?;
     match receiver.receive()? {
-        ServerMessage::Rooms(rooms) => Ok(rooms),
+        ServerMessage::Rooms(list) => Ok(Answer { list, ping }),
         ServerMessage::Refused(reason) => Err(io::Error::other(reason)),
         _ => Err(io::Error::other("unexpected answer")),
     }

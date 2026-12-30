@@ -32,9 +32,12 @@ var _lobby_options: MatchOptions
 var _lobby_commander := CommanderChoice.new()
 var _teams: Array[VBoxContainer] = []
 var _start: Button
+var _fill: Button
 var _lobby_hint: Label
 var _lobby_code := HBoxContainer.new()
 var _code_label: Label
+var _copy: Button
+var _public := CheckBox.new()
 var _shown_lobby := {}
 ## Set when the match starts without showing the lobby: what is still to be set up.
 var _quick_start := {}
@@ -50,7 +53,7 @@ func _ready() -> void:
 	_online.create.connect(func(server: String, is_open: bool) -> void: session.create_room(server, _name.text, is_open))
 	_online.join.connect(func(server: String, code: String) -> void: session.join_room(server, code, _name.text))
 	_add_page("online", "Play online", _online)
-	_add_page("join", "Join at home", _build_join())
+	_add_page("local", "Play at home", _build_local())
 	_add_page("settings", "Settings", SettingsPage.new())
 	_add_page("licenses", "Licenses", _build_licenses())
 	_add_page("lobby", "Before the match", _build_lobby(), true)
@@ -93,7 +96,7 @@ func _process(delta: float) -> void:
 	if updater.state == Updater.State.DOWNLOADING:
 		_update_label.text = "Downloading version %s  %d%%" % [updater.version, roundi(updater.progress() * 100.0)]
 	_wait -= delta
-	if _page == "join" and _wait <= 0.0:
+	if _page == "local" and _wait <= 0.0:
 		_wait = 0.25
 		_update_found()
 
@@ -113,6 +116,8 @@ func _open(page: String) -> void:
 	_page = page
 	for name in _pages:
 		_pages[name].visible = name == page
+	for name in _entries:
+		_entries[name].add_theme_color_override("font_color", Style.EMBER if name == page else Style.DIM)
 	if page == "":
 		return
 	var panel := _pages[page]
@@ -151,9 +156,8 @@ func _build_home() -> void:
 	_home.add_child(logo)
 	_home.add_child(_gap(30))
 	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
-	_add_entry("online", "Play online", "Meet friends over the internet.", _open.bind("online"))
-	_add_entry("host", "Host at home", "Others in your network can join.", _host)
-	_add_entry("join", "Join at home", "Find matches in your network.", _open.bind("join"))
+	_add_entry("online", "Play online", "Join others over the internet, or meet your friends.", _open.bind("online"))
+	_add_entry("local", "Play at home", "Everybody in the same network, without the internet.", _open.bind("local"))
 	_add_entry("settings", "Settings", "Display, sound and controls.", _open.bind("settings"))
 	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
 	_home.add_child(_gap(8))
@@ -259,11 +263,15 @@ func _join(address: String) -> void:
 		session.join(address, _name.text)
 
 
-func _build_join() -> Control:
+func _build_local() -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(480, 0)
 	column.add_theme_constant_override("separation", 10)
-	column.add_child(Style.heading("In your network"))
+	var host := Style.button("Host a match", _host)
+	host.tooltip_text = "Others in your network find it in their list."
+	host.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(host)
+	column.add_child(Style.heading("Matches in your network"))
 	_found = VBoxContainer.new()
 	_found.custom_minimum_size = Vector2(0, 170)
 	column.add_child(_found)
@@ -295,7 +303,7 @@ func _update_found() -> void:
 		button.disabled = found.is_playing or not found.fits
 		_found.add_child(button)
 	if matches.is_empty():
-		var text := Style.label("Searching. Nobody answers yet.", 16, Color(Style.BONE, 0.5))
+		var text := Style.label("Searching. No matches yet.", 16, Color(Style.BONE, 0.5))
 		_found.add_child(text)
 
 
@@ -330,7 +338,20 @@ func _build_lobby() -> Control:
 	_lobby_code.add_child(Style.label("Code for your friends", 16, Color(Style.BONE, 0.65)))
 	_code_label = Style.label("", 28, Style.WHITE_HEAT)
 	_lobby_code.add_child(_code_label)
-	_lobby_code.add_child(Style.button("Copy", func() -> void: DisplayServer.clipboard_set(_code_label.text)))
+	_copy = Style.button("Copy", func() -> void:
+		DisplayServer.clipboard_set(_code_label.text)
+		_copy.text = "Copied"
+		get_tree().create_timer(1.5).timeout.connect(func() -> void: _copy.text = "Copy")
+	)
+	_copy.custom_minimum_size = Vector2(80, 0)
+	_lobby_code.add_child(_copy)
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lobby_code.add_child(space)
+	_public.text = "Public match"
+	_public.tooltip_text = "Everybody finds it in the list. Otherwise only friends with the code get in."
+	_public.toggled.connect(session.set_open)
+	_lobby_code.add_child(_public)
 	_lobby_hint = Style.label("", 15, Color(Style.BONE, 0.65))
 	_lobby_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lobby_hint.custom_minimum_size = Vector2(0, 24)
@@ -338,10 +359,23 @@ func _build_lobby() -> Control:
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	buttons.add_child(Style.button("Leave", session.leave))
+	_fill = Style.button("Fill with bots", _fill_with_bots)
+	_fill.tooltip_text = "Adds bots until both sides are equal. They make room when more people join than fit."
+	buttons.add_child(_fill)
 	_start = Style.button("Start", session.start)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(_start)
 	return row
+
+
+## As many on both sides, and at least one.
+func _fill_with_bots() -> void:
+	var sizes := [0, 0]
+	for slot: Dictionary in session.lobby().slots:
+		sizes[slot.team] += 1
+	for team in 2:
+		for i in maxi(sizes.max(), 1) - sizes[team]:
+			session.add_bot(team)
 
 
 func _update_lobby() -> void:
@@ -374,10 +408,16 @@ func _update_lobby() -> void:
 	_lobby_commander.display(Commanders.preferred())
 	_lobby_code.visible = lobby.code != ""
 	_code_label.text = lobby.code
+	_public.set_pressed_no_signal(lobby.is_open)
+	_public.disabled = not is_host
+	_fill.visible = is_host
+	_fill.disabled = sizes[0] == sizes[1]
 	_start.disabled = not is_host or not lobby.can_start
 	_start.text = "Start" if is_host else "The host starts"
 	if not lobby.can_start:
 		_lobby_hint.text = "Both sides need at least one player. Bots count."
+	elif is_host and lobby.is_open:
+		_lobby_hint.text = "Others find this match in the list and can join until you start."
 	elif is_host and lobby.code != "":
 		_lobby_hint.text = "Start when everybody is here."
 	elif is_host:

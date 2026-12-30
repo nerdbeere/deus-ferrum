@@ -3,9 +3,10 @@
 
 use crate::admin::{self, Desk, Order, Report, RoomState};
 use crate::door::{self, Limits, Newcomer};
-use crate::protocol::{Room, RoomInfo, ServerMessage, encode};
+use crate::protocol::{Room, RoomInfo, RoomList, ServerMessage, encode};
 use crate::server::{Hall, Newcomers};
-use hb_sim::Mode;
+use hb_sim::{MapId, Mode};
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::net::{Shutdown, TcpListener};
@@ -138,13 +139,29 @@ impl Rooms {
     }
 
     fn list(&self, mut newcomer: Newcomer) {
-        let infos = self.lock();
-        let infos = infos.values().filter_map(|entry| entry.info.lock().ok());
-        let open = infos.filter(|info| info.is_open && !info.is_playing);
-        let open: Vec<RoomInfo> = open.take(MOST_LISTED).map(|info| info.clone()).collect();
+        let mut list = RoomList {
+            rooms: Vec::new(),
+            people: 0,
+        };
+        for entry in self.lock().values() {
+            let (Ok(info), Ok(report)) = (entry.info.lock(), entry.report.lock()) else {
+                continue;
+            };
+            list.people += info.people as u16;
+            if info.is_open && info.people > 0 {
+                list.rooms.push(RoomInfo {
+                    seconds: report.seconds as u32,
+                    ..info.clone()
+                });
+            }
+        }
+        // Those that still can be joined first, and among them the ones with most people.
+        let order = |info: &RoomInfo| (info.is_playing, Reverse(info.people), info.code.clone());
+        list.rooms.sort_by_cached_key(order);
+        list.rooms.truncate(MOST_LISTED);
         let _ = newcomer
             .stream
-            .write_all(&encode(&ServerMessage::Rooms(open)));
+            .write_all(&encode(&ServerMessage::Rooms(list)));
         let _ = newcomer.stream.shutdown(Shutdown::Both);
     }
 
@@ -179,10 +196,12 @@ impl Rooms {
         let info = Arc::new(Mutex::new(RoomInfo {
             code: code.clone(),
             host: String::new(),
-            players: 0,
-            mode: Mode::Lanes,
+            people: 0,
+            bots: 0,
+            map: MapId::OneLane,
             is_open,
             is_playing: false,
+            seconds: 0,
         }));
         let (newcomers, arrivals) = mpsc::channel();
         let mut hall = Hall::new(Mode::Lanes, arrivals, Some(info.clone()));
