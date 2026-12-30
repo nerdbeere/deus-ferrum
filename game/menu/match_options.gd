@@ -35,10 +35,10 @@ func _ready() -> void:
 	modes.add_theme_constant_override("separation", 8)
 	add_child(modes)
 	for mode: int in MODES:
-		var card := _card(func() -> void: mode_chosen.emit(mode))
+		var card := card(func() -> void: mode_chosen.emit(mode))
 		card.custom_minimum_size = Vector2(0, 116)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var column := _inside(card)
+		var column := inside(card)
 		column.add_child(Style.title(MODES[mode][0], 28))
 		var text := Style.label(MODES[mode][1], 14, Color(Style.BONE, 0.8))
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -52,10 +52,10 @@ func _ready() -> void:
 	add_child(maps)
 	var names := _session.map_names()
 	for i in names.size():
-		var card := _card(func() -> void: map_chosen.emit(i))
+		var card := card(func() -> void: map_chosen.emit(i))
 		card.custom_minimum_size = PICTURE_SIZE + Vector2(12, 34)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var column := _inside(card)
+		var column := inside(card)
 		var picture := TextureRect.new()
 		picture.custom_minimum_size = PICTURE_SIZE
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -93,7 +93,7 @@ func display(mode: int, map: int, fog: bool, may_change: bool) -> void:
 	_fog.disabled = not may_change
 
 
-static func _card(action: Callable) -> Button:
+static func card(action: Callable) -> Button:
 	var card := Style.button("", action)
 	card.toggle_mode = true
 	var plain := Style.box(Color(Style.IRON, 0.55), Color(Style.BRASS, 0.35), 1, 6)
@@ -109,7 +109,7 @@ static func _card(action: Callable) -> Button:
 	return card
 
 
-static func _inside(card: Button) -> VBoxContainer:
+static func inside(card: Button) -> VBoxContainer:
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right", "top", "bottom"]:

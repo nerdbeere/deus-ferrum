@@ -4,6 +4,8 @@ class_name Settings
 const FILE := "user://settings.cfg"
 const DEFAULTS := {
 	"player/name": "",
+	## A name from `Commanders`.
+	"player/commander": "Kiln",
 	"display/fullscreen": true,
 	"display/vsync": false,
 	"display/max_fps": 0,

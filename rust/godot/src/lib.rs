@@ -144,6 +144,8 @@ impl GameSim {
     #[constant]
     const ERUPTION: i64 = EffectKind::Eruption as i64;
     #[constant]
+    const CRASH: i64 = EffectKind::Crash as i64;
+    #[constant]
     const COMMANDER_SHOT: i64 = snapshot::COMMANDER_SHOT as i64;
 
     #[constant]
@@ -311,7 +313,7 @@ impl GameSim {
             for unit in &self.snapshot.units {
                 let size = match unit.kind {
                     Kind::Core => 9,
-                    Kind::Commander => 7,
+                    Kind::Kiln | Kind::Barrow => 7,
                     Kind::Colossus | Kind::Bastion | Kind::Factory => 5,
                     _ if unit.kind.is_mobile() => 2,
                     _ => 3,

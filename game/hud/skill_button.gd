@@ -6,7 +6,7 @@ signal pressed
 ## With the right mouse button.
 signal taken_back
 
-enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, PICTURE }
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
 
@@ -133,6 +133,34 @@ func _draw_symbol(ink: Color, hot: Color) -> void:
 			_shape([Vector2(-24, 21), Vector2(-9, 0), Vector2(9, 0), Vector2(24, 21)], ink.darkened(0.3))
 			_shape([Vector2(-7, 0), Vector2(-11, -22), Vector2(-2, -13), Vector2(1, -25), Vector2(5, -12), Vector2(12, -20), Vector2(7, 0)], hot)
 			_shape([Vector2(-5, 2), Vector2(5, 2), Vector2(9, 21), Vector2(-3, 21)], hot)
+		Symbol.HOPPER:
+			_shape([Vector2(-22, -4), Vector2(22, -4), Vector2(15, 21), Vector2(-15, 21)], ink)
+			_shape([Vector2(-17, -7), Vector2(-15, -17), Vector2(-5, -14), Vector2(-3, -7)], hot)
+			_shape([Vector2(-1, -7), Vector2(3, -23), Vector2(12, -19), Vector2(10, -7)], hot.darkened(0.25))
+			_shape([Vector2(12, -7), Vector2(15, -14), Vector2(20, -7)], hot)
+		Symbol.HOOK:
+			for i in 3:
+				_shape([Vector2(-25 + i * 9, 18 - i * 9), Vector2(-19 + i * 9, 12 - i * 9), Vector2(-15 + i * 9, 16 - i * 9), Vector2(-21 + i * 9, 22 - i * 9)], ink)
+			_shape([Vector2(0, -2), Vector2(4, -20), Vector2(22, -24), Vector2(12, -15), Vector2(10, -4)], hot)
+			_shape([Vector2(4, 4), Vector2(12, 2), Vector2(17, -4), Vector2(25, -14), Vector2(22, 4), Vector2(10, 12)], hot)
+		Symbol.DEVOUR:
+			_shape([Vector2(-23, -4), Vector2(-15, -20), Vector2(15, -20), Vector2(23, -4)], ink)
+			_shape([Vector2(-19, 14), Vector2(19, 14), Vector2(11, 23), Vector2(-11, 23)], ink)
+			for i in 4:
+				var x := -20.0 + i * 10.0
+				_shape([Vector2(x, -4), Vector2(x + 10, -4), Vector2(x + 5, 7)], ink)
+				if i < 3:
+					_shape([Vector2(x + 5, 14), Vector2(x + 15, 14), Vector2(x + 10, 3)], hot)
+		Symbol.STAMPEDE:
+			_shape([Vector2(-6, -16), Vector2(14, -14), Vector2(24, 0), Vector2(14, 8), Vector2(-6, 8)], ink)
+			for i in 3:
+				_shape([Vector2(-4 + i * 9, 8), Vector2(2 + i * 9, 8), Vector2(-4 + i * 9, 22)], ink)
+				_shape([Vector2(-26, -14 + i * 10), Vector2(-10, -13 + i * 10), Vector2(-26, -9 + i * 10)], hot)
+		Symbol.AVALANCHE:
+			_shape([Vector2(-10, -24), Vector2(6, -21), Vector2(4, -8), Vector2(-11, -10)], hot)
+			_shape([Vector2(8, -13), Vector2(20, -16), Vector2(23, -3), Vector2(11, -1)], hot.darkened(0.25))
+			_shape([Vector2(-23, -10), Vector2(-14, -7), Vector2(-14, 2), Vector2(-24, 1)], hot.darkened(0.25))
+			_shape([Vector2(-26, 22), Vector2(-15, 8), Vector2(-6, 14), Vector2(3, 4), Vector2(13, 13), Vector2(20, 9), Vector2(27, 22)], ink)
 		Symbol.ATTACK:
 			_shape([Vector2(20, -22), Vector2(22, -13), Vector2(-6, 13), Vector2(-13, 6)], ink)
 			_shape([Vector2(-15, 0), Vector2(-1, 14), Vector2(-5, 18), Vector2(-19, 4)], hot)

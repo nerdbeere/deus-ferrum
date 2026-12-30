@@ -16,10 +16,6 @@ const JUMP_SECONDS := 0.4
 ## Between these camera distances, unit models give way to icons.
 const ICONS_FROM := 95.0
 const ICONS_ONLY := 115.0
-const SLAG_SHOT := 0
-const STOKE := 1
-const PISTON_DASH := 2
-const ERUPTION := 3
 const FIRE := Color(1.0, 0.55, 0.15)
 const ATTACK_RED := Color(1.0, 0.25, 0.15)
 const GOOD := Color(0.35, 1.0, 0.45)
@@ -490,11 +486,11 @@ func _aim(ability: int) -> void:
 
 func _cast() -> void:
 	sim.cast(_ability, _ground_at(_mouse()))
-	var sound: String = Commanders.of(GameSim.COMMANDER).abilities[_ability].sound
+	var sound: String = Commanders.of(sim.commander_kind()).abilities[_ability].sound
 	if sound != "":
 		Sounds.play_at(sound, sim.unit_position(sim.commander(), 1.0))
 	# Follow-up steering would walk back out of a dash.
-	if _ability == PISTON_DASH:
+	if sim.ability_aim(_ability) == GameSim.AIM_DASH:
 		_steer_wait = maxf(_steer_wait, 0.35) if _steer_wait != INF else INF
 	_cancel()
 
@@ -531,15 +527,16 @@ func _update_aim(alpha: float) -> void:
 		Mode.AIM:
 			var reach := sim.ability_range(_ability)
 			var radius := sim.ability_radius(_ability)
-			match _ability:
-				SLAG_SHOT, PISTON_DASH:
+			var aim := sim.ability_aim(_ability)
+			match aim:
+				GameSim.AIM_LINE, GameSim.AIM_DASH:
 					var way := mouse - from
-					var length := reach if _ability == SLAG_SHOT else clampf(way.length(), 5.0, reach)
+					var length := reach if aim == GameSim.AIM_LINE else clampf(way.length(), 5.0, reach)
 					to = from + way.normalized() * length
 					line_width = radius
-				STOKE:
+				GameSim.AIM_AROUND:
 					circles.append(Vector4(from.x, from.y, radius, 2))
-				ERUPTION:
+				GameSim.AIM_AREA:
 					var at := from + (mouse - from).limit_length(reach)
 					circles.append(Vector4(from.x, from.y, reach, 1))
 					circles.append(Vector4(at.x, at.y, radius, 2))
@@ -552,7 +549,7 @@ func _update_aim(alpha: float) -> void:
 			else:
 				circles.append(Vector4(mouse.x, mouse.y, 1.6 * _marker_scale(), 1))
 				if selection.has(sim.commander()):
-					circles.append(Vector4(from.x, from.y, sim.reach(GameSim.COMMANDER), 1))
+					circles.append(Vector4(from.x, from.y, sim.reach(sim.commander_kind()), 1))
 		Mode.BUILD:
 			color = GOOD if sim.can_build(_structure, mouse) else BAD
 			circles.append(Vector4(mouse.x, mouse.y, sim.unit_radius(_structure) + 0.4, 2))
@@ -683,12 +680,12 @@ func _show_marker(at: Vector2, attack: bool) -> void:
 	_marker_tween.tween_callback(_marker.hide)
 
 
-## The commander lights up the ground around it, more so when it is hot.
+## The commander lights up the ground around it; Kiln more so when it is hot.
 func _update_furnace_light(alpha: float) -> void:
 	_furnace_light.visible = sim.commander() >= 0 and _camera.distance < ICONS_ONLY
 	if _furnace_light.visible:
 		_furnace_light.position = sim.unit_position(sim.commander(), alpha) + Vector3(0, 2.6, 0)
-		_furnace_light.light_energy = 0.7 + sim.heat() * 3.0
+		_furnace_light.light_energy = 0.7 + (sim.charge() * 3.0 if sim.commander_kind() == GameSim.KILN else 0.0)
 
 
 func _make_place_markers() -> MultiMesh:

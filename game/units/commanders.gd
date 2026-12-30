@@ -1,10 +1,14 @@
 class_name Commanders
 ## Everything the interface shows about each commander. A new one only needs an entry here.
 
+const BONE := Color(0.88, 0.72, 0.46)
+
 const LIST := {
-	GameSim.COMMANDER: {
+	GameSim.KILN: {
 		"name": "Kiln",
 		"title": "Kiln, the Walking Foundry",
+		"summary": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
+		"charge_colors": [Color(0.75, 0.22, 0.06), Color(1.0, 0.72, 0.25)],
 		## Copy of `brand/crests/kiln.svg`.
 		"crest": preload("res://game/ui/crest_kiln.svg"),
 		"passive": {
@@ -39,8 +43,62 @@ const LIST := {
 			},
 		],
 	},
+	GameSim.BARROW: {
+		"name": "Barrow",
+		"title": "Barrow, the Wreck Eater",
+		"summary": "Lives off wrecks. Weak when empty, hard to stop when full.",
+		"charge_colors": [Color(0.42, 0.36, 0.30), BONE],
+		## Copy of `brand/crests/barrow.svg`.
+		"crest": preload("res://game/ui/crest_barrow.svg"),
+		"passive": {
+			"symbol": SkillButton.Symbol.HOPPER,
+			"tip": "Hopper (passive)\nReclaimed wrecks fill Barrow's hopper. The fuller it is, the less\ndamage Barrow takes and the harder its attacks hit.",
+		},
+		"abilities": [
+			{
+				"symbol": SkillButton.Symbol.HOOK,
+				"tip": "Hook\nA claw on a chain. Pulls the first enemy it meets to Barrow,\nexcept giants and buildings.",
+				"accent": BONE,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.DEVOUR,
+				"tip": "Devour\nSwallows all wrecks around Barrow at once and repairs it,\nmore so the more there is to eat.",
+				"accent": BONE,
+				"sound": "crash",
+			},
+			{
+				"symbol": SkillButton.Symbol.STAMPEDE,
+				"tip": "Stampede\nRuns much faster for 3 seconds and tramples enemies nearby.",
+				"accent": BONE,
+				"sound": "dash",
+			},
+			{
+				"symbol": SkillButton.Symbol.AVALANCHE,
+				"tip": "Avalanche (ultimate)\nHurls the whole load. An empty hopper does little damage,\na full one more than four times as much.",
+				"accent": Color(1.0, 0.30, 0.16),
+				"sound": "",
+			},
+		],
+	},
 }
 
 
 static func of(kind: int) -> Dictionary:
 	return LIST[kind]
+
+
+static func find(name: String) -> int:
+	for kind: int in LIST:
+		if LIST[kind].name == name:
+			return kind
+	return GameSim.KILN
+
+
+## The one the player used last.
+static func preferred() -> int:
+	return find(Settings.read("player/commander"))
+
+
+static func prefer(kind: int) -> void:
+	Settings.write("player/commander", LIST[kind].name)

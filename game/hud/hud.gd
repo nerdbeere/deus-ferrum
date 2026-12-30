@@ -38,7 +38,7 @@ var _title: Label
 var _crest: TextureRect
 var _metal: Label
 var _health: Control
-var _heat: Control
+var _charge: Control
 var _passive: SkillButton
 var _abilities: Array[SkillButton] = []
 var _attack: SkillButton
@@ -73,7 +73,7 @@ var _drag_box: Panel
 var _wait := 0.0
 var _health_share := 1.0
 var _shield_share := 0.0
-var _heat_share := 0.0
+var _charge_share := 0.0
 var _is_hot := false
 var _full_health := 1.0
 
@@ -93,7 +93,7 @@ func _ready() -> void:
 func build(sim: GameSim, is_host: bool) -> void:
 	_is_host = is_host
 	_has_factories = sim.has_factories()
-	_commander = Commanders.of(GameSim.COMMANDER)
+	_commander = Commanders.of(sim.commander_kind())
 	_add_top_bar(sim)
 	_add_commander_panel()
 	_add_command_panel()
@@ -116,10 +116,10 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_health_share = sim.commander_health()
 	_shield_share = sim.shield()
 	_full_health = sim.full_health()
-	_heat_share = sim.heat()
+	_charge_share = sim.charge()
 	_is_hot = sim.is_melting_down()
 	_health.queue_redraw()
-	_heat.queue_redraw()
+	_charge.queue_redraw()
 	_passive.is_active = _is_hot
 	var is_alive := sim.commander() >= 0
 	# Burnt out until the commander is back.
@@ -316,8 +316,8 @@ func _add_commander_panel() -> void:
 
 	_health = _bar(18, _draw_health)
 	column.add_child(_health)
-	_heat = _bar(8, _draw_heat)
-	column.add_child(_heat)
+	_charge = _bar(8, _draw_charge)
+	column.add_child(_charge)
 
 
 func _add_top_bar(sim: GameSim) -> void:
@@ -597,10 +597,10 @@ func _draw_health() -> void:
 	_health.draw_string(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12)
 
 
-func _draw_heat() -> void:
-	var size := _heat.size
-	_heat.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.05))
-	var color := Color(0.75, 0.22, 0.06).lerp(Color(1.0, 0.72, 0.25), _heat_share)
+func _draw_charge() -> void:
+	var size := _charge.size
+	_charge.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.05))
+	var color: Color = _commander.charge_colors[0].lerp(_commander.charge_colors[1], _charge_share)
 	if _is_hot:
 		color = Color(1.0, 0.85, 0.5).lerp(FIRE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02))
-	_heat.draw_rect(Rect2(0, 0, size.x * _heat_share, size.y), color)
+	_charge.draw_rect(Rect2(0, 0, size.x * _charge_share, size.y), color)

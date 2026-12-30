@@ -20,6 +20,7 @@ var _update_button: Button
 var _wait := 0.0
 
 var _solo: MatchOptions
+var _solo_commander := CommanderChoice.new()
 var _solo_choice := { "mode": Session.MODE_RTS, "map": 0, "fog": true, "size": 1 }
 var _size_label: Label
 var _found: VBoxContainer
@@ -27,6 +28,7 @@ var _address := LineEdit.new()
 var _shown_matches: Array = []
 
 var _lobby_options: MatchOptions
+var _lobby_commander := CommanderChoice.new()
 var _teams: Array[VBoxContainer] = []
 var _start: Button
 var _lobby_hint: Label
@@ -172,6 +174,11 @@ func _add_entry(name: String, text: String, hint: String, action: Callable) -> v
 func _build_solo() -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
+	_solo_commander.chosen.connect(func(kind: int) -> void:
+		Commanders.prefer(kind)
+		_show_solo()
+	)
+	column.add_child(_solo_commander)
 	_solo = MatchOptions.create(session)
 	_solo.custom_minimum_size = Vector2(590, 0)
 	_solo.mode_chosen.connect(_choose_solo.bind("mode"))
@@ -212,6 +219,7 @@ func _change_size(by: int) -> void:
 
 
 func _show_solo() -> void:
+	_solo_commander.display(Commanders.preferred())
 	_solo.display(_solo_choice.mode, _solo_choice.map, _solo_choice.fog, true)
 	_size_label.text = "%d vs %d" % [_solo_choice.size, _solo_choice.size]
 
@@ -298,6 +306,8 @@ func _build_lobby() -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	row.add_child(column)
+	_lobby_commander.chosen.connect(_choose_in_lobby)
+	column.add_child(_lobby_commander)
 	_lobby_options = MatchOptions.create(session)
 	_lobby_options.custom_minimum_size = Vector2(560, 0)
 	_lobby_options.mode_chosen.connect(session.set_mode)
@@ -323,8 +333,13 @@ func _update_lobby() -> void:
 		return
 	_shown_lobby = lobby
 	var sizes := [0, 0]
-	for slot in lobby.slots:
+	for i: int in lobby.slots.size():
+		var slot: Dictionary = lobby.slots[i]
 		sizes[slot.team] += 1
+		if slot.is_me and slot.commander != Commanders.preferred():
+			# The server answers with a new lobby.
+			session.set_commander(i, Commanders.preferred())
+			return
 	if not _quick_start.is_empty():
 		_prepare_quick_start(lobby, sizes)
 		return
@@ -339,6 +354,7 @@ func _update_lobby() -> void:
 			if sizes[team] < MAX_PER_TEAM:
 				_teams[team].add_child(Style.button("+ Bot", session.add_bot.bind(team)))
 	_lobby_options.display(lobby.mode, lobby.map, lobby.fog, is_host)
+	_lobby_commander.display(Commanders.preferred())
 	_start.disabled = not is_host or not lobby.can_start
 	_start.text = "Start" if is_host else "The host starts"
 	if not lobby.can_start:
@@ -365,6 +381,18 @@ func _prepare_quick_start(lobby: Dictionary, sizes: Array) -> void:
 
 func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
 	var row := HBoxContainer.new()
+	var crest := CommanderChoice.crest(slot.commander, 24)
+	crest.mouse_filter = Control.MOUSE_FILTER_STOP
+	crest.tooltip_text = Commanders.of(slot.commander).title
+	row.add_child(crest)
+	if is_host and slot.is_bot:
+		crest.tooltip_text += "\nClick for another commander"
+		crest.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		crest.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				var kinds := Commanders.LIST.keys()
+				session.set_commander(index, kinds[(kinds.find(slot.commander) + 1) % kinds.size()])
+		)
 	var label := Style.label(slot.name, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.clip_text = true
@@ -380,6 +408,15 @@ func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
 		kick.tooltip_text = "Remove"
 		row.add_child(kick)
 	return row
+
+
+func _choose_in_lobby(kind: int) -> void:
+	Commanders.prefer(kind)
+	_lobby_commander.display(kind)
+	var lobby := session.lobby()
+	for i: int in lobby.slots.size():
+		if lobby.slots[i].is_me:
+			session.set_commander(i, kind)
 
 
 func _own_address() -> String:

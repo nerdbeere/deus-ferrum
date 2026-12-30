@@ -339,9 +339,13 @@ impl Hall {
             LobbyChange::Map(map) if is_host => self.lobby.map = map,
             LobbyChange::Fog(fog) if is_host => self.lobby.fog = fog,
             LobbyChange::AddBot(team) if is_host && has_room(team) => {
-                // Every commander in turn, starting with the one players do not start with.
-                let bots = self.lobby.slots.iter().filter(|s| s.client.is_none());
-                let commander = Kind::COMMANDERS[(bots.count() + 1) % Kind::COMMANDERS.len()];
+                // Whichever is played least so far, for variety.
+                let slots = &self.lobby.slots;
+                let played = |kind: Kind| slots.iter().filter(|s| s.commander == kind).count();
+                let commander = Kind::COMMANDERS
+                    .into_iter()
+                    .min_by_key(|&kind| played(kind));
+                let commander = commander.expect("there are commanders");
                 self.lobby.slots.push(Slot {
                     name: "Bot".into(),
                     team,
