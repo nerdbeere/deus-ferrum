@@ -74,10 +74,15 @@ func _ready() -> void:
 	add_child(_fog)
 
 
+## Make the picture of one more map, if any is missing. One per frame keeps things smooth.
+static func prepare(session: Session) -> void:
+	if _pictures.size() < session.map_names().size():
+		_pictures.append(ImageTexture.create_from_image(session.map_picture(_pictures.size())))
+
+
 func _process(_delta: float) -> void:
-	# One picture per frame keeps the menu smooth.
-	if is_visible_in_tree() and _pictures.size() < _maps.size():
-		_pictures.append(ImageTexture.create_from_image(_session.map_picture(_pictures.size())))
+	if is_visible_in_tree():
+		prepare(_session)
 	for i in _pictures.size():
 		_pictures_shown[i].texture = _pictures[i]
 

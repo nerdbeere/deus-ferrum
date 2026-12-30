@@ -31,8 +31,8 @@ func _ready() -> void:
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	front.add_child(_curtain)
 	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_move_curtain(0.0, 1.2)
-	Sounds.music("hymn")
+	_curtain.color.a = 0.0
+	front.add_child(Splash.create(session))
 
 
 func _process(_delta: float) -> void:

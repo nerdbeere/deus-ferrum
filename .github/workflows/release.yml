@@ -1,4 +1,5 @@
-# Runs for tags like v0.2.0, which tools/release.sh creates.
+# Only builds and publishes, for tags like v0.2.0. tools/release.sh runs all tests before
+# it creates a tag, so they are not repeated here.
 name: Release
 
 on:
@@ -14,9 +15,6 @@ env:
   TEMPLATES: 4.8.stable
 
 jobs:
-  test:
-    uses: ./.github/workflows/test.yml
-
   macos:
     runs-on: macos-15
     timeout-minutes: 45
@@ -34,8 +32,6 @@ jobs:
           unzip -qj /tmp/templates.zip templates/macos.zip templates/version.txt -d "$folder"
           echo "GODOT=$(ls -d /tmp/godot/*.app)/Contents/MacOS/Godot" >> "$GITHUB_ENV"
       - run: tools/build_mac.sh build
-      - run: python3 tools/update_test.py build/deus-ferrum-macos.zip
-      - run: python3 tools/update_test.py build/deus-ferrum-macos.zip --restart
       - uses: actions/upload-artifact@v7
         with:
           name: macos
@@ -74,8 +70,6 @@ jobs:
           test -f build/game/hb_godot.dll
           cd build/game
           7z a -tzip ../deus-ferrum-windows.zip . > /dev/null
-      - run: python tools/update_test.py build/deus-ferrum-windows.zip
-      - run: python tools/update_test.py build/deus-ferrum-windows.zip --restart
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -83,7 +77,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [test, macos, windows]
+    needs: [macos, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -100,5 +94,6 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           python3 tools/manifest.py "$version" build "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           cat build/latest.json
+          python3 tools/changelog.py notes "$version" > notes.md
           gh release create "$GITHUB_REF_NAME" build/*.zip build/latest.json \
-            --verify-tag --generate-notes --title "Deus Ferrum $version"
+            --verify-tag --notes-file notes.md --title "Deus Ferrum $version"

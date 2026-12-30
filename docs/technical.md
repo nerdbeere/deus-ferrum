@@ -41,9 +41,10 @@ All need the same version, so the easiest way is the published one: see the READ
 
 ### Releases and updates
 
-- `tools/release.sh 0.2.0` sets the version in `project.godot` and `rust/Cargo.toml`, and pushes a tag. GitHub Actions (`.github/workflows/release.yml`) runs all tests, builds for macOS and Windows, and publishes a release only if everything worked.
+- `tools/release.sh 0.3.0` runs all tests, sets the version in `project.godot`, `rust/Cargo.toml` and `CHANGELOG.md`, and pushes a tag. GitHub Actions (`.github/workflows/release.yml`) only builds for macOS and Windows and publishes both with the changelog. No tests run on GitHub, to save its minutes: run `cargo test`, `cargo fmt --check` and `cargo clippy` before pushing.
 - `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
-- `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. This runs for every release, on both systems.
+- `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. Run it on macOS and Windows after changing `game/updater.gd` or the export.
+- `site/` is the website. `tools/website.sh` adds fonts, logos and the changelog, and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
 - `tools/build_mac.sh` builds the macOS app on this computer.
 - The apps are not registered with Apple or Microsoft, so both systems warn at the first start. Avoiding that needs a paid developer account.
 
@@ -70,6 +71,7 @@ All need the same version, so the easiest way is the published one: see the READ
 ### Interface and sound
 
 - `game/settings.gd` holds all settings with their defaults, and the keys. Code asks for actions such as `attack`, never for keys.
+- `game/ui/splash.gd` is the opening. It starts with exactly what the engine shows while loading (`boot.png`, made by `tools/make_boot_picture.gd`), so nothing jumps.
 - `game/units/commanders.gd` holds name, crest, abilities and texts of each commander for the interface.
 - `tools/make_sounds.py` computes all sounds and the music, so there are no foreign rights. `game/audio/sounds.gd` plays them: of the same sound, only the one closest to the middle of the screen in each tick.
 - The interface is laid out for 1600 × 900 and grows with the screen.

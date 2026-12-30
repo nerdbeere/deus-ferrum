@@ -1,0 +1,44 @@
+# Changelog
+
+What changes for players. Each release on GitHub shows its part of this file, and so does the website. Collect the news for the next version under "Next".
+
+## Next
+
+### New
+
+- **A third commander: Shrike, the Impaler.** A fast, fragile hunter for giants and commanders. The longer it holds back, the harder its next hit. It can cloak, leap over cliffs and execute wounded enemies.
+- **An opening:** the emblem catches fire when the game starts. Any key skips it.
+
+## 0.2.0 (30 December 2026)
+
+### New
+- **A second commander: Barrow, the Wreck Eater.** He lives off wrecks: weak when empty, hard to stop when full. Choose him before the match, for bots as well.
+- **Sound and music.** The game is no longer silent. Volumes are in the settings.
+- **New menu**, with map previews and a direct start against bots, up to 5v5.
+- **Settings** for display, sound, controls and keybindings, also during a match. Every action key can be changed.
+- **Minimap:** left-click looks there, right-click sends your units.
+- **Announcements** when a tower falls, a commander dies or your Core is under attack.
+
+### Changed
+- The game starts in fullscreen. F11 switches.
+- The interface is smaller, and its size can be set.
+- **Lanes:** the Core cannot be hurt while one of its two base towers stands. Only those two return, 2 minutes after their fall.
+- There are no wrecks on the map at the start any more.
+- Chapels no longer hide units.
+
+## 0.1.1 (30 December 2026)
+
+### New
+
+- The dark look: ash, embers and ruined chapels instead of green meadows.
+- Kiln's crest in the commander panel.
+
+## 0.1.0 (30 December 2026)
+
+The first playtest version.
+
+- Two modes: Factories and Lanes.
+- Three maps, for 1v1 to 5v5.
+- The commander Kiln, the Walking Foundry.
+- Matches over LAN, with bots for empty places.
+- Updates install themselves.
