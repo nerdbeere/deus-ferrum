@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.9.1 (31. Dezember 2026)
+
 ### Neu
 
 - **Drei Stufen für Bots:** wähle vor dem Match „Leicht“, „Normal“ oder „Schwer“. In einer Lobby kann der Host jedem Bot eine eigene Stufe geben. Bots machen jetzt Fehler: sie reagieren spät, übersehen Gefahren und treffen mit ihren Fähigkeiten daneben.

@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.9.1 (31 December 2026)
+
 ### New
 
 - **Three levels for bots:** choose "Easy", "Normal" or "Hard" before the match. In a lobby, the host can give each bot its own level. Bots now make mistakes: they react late, overlook dangers and miss with their abilities.
