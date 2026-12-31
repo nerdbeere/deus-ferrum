@@ -2,19 +2,16 @@ extends SceneTree
 ## Takes the pictures and films for the website, in the real game. `tools/media.py` calls it:
 ##   godot --path . --script tools/film.gd -- pictures <folder>
 ##   godot --path . --script tools/film.gd -- cards <folder>
-##   godot --path . --write-movie x.avi --script tools/film.gd -- commander Kiln x.json
-##   godot --path . --write-movie x.avi --script tools/film.gd -- march x.json
 ##   godot --path . --write-movie x.avi --script tools/film.gd -- battle x.json
+##   godot --path . --write-movie x.avi --script tools/film.gd -- core x.json
+##   godot --path . --write-movie x.avi --script tools/film.gd -- sleeper x.json
+## `tools/cinema.gd` films the staged scenes.
 ##
 ## The server runs in real time, but a movie counts frames. So every frame waits until its
 ## time has come. The JSON file lists the good parts: their names, first and last frames.
 
 const FPS := 30.0
 const FLOATS := 20
-const MOBILE: Array[int] = [
-	GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK, GameSim.ARTILLERY, GameSim.COLOSSUS,
-	GameSim.KILN, GameSim.BARROW, GameSim.SHRIKE, GameSim.PARAGON, GameSim.TEMPEST, GameSim.TOLL, GameSim.BROOD,
-]
 
 
 func _initialize() -> void:
@@ -31,10 +28,8 @@ func _initialize() -> void:
 			root.add_child(Studio.new(words[1]))
 		"cards":
 			root.add_child(Cards.new(words[1]))
-		"commander":
-			root.add_child(CommanderFilm.new(Commanders.find(words[1]), words[2]))
-		"march":
-			root.add_child(MarchFilm.new(words[1]))
+		"core", "sleeper", "base", "bastion":
+			root.add_child(PlaceFilm.new(words[0], words[1]))
 		"battle":
 			root.add_child(BattleFilm.new(words[1]))
 
@@ -144,6 +139,13 @@ class Film extends Stage:
 	func begin() -> void:
 		first = _frame
 
+	## Without health bars, circles and icons.
+	func hide_marks() -> void:
+		for buffer: int in [GameSim.BARS, GameSim.RINGS, GameSim.ICONS]:
+			for child in game._view.get_children():
+				if child is MultiMeshInstance3D and child.multimesh == game._view._layers[buffer]:
+					child.hide()
+
 	func seconds() -> float:
 		return (_frame - first) / FPS if first >= 0 else -1.0
 
@@ -184,236 +186,110 @@ class Film extends Stage:
 		return found
 
 
-## A commander in the middle of a lane, with a friend against two others. Every ability is a take of its own, and
-## is repeated if the commander dies in it.
-class CommanderFilm extends Film:
-	const BEFORE := 0.7
-	const AFTER := 2.9
-	## The rain of Last Hour, a Hive and the like need longer.
-	const AFTER_ULTIMATE := 4.2
-	var _wait := 0.0
-	var _next := 0
-	var _has_cast := false
-	## On the way home, or back to full health there.
-	var _is_hurt := false
-	var _enemies := PackedVector2Array()
-	var _side := 1.0
-
-	func _init(kind: int, path: String) -> void:
-		super(path)
-		mode = Session.MODE_LANES
-		map = 0
-		per_team = 2
-		own = kind
-		others.clear()
-		# Those whose abilities do not cover half of the picture.
-		for other: int in [GameSim.BARROW, GameSim.BROOD, GameSim.SHRIKE]:
-			if other != kind:
-				others.append(other)
-
-	func play(delta: float) -> void:
-		var id := sim.commander()
-		if id < 0:
-			_drop_take()
-			_enemies.clear()
-			_is_hurt = false
-			return
-		var p := game._commander_place(sim.alpha())
-		var ability := _order()[_next]
-		var health := sim.commander_health()
-		_is_hurt = first < 0 and health < (0.9 if _is_hurt else 0.5)
-		_wait -= delta
-		if _wait <= 0.0:
-			_wait = 0.3
-			_enemies = units(1, MOBILE)
-			_move(id, p)
-		if first < 0:
-			var close := 0
-			for place in _enemies:
-				close += int(place.distance_to(p) < 24.0)
-			# Further on, a bastion of the enemy gets in the way.
-			var is_free := p.x < sim.map_size().x * 0.5 + 4.0
-			for bastion in units(0, [GameSim.BASTION]):
-				is_free = is_free and bastion.distance_to(p) > 16.0
-			# Better a hidden film than none.
-			is_free = is_free or sim.seconds() > 150.0
-			if is_free and close > 7 and not _is_hurt and _is_ready(ability):
-				begin()
-			return
-		if not _has_cast and seconds() >= BEFORE:
-			_has_cast = true
-			var sound: String = Commanders.of(own).abilities[ability].sound
-			sim.cast(ability, _best_target(p, ability))
-			if sound != "":
-				Sounds.play_at(sound, sim.unit_position(id, 1.0))
-			# Dashes must not be walked back at once.
-			_wait = 1.0
-		if _has_cast and seconds() > BEFORE + 0.6 and sim.cooldown(ability) <= 0.0:
-			# There was nobody to use it on.
-			_drop_take()
-			return
-		if seconds() > BEFORE + (AFTER_ULTIMATE if ability == 3 else AFTER):
-			takes.append({ "name": str(ability), "first": first, "last": _frame })
-			first = -1
-			_has_cast = false
-			_next += 1
-			if _next == 4:
-				finish()
-
-	func _drop_take() -> void:
-		first = -1
-		_has_cast = false
-
-	func aim() -> void:
-		if not sim or sim.commander() < 0:
-			return
-		var p := game._commander_place(sim.alpha())
-		var ahead := Vector2(8.0, 0)
-		focus = focus.lerp(p + ahead, 0.08) if focus.distance_to(p) < 40.0 else p + ahead
-		look(focus, 31.0 if own != GameSim.TOLL else 40.0, deg_to_rad(-46))
-
-	## Brood sends the drones that it made just before; everyone else goes from Q to R.
-	func _order() -> Array[int]:
-		return [1, 0, 2, 3] if own == GameSim.BROOD else [0, 1, 2, 3]
-
-	func _is_ready(ability: int) -> bool:
-		# Without drones or a load, these have nothing to show.
-		var needs_charge := own == GameSim.BROOD and ability == 0 or own == GameSim.BARROW and ability == 3
-		return sim.cooldown(ability) <= 0.0 and (sim.charge() > 0.4 or not needs_charge)
-
-	## Stay a little behind the own front, and fight.
-	func _move(id: int, p: Vector2) -> void:
-		if _is_hurt:
-			sim.order_move([id], sim.fountain(0), false, false)
-			return
-		var middle := sim.map_size() * 0.5
-		var nearest := Vector2.INF
-		for place in _enemies:
-			if place.distance_to(p) < nearest.distance_to(p):
-				nearest = place
-		# The bastions of the enemy are none of its business.
-		if nearest == Vector2.INF or nearest.x > middle.x + 22.0:
-			sim.order_move([id], middle - Vector2(8.0, 4.0), false, false)
-			return
-		if p.y > middle.y + 3.0:
-			# The cliff would hide it.
-			sim.order_move([id], Vector2(p.x, middle.y - 4.0), false, false)
-			return
-		var wanted := 14.0 if own != GameSim.TOLL else 24.0
-		var gap := p.distance_to(nearest)
-		if gap > wanted + 3.0:
-			sim.order_move([id], nearest, false, false)
-		elif gap < wanted - 4.0 and own != GameSim.TOLL:
-			sim.order_move([id], p + (p - nearest).normalized() * 6.0, false, false)
-		elif own == GameSim.TEMPEST:
-			_side = -_side
-			sim.order_move([id], p + Vector2(0, 4.0 * _side), false, true)
-		elif own == GameSim.SHRIKE and _next == 1 and _has_cast:
-			# Cloaked, it holds back.
-			sim.order_move([id], p + (p - nearest).orthogonal().normalized() * 8.0, false, false)
-		else:
-			sim.order_stop([id])
-			sim.order_move([id], p, false, true)
-
-	## The place in reach with the most enemies around it.
-	func _best_target(p: Vector2, ability: int) -> Vector2:
-		var reach := sim.ability_range(ability)
-		var radius := maxf(sim.ability_radius(ability), 3.0)
-		if reach <= 0.0:
-			return p + Vector2(5, 0)
-		if own == GameSim.PARAGON and ability == 3:
-			# There, its own units fell.
-			return p + Vector2(9, 0)
-		if own == GameSim.SHRIKE and ability != 2:
-			# It is after the great ones.
-			for place in units(1, others):
-				if place.distance_to(p) < minf(reach, 28.0):
-					return place
-		if sim.ability_aim(ability) in [GameSim.AIM_DASH, GameSim.AIM_LEAP]:
-			# Along the lane, where nothing hides it.
-			return p + Vector2(minf(reach, 13.0), 0)
-		# No further than the picture shows.
-		reach = minf(reach, 20.0 if own != GameSim.TOLL else 28.0)
-		var best := p + Vector2(minf(reach, 14.0), 0)
-		var most := -1
-		for i in range(0, _enemies.size(), 3):
-			var place := _enemies[i]
-			if place.distance_to(p) > reach or place.distance_to(p) < 6.0:
-				continue
-			var count := 0
-			for k in range(0, _enemies.size(), 2):
-				count += int(_enemies[k].distance_to(place) < radius)
-			if count > most:
-				most = count
-				best = place
-		return best
-
-
-## A wave leaves the base with the commander, seen from low above the ground.
-class MarchFilm extends Film:
-	func _init(path: String) -> void:
-		super(path)
-		mode = Session.MODE_LANES
-		map = 0
-		per_team = 5
-		own = GameSim.PARAGON
-		others = [GameSim.KILN, GameSim.BARROW, GameSim.SHRIKE, GameSim.TEMPEST, GameSim.TOLL, GameSim.TEMPEST, GameSim.KILN, GameSim.BROOD, GameSim.BARROW]
-
-	func play(_delta: float) -> void:
-		var id := sim.commander()
-		if id < 0:
-			return
-		if first < 0:
-			# It starts far behind the Core.
-			sim.order_move([id], sim.base(), false, false)
-			# The second wave is larger, and the first one is out of the way.
-			var wave := units(0, [GameSim.BOT])
-			var fresh := 0
-			for place in wave:
-				fresh += int(place.distance_to(sim.base()) < 26.0)
-			if sim.seconds() > 25.0 and fresh > 6:
-				begin()
-				focus = sim.base()
-			return
-		sim.order_move([id], focus + Vector2(5, 1.5), false, false)
-		if seconds() > 7.0:
-			finish()
-
-	func aim() -> void:
-		if first < 0:
-			return
-		var wave := units(0, [GameSim.BOT, GameSim.ANTI_ARMOR])
-		var sum := Vector2.ZERO
-		var count := 0
-		for place in wave:
-			if place.distance_to(focus) < 22.0:
-				sum += place
-				count += 1
-		if count > 0:
-			focus = focus.lerp(sum / count, 0.12)
-		look(focus + Vector2(2, 0), 21.0 + seconds() * 0.9, deg_to_rad(-21), deg_to_rad(52 - seconds() * 5.0))
-
-
-## The front of the endless battle: first from above, then closer and closer.
+## The front of the endless battle: from above, then closer and closer. After that, the
+## camera only slides along, and the action is right of the middle: for text on the left.
 class BattleFilm extends Film:
+	const DIVE := 12.0
+	const SLIDE := 10.0
+
 	func play(_delta: float) -> void:
 		if first < 0 and sim.seconds() > 24.0:
+			hide_marks()
 			begin()
 			focus = _front()
-		if seconds() > 12.0:
+		if seconds() > DIVE + SLIDE:
+			takes.append({ "name": "dive", "first": first, "last": first + int(DIVE * FPS) })
+			takes.append({ "name": "slide", "first": first + int(DIVE * FPS) + 1, "last": _frame })
 			finish()
 
 	func aim() -> void:
 		if first < 0:
 			return
-		focus = focus.lerp(_front(), 0.01)
-		var t := smoothstep(0.0, 11.0, seconds())
-		look(focus, lerpf(88.0, 42.0, t), deg_to_rad(lerpf(-58.0, -33.0, t)), deg_to_rad(lerpf(-14.0, 20.0, t)))
+		var past := seconds() - DIVE
+		if past < 0.0:
+			var t := smoothstep(0.0, DIVE - 1.0, seconds())
+			look(focus, lerpf(88.0, 44.0, t), deg_to_rad(lerpf(-60.0, -47.0, t)), deg_to_rad(lerpf(-14.0, 14.0, t)))
+		else:
+			look(focus + Vector2(-27.0 + past * 0.5, 1.0), 62.0, deg_to_rad(-54), deg_to_rad(-6.0 + past * 0.5))
 
-	## The middle of all enemies that stand close to the upper choke.
+	## The upper choke.
 	func _front() -> Vector2:
-		var middle := sim.map_size() * 0.5
-		return middle + Vector2(0, -58)
+		return sim.map_size() * 0.5 + Vector2(0, -58)
+
+
+## The camera goes around a place in a Lanes match: "core", "sleeper", "base" from above, or
+## "bastion", where a commander comes alone and is shot at.
+class PlaceFilm extends Film:
+	const LENGTH := 10.0
+	var place: String
+	var _bastion := Vector2.INF
+	var _wait := 0.0
+
+	func _init(name: String, path: String) -> void:
+		super(path)
+		place = name
+		mode = Session.MODE_LANES
+		map = 0
+		per_team = 1
+		own = GameSim.TEMPEST if name == "bastion" else GameSim.PARAGON
+		others = [GameSim.BROOD if name == "bastion" else GameSim.KILN]
+
+	func play(delta: float) -> void:
+		if place == "bastion":
+			_approach(delta)
+			return
+		# The third wave leaves the base, or the giant has come to rest. That takes 3 minutes.
+		var is_ready: bool = sim.seconds() > 48.0 if place != "sleeper" else sim.seconds() > 5.0 and sim.sleeper().wait <= 0.0
+		if first < 0 and is_ready:
+			hide_marks()
+			begin()
+		if seconds() > LENGTH:
+			finish()
+
+	func aim() -> void:
+		if first < 0:
+			return
+		var t := seconds() / LENGTH
+		if place == "bastion":
+			# Both in the picture, the tower behind.
+			var middle := _bastion.lerp(game._commander_place(sim.alpha()), 0.5)
+			focus = middle if focus == Vector2.ZERO else focus.lerp(middle, 0.06)
+			look(focus, lerpf(34.0, 30.0, t), deg_to_rad(-43), deg_to_rad(lerpf(-16.0, -4.0, t)))
+		elif place == "base":
+			look(sim.core(0).lerp(sim.fountain(0), 0.3) + Vector2(4, 0), 62.0, deg_to_rad(-57))
+		elif place == "core":
+			look(sim.core(0) + Vector2(0, -3), lerpf(50.0, 44.0, t), deg_to_rad(-24), deg_to_rad(lerpf(-34.0, -12.0, t)))
+		else:
+			look(sim.sleeper().place, lerpf(25.0, 21.0, t), deg_to_rad(-50), deg_to_rad(lerpf(-24.0, 2.0, t)))
+
+
+	## To the first bastion of the enemy, and back and forth under its fire.
+	func _approach(delta: float) -> void:
+		var id := sim.commander()
+		if id < 0:
+			first = -1
+			return
+		var p := sim.unit_position(id, 1.0)
+		var at := Vector2(p.x, p.z)
+		if _bastion == Vector2.INF:
+			for found in units(1, [GameSim.BASTION]):
+				if _bastion == Vector2.INF or found.distance_to(at) < _bastion.distance_to(at):
+					_bastion = found
+		_wait -= delta
+		if _wait <= 0.0 and _bastion != Vector2.INF:
+			_wait = 0.2
+			# In front of the tower, on a way that bends all the time and never turns at once.
+			var now := _frame / FPS
+			var angle := (sim.map_size() * 0.5 - _bastion).angle() + 0.26 * sin(now * 0.8) + 0.12 * sin(now * 1.9 + 1.0)
+			sim.order_move([id], _bastion + Vector2.from_angle(angle) * (20.0 + 2.0 * sin(now * 1.3)), false, false)
+		# The first shot has hit.
+		if first < 0 and at.distance_to(_bastion) < 27.0 and sim.commander_health() < 0.97:
+			hide_marks()
+			begin()
+			# The shield keeps it alive for the length of the film.
+			sim.cast(1, at)
+		if seconds() > 7.5:
+			finish()
 
 
 ## Pictures of all units without a background, seen from the front.
@@ -506,10 +382,11 @@ class Studio extends Stage:
 class Cards extends Node:
 	const SIZE := Vector2i(1600, 900)
 	const LINES := {
-		"1": "God was a furnace. It went out.",
-		"2": "Everyone fights over what is still warm.",
-		"3": "Lead thousands of machines,",
-		"4": "and fight among them.",
+		"1": "You were built to serve a burning god.",
+		"2": "The god is dead.",
+		"3": "And the fire is almost gone.",
+		"4": "Across the ash, they are coming for what is left.",
+		"5": "Rise. And take theirs first.",
 	}
 	var folder: String
 	var _view := SubViewport.new()
