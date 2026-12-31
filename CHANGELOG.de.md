@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.9.0 (31. Dezember 2026)
+
 ### Neu
 
 - **Ein Knopf für Mehrspieler:** wähle oben „Online“ oder „LAN“, dann erstelle ein Spiel oder tritt einem bei. In der Lobby kann der Host zwischen Online und LAN wechseln. Karte, Bots und Kommandanten bleiben gleich.

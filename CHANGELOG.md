@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.9.0 (31 December 2026)
+
 ### New
 
 - **One button for multiplayer:** select "Online" or "LAN" at the top, then create a game or join one. In the lobby, the host can change between online and LAN. The map, the bots and the commanders stay the same.
