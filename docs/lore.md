@@ -90,4 +90,6 @@ The voice is English in every language. The subtitles are translated:
 > Über die Asche kommen sie, um den Rest zu holen.
 > Erhebe dich. Und nimm dir ihres zuerst.
 
-The recording is `game/audio/intro.ogg`. It comes from ElevenLabs: model `eleven_v4`, voice "Atlas - Deep, Gravelly Narrator" (`3YzGaTGef0x5PLEK9yGq`), with `[deep voice] [commanding]` before the text and `[pause]` between the lines. It has no echo. If you make a new recording, change `CUES` in `game/ui/splash.gd` to the start of each line.
+The recording is `game/audio/intro.ogg`. It comes from ElevenLabs: model `eleven_v4`, voice "Atlas - Deep, Gravelly Narrator" (`3YzGaTGef0x5PLEK9yGq`), with `[deep voice] [commanding]` before the text and `[pause]` between the lines. It has no echo. If you make a new recording, change `CUES` and `PICTURES` in `game/ui/splash.gd` to the new times.
+
+`tools/make_intro_pictures.gd` makes the pictures from the models of the game. The halo of thorns is in each of them: burning, fallen, around the last ember, behind the enemy and behind the one who rises.

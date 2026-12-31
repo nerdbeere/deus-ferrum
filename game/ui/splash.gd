@@ -1,7 +1,7 @@
 class_name Splash
 extends Control
-## Opening: the emblem that the engine shows while loading burns, goes out and catches fire
-## again, while the narrator speaks. Then the name appears. Any key or click skips it.
+## Opening: the emblem that the engine shows while loading catches fire. Then the narrator
+## speaks over pictures, and the name appears. Any key or click skips it.
 
 ## Where the emblem is in `boot.png`, which `tools/make_boot_picture.gd` makes from these.
 const BOOT_SIZE := Vector2(1920, 1080)
@@ -20,11 +20,16 @@ const VOICE := preload("res://game/audio/intro.ogg")
 ## Its three great hits come just before the last three lines, if the voice starts then.
 const MUSIC := preload("res://game/audio/overture.ogg")
 const VOICE_STARTS := 1.75
-## The title picture is cut off above the name that it contains.
-const PICTURE_ZOOM := 1.24
+## What is seen from when on, in seconds of the recording. `tools/make_intro_pictures.gd`
+## makes the pictures.
+const PICTURES := { "god": 0.0, "dead": 3.1, "ember": 4.6, "march": 7.1, "rise": 10.5 }
+## The emblem comes back for "And take theirs first".
+const PICTURES_END := 11.5
+## Every picture comes a little closer while it is seen.
+const APPROACH := 1.05
 
 var _session: Session
-var _picture := TextureRect.new()
+var _pictures := Control.new()
 var _emblem := TextureRect.new()
 var _glow := TextureRect.new()
 var _name := TextureRect.new()
@@ -33,8 +38,6 @@ var _voice := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
 var _tween: Tween
 var _is_leaving := false
-## Slowly closer, as long as the picture is there.
-var _zoom := PICTURE_ZOOM
 
 
 static func create(session: Session) -> Splash:
@@ -64,18 +67,19 @@ func _ready() -> void:
 	light.fill_to = Vector2(1.0, 0.5)
 	light.width = 256
 	light.height = 256
-	_picture.texture = preload("res://game/ui/title.png")
+	_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_pictures)
+	_pictures.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_glow.texture = light
 	_emblem.texture = preload("res://game/ui/emblem.svg")
 	_name.texture = preload("res://game/ui/wordmark.svg")
-	for part: TextureRect in [_picture, _glow, _emblem, _name]:
+	for part: TextureRect in [_glow, _emblem, _name]:
 		part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(part)
-	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	for part: TextureRect in [_picture, _glow, _name]:
-		part.modulate.a = 0.0
+	_glow.modulate.a = 0.0
+	_name.modulate.a = 0.0
 	_emblem.modulate = COLD
 
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,6 +111,7 @@ func _tell() -> void:
 	_tween.tween_interval(VOICE_STARTS - 0.35 if has_story else 1.0)
 	if has_story:
 		_tween.tween_callback(_voice.play)
+		_tween.tween_callback(_show_pictures)
 		for i in LINES.size():
 			_tween.tween_callback(_show_line.bind(i))
 			_tween.tween_interval((CUES[i + 1] if i + 1 < CUES.size() else VOICE.get_length()) - CUES[i])
@@ -117,23 +122,43 @@ func _tell() -> void:
 	_tween.tween_callback(_leave)
 
 
-## The next subtitle, and what is seen with it.
 func _show_line(index: int) -> void:
 	_text.text = LINES[index]
 	_text.modulate.a = 0.0
 	create_tween().tween_property(_text, "modulate:a", 1.0, 0.25)
-	match index:
-		1:
-			_fade(_emblem, COLD, 0.9)
-			_fade(_glow, Color(1, 1, 1, 0), 0.9)
-		2:
-			_fade(_emblem, Color(COLD, 0.0), 0.5)
-			_fade(_picture, Color.WHITE, 1.0)
-			create_tween().tween_property(self, "_zoom", PICTURE_ZOOM * 1.1, 5.0)
-		3:
-			_fade(_picture, Color(1, 1, 1, 0), 0.4)
-			Sounds.play("eruption")
-			_burn()
+
+
+func _show_pictures() -> void:
+	var tween := create_tween()
+	var now := 0.0
+	for name: String in PICTURES:
+		var picture := TextureRect.new()
+		picture.texture = load("res://game/ui/intro_%s.webp" % name)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.modulate.a = 0.0
+		_pictures.add_child(picture)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tween.tween_interval(PICTURES[name] - now)
+		tween.tween_callback(_show_picture.bind(picture, 0.1 if name == "rise" else 0.35))
+		now = PICTURES[name]
+	tween.tween_interval(PICTURES_END - now)
+	tween.tween_callback(func() -> void:
+		_fade(_pictures, Color(1, 1, 1, 0), 0.35)
+		_burn()
+	)
+
+
+func _show_picture(picture: TextureRect, seconds: float) -> void:
+	_fade(picture, Color.WHITE, seconds)
+	picture.pivot_offset = size * 0.5
+	create_tween().tween_property(picture, "scale", Vector2.ONE * APPROACH, 5.0)
+	if picture.get_index() == 0:
+		_fade(_emblem, Color(COLD, 0.0), seconds)
+		_fade(_glow, Color(1, 1, 1, 0), seconds)
+	elif picture.get_index() == PICTURES.size() - 1:
+		Sounds.play("eruption")
 
 
 ## The emblem catches fire, with a flash.
@@ -152,8 +177,6 @@ func _process(_delta: float) -> void:
 	# The fire is not steady.
 	var time := Time.get_ticks_msec() * 0.001
 	_glow.self_modulate.a = 0.86 + 0.09 * sin(time * 7.3) + 0.05 * sin(time * 17.1)
-	_picture.size = size * _zoom
-	_picture.position = Vector2((size.x - _picture.size.x) * 0.5, 0.0)
 	# Use the time for what the menu needs anyway.
 	MatchOptions.prepare(_session)
 
@@ -176,7 +199,7 @@ func _arrange() -> void:
 	_name.size = Vector2(620, 130) * scale_
 	_name.position = middle + Vector2(-_name.size.x * 0.5, emblem.y * 0.5 + 34.0 * scale_)
 	_text.size = Vector2(size.x * 0.7, 120)
-	_text.position = Vector2(size.x * 0.15, size.y * 0.79)
+	_text.position = Vector2(size.x * 0.15, size.y * 0.84)
 
 
 func _leave() -> void:
