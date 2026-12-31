@@ -77,7 +77,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.DEVOUR,
-				"tip": "Devour\nSwallows all wrecks around Barrow and repairs it. Allies nearby\nget plates from the scrap: a third less damage for 5 seconds.",
+				"tip": "Devour\nSwallows up to 50 metal from the wrecks around Barrow at once and\nrepairs it. Allies nearby get plates from the scrap: a third less\ndamage for 5 seconds.",
 				"accent": BONE,
 			},
 			{

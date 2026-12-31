@@ -95,11 +95,12 @@ fn devour_turns_wrecks_into_repairs_and_metal() {
     w.add_wreck(vec2(33.0, 40.0), 100.0, 60.0);
     w.add_wreck(vec2(70.0, 40.0), 100.0, 60.0);
     w.cast(c, Ability::Devour, Vec2::ZERO);
-    assert_eq!(w.wrecks().len(), 1, "only what is in reach");
+    let left: Vec<f32> = w.wrecks().iter().map(|wreck| wreck.metal).collect();
+    assert_eq!(left, [50.0, 100.0], "not more than it can hold, only in reach");
     let repaired = (w.health(c) - health) * Kind::Barrow.stats().health;
-    assert!((1500.0..1700.0).contains(&repaired), "{repaired}");
-    assert!((w.metal(0) - metal - 75.0).abs() < 0.01);
-    assert!(w.charge(0) > 0.45);
+    assert!((1000.0..1200.0).contains(&repaired), "{repaired}");
+    assert!((w.metal(0) - metal - 37.5).abs() < 0.01);
+    assert!(w.charge(0) > 0.3);
 }
 
 #[test]

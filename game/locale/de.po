@@ -1254,8 +1254,8 @@ msgstr "Schrottmulde (passiv)\nGesammelte Wracks füllen Barrows Mulde. Je volle
 msgid "Hook\nA claw on a chain. Pulls the first enemy it meets to Barrow,\nexcept giants and buildings."
 msgstr "Haken\nEine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft,\nzu Barrow. Giganten und Gebäude zieht sie nicht."
 
-msgid "Devour\nSwallows all wrecks around Barrow and repairs it. Allies nearby\nget plates from the scrap: a third less damage for 5 seconds."
-msgstr "Verschlingen\nVerschluckt alle Wracks um Barrow und repariert ihn. Verbündete in\nder Nähe bekommen Platten aus dem Schrott: 5 Sekunden lang\nein Drittel weniger Schaden."
+msgid "Devour\nSwallows up to 50 metal from the wrecks around Barrow at once and\nrepairs it. Allies nearby get plates from the scrap: a third less\ndamage for 5 seconds."
+msgstr "Verschlingen\nVerschluckt sofort bis zu 50 Metall aus den Wracks um Barrow und\nrepariert ihn. Verbündete in der Nähe bekommen Platten aus dem\nSchrott: 5 Sekunden lang ein Drittel weniger Schaden."
 
 msgid "Stampede\nRuns much faster for 3 seconds and tramples everyone in its way,\nright through a wave."
 msgstr "Stampede\nLäuft 3 Sekunden lang viel schneller und zertrampelt alle, die im\nWeg stehen, mitten durch eine Welle."
