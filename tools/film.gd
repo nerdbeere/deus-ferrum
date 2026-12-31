@@ -456,16 +456,9 @@ class Studio extends Stage:
 		_view.add_child(_camera)
 		_camera.make_current()
 
-		var material := ShaderMaterial.new()
-		material.shader = preload("res://game/shaders/unit.gdshader")
-		material.set_shader_parameter("team_colors", WorldView.TEAM_COLORS)
-		for kind in WorldView.UNIT_KINDS:
-			var node := _model(UnitMeshes.build(kind), material)
+		for kind: int in WorldView.UNIT_KINDS + [GameSim.CORE]:
+			var node := _model(kind)
 			await _take(node, node.multimesh.mesh.get_aabb(), kind)
-		var core := game._scenery._cores[0].duplicate() as MeshInstance3D
-		core.position = Vector3.ZERO
-		_view.add_child(core)
-		await _take(core, core.mesh.get_aabb(), GameSim.CORE)
 		session.leave()
 		get_tree().quit()
 
@@ -476,20 +469,21 @@ class Studio extends Stage:
 		light.light_energy = energy
 		_view.add_child(light)
 
-	func _model(mesh: ArrayMesh, material: ShaderMaterial) -> MultiMeshInstance3D:
+	func _model(kind: int) -> MultiMeshInstance3D:
 		var one := MultiMesh.new()
 		one.transform_format = MultiMesh.TRANSFORM_3D
 		one.use_colors = true
 		one.use_custom_data = true
-		one.mesh = mesh
+		one.mesh = UnitLook.mesh(kind)
 		one.instance_count = 1
 		one.set_instance_transform(0, Transform3D.IDENTITY)
-		# See `unit.gdshader`: full size, a slow step, and some heat.
-		one.set_instance_color(0, Color(15 << 5 | 12 << 9 | 16 << 14, 0.9, 0, 0))
+		# See `unit.gdshader`: full size, a slow step, and some heat. The Core is undamaged.
+		var heat := 31 if kind == GameSim.CORE else 16
+		one.set_instance_color(0, Color(15 << 5 | 12 << 9 | heat << 14, 0.9, 0, 0))
 		one.set_instance_custom_data(0, Color(0, 0, 0, 0))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = one
-		node.material_override = material
+		node.material_override = UnitLook.material(kind)
 		_view.add_child(node)
 		return node
 

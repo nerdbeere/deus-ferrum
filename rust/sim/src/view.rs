@@ -213,6 +213,9 @@ pub struct HeroView {
     pub shield: f32,
     pub is_melting_down: bool,
     pub since_attack: f32,
+    /// Ticks since it used an ability, and which one. Enough for its gesture.
+    pub since_cast: u8,
+    pub last_cast: u8,
     /// Above the ground, while it leaps.
     pub height: f32,
     pub level: u8,
@@ -508,6 +511,8 @@ impl Observer {
                     },
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
+                    since_cast: (world.since_actions(player).0 / DT).min(255.0) as u8,
+                    last_cast: world.last_cast(player),
                     height: world.leap_height(player),
                 });
             }

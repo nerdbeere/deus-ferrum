@@ -4,11 +4,14 @@ extends SubViewportContainer
 
 const TURN_SPEED := 0.35
 const HEIGHT := 3.1
+## Seconds.
+const GESTURE_EVERY := 2.6
 
 var _view := SubViewport.new()
 var _table := Node3D.new()
 var _model := MultiMeshInstance3D.new()
-var _meshes: Dictionary[int, ArrayMesh] = {}
+var _materials: Dictionary[int, ShaderMaterial] = {}
+var _clock := 0.0
 var _yaw := 0.0
 var _rest := 0.0
 var _rise := 0.0
@@ -60,10 +63,6 @@ func _ready() -> void:
 	multimesh.use_colors = true
 	multimesh.use_custom_data = true
 	_model.multimesh = multimesh
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://game/shaders/unit.gdshader")
-	material.set_shader_parameter("team_colors", WorldView.TEAM_COLORS)
-	_model.material_override = material
 	_table.add_child(_model)
 
 	var camera := Camera3D.new()
@@ -84,16 +83,18 @@ func _add_light(degrees: Vector3, color: Color, energy: float, has_shadow: bool)
 
 
 func display(kind: int) -> void:
-	if kind not in _meshes:
-		_meshes[kind] = UnitMeshes.build(kind)
+	if kind not in _materials:
+		_materials[kind] = UnitLook.material(kind)
+	_model.material_override = _materials[kind]
 	var multimesh := _model.multimesh
 	multimesh.instance_count = 0
-	multimesh.mesh = _meshes[kind]
+	multimesh.mesh = UnitLook.mesh(kind)
 	multimesh.instance_count = 1
 	multimesh.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_yaw = deg_to_rad(-62)
 	_rest = 0.8
 	_rise = 0.0
+	_clock = 0.0
 
 
 func _process(delta: float) -> void:
@@ -110,7 +111,14 @@ func _process(delta: float) -> void:
 	# Its charge comes and goes; Toll digs in with it. See `unit.gdshader` for the packing.
 	var charge := smoothstep(-0.3, 0.6, sin(Time.get_ticks_msec() * 0.0009))
 	var packed := 15 << 5 | roundi(charge * 31.0) << 14
-	_model.multimesh.set_instance_color(0, Color(packed, 0, 0, 0))
+	# It shows the gestures of its four abilities in turn, for a second each.
+	_clock += delta
+	var ticks := fmod(_clock, GESTURE_EVERY) * 30.0
+	var gesture := 0
+	if _clock > GESTURE_EVERY and ticks < 30.0:
+		gesture = (int(_clock / GESTURE_EVERY) - 1) % 4 * 32 + ceili(maxf(ticks, 0.01))
+	_model.material_override.set_shader_parameter("alpha", 1.0 - (ceilf(ticks) - ticks))
+	_model.multimesh.set_instance_color(0, Color(packed, gesture * 8.0, 0, 0))
 
 
 func _gui_input(event: InputEvent) -> void:

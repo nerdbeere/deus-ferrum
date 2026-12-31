@@ -35,6 +35,11 @@ pub const SPELLS: usize = SHOTS + 10;
 pub const BUFFERS: usize = SHOTS + 11;
 
 const NOWHERE: u32 = u32::MAX;
+/// `SIZE` and `STACKS` in works_mesh.gd: a stack for each level.
+const WORKS_SIZE: f32 = 1.25;
+const WORKS_STACKS: [f32; 6] = [-0.37, 0.37, -1.11, 1.11, -1.85, 1.85];
+/// How long the gesture of an ability takes.
+const GESTURE_TICKS: u8 = 30;
 const MAX_SCORCHES: usize = 700;
 const SCORCH_SECONDS: f32 = 30.0;
 /// Marks of abilities on the ground.
@@ -319,6 +324,9 @@ pub struct SnapshotMaker {
 /// Half a step in meters. The unit meshes use the same values.
 fn stride(kind: Kind) -> f32 {
     match kind {
+        // As `gait` of their models.
+        Kind::Barrow | Kind::Brood => 0.62,
+        Kind::Toll => 0.66,
         _ if kind.is_commander() => 1.1,
         Kind::Bot => 0.3,
         Kind::AntiArmor => 0.35,
@@ -636,6 +644,13 @@ impl SnapshotMaker {
                 let tick = known.now.tick;
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
             }
+            if kind == Kind::Core {
+                for (x, z) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+                    let high = if z > 0.0 { 6.6 } else { 11.0 };
+                    let top = position + Vec3::new(x * 4.6, high, z * 4.6);
+                    plume(known.now.tick, top, 1.8, &mut buffers[BURSTS]);
+                }
+            }
             let grown = match unit.tier {
                 // Cold works lie low.
                 0 => 0.7,
@@ -645,6 +660,15 @@ impl SnapshotMaker {
                 _ => 1.0,
             };
             let shown = look.reveal * (0.25 + 0.75 * unit.built()) * grown;
+            if kind.is_works() && unit.built() >= 1.0 {
+                let side = Vec2::new(-forward.y, forward.x);
+                for (i, z) in WORKS_STACKS.iter().take(unit.tier as usize).enumerate() {
+                    let at = (forward * -1.95 + side * *z) * shown * WORKS_SIZE;
+                    let high = (4.9 - 0.4 * (i / 2) as f32) * shown * WORKS_SIZE;
+                    let top = position + Vec3::new(at.x, high, at.y);
+                    plume(known.now.tick, top, 1.0, &mut buffers[BURSTS]);
+                }
+            }
             // Commanders get hit all the time, and still have to be recognized.
             let flash = unit.flash() * if kind.is_commander() { 0.3 } else { 1.0 };
             // Small numbers packed into one float; see `unit.gdshader`.
@@ -659,8 +683,14 @@ impl SnapshotMaker {
             let turn = wrap(old_heading - heading);
             let relative = wrap(aim - heading);
             let relative_back = wrap(wrap(old_aim - old_heading) - relative);
-            // The condition is in the hundreds, far beyond a full turn.
-            let phase = look.phase + unit.condition as u8 as f32 * 100.0;
+            // Which ability, and how many ticks ago: 0 for none. Saints make a gesture.
+            let gesture = hero.filter(|hero| hero.since_cast < GESTURE_TICKS);
+            let gesture = gesture.map_or(0, |hero| {
+                hero.last_cast as u32 * 32 + hero.since_cast as u32 + 1
+            });
+            // Far beyond a full turn, so that all three fit into one number.
+            let condition = unit.condition as u8 as f32;
+            let phase = look.phase + gesture as f32 * 8.0 + condition * 2000.0;
             let color = [packed as f32, phase, relative, relative_back];
             push(
                 &mut buffers[kind as usize],
@@ -688,7 +718,13 @@ impl SnapshotMaker {
             let important = is_hero || matches!(kind, Kind::Colossus | Kind::Bastion | Kind::Core);
             let is_hurt = health < 1.0 && (selected || stats.radius >= 1.0);
             if is_visible && (important || is_hurt) {
-                let top = position + Vec3::Y * (stats.height + if is_hero { 2.6 } else { 0.5 });
+                let above = match kind {
+                    _ if is_hero => 2.6,
+                    // Not in front of its ember.
+                    Kind::Core => 7.5,
+                    _ => 0.5,
+                };
+                let top = position + Vec3::Y * (stats.height + above);
                 let pixels = if important { 64.0 } else { 26.0 };
                 let shield = hero.map_or(0.0, |hero| hero.shield);
                 let color = [
@@ -725,11 +761,11 @@ impl SnapshotMaker {
         }
         if kind == Kind::Core && settings.models && known.now.is_core_guarded[unit.team as usize] {
             // Faint, or it would hide the Core all the time.
-            let color = [(side == ENEMY) as u8 as f32, 0.12, 1.0, 0.0];
+            let color = [(side == ENEMY) as u8 as f32, 0.07, 1.0, 0.0];
             let middle = position + Vec3::Y;
             push(
                 &mut buffers[SHIELDS],
-                uniform(9.5),
+                uniform(13.0),
                 middle,
                 color,
                 Vec3::ZERO,
@@ -1395,6 +1431,20 @@ fn lightning(is_friendly: bool) -> Vec3 {
         Vec3::new(0.55, 1.25, 2.6)
     } else {
         Vec3::new(2.0, 0.55, 1.3)
+    }
+}
+
+/// Smoke that rises from the stack of a building.
+fn plume(tick: u32, top: Vec3, scale: f32, out: &mut Vec<f32>) {
+    const PUFFS: usize = 6;
+    let time = tick as f32 * DT + top.x * 0.37 + top.z * 0.73;
+    for i in 0..PUFFS {
+        let age = (time * 0.3 + i as f32 / PUFFS as f32).fract();
+        let sway = (time * 0.8 + i as f32 * 2.1).sin() * 0.3;
+        let place = top + Vec3::new((0.9 + sway) * age, age * 2.6, 0.3 * age) * scale;
+        let color = [SMOKE, i as f32 / PUFFS as f32, 0.0, 1.0];
+        let size = uniform((0.10 + age * 0.26) * scale);
+        push(out, size, place, color, Vec3::ZERO, age);
     }
 }
 

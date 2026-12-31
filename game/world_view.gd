@@ -22,14 +22,21 @@ var _icons: ShaderMaterial
 
 ## Materials that need the height of the terrain.
 var on_ground: Array[ShaderMaterial] = []
-## The one that catches the light of the melt.
-var units: ShaderMaterial
+## Those that catch the light of the melt.
+var lit: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
-	units = _material(preload("res://game/shaders/unit.gdshader"))
+	var plain: ShaderMaterial
 	for kind in UNIT_KINDS:
-		_add_layer(kind, UnitMeshes.build(kind), units)
+		var material := plain
+		if UnitLook.has_joints(kind) or not plain:
+			material = UnitLook.material(kind)
+			_materials.append(material)
+			lit.append(material)
+			if not UnitLook.has_joints(kind):
+				plain = material
+		_add_layer(kind, UnitLook.mesh(kind), material)
 
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.88

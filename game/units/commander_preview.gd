@@ -21,21 +21,18 @@ var _commanders: Array[MultiMesh] = []
 
 func _ready() -> void:
 	get_window().mode = Window.MODE_WINDOWED
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://game/shaders/unit.gdshader")
-	material.set_shader_parameter("team_colors", WorldView.TEAM_COLORS)
-	var meshes: Dictionary[String, ArrayMesh] = {
-		"Kiln": KilnMesh.build(),
-		"Shrike": ShrikeMesh.build(),
-		"Paragon": ParagonMesh.build(),
-		"Barrow": BarrowMesh.build(),
-		"Tempest": TempestMesh.build(),
-		"Toll": TollMesh.build(),
-		"Brood": BroodMesh.build(),
-		"Drone": BroodMesh.drone(),
+	var kinds: Dictionary[String, int] = {
+		"Kiln": GameSim.KILN,
+		"Shrike": GameSim.SHRIKE,
+		"Paragon": GameSim.PARAGON,
+		"Barrow": GameSim.BARROW,
+		"Tempest": GameSim.TEMPEST,
+		"Toll": GameSim.TOLL,
+		"Brood": GameSim.BROOD,
+		"Drone": GameSim.DRONE,
 	}
-	for title in meshes:
-		_add(title, meshes[title], _place(_commanders.size(), meshes.size()), material)
+	for title in kinds:
+		_add(title, UnitLook.mesh(kinds[title]), _place(_commanders.size(), kinds.size()), UnitLook.material(kinds[title]))
 
 
 func _process(delta: float) -> void:

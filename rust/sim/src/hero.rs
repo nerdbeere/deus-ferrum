@@ -314,6 +314,8 @@ pub(crate) struct Hero {
     /// Seconds since the last ability or attack, for animation.
     pub since_cast: f32,
     pub since_attack: f32,
+    /// Slot of the ability that it used last.
+    pub last_cast: u8,
     /// Barrow's scrap, up to `FULL_LOAD`.
     pub load: f32,
     pub hook: Option<Hook>,
@@ -362,6 +364,7 @@ impl Hero {
             dash: None,
             since_cast: 10.0,
             since_attack: 10.0,
+            last_cast: 0,
             load: 0.0,
             hook: None,
             stampede: 0.0,
@@ -543,6 +546,11 @@ impl World {
         (hero.since_cast, hero.since_attack)
     }
 
+    /// Slot of the ability that this commander used last.
+    pub fn last_cast(&self, player: usize) -> u8 {
+        self.players[player].hero.last_cast
+    }
+
     pub fn is_dashing(&self, player: usize) -> bool {
         let hero = &self.players[player].hero;
         hero.dash.is_some() || hero.leap.is_some()
@@ -573,6 +581,7 @@ impl World {
         hero.recall = 0.0;
         hero.cooldowns[slot] = ability.cooldown() * player.progress.cooldown(slot);
         hero.since_cast = 0.0;
+        hero.last_cast = slot as u8;
         player.tally.casts[slot] += 1;
         let p = self.position[i];
         let offset = target - p;

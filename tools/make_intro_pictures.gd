@@ -293,15 +293,14 @@ func _crowd(kind: int, walk: float, columns: int, rows: int, gap: float, front: 
 
 
 func _units(kind: int, places: Array[Transform3D], walk: float) -> void:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://game/shaders/unit.gdshader")
+	var material := UnitLook.material(kind)
 	# No teams here: everyone wears the red of the banners.
 	material.set_shader_parameter("team_colors", PackedColorArray([Color("8a1c18"), Color("8a1c18"), Color("8a1c18")]))
 	var units := MultiMesh.new()
 	units.transform_format = MultiMesh.TRANSFORM_3D
 	units.use_colors = true
 	units.use_custom_data = true
-	units.mesh = UnitMeshes.build(kind)
+	units.mesh = UnitLook.mesh(kind)
 	units.instance_count = places.size()
 	var packed := 15 << 5 | roundi(walk * 31.0) << 9
 	for i in places.size():

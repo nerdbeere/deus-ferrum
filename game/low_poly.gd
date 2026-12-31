@@ -133,10 +133,14 @@ func _face(middle: Vector3, points: Array) -> void:
 		normal = -normal
 	_tool.set_normal(normal.normalized())
 	_tool.set_uv(uv)
-	_tool.set_uv2(uv2)
 	_tool.set_color(color)
 	for point: Vector3 in [a, b, c]:
+		_tool.set_uv2(_uv2_at(point))
 		_tool.add_vertex(point)
+
+
+func _uv2_at(_point: Vector3) -> Vector2:
+	return uv2
 
 
 static func at(position: Vector3, degrees := Vector3.ZERO) -> Transform3D:

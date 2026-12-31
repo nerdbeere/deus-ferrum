@@ -1,160 +1,192 @@
 class_name TollMesh
-## The commander "Toll, the Siege Bell": a bell tower on four pillar legs, with a long
-## siege gun on its right and the anchor that holds it on its left. It faces +X, and +Z
-## is its right. Parts and paints are those of `KilnMesh`.
+## The commander "Toll, the Siege Bell": a tower on four pillars, and high in it the great
+## cracked bell. Its gun was cast in the same mould and has the same width. When it digs
+## in, it goes down with one blow, and then the bell swings.
 
-const HIP := 1.45 * KilnMesh.SIZE
-const STRIDE := 1.1
-## Its charge is no heat, so it does not glow at the seams.
-const COLD_IRON := 6.0
-
-## Added to the parts, for `unit.gdshader`: they move when Toll digs in.
-const DIGS := 10.0
-## Spades that come down between the legs.
-const SPADE := 7.0
-
-static var _mesh: LowPoly
+const BELL := Vector3(-0.15, 5.15, 0)
 
 
-static func build() -> ArrayMesh:
-	_mesh = LowPoly.new()
-	_mesh.uv2 = Vector2(HIP, STRIDE)
-	_mesh.frame = Transform3D(Basis.from_scale(Vector3.ONE * KilnMesh.SIZE), Vector3.ZERO)
+static func build() -> Rig:
+	var rig := Rig.new(KilnMesh.SIZE)
+	rig.gait = Vector4(0.66, 0.72, 0.36, 0.09)
+	# The charge says how far it is dug in.
+	var body := rig.bone(0, Vector3(0, 1.4, 0), { "rise": -0.42, "cast": Vector4(0.03, 0, -0.06, 0.05), "attack": 0.05 })
+	var torso := rig.bone(body, Vector3(0, 1.8, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.03 })
 	for side: float in [-1.0, 1.0]:
 		for along: float in [-1.0, 1.0]:
-			_leg(side, along)
-	_hull()
-	_mask()
-	_belfry()
-	_gun()
-	_anchor()
-	for i in 4:
-		_spade(i * 90.0)
-	return _mesh.commit()
+			_leg(rig, side, along)
+			_spade(rig, body, side, along)
+	_hull(rig, body, torso)
+	_mask(rig, torso)
+	_belfry(rig, torso)
+	_bell(rig, torso)
+	_gun(rig, torso)
+	_counterweight(rig, torso)
+	return rig
 
 
-static func _paint(motion: float, color: float) -> void:
-	_mesh.uv = Vector2(motion + DIGS, color)
+static func _leg(rig: Rig, side: float, along: float) -> void:
+	var hip := Vector3(along * 0.62, 1.55, side * 0.62)
+	var knee := Vector3(along * 1.22, 1.50, side * 1.22)
+	var foot := Vector3(along * 1.32, 0.30, side * 1.32)
+	# One at a time, as one moves a cupboard.
+	var phase := fposmod((0.0 if along > 0.0 else 0.25) + (0.5 if side > 0.0 else 0.0), 1.0)
+	var leg := rig.leg(hip, knee, foot, phase)
+	var turn := Vector3(0, -45 * side * along, 0)
+	rig.on_leg(leg, Rig.THIGH, Rig.COLD)
+	rig.beam(hip, knee, Vector2(0.52, 0.52), Vector2(0.9, 0.9))
+	rig.on_leg(leg, Rig.THIGH, Rig.TEAM)
+	rig.box(LowPoly.at(knee + Vector3(along * 0.02, 0.26, side * 0.02), turn), Vector3(0.86, 0.34, 0.80), Vector2(0.55, 0.6))
+	rig.on_leg(leg, Rig.SHIN, Rig.COLD)
+	rig.tube(knee + Vector3(0, 0.10, 0), foot, 0.33, 0.42)
+	rig.on_leg(leg, Rig.SHIN, Rig.BRASS)
+	rig.ring(knee, foot, 0.35, 0.40, 0.14)
+	rig.on_leg(leg, Rig.SHIN, Rig.BURNT if along < 0.0 else Rig.STEEL)
+	rig.box(LowPoly.at(knee.lerp(foot, 0.55) + Vector3(along * 0.24, 0, side * 0.24), turn), Vector3(0.18, 0.85, 0.56), Vector2(1, 1.2))
+	rig.on_leg(leg, Rig.FOOT, Rig.RUST)
+	rig.prism(LowPoly.at(foot + Vector3(0, -0.30, 0)), 8, 0.64, 0.44, 0.34)
 
 
-## Built as it stands in the ground.
-static func _spade(degrees: float) -> void:
-	var turn := Basis(Vector3.UP, deg_to_rad(degrees))
-	_paint(SPADE, COLD_IRON)
-	_mesh.beam(turn * Vector3(0.75, 1.35, 0), turn * Vector3(1.75, 0.75, 0), Vector2(0.3, 0.34), Vector2(0.9, 0.9))
-	_paint(SPADE, KilnMesh.BRASS)
-	_mesh.box(Transform3D(turn, turn * Vector3(1.75, 0.8, 0)), Vector3(0.4, 0.4, 0.5))
-	_paint(SPADE, KilnMesh.STEEL)
-	_mesh.beam(turn * Vector3(1.78, 0.95, 0), turn * Vector3(1.98, -0.35, 0), Vector2(0.26, 0.86), Vector2(0.5, 0.35))
+## They come down when it digs in.
+static func _spade(rig: Rig, body: int, side: float, along: float) -> void:
+	var at := Vector3(along * 1.35 if side * along > 0.0 else 0.0, 0, side * 1.35 if side * along < 0.0 else 0.0)
+	if at.length() < 0.1:
+		at = Vector3(along, 0, 0)
+	var spade := rig.bone(body, at + Vector3(0, 1.8, 0), { "rise": -0.85, "cast": Vector4.ZERO })
+	var place := Transform3D(Basis(Vector3.UP, -atan2(at.z, at.x)), Vector3.ZERO)
+	rig.on(body, Rig.COLD)
+	rig.box(place * LowPoly.at(Vector3(1.20, 1.52, 0)), Vector3(0.52, 0.46, 0.64))
+	rig.on(spade, Rig.POLISHED)
+	rig.beam(place * Vector3(1.35, 2.35, 0), place * Vector3(1.35, 1.30, 0), Vector2(0.18, 0.18))
+	rig.on(spade, Rig.STEEL)
+	rig.plank(place, Vector3(1.35, 1.36, 0), Vector3(1.42, 0.62, 0), Vector2(0.22, 0.92), Vector2(0.3, 0.35))
 
 
-## Like the piers of a bridge. Opposite corners move together.
-static func _leg(side: float, along: float) -> void:
-	var motion := side * along
-	var hip := Vector3(along * 0.62, 1.5, side * 0.62)
-	var knee := Vector3(along * 1.08, 1.2, side * 1.08)
-	var foot := Vector3(along * 1.16, 0.0, side * 1.16)
-	_paint(motion, COLD_IRON)
-	_mesh.beam(hip, knee, Vector2(0.5, 0.5), Vector2(0.9, 0.9))
-	_mesh.beam(knee + Vector3(0, 0.15, 0), foot + Vector3(0, 0.28, 0), Vector2(0.46, 0.46), Vector2(1.2, 1.2))
-	_paint(motion, KilnMesh.TEAM)
-	_mesh.box(LowPoly.at(knee + Vector3(along * 0.06, -0.05, side * 0.06), Vector3(0, -45 * side * along, 0)), Vector3(0.66, 0.62, 0.6), Vector2(0.6, 0.6))
-	_paint(motion, KilnMesh.BRASS)
-	_mesh.prism(LowPoly.at(foot + Vector3(0, 0.26, 0)), 6, 0.36, 0.32, 0.12)
-	_paint(motion, KilnMesh.STEEL)
-	_mesh.prism(LowPoly.at(foot), 6, 0.52, 0.38, 0.28)
-	_mesh.beam(knee + Vector3(along * 0.2, 0.42, side * 0.2), knee + Vector3(along * 0.42, 1.0, side * 0.42), Vector2(0.24, 0.24), Vector2.ZERO)
-
-
-static func _hull() -> void:
-	_paint(KilnMesh.BODY, COLD_IRON)
-	_mesh.prism(LowPoly.at(Vector3(0, 1.1, 0), Vector3(0, 22.5, 0)), 8, 0.6, 1.0, 0.5)
-	_paint(KilnMesh.BODY, KilnMesh.BRASS)
-	_mesh.prism(LowPoly.at(Vector3(0, 1.6, 0), Vector3(0, 22.5, 0)), 8, 1.04, 1.04, 0.14)
-	_paint(KilnMesh.UPPER, COLD_IRON)
-	_mesh.prism(LowPoly.at(Vector3(0, 1.74, 0), Vector3(0, 22.5, 0)), 8, 0.98, 0.86, 0.62)
-	_paint(KilnMesh.UPPER, KilnMesh.TEAM)
-	for i in 4:
-		var place := LowPoly.at(Vector3.ZERO, Vector3(0, 45.0 + i * 90.0, 0))
-		_mesh.box(place * LowPoly.at(Vector3(0.88, 1.78, 0), Vector3(0, 0, 6)), Vector3(0.2, 0.62, 0.62), Vector2(0.7, 0.75))
-	# Narrow lit windows, like those of a chapel.
-	_paint(KilnMesh.UPPER, KilnMesh.EYES)
-	for degrees: float in [90.0, 180.0, 270.0]:
-		var place := LowPoly.at(Vector3.ZERO, Vector3(0, degrees, 0))
-		for z: float in [-0.17, 0.17]:
-			_mesh.box(place * LowPoly.at(Vector3(0.88, 1.88, z)), Vector3(0.1, 0.38, 0.1))
-
-
-## A hooded face under the bell.
-static func _mask() -> void:
-	_paint(KilnMesh.UPPER, KilnMesh.STEEL)
-	_mesh.beam(Vector3(0.86, 2.36, 0), Vector3(1.12, 1.55, 0), Vector2(0.3, 0.52), Vector2(0.6, 0.35))
-	_paint(KilnMesh.UPPER, KilnMesh.EYES)
-	for side: float in [-1.0, 1.0]:
-		_mesh.beam(Vector3(1.05, 2.12, side * 0.05), Vector3(1.0, 2.24, side * 0.24), Vector2(0.09, 0.09))
-	_paint(KilnMesh.UPPER, KilnMesh.TEAM)
-	_mesh.beam(Vector3(1.18, 2.36, 0), Vector3(0.62, 2.62, 0), Vector2(0.2, 0.72), Vector2(1.0, 1.1))
-	for side: float in [-1.0, 1.0]:
-		_mesh.beam(Vector3(1.08, 2.38, side * 0.32), Vector3(0.95, 1.8, side * 0.36), Vector2(0.22, 0.12), Vector2(0.4, 0.8))
-
-
-## Four posts and a spire, with the bell hanging in between.
-static func _belfry() -> void:
-	_paint(KilnMesh.UPPER, COLD_IRON)
-	_mesh.box(LowPoly.at(Vector3(-0.1, 2.34, 0)), Vector3(1.5, 0.18, 1.5), Vector2(0.95, 0.95))
+static func _hull(rig: Rig, body: int, torso: int) -> void:
+	rig.on(body, Rig.COLD)
+	rig.prism(LowPoly.at(Vector3(0, 1.12, 0), Vector3(0, 22.5, 0)), 8, 0.62, 1.04, 0.5)
+	rig.on(body, Rig.BRASS)
+	rig.gear(LowPoly.at(Vector3(0, 1.62, 0)), 1.18, 0.14, 20)
+	rig.on(torso, Rig.COLD)
+	rig.box(LowPoly.at(Vector3(-0.12, 2.35, 0)), Vector3(1.66, 1.20, 1.60), Vector2(0.88, 0.88))
+	rig.on(torso, Rig.STEEL)
+	rig.box(LowPoly.at(Vector3(-0.12, 2.98, 0)), Vector3(1.72, 0.16, 1.66))
+	# Buttresses on the corners.
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			_mesh.beam(Vector3(-0.1 + x * 0.6, 2.5, z * 0.6), Vector3(-0.1 + x * 0.56, 4.0, z * 0.56), Vector2(0.17, 0.17))
-	_paint(KilnMesh.UPPER, KilnMesh.TEAM)
-	_mesh.box(LowPoly.at(Vector3(-0.1, 4.0, 0)), Vector3(1.56, 0.26, 1.56), Vector2(0.84, 0.84))
-	_mesh.box(LowPoly.at(Vector3(-0.1, 4.26, 0)), Vector3(1.16, 0.95, 1.16), Vector2(0.16, 0.16))
-	_paint(KilnMesh.UPPER, KilnMesh.STEEL)
-	_mesh.beam(Vector3(-0.1, 5.1, 0), Vector3(-0.1, 5.85, 0), Vector2(0.16, 0.16), Vector2.ZERO)
+			rig.on(torso, Rig.TEAM)
+			rig.beam(Vector3(-0.12 + x * 0.88, 1.80, z * 0.86), Vector3(-0.12 + x * 0.72, 3.0, z * 0.70), Vector2(0.40, 0.40), Vector2(0.75, 0.75))
+	# Low arched windows with the fire behind.
+	for degrees: float in [90.0, 180.0]:
+		var place := LowPoly.at(Vector3(-0.12, 0, 0), Vector3(0, degrees, 0))
+		for z: float in [-0.24, 0.24]:
+			rig.on(torso, Rig.HOLE)
+			rig.box(place * LowPoly.at(Vector3(0.78, 2.32, z)), Vector3(0.12, 0.66, 0.26), Vector2(1, 0.5))
+			rig.on(torso, Rig.FIRE)
+			rig.box(place * LowPoly.at(Vector3(0.80, 2.24, z)), Vector3(0.12, 0.42, 0.14), Vector2(1, 0.5))
+
+
+## Bowed under the weight.
+static func _mask(rig: Rig, torso: int) -> void:
+	var head := rig.bone(torso, Vector3(0.75, 2.6, 0), { "idle": 0.05, "rate": 0.5, "cast": Vector4(-0.25, 0.2, 0, -0.4) })
+	rig.on(head, Rig.STEEL)
+	rig.beam(Vector3(0.82, 2.86, 0), Vector3(1.16, 1.86, 0), Vector2(0.28, 0.62), Vector2(0.6, 0.4))
+	rig.on(head, Rig.HOLE)
+	rig.box(LowPoly.at(Vector3(1.06, 2.42, 0), Vector3(0, 0, 18)), Vector3(0.14, 0.17, 0.46))
+	rig.on(head, Rig.GLOW)
+	for side: float in [-1.0, 1.0]:
+		rig.box(LowPoly.at(Vector3(1.10, 2.42, side * 0.13), Vector3(0, 0, 18)), Vector3(0.12, 0.09, 0.14))
+	rig.on(head, Rig.TEAM)
+	rig.beam(Vector3(1.26, 2.66, 0), Vector3(0.60, 2.98, 0), Vector2(0.18, 0.88), Vector2(1, 1.15))
+
+
+## Open on all sides, so that one sees the bell from everywhere, also from above.
+static func _belfry(rig: Rig, torso: int) -> void:
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			_mesh.beam(Vector3(-0.1 + x * 0.68, 4.2, z * 0.68), Vector3(-0.1 + x * 0.74, 4.85, z * 0.74), Vector2(0.2, 0.2), Vector2.ZERO)
-	# The bell, and its glowing clapper.
-	_paint(KilnMesh.UPPER, KilnMesh.BRASS)
-	_mesh.prism(LowPoly.at(Vector3(-0.1, 2.72, 0)), 10, 0.52, 0.46, 0.14)
-	_mesh.prism(LowPoly.at(Vector3(-0.1, 2.86, 0)), 10, 0.44, 0.3, 0.6)
-	_mesh.prism(LowPoly.at(Vector3(-0.1, 3.46, 0)), 10, 0.3, 0.12, 0.2)
-	_mesh.beam(Vector3(-0.1, 3.62, 0), Vector3(-0.1, 4.02, 0), Vector2(0.14, 0.14))
-	_paint(KilnMesh.UPPER, KilnMesh.EYES)
-	_mesh.prism(LowPoly.at(Vector3(-0.1, 2.5, 0)), 6, 0.12, 0.2, 0.24)
-
-
-static func _gun() -> void:
-	var z := 1.28
-	var forward := Vector3(0, 0, -78)
-	_paint(KilnMesh.UPPER, COLD_IRON)
-	_mesh.beam(Vector3(0, 2.1, 0.7), Vector3(0, 2.3, z), Vector2(0.5, 0.5))
-	_paint(KilnMesh.CANNON, KilnMesh.TEAM)
-	_mesh.beam(Vector3(-0.75, 2.2, z), Vector3(0.5, 2.46, z), Vector2(0.62, 0.62), Vector2(0.85, 0.85))
-	_paint(KilnMesh.CANNON, COLD_IRON)
-	_mesh.prism(LowPoly.at(Vector3(0.45, 2.44, z), forward), 8, 0.24, 0.17, 2.1)
-	_mesh.beam(Vector3(-0.7, 2.2, z), Vector3(-1.2, 2.1, z), Vector2(0.44, 0.44), Vector2(0.6, 0.6))
-	_paint(KilnMesh.CANNON, KilnMesh.BRASS)
-	for t: float in [0.1, 0.8, 1.4]:
-		_mesh.prism(LowPoly.at(Vector3(0.45 + t * 0.978, 2.44 + t * 0.208, z), forward), 8, 0.28 - t * 0.02, 0.28 - t * 0.02, 0.12)
-	_paint(KilnMesh.CANNON, KilnMesh.STEEL)
-	_mesh.prism(LowPoly.at(Vector3(2.45, 2.865, z), forward), 8, 0.2, 0.32, 0.3)
-	_paint(KilnMesh.CANNON, KilnMesh.EYES)
-	_mesh.prism(LowPoly.at(Vector3(2.72, 2.925, z), forward), 8, 0.2, 0.2, 0.05)
-
-
-static func _anchor() -> void:
-	var z := -1.34
-	_paint(KilnMesh.UPPER, COLD_IRON)
-	_mesh.beam(Vector3(0, 2.1, -0.7), Vector3(0.05, 2.25, z), Vector2(0.46, 0.46))
-	_paint(KilnMesh.HAMMER, KilnMesh.TEAM)
-	_mesh.box(LowPoly.at(Vector3(0.05, 2.0, z)), Vector3(0.7, 0.52, 0.5), Vector2(0.75, 0.8))
-	_paint(KilnMesh.HAMMER, KilnMesh.BRASS)
-	_mesh.joint(Vector3(0.35, 2.05, z), 0.22, 0.5)
-	# Shank, crown and two flukes.
-	_paint(KilnMesh.HAMMER, KilnMesh.STEEL)
-	_mesh.beam(Vector3(0.35, 2.0, z), Vector3(1.25, 1.35, z), Vector2(0.18, 0.18))
+			var low := Vector3(-0.15 + x * 0.76, 3.0, z * 0.76)
+			var top := Vector3(-0.15 + x * 1.0, 5.55, z * 1.0)
+			rig.on(torso, Rig.COLD)
+			rig.beam(low, top, Vector2(0.25, 0.25), Vector2(0.9, 0.9))
+			rig.on(torso, Rig.RUST)
+			rig.beam(low.lerp(top, 0.30), Vector3(-0.15, 3.0, z * 0.80), Vector2(0.13, 0.13))
+			rig.on(torso, Rig.TEAM)
+			# Thorns in the color of the army instead of a roof.
+			rig.beam(top - Vector3(0, 0.15, 0), top + Vector3(x * 0.26, 1.15, z * 0.26), Vector2(0.36, 0.36), Vector2.ZERO)
+			rig.box(LowPoly.at(top, Vector3(0, 45, 0)), Vector3(0.44, 0.24, 0.44), Vector2(0.8, 0.8))
+	rig.on(torso, Rig.STEEL)
 	for side: float in [-1.0, 1.0]:
-		var bend := Vector3(1.05, 1.0, z) if side < 0.0 else Vector3(1.6, 1.62, z)
-		_mesh.beam(Vector3(1.25, 1.35, z), bend, Vector2(0.24, 0.2), Vector2(0.9, 0.9))
-		var back := Vector3(-0.62, 0.12, 0) if side < 0.0 else Vector3(-0.2, 0.62, 0)
-		_mesh.beam(bend, bend + back, Vector2(0.24, 0.24), Vector2.ZERO)
+		rig.beam(Vector3(-1.15, 5.50, side), Vector3(0.85, 5.50, side), Vector2(0.20, 0.20))
+	rig.on(torso, Rig.BRASS)
+	for side: float in [-1.0, 1.0]:
+		rig.joint(Vector3(-0.15, 5.55, side * 0.98), 0.24, 0.30)
+
+
+## Its relic. The crack never closed, and its ember shines through it.
+static func _bell(rig: Rig, torso: int) -> void:
+	var hinge := Vector3(-0.15, 5.55, 0)
+	var bell := rig.bone(torso, hinge, { "cast": Vector4(0.55, 0.95, -0.4, 1.15), "attack": 0.40, "walk": 0.13, "idle": 0.05, "rate": 1.05 })
+	rig.on(bell, Rig.COLD)
+	rig.tube(hinge - Vector3(0, 0, 0.95), hinge + Vector3(0, 0, 0.95), 0.12, -1.0, 6)
+	rig.beam(hinge, hinge - Vector3(0, 0.36, 0), Vector2(0.34, 0.34))
+	# From above one sees its shoulders.
+	rig.on(bell, Rig.BRASS)
+	rig.prism(LowPoly.at(BELL + Vector3(0, -1.42, 0)), 12, 0.98, 0.76, 0.28)
+	rig.prism(LowPoly.at(BELL + Vector3(0, -1.14, 0)), 12, 0.74, 0.56, 0.74)
+	rig.prism(LowPoly.at(BELL + Vector3(0, -0.40, 0)), 12, 0.56, 0.26, 0.40)
+	rig.on(bell, Rig.RUST)
+	rig.prism(LowPoly.at(BELL + Vector3(0, -1.12, 0)), 12, 0.79, 0.77, 0.10)
+	rig.prism(LowPoly.at(BELL + Vector3(0, -0.46, 0)), 12, 0.61, 0.59, 0.09)
+	rig.on(bell, Rig.EMBER)
+	var crack: Array[Vector3] = [Vector3(0.99, -1.40, 0.10), Vector3(0.79, -1.10, -0.06), Vector3(0.71, -0.78, 0.09), Vector3(0.60, -0.42, -0.04), Vector3(0.44, -0.18, 0.05)]
+	for i in 4:
+		rig.beam(BELL + crack[i], BELL + crack[i + 1], Vector2(0.09, 0.15 - i * 0.02), Vector2(1, 0.8))
+	var clapper := rig.bone(bell, BELL + Vector3(0, -0.5, 0), { "cast": Vector4(-0.9, -1.4, 0.6, -1.6), "attack": -0.7, "walk": -0.2 })
+	rig.on(clapper, Rig.STEEL)
+	rig.tube(BELL + Vector3(0, -0.6, 0), BELL + Vector3(0, -1.5, 0), 0.07, -1.0, 6)
+	rig.prism(LowPoly.at(BELL + Vector3(0, -1.72, 0)), 8, 0.14, 0.24, 0.30)
+
+
+## A mortar as wide as the bell.
+static func _gun(rig: Rig, torso: int) -> void:
+	var z := 1.62
+	var root := Vector3(-0.1, 2.35, z)
+	var mount := rig.bone(torso, root, { "charge": 0.16, "cast": Vector4(0.10, 0, 0, 0.25) })
+	rig.on(torso, Rig.COLD)
+	rig.beam(Vector3(-0.1, 2.35, 0.6), Vector3(-0.1, 2.35, z - 0.55), Vector2(0.66, 0.66))
+	rig.on(torso, Rig.BRASS)
+	rig.joint(Vector3(-0.1, 2.35, z - 0.62), 0.46, 0.18)
+	var barrel := rig.bone(mount, root, { "way": Vector3(0.95, 0.30, 0), "pull": -0.70, "push": Vector4(-0.6, 0, 0, -0.8) })
+	var along := LowPoly.at(root, Vector3(0, 0, -72))
+	var ring := func(y: float, r1: float, r2: float, h: float) -> void: rig.prism(along * LowPoly.at(Vector3(0, y, 0)), 12, r1, r2, h)
+	rig.on(barrel, Rig.COLD)
+	ring.call(-1.05, 0.34, 0.60, 0.42)
+	ring.call(-0.63, 0.60, 0.56, 0.95)
+	ring.call(0.32, 0.50, 0.46, 1.15)
+	rig.on(barrel, Rig.BRASS)
+	ring.call(1.42, 0.50, 0.70, 0.55)
+	ring.call(0.24, 0.62, 0.62, 0.16)
+	rig.on(barrel, Rig.RUST)
+	ring.call(-0.66, 0.65, 0.65, 0.13)
+	ring.call(0.92, 0.54, 0.54, 0.12)
+	rig.on(barrel, Rig.HOLE)
+	ring.call(1.965, 0.58, 0.58, 0.02)
+	rig.on(barrel, Rig.FIRE)
+	ring.call(1.975, 0.34, 0.28, 0.02)
+	rig.on(barrel, Rig.TEAM)
+	rig.box(along * LowPoly.at(Vector3(0, -0.15, 0.58)), Vector3(0.80, 1.15, 0.20), Vector2(0.8, 1))
+	rig.box(along * LowPoly.at(Vector3(-0.58, -0.15, 0)), Vector3(0.20, 1.10, 0.76), Vector2(1, 0.8))
+
+
+## Shells in a rack, so that the gun does not pull it over.
+static func _counterweight(rig: Rig, torso: int) -> void:
+	rig.on(torso, Rig.COLD)
+	rig.box(LowPoly.at(Vector3(-0.1, 2.30, -1.28)), Vector3(1.42, 0.86, 0.70), Vector2(0.92, 0.9))
+	rig.on(torso, Rig.TEAM)
+	rig.box(LowPoly.at(Vector3(-0.1, 2.30, -1.66)), Vector3(1.16, 0.66, 0.14), Vector2(0.88, 1))
+	for i in 3:
+		var x := -0.54 + i * 0.44
+		rig.on(torso, Rig.STEEL)
+		rig.prism(LowPoly.at(Vector3(x, 2.66, -1.28)), 8, 0.19, 0.19, 0.42)
+		rig.on(torso, Rig.RUST)
+		rig.prism(LowPoly.at(Vector3(x, 3.08, -1.28)), 8, 0.19, 0.03, 0.30)

@@ -12,7 +12,7 @@ var land: Land
 
 var _fogged: Array[ShaderMaterial] = []
 var _ground: ShaderMaterial
-var _cores: Array[Node3D] = []
+var _cores: Array[MultiMeshInstance3D] = []
 var _sleeper: Node3D
 
 
@@ -350,38 +350,30 @@ static func _crane() -> ArrayMesh:
 	return mesh.commit()
 
 
-## A team's main building: a reliquary around the last ember of its god, in team colors.
-func _add_core(sim: GameSim, side: int) -> Node3D:
-	var color: Color = WorldView.TEAM_COLORS[side]
+## A team's main building, with the light of the ember in its claws.
+func _add_core(sim: GameSim, side: int) -> MultiMeshInstance3D:
 	var at := sim.core(side)
-	var stone := Color(0.31, 0.29, 0.31)
-	var dark := Color(0.15, 0.14, 0.16)
-	var mesh := LowPoly.new()
-	mesh.color = stone
-	mesh.prism(LowPoly.at(Vector3(0, -0.5, 0)), 8, 6.6, 6.1, 1.6)
-	mesh.color = dark
-	mesh.prism(LowPoly.at(Vector3(0, 1.1, 0)), 8, 5.0, 4.7, 0.5)
-	for i in 4:
-		var turn := Transform3D(Basis(Vector3.UP, i * PI / 2.0 + PI / 4.0), Vector3.ZERO)
-		# Buttress towers with colored spires.
-		mesh.color = stone
-		mesh.box(turn * LowPoly.at(Vector3(4.4, 3.0, 0)), Vector3(2.0, 4.6, 2.0), Vector2(0.72, 0.72))
-		mesh.color = color
-		mesh.box(turn * LowPoly.at(Vector3(4.4, 5.45, 0)), Vector3(1.75, 0.4, 1.75), Vector2(0.85, 0.85))
-		mesh.prism(turn * LowPoly.at(Vector3(4.4, 5.6, 0)), 4, 0.95, 0.0, 3.6)
-		mesh.color = dark
-		mesh.box(turn * LowPoly.at(Vector3(2.9, 3.6, 0), Vector3(0, 0, 38)), Vector3(3.0, 0.5, 0.7))
-	mesh.color = color
-	mesh.prism(LowPoly.at(Vector3(0, 1.6, 0)), 8, 3.0, 2.3, 1.5)
-	mesh.color = dark
-	mesh.prism(LowPoly.at(Vector3(0, 3.1, 0)), 8, 1.9, 1.5, 1.0)
-	mesh.uv = Vector2(0, 1)
-	mesh.color = color.lightened(0.35)
-	mesh.prism(LowPoly.at(Vector3(0, 4.1, 0)), 6, 0.9, 1.3, 1.8)
-	mesh.prism(LowPoly.at(Vector3(0, 5.9, 0)), 6, 1.3, 0.0, 2.1)
-
-	var node := _add_mesh(mesh.commit(), _always_lit())
+	var one := MultiMesh.new()
+	one.transform_format = MultiMesh.TRANSFORM_3D
+	one.use_colors = true
+	one.use_custom_data = true
+	one.mesh = UnitLook.mesh(GameSim.CORE)
+	one.instance_count = 1
+	one.set_instance_transform(0, Transform3D.IDENTITY)
+	one.set_instance_custom_data(0, Color(0, 0, 0, 0))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = one
+	var material := UnitLook.material(GameSim.CORE)
+	land.share(material)
+	node.material_override = material
+	add_child(node)
 	node.position = Vector3(at.x, sim.ground_height(at), at.y)
+	var ember := OmniLight3D.new()
+	ember.position = CoreMesh.EMBER
+	ember.light_color = Color(1.0, 0.62, 0.28)
+	ember.light_energy = 3.0
+	ember.omni_range = 15.0
+	node.add_child(ember)
 	return node
 
 
@@ -580,7 +572,10 @@ func update_sleeper(sim: GameSim) -> void:
 	_sleeper.position.y -= clampf(sleeper.wait - 15.0, 0.0, 10.0) * 0.55
 
 
-## A Core that was destroyed is gone.
+## Its claws break off as it takes damage, and once destroyed it is gone.
 func update_cores(sim: GameSim) -> void:
 	for side in _cores.size():
-		_cores[side].visible = sim.core_health(side) > 0.0
+		var health := sim.core_health(side)
+		_cores[side].visible = health > 0.0
+		# See `unit.gdshader` for the packing: team, full size, health in place of the heat.
+		_cores[side].multimesh.set_instance_color(0, Color(side | 15 << 5 | ceili(health * 31.0) << 14, 0, 0, 0))

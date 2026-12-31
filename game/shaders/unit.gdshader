@@ -1,14 +1,13 @@
 shader_type spatial;
+// Common engines, of which there are thousands. Saints and buildings: rig.gdshader.
 // Units are uploaded once per simulation tick; everything in between happens here.
 //
 // COLOR:           packed (side, hit flash, size, walk amount, heat, recoil, ally), walk phase
-//                  (plus 100 for each `Condition`),
+//                  (plus 8 for each step of a gesture and 2000 for each `Condition`),
 //                  weapon angle relative to the body, way back to its last angle
 // INSTANCE_CUSTOM: way back to the previous tick (own frame), turn back
 // UV:              how the part moves: -1 left leg, 1 right leg, 0 body, 2 turns with
-//                  the weapon, 3 recoiling gun, 4 swinging arm,
-//                  5 heap that grows with the heat; 10 more for the parts of Toll, which
-//                  digs in, and 7 for its spades
+//                  the weapon, 3 recoiling gun
 //                  paint: 0 iron, 1 team, 2 glowing, 3 steel, 4 brass, 5 fire, 6 iron that
 //                  never glows
 // UV2:             hip height, stride
@@ -42,7 +41,7 @@ void vertex() {
 	float amount = float((packed >> 9) & 31) / 31.0;
 	float heat = float((packed >> 14) & 31) / 31.0;
 	float recoil = float((packed >> 19) & 15) / 15.0;
-	float condition = floor(COLOR.g / 100.0);
+	float condition = floor(COLOR.g / 2000.0);
 	cloaked = condition == 1.0 ? 1.0 : 0.0;
 	tint = vec3(0.0);
 	if (condition == 2.0) {
@@ -55,61 +54,16 @@ void vertex() {
 	float hip = UV2.x;
 	float stride = UV2.y;
 	float part = UV.x;
-	bool digs = part > 8.5;
-	if (digs) {
-		part -= 10.0;
-	}
 
 	local = VERTEX;
 	molten = 0.0;
 	float phase = 0.0;
 	if (stride > 0.0) {
 		float walked = length(INSTANCE_CUSTOM.xz) * remaining;
-		phase = COLOR.g - condition * 100.0 - walked * PI / (2.0 * stride);
-	}
-	bool is_spade = digs && part > 6.5;
-	if (digs) {
-		// First it settles down and spreads its legs, then the spades hit the ground, and
-		// the gun rises.
-		float settle = smoothstep(0.0, 0.55, heat);
-		float slam = smoothstep(0.5, 0.92, heat);
-		slam *= slam;
-		if (is_spade) {
-			VERTEX.xz *= mix(0.5, 1.0, slam);
-			VERTEX.y += (1.0 - slam) * 1.7 - settle * 0.3;
-		} else if (abs(part) == 1.0) {
-			VERTEX.xz *= 1.0 + 0.24 * settle * (1.0 - clamp(VERTEX.y / hip, 0.0, 1.0));
-			VERTEX.y *= 1.0 - 0.26 * settle;
-		} else {
-			if (part > 2.5 && part < 3.5) {
-				vec2 joint = vec2(0.0, 2.7);
-				VERTEX.xy = rotate(VERTEX.xy - joint, 0.32 * slam) + joint;
-				NORMAL.xy = rotate(NORMAL.xy, 0.32 * slam);
-				VERTEX.x += 0.5 * slam;
-			} else if (part > 3.5) {
-				// The anchor goes into the ground.
-				VERTEX.y -= 1.2 * slam * clamp(VERTEX.x / 1.6, 0.0, 1.0);
-			}
-			VERTEX.y -= 0.55 * settle;
-		}
-		if (is_spade) {
-			part = 0.0;
-		}
-		// That was all: Toll does not glow.
-		heat = 0.0;
+		phase = mod(COLOR.g - condition * 2000.0, 8.0) - walked * PI / (2.0 * stride);
 	}
 	if (part > 2.5 && part < 3.5) {
 		VERTEX.x -= recoil * recoil * 0.45;
-	} else if (part > 4.5) {
-		// Sinks into the hopper as it gets emptier.
-		const float BOTTOM = 3.1;
-		VERTEX.y = mix(BOTTOM, VERTEX.y, heat);
-	} else if (part > 3.5) {
-		// Swings from the shoulder, against the leg on its side.
-		vec2 joint = vec2(0.0, 3.5);
-		float swing = sin(phase) * 0.45 * amount;
-		VERTEX.xy = rotate(VERTEX.xy - joint, swing) + joint;
-		NORMAL.xy = rotate(NORMAL.xy, swing);
 	}
 	if (part > 1.5) {
 		float aim = COLOR.b + COLOR.a * remaining;
