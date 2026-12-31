@@ -3,7 +3,7 @@
 
 use crate::admin::{Desk, Order, PlayerReport, Report};
 use crate::discovery::{Answer, Beacon};
-use crate::door::{self, Guest, Limits, Newcomer};
+use crate::door::{Door, Guest, Limits, Newcomer};
 use crate::pack::Packer;
 use crate::protocol::*;
 use crate::rooms::random;
@@ -28,6 +28,8 @@ const REPORT_INTERVAL: Duration = Duration::from_secs(1);
 const PING_INTERVAL: Duration = Duration::from_secs(3);
 /// How long a room of an internet server stays open without anybody.
 const EMPTY_SECONDS: u64 = 60;
+/// How long players of an old version can look at the result of their last match.
+const RESULT_TIME: Duration = Duration::from_secs(300);
 
 pub struct Server {
     stop: Arc<AtomicBool>,
@@ -62,13 +64,14 @@ impl Server {
         let door = std::thread::Builder::new().name("door".into()).spawn({
             let stop = stop.clone();
             move || {
-                let _ = door::keep(&listener, limits, &stop, move |newcomer, room| {
+                let door = Door::new(VERSION, limits, None, move |newcomer, room| {
                     let key = match room {
                         Room::Back { key, .. } => Some(key),
                         _ => None,
                     };
                     let _ = newcomers.send((newcomer, key));
                 });
+                let _ = Arc::new(door).keep(&listener, || stop.load(Ordering::Relaxed));
             }
         })?;
         let thread = std::thread::Builder::new().name("server".into()).spawn({
@@ -157,6 +160,7 @@ struct Game {
     away: Vec<Option<(u64, String)>>,
     names: Vec<String>,
     due: Instant,
+    won_at: Option<Instant>,
 }
 
 type Inbox = (SyncSender<(u32, Event)>, mpsc::Receiver<(u32, Event)>);
@@ -171,6 +175,8 @@ pub(crate) struct Hall {
     info: Option<Arc<Mutex<RoomInfo>>>,
     /// Only for those rooms, too: to look after them.
     pub desk: Option<Desk>,
+    /// Whether a newer version has taken over: the running match is the last one.
+    pub is_leaving: Arc<AtomicBool>,
     next_report: Instant,
     /// Seconds of work since the last report.
     work: f32,
@@ -216,6 +222,7 @@ impl Hall {
             beacon: None,
             info,
             desk: None,
+            is_leaving: Arc::default(),
             next_report: Instant::now(),
             work: 0.0,
             is_closed: false,
@@ -266,10 +273,30 @@ impl Hall {
             self.obey();
             self.report();
             self.drop_lost();
+            if self.is_leaving.load(Ordering::Relaxed) && self.is_done() {
+                self.say_goodbye();
+                return;
+            }
         }
         for client in &self.clients {
             let _ = client.stream.shutdown(Shutdown::Both);
         }
+    }
+
+    /// Whether there is no match that somebody could want to finish.
+    fn is_done(&self) -> bool {
+        let Some(game) = &self.game else { return true };
+        let won_at = game.won_at;
+        won_at.is_some_and(|at| at.elapsed() >= RESULT_TIME)
+    }
+
+    fn say_goodbye(&mut self) {
+        let bytes = message(&ServerMessage::Refused(OUTDATED.into()));
+        for client in &mut self.clients {
+            client.send(&bytes);
+        }
+        // The threads for writing hang up once everything is sent.
+        self.clients.clear();
     }
 
     fn is_deserted(&mut self) -> bool {
@@ -644,6 +671,8 @@ impl Hall {
                     _ => {}
                 }
             }
+            // Old versions start nothing any more; the lobby closes right after this.
+            LobbyChange::Start if self.is_leaving.load(Ordering::Relaxed) => {}
             LobbyChange::Start if is_host && left > 0 && right > 0 => self.start_match(),
             _ => {}
         }
@@ -694,6 +723,7 @@ impl Hall {
             names,
             clients,
             due: Instant::now(),
+            won_at: None,
         });
     }
 
@@ -718,6 +748,9 @@ impl Hall {
             game.due = now;
         }
         game.running.step();
+        if game.won_at.is_none() && game.running.winner().is_some() {
+            game.won_at = Some(now);
+        }
         let step_ms = now.elapsed().as_secs_f32() * 1e3;
         for (team, stream) in game.streams.iter_mut().enumerate() {
             let seats = game.running.setup().seats.iter().enumerate();

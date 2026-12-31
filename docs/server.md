@@ -21,7 +21,7 @@ Checked at the end of December 2026. Choose a location close to the players: dis
 | Hetzner Cloud | from about 6 € a month plus VAT | 20 TB of traffic, reliable, in Germany and Finland. The cheap ones were sold out when this was checked |
 | Fly.io | - | Not suitable as it is: its free plan has no address of its own for TCP, and small machines are slowed down under constant load |
 
-## Install and update
+## Install
 
 With a Linux server (Ubuntu) that you reach with SSH:
 
@@ -29,9 +29,7 @@ With a Linux server (Ubuntu) that you reach with SSH:
 tools/deploy_server.sh ubuntu@203.0.113.7
 ```
 
-It builds with Docker on your computer. Without Docker, the server builds it itself: 3 minutes the first time on a small one, half a minute later, and 1 GB of its disk in `~/.deus-ferrum-build`, which can be deleted at any time.
-
-The same command installs updates. It ends running matches. **Do this with every release:** only equal versions play together.
+Once is enough. From then on, the server installs every release by itself, see below. Run it again only to change the number of rooms, or after changes to `tools/deploy_server.sh` or `tools/server_update.py`; the new settings then count from the next version on.
 
 Many hosters have a firewall of their own in their web console. Open TCP port 47810 there.
 
@@ -42,7 +40,24 @@ To use it, tick "Another server" in the game under "Play online" and enter the a
 1. Sign up at oracle.com/cloud/free. The home region cannot be changed later: Frankfurt for players in Germany.
 2. Compute, Instances, Create: image Ubuntu 24.04, shape `VM.Standard.A1.Flex` with 2 OCPUs and 12 GB. Add your public SSH key.
 3. Networking, your virtual network, its security list: add an ingress rule for TCP from `0.0.0.0/0` to port 47810.
-4. Run the command from "Install and update" with the public address of the instance.
+4. Run the command from "Install" with the public address of the instance.
+
+## Updates
+
+Every release updates the server, without ending a match:
+
+1. GitHub builds the server together with the game (x86 and ARM) and lists it in `latest.json`.
+2. A timer on the server reads that file every minute (`deus-ferrum-update.timer`). It downloads a higher version and checks its hash.
+3. The new version starts next to the old one, as `deus-ferrum@<version>`. Once it is ready, it takes over the open port, so nobody is turned away in between.
+4. The old version closes its lobbies, asks those players to restart the game, and starts no more matches. Running ones continue. Who loses the connection gets back in: the new version passes the connection on to the old one.
+5. After its last match, or 5 minutes after the last victory, the old version ends and is deleted.
+
+- If a new version does not start, the old one keeps the port, and the server tries again every minute.
+- Old and new matches share the limit of rooms. If the server is full of old matches, new ones have to wait for them.
+- The versions meet in `/run/deus-ferrum`, where each has a socket. `rust/net/src/handover.rs` describes what they say to each other. That must not change, because old versions have to understand it.
+- **Trust:** the server runs what the releases of this repository contain, like every installed game. The hash only finds broken downloads. Whoever can publish a release there can run a program on the server, as a user without rights.
+
+To update at once: `ssh ubuntu@203.0.113.7 sudo systemctl start deus-ferrum-update`. To stop updates: `sudo systemctl disable --now deus-ferrum-update.timer`.
 
 ## Look after it
 
@@ -52,13 +67,15 @@ tools/admin.sh ubuntu@203.0.113.7
 
 This opens a page in your browser with all rooms, the players with their pings, and the load. There you can:
 
-- **Stop new rooms** before an update. Running matches continue; update when they are over.
+- **Stop new rooms**, for example before the computer restarts. Running matches continue. A new version allows them again.
 - **Close a room**, which ends its match for everyone.
 - **Kick** a player. A bot takes over, and the player cannot return to that match.
 
 The page needs no password because it is only reachable from the server itself; the script goes there through SSH. Never open port 47811 to the internet.
 
-The log: `ssh ubuntu@203.0.113.7 journalctl -fu deus-ferrum`
+After an update, the page also shows the matches that the old version still finishes.
+
+The log: `ssh ubuntu@203.0.113.7 journalctl -f -u 'deus-ferrum*'`
 
 ## Test it
 

@@ -6,7 +6,7 @@
 use crate::rooms::Rooms;
 use serde::Serialize;
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 const PAGE: &str = include_str!("admin.html");
 const LONGEST_REQUEST: u64 = 16 * 1024;
 const PATIENCE: Duration = Duration::from_secs(5);
+const PAUSE: Duration = Duration::from_millis(50);
 
 /// What the page shows of a room. The room itself keeps it up to date.
 #[derive(Clone, Default, Serialize)]
@@ -52,6 +53,8 @@ pub(crate) struct Desk {
 
 #[derive(Serialize)]
 pub(crate) struct RoomState {
+    /// Old versions finish their matches after an update.
+    pub version: String,
     pub code: String,
     pub is_open: bool,
     /// Since it was opened.
@@ -62,7 +65,7 @@ pub(crate) struct RoomState {
 
 #[derive(Serialize)]
 struct State {
-    version: &'static str,
+    version: String,
     uptime: u64,
     most: usize,
     cores: usize,
@@ -70,23 +73,27 @@ struct State {
     is_closing: bool,
     /// Megabytes, where the system tells.
     memory: Option<u64>,
-    rooms: Vec<RoomState>,
+    /// Those of old versions as they describe them.
+    rooms: Vec<serde_json::Value>,
 }
 
-/// Listens until the program ends.
-pub(crate) fn open(port: u16, rooms: Rooms) -> io::Result<u16> {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
-    let port = listener.local_addr()?.port();
+/// Listens until the program ends or a newer version takes over.
+pub(crate) fn open(listener: TcpListener, rooms: Rooms) -> io::Result<()> {
+    listener.set_nonblocking(true)?;
     let start = Instant::now();
     std::thread::Builder::new()
         .name("admin".into())
         .spawn(move || {
             // One after the other is enough for one person.
-            for stream in listener.incoming().flatten() {
-                let _ = answer(stream, &rooms, start);
+            while !rooms.is_leaving() {
+                if let Ok((stream, _)) = listener.accept() {
+                    let _ = answer(stream, &rooms, start);
+                } else {
+                    std::thread::sleep(PAUSE);
+                }
             }
         })?;
-    Ok(port)
+    Ok(())
 }
 
 struct Request {
@@ -131,6 +138,7 @@ impl Request {
 }
 
 fn answer(mut stream: TcpStream, rooms: &Rooms, start: Instant) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(PATIENCE))?;
     stream.set_write_timeout(Some(PATIENCE))?;
     let request = Request::read(&stream)?;
@@ -141,17 +149,19 @@ fn answer(mut stream: TcpStream, rooms: &Rooms, start: Instant) -> io::Result<()
         (status, kind, body) = ("200 OK", "text/html; charset=utf-8", PAGE.into());
     } else if request.method == "GET" && request.path == "/state" {
         let state = State {
-            version: env!("CARGO_PKG_VERSION"),
+            version: rooms.version().into(),
             uptime: start.elapsed().as_secs(),
             most: rooms.most(),
             cores: std::thread::available_parallelism().map_or(1, |n| n.get()),
             is_closing: rooms.is_closing(),
             memory: memory(),
-            rooms: rooms.states(),
+            rooms: rooms.all_states(),
         };
         (status, kind) = ("200 OK", "application/json");
         body = serde_json::to_string(&state).map_err(io::Error::other)?;
-    } else if request.method == "POST" && obey(&request.path, rooms) {
+    } else if request.method == "POST"
+        && (obey(&request.path, rooms) || rooms.pass_order(&request.path))
+    {
         status = "204 No Content";
     }
     write!(
@@ -163,7 +173,7 @@ fn answer(mut stream: TcpStream, rooms: &Rooms, start: Instant) -> io::Result<()
 }
 
 /// Whether there was something to do.
-fn obey(path: &str, rooms: &Rooms) -> bool {
+pub(crate) fn obey(path: &str, rooms: &Rooms) -> bool {
     let words: Vec<&str> = path.split('/').skip(1).collect();
     match words[..] {
         ["closing", "on"] => rooms.set_closing(true),

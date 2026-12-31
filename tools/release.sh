@@ -1,6 +1,7 @@
 #!/bin/bash
 # Publishes a new version: tools/release.sh 0.2.0
-# Runs all tests here. GitHub then only builds it, and all installed games update themselves.
+# Runs all tests here. GitHub then only builds it, and all installed games and the
+# internet server update themselves.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version="${1:-}"

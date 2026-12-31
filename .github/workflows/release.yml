@@ -76,8 +76,27 @@ jobs:
           path: build/deus-ferrum-windows.zip
           if-no-files-found: error
 
+  # The internet server fetches this by itself, see tools/server_update.py.
+  server:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, machine: x86_64 }
+          - { runner: ubuntu-24.04-arm, machine: aarch64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --output out .
+      - run: mkdir build && mv out/deus-ferrum-server "build/deus-ferrum-server-${{ matrix.machine }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-${{ matrix.machine }}
+          path: build/deus-ferrum-server-${{ matrix.machine }}
+          if-no-files-found: error
+
   publish:
-    needs: [macos, windows]
+    needs: [macos, windows, server]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -95,5 +114,5 @@ jobs:
           python3 tools/manifest.py "$version" build "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           cat build/latest.json
           python3 tools/changelog.py notes "$version" > notes.md
-          gh release create "$GITHUB_REF_NAME" build/*.zip build/latest.json \
+          gh release create "$GITHUB_REF_NAME" build/deus-ferrum-* build/latest.json \
             --verify-tag --notes-file notes.md --title "Deus Ferrum $version"

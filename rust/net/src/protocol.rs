@@ -150,18 +150,21 @@ pub enum ServerMessage {
     Packed(Vec<u8>),
 }
 
+/// For players of a version that only finishes its matches.
+pub(crate) const OUTDATED: &str = "A new version is out. Restart the game to update it.";
+
 /// Why two versions cannot play together, and what to do about it.
-pub(crate) fn mismatch(theirs: &str) -> String {
+pub(crate) fn mismatch(ours: &str, theirs: &str) -> String {
     let number = |version: &str| -> Vec<u32> {
         let parts = version.split('.');
         parts.map(|part| part.parse().unwrap_or(0)).collect()
     };
     // What strangers send does not have to be a version.
     let theirs: String = theirs.chars().take(12).collect();
-    if number(&theirs) < number(VERSION) {
-        format!("This needs version {VERSION}, you have {theirs}. Restart the game to update it.")
+    if number(&theirs) < number(ours) {
+        format!("This needs version {ours}, you have {theirs}. Restart the game to update it.")
     } else {
-        format!("The server still has version {VERSION}, you have {theirs}. Try again later.")
+        format!("The server still has version {ours}, you have {theirs}. Try again later.")
     }
 }
 
@@ -173,7 +176,18 @@ pub fn encode(message: &impl Serialize) -> Vec<u8> {
     bytes
 }
 
+/// The version in a `Hello`. Its first fields never change, so this works for every one.
+pub(crate) fn version_of(hello: &[u8]) -> Option<String> {
+    let ((kind, version), _) = postcard::take_from_bytes::<(u8, String)>(hello).ok()?;
+    (kind == 0).then_some(version)
+}
+
 pub fn read<T: DeserializeOwned>(from: &mut impl Read, limit: usize) -> io::Result<T> {
+    postcard::from_bytes(&read_bytes(from, limit)?).map_err(io::Error::other)
+}
+
+/// The content of a message.
+pub(crate) fn read_bytes(from: &mut impl Read, limit: usize) -> io::Result<Vec<u8>> {
     let mut length = [0; 4];
     from.read_exact(&mut length)?;
     let length = u32::from_le_bytes(length) as usize;
@@ -182,7 +196,7 @@ pub fn read<T: DeserializeOwned>(from: &mut impl Read, limit: usize) -> io::Resu
     }
     let mut bytes = vec![0; length];
     from.read_exact(&mut bytes)?;
-    postcard::from_bytes(&bytes).map_err(io::Error::other)
+    Ok(bytes)
 }
 
 pub fn clean_name(name: &str) -> String {

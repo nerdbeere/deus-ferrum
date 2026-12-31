@@ -1,11 +1,12 @@
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, Options, Receiver, Room, Sender, ServerMessage, connect,
-    list_rooms, serve,
+    ClientMessage, Lobby, LobbyChange, Options, Receiver, Room, Sender, ServerMessage, VERSION,
+    connect, list_rooms, serve,
 };
 use hb_sim::Kind;
 use hb_sim::view::{Known, PlayerView};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread::JoinHandle;
@@ -20,6 +21,13 @@ struct Online {
 
 impl Online {
     fn start(rooms: usize) -> Self {
+        Self::version(VERSION, rooms, None)
+    }
+
+    /// With a folder, versions take over from each other.
+    fn version(version: &str, rooms: usize, folder: Option<&Path>) -> Self {
+        let version = version.to_string();
+        let handover = folder.map(Path::to_path_buf);
         let stop = Arc::new(AtomicBool::new(false));
         let (ready, port) = mpsc::channel();
         let thread = std::thread::spawn({
@@ -29,6 +37,8 @@ impl Online {
                     port: 0,
                     rooms,
                     admin: Some(0),
+                    version,
+                    handover,
                 };
                 serve(&options, &stop, |port, admin| {
                     ready.send((port, admin.unwrap())).unwrap()
@@ -184,21 +194,27 @@ fn only_the_host_opens_and_closes_a_room_for_strangers() {
     assert_eq!(list_rooms(online.address).unwrap().list.rooms.len(), 1);
 }
 
+/// Says hello like a game of that version.
+fn hello(online: &Online, version: &str, room: Room) -> TcpStream {
+    let hello = ClientMessage::Hello {
+        version: version.into(),
+        name: "Raw".into(),
+        room,
+    };
+    let content = postcard::to_stdvec(&hello).unwrap();
+    let mut stream = TcpStream::connect(online.address).unwrap();
+    let length = (content.len() as u32).to_le_bytes();
+    stream.write_all(&length).unwrap();
+    stream.write_all(&content).unwrap();
+    stream
+}
+
 #[test]
 fn other_versions_learn_what_to_do() {
     let online = Online::start(1);
     let ask = |version: &str| {
-        let hello = ClientMessage::Hello {
-            version: version.into(),
-            name: String::new(),
-            room: Room::List,
-        };
-        let content = postcard::to_stdvec(&hello).unwrap();
-        let mut stream = TcpStream::connect(online.address).unwrap();
-        let length = (content.len() as u32).to_le_bytes();
-        stream.write_all(&length).unwrap();
-        stream.write_all(&content).unwrap();
         let mut answer = Vec::new();
+        let mut stream = hello(&online, version, Room::List);
         stream.read_to_end(&mut answer).unwrap();
         String::from_utf8_lossy(&answer).into_owned()
     };
@@ -415,4 +431,189 @@ fn bots_make_room_for_people_but_people_do_not() {
     let lobby = anna.lobby(|lobby| lobby.slots.iter().all(|slot| slot.client.is_some()));
     let west = lobby.slots.iter().filter(|slot| slot.team == 0).count();
     assert_eq!((lobby.slots.len(), west), (10, 5));
+}
+
+#[cfg(unix)]
+mod updates {
+    use super::*;
+
+    /// Removed at the end. Paths of sockets have to be short.
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let path = PathBuf::from(format!("/tmp/df-{}-{name}", std::process::id()));
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    const NEWER: &str = "999.0.0";
+
+    /// The first answer of the server to a game of that version.
+    fn answer(online: &Online, version: &str, room: Room) -> ServerMessage {
+        let mut stream = hello(online, version, room);
+        let mut length = [0; 4];
+        stream.read_exact(&mut length).unwrap();
+        let mut content = vec![0; u32::from_le_bytes(length) as usize];
+        stream.read_exact(&mut content).unwrap();
+        postcard::from_bytes(&content).unwrap()
+    }
+
+    fn opens(online: &Online, version: &str) -> bool {
+        matches!(answer(online, version, NEW), ServerMessage::Welcome { .. })
+    }
+
+    /// Everything until the server hangs up, and its last word.
+    fn last_word(player: &mut Player) -> Option<String> {
+        let mut word = None;
+        while let Ok(message) = player.receiver.receive() {
+            if let ServerMessage::Refused(reason) = message {
+                word = Some(reason);
+            }
+        }
+        word
+    }
+
+    fn in_match(online: &Online, name: &str) -> Player {
+        let mut player = Player::enter(online, name, NEW).unwrap();
+        player.change(LobbyChange::AddBot(1));
+        player.lobby(|lobby| lobby.slots.len() == 2);
+        player.change(LobbyChange::Start);
+        player.play(&mut Known::default(), 5);
+        player
+    }
+
+    fn ends(online: &Online) -> bool {
+        let until = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < until {
+            if online.thread.as_ref().unwrap().is_finished() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        false
+    }
+
+    #[test]
+    fn a_new_version_takes_over_and_the_old_one_finishes_its_match() {
+        let folder = Folder::new("over");
+        let old = Online::version(VERSION, 4, Some(&folder.0));
+        let mut anna = in_match(&old, "Anna");
+        let mut waiting = Player::enter(&old, "Waiting", NEW).unwrap();
+        let new = Online::version(NEWER, 4, Some(&folder.0));
+        assert_eq!((new.address, new.admin), (old.address, old.admin));
+
+        // Who only waits learns why it ends. The match goes on.
+        assert!(last_word(&mut waiting).unwrap().contains("Restart"));
+        anna.play(&mut Known::default(), 60);
+
+        // The new version is there at once, the old one starts nothing any more.
+        assert!(opens(&new, NEWER));
+        for room in [NEW, Room::List, Room::Code(anna.code.clone())] {
+            let ServerMessage::Refused(reason) = answer(&new, VERSION, room) else {
+                panic!("let in");
+            };
+            assert!(reason.contains("Restart the game"), "{reason}");
+        }
+
+        // Who loses the connection gets back into the match, through the new version.
+        anna.sender.close();
+        std::thread::sleep(Duration::from_millis(200));
+        let back = Room::Back {
+            code: anna.code.clone(),
+            key: anna.key,
+        };
+        let mut anna = Player::enter(&new, "Anna", back).unwrap();
+        anna.play(&mut Known::default(), 60);
+
+        // The page of the new one looks after both.
+        assert!(sees(&new, &format!("\"version\":\"{VERSION}\"")));
+        assert!(sees(&new, "Anna"));
+
+        // Back in the lobby there is no next match.
+        anna.change(LobbyChange::BackToLobby);
+        anna.change(LobbyChange::Start);
+        assert!(last_word(&mut anna).unwrap().contains("Restart"));
+        assert!(ends(&old));
+        assert!(opens(&new, NEWER));
+        let gone = answer(&new, VERSION, Room::List);
+        assert!(matches!(gone, ServerMessage::Refused(reason) if reason.contains(NEWER)));
+    }
+
+    #[test]
+    fn old_and_new_matches_share_the_limit_and_the_page_closes_both() {
+        let folder = Folder::new("limit");
+        let old = Online::version(VERSION, 1, Some(&folder.0));
+        let mut anna = in_match(&old, "Anna");
+        let new = Online::version(NEWER, 1, Some(&folder.0));
+        assert!(!opens(&new, NEWER));
+        let close = format!("POST /rooms/{}/close", anna.code);
+        assert!(ask(&new, &close, FROM_PAGE).starts_with("HTTP/1.1 204"));
+        last_word(&mut anna);
+        assert!(ends(&old));
+        assert!(opens(&new, NEWER));
+    }
+
+    #[test]
+    fn several_updates_during_one_match() {
+        let folder = Folder::new("chain");
+        let old = Online::version(VERSION, 4, Some(&folder.0));
+        let anna = in_match(&old, "Anna");
+        let middle = Online::version("998.0.0", 4, Some(&folder.0));
+        let new = Online::version(NEWER, 4, Some(&folder.0));
+        assert!(ends(&middle), "had nothing to finish");
+        anna.sender.close();
+        std::thread::sleep(Duration::from_millis(200));
+        let back = Room::Back {
+            code: anna.code.clone(),
+            key: anna.key,
+        };
+        let mut anna = Player::enter(&new, "Anna", back).unwrap();
+        anna.play(&mut Known::default(), 30);
+        assert!(opens(&new, NEWER));
+    }
+
+    #[test]
+    fn old_versions_do_not_take_over_and_failed_updates_change_nothing() {
+        let folder = Folder::new("fail");
+        let online = Online::version(VERSION, 4, Some(&folder.0));
+        let start = |version: &str| {
+            let options = Options {
+                port: 0,
+                rooms: 1,
+                admin: None,
+                version: version.into(),
+                handover: Some(folder.0.clone()),
+            };
+            serve(&options, &AtomicBool::new(true), |_, _| {})
+        };
+        for version in ["0.0.1", VERSION] {
+            let error = start(version).unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        }
+        // One that asks for the port and dies before it is ready.
+        {
+            let path = folder.0.join(format!("{VERSION}.sock"));
+            let mut stream = std::os::unix::net::UnixStream::connect(path).unwrap();
+            stream.write_all(b"T").unwrap();
+            stream.read_exact(&mut [0]).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(opens(&online, VERSION));
+        // What a crash leaves behind is no hindrance.
+        std::fs::write(folder.0.join("0.0.2.sock"), "").unwrap();
+        std::fs::write(folder.0.join("998.0.0.sock"), "").unwrap();
+        let new = Online::version(NEWER, 4, Some(&folder.0));
+        assert!(opens(&new, NEWER));
+        // Not every version that strangers claim to have is the name of a file.
+        let strange = answer(&new, "../../etc/passwd", Room::List);
+        assert!(matches!(strange, ServerMessage::Refused(_)));
+    }
 }

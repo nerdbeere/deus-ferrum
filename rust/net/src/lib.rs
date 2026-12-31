@@ -5,6 +5,8 @@ mod admin;
 mod client;
 mod discovery;
 mod door;
+#[cfg_attr(not(unix), allow(dead_code))]
+mod handover;
 mod pack;
 mod protocol;
 mod rooms;
@@ -14,7 +16,7 @@ pub use client::{Answer, Playout, Receiver, Sender, connect, list_rooms};
 pub use discovery::{Found, Search};
 pub use protocol::{
     ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Room, RoomInfo, RoomList, ServerMessage,
-    Slot, Start,
+    Slot, Start, VERSION,
 };
 pub use rooms::{Options, serve};
 pub use server::Server;

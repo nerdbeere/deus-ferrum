@@ -110,7 +110,7 @@ The host is authoritative: clients send commands and receive state.
 
 - **One path for all:** the server is a thread that every player connects to over TCP, including the host and those who play alone. The network code is therefore always in use.
 - **LAN:** one player hosts from the normal game client (port 47810, TCP and UDP). Other players find the match in their menu or enter the address.
-- **Internet:** a dedicated server without Godot runs many rooms, each a hall with its own thread. See [server.md](server.md).
+- **Internet:** a dedicated server without Godot runs many rooms, each a hall with its own thread. It installs every release by itself and lets the old version finish its matches. See [server.md](server.md).
 - **Fog of war:** units a player cannot see are not sent to that player. In LAN play the host's machine still knows everything.
 - **No prediction in the first version:** click-to-move tolerates some delay. This is reviewed when internet play is added.
 - **Updates:** 30 per second. Units are only sent when something about them changed.

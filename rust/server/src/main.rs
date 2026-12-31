@@ -1,15 +1,19 @@
 //! The internet server: many matches at once, without Godot. Players get in with the code
 //! of a room.
 //!
-//! deus-ferrum-server [--port 47810] [--rooms 16] [--admin 47811]
+//! deus-ferrum-server [--port 47810] [--rooms 16] [--admin 47811] [--handover folder]
 //!
 //! `--admin` opens a page to look after it, only for this computer.
+//! With `--handover`, a newer version in the same folder takes over the ports, and the one
+//! before ends after its last match.
 
-use hb_net::{Options, PORT, serve};
+use hb_net::{Options, PORT, VERSION, serve};
+use std::io::ErrorKind;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
 
-const USAGE: &str = "Usage: deus-ferrum-server [--port 47810] [--rooms 16] [--admin 47811]";
+const USAGE: &str = "Usage: deus-ferrum-server [--port 47810] [--rooms 16] [--admin 47811] \
+                     [--handover folder]";
 
 fn options() -> Result<Options, String> {
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -18,6 +22,8 @@ fn options() -> Result<Options, String> {
         // A late 5v5 needs about a quarter of a small core.
         rooms: cores * 4,
         admin: None,
+        version: VERSION.into(),
+        handover: None,
     };
     let mut arguments = std::env::args().skip(1);
     while let Some(name) = arguments.next() {
@@ -26,6 +32,7 @@ fn options() -> Result<Options, String> {
             "--port" => options.port = value.parse().map_err(|_| USAGE)?,
             "--rooms" => options.rooms = value.parse().map_err(|_| USAGE)?,
             "--admin" => options.admin = Some(value.parse().map_err(|_| USAGE)?),
+            "--handover" => options.handover = Some(value.into()),
             _ => return Err(USAGE.into()),
         }
     }
@@ -40,18 +47,22 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let version = env!("CARGO_PKG_VERSION");
     let rooms = options.rooms;
     let ready = |port, admin: Option<u16>| {
-        println!("Deus Ferrum {version} on port {port}, up to {rooms} rooms");
+        println!("Deus Ferrum {VERSION} on port {port}, up to {rooms} rooms");
         if let Some(admin) = admin {
             println!("To look after it: http://localhost:{admin}");
         }
     };
     match serve(&options, &AtomicBool::new(false), ready) {
         Ok(()) => ExitCode::SUCCESS,
+        // An old version that crashed and started again is not needed any more.
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            println!("Nothing to do: {error}");
+            ExitCode::SUCCESS
+        }
         Err(error) => {
-            eprintln!("Cannot use the port: {error}");
+            eprintln!("Cannot start: {error}");
             ExitCode::FAILURE
         }
     }

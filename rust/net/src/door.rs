@@ -1,12 +1,12 @@
 //! Lets connections in: whoever says hello properly is handed on, all others are dropped.
 
+use crate::handover::Siblings;
 use crate::protocol::{
-    ClientMessage, HELLO_LIMIT, Room, ServerMessage, VERSION, encode, mismatch, read,
+    ClientMessage, HELLO_LIMIT, Room, ServerMessage, encode, mismatch, read_bytes, version_of,
 };
 use std::collections::HashMap;
 use std::io::{self, BufReader, Write};
-use std::net::{IpAddr, Shutdown, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -27,12 +27,14 @@ pub(crate) struct Newcomer {
 
 impl Newcomer {
     /// Say why not, and hang up.
-    pub fn refuse(mut self, reason: &str) {
-        let _ = self
-            .stream
-            .write_all(&encode(&ServerMessage::Refused(reason.into())));
-        let _ = self.stream.shutdown(Shutdown::Both);
+    pub fn refuse(self, reason: &str) {
+        refuse(&self.stream, reason);
     }
+}
+
+fn refuse(mut stream: &TcpStream, reason: &str) {
+    let _ = stream.write_all(&encode(&ServerMessage::Refused(reason.into())));
+    let _ = stream.shutdown(Shutdown::Both);
 }
 
 /// How many connections there may be.
@@ -85,66 +87,100 @@ impl Drop for Guest {
     }
 }
 
-/// Runs until `stop`. What to do with newcomers is up to `deliver`, which may take its
-/// time: every connection has its own thread until then.
-pub(crate) fn keep(
-    listener: &TcpListener,
+pub(crate) struct Door<D> {
+    version: String,
     limits: Limits,
-    stop: &AtomicBool,
-    deliver: impl Fn(Newcomer, Room) + Send + Sync + 'static,
-) -> io::Result<()> {
-    listener.set_nonblocking(true)?;
-    let deliver = Arc::new(deliver);
-    let guests = Arc::new(Mutex::new(Guests::default()));
-    while !stop.load(Ordering::Relaxed) {
-        let Ok((stream, from)) = listener.accept() else {
-            std::thread::sleep(PAUSE);
-            continue;
-        };
-        // An address of the older kind may come in the clothes of the newer one.
-        let address = from.ip().to_canonical();
-        let Some(guest) = Guest::admit(&guests, address, limits) else {
-            continue;
-        };
-        let deliver = deliver.clone();
-        let _ = std::thread::Builder::new()
-            .name("server door".into())
-            .spawn(move || {
-                // Whoever is gone again already needs no answer.
-                if let Ok((newcomer, room)) = greet(stream, address, guest) {
-                    deliver(newcomer, room);
-                }
-            });
-    }
-    Ok(())
+    guests: Arc<Mutex<Guests>>,
+    /// Other versions on the same computer.
+    siblings: Option<Siblings>,
+    /// What to do with newcomers. It may take its time: every connection has its own
+    /// thread until then.
+    deliver: D,
 }
 
-fn greet(stream: TcpStream, address: IpAddr, guest: Guest) -> io::Result<(Newcomer, Room)> {
-    stream.set_nonblocking(false)?;
-    stream.set_nodelay(true)?;
-    stream.set_read_timeout(Some(PATIENCE))?;
-    // Otherwise a client that stops reading could hold a thread forever.
-    stream.set_write_timeout(Some(SILENCE))?;
-    let mut reader = BufReader::new(stream.try_clone()?);
-    let ClientMessage::Hello {
-        version,
-        name,
-        room,
-    } = read(&mut reader, HELLO_LIMIT)?
-    else {
-        return Err(io::Error::other("no hello"));
-    };
-    let newcomer = Newcomer {
-        name,
-        reader,
-        stream,
-        is_local: address.is_loopback(),
-        guest,
-    };
-    if version != VERSION {
-        newcomer.refuse(&mismatch(&version));
-        return Err(io::Error::other("other version"));
+impl<D: Fn(Newcomer, Room) + Send + Sync + 'static> Door<D> {
+    pub fn new(version: &str, limits: Limits, siblings: Option<Siblings>, deliver: D) -> Self {
+        Self {
+            version: version.into(),
+            limits,
+            guests: Arc::default(),
+            siblings,
+            deliver,
+        }
     }
-    newcomer.stream.set_read_timeout(Some(SILENCE))?;
-    Ok((newcomer, room))
+
+    /// Lets people in until `is_closed`.
+    pub fn keep(
+        self: &Arc<Self>,
+        listener: &TcpListener,
+        is_closed: impl Fn() -> bool,
+    ) -> io::Result<()> {
+        listener.set_nonblocking(true)?;
+        while !is_closed() {
+            let Ok((stream, from)) = listener.accept() else {
+                std::thread::sleep(PAUSE);
+                continue;
+            };
+            let Some(guest) = self.admit(from) else {
+                continue;
+            };
+            let door = self.clone();
+            let _ = std::thread::Builder::new()
+                .name("server door".into())
+                .spawn(move || {
+                    // Whoever is gone again already needs no answer.
+                    let _ = door.greet(stream, guest);
+                });
+        }
+        Ok(())
+    }
+
+    fn admit(&self, from: SocketAddr) -> Option<Guest> {
+        // An address of the older kind may come in the clothes of the newer one.
+        Guest::admit(&self.guests, from.ip().to_canonical(), self.limits)
+    }
+
+    fn greet(&self, stream: TcpStream, guest: Guest) -> io::Result<()> {
+        stream.set_nonblocking(false)?;
+        stream.set_read_timeout(Some(PATIENCE))?;
+        // Otherwise a client that stops reading could hold a thread forever.
+        stream.set_write_timeout(Some(SILENCE))?;
+        let hello = read_bytes(&mut &stream, HELLO_LIMIT)?;
+        let version = version_of(&hello).ok_or(io::ErrorKind::InvalidData)?;
+        if version == self.version {
+            return self.enter(stream, guest, &hello);
+        }
+        let siblings = self.siblings.as_ref();
+        if !siblings.is_some_and(|others| others.pass_on(&version, &stream, &hello)) {
+            refuse(&stream, &mismatch(&self.version, &version));
+        }
+        Ok(())
+    }
+
+    /// Somebody who came to another version, and what they said there.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    pub fn receive(&self, stream: TcpStream, hello: &[u8]) -> io::Result<()> {
+        match self.admit(stream.peer_addr()?) {
+            Some(guest) => self.enter(stream, guest, hello),
+            None => Ok(()),
+        }
+    }
+
+    fn enter(&self, stream: TcpStream, guest: Guest, hello: &[u8]) -> io::Result<()> {
+        let hello = postcard::from_bytes(hello).map_err(io::Error::other)?;
+        let ClientMessage::Hello { name, room, .. } = hello else {
+            return Err(io::Error::other("no hello"));
+        };
+        stream.set_nodelay(true)?;
+        stream.set_read_timeout(Some(SILENCE))?;
+        let newcomer = Newcomer {
+            name,
+            reader: BufReader::new(stream.try_clone()?),
+            stream,
+            is_local: guest.address.is_loopback(),
+            guest,
+        };
+        (self.deliver)(newcomer, room);
+        Ok(())
+    }
 }

@@ -2,22 +2,27 @@
 //! its own thread, and players get in with its code.
 
 use crate::admin::{self, Desk, Order, Report, RoomState};
-use crate::door::{self, Limits, Newcomer};
-use crate::protocol::{Room, RoomInfo, RoomList, ServerMessage, encode};
+use crate::door::{Door, Limits, Newcomer};
+use crate::handover::{Doors, Host, Siblings};
+use crate::protocol::{OUTDATED, Room, RoomInfo, RoomList, ServerMessage, encode};
 use crate::server::{Hall, Newcomers};
 use hb_sim::{MapId, Mode};
 use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::io::{self, Write};
-use std::net::{Shutdown, TcpListener};
+use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Without letters and digits that are easy to confuse.
 const LETTERS: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ";
 const CODE_LENGTH: usize = 5;
 const MOST_LISTED: usize = 50;
+const PAUSE: Duration = Duration::from_millis(50);
+/// For the last words to all players.
+const GOODBYE: Duration = Duration::from_secs(1);
 
 struct Entry {
     newcomers: Newcomers,
@@ -33,6 +38,12 @@ pub(crate) struct Rooms {
     most: usize,
     /// No new ones, because the server is about to be updated.
     is_closing: Arc<AtomicBool>,
+    version: String,
+    /// Other versions on this computer.
+    siblings: Option<Siblings>,
+    /// Whether a newer version has taken over. From then on, this one only finishes its
+    /// matches.
+    is_leaving: Arc<AtomicBool>,
 }
 
 pub struct Options {
@@ -41,31 +52,136 @@ pub struct Options {
     pub rooms: usize,
     /// Port of the page to look after it, only for this computer.
     pub admin: Option<u16>,
+    /// Only equal versions play together. Usually `VERSION`.
+    pub version: String,
+    /// Folder where versions meet: a newer one takes over the ports of the one before,
+    /// which finishes its matches and ends.
+    pub handover: Option<PathBuf>,
 }
 
-/// Runs a server until `stop`; `ready` gets the ports of the matches and of the page.
+/// What other versions get to see of this one.
+struct Desks<D> {
+    rooms: Rooms,
+    door: Arc<Door<D>>,
+    /// `None` once they belong to a newer version.
+    doors: Mutex<Option<Doors>>,
+}
+
+impl<D: Fn(Newcomer, Room) + Send + Sync + 'static> Host for Desks<D> {
+    fn doors(&self) -> Option<Doors> {
+        let doors = self.doors.lock().ok()?;
+        doors.as_ref()?.try_clone().ok()
+    }
+
+    fn leave(&self) {
+        // Otherwise the port would stay taken if the new version has to start again.
+        if let Ok(mut doors) = self.doors.lock() {
+            *doors = None;
+        }
+        self.rooms.is_leaving.store(true, Ordering::Relaxed);
+        println!(
+            "a newer version takes over, {} rooms left",
+            self.rooms.lock().len()
+        );
+    }
+
+    fn receive(&self, stream: TcpStream, hello: Vec<u8>) {
+        // Whoever is gone again already needs no answer.
+        let _ = self.door.receive(stream, &hello);
+    }
+
+    fn rooms(&self) -> Vec<u8> {
+        serde_json::to_vec(&self.rooms.states()).unwrap_or_default()
+    }
+
+    fn obey(&self, path: &str) -> bool {
+        path.starts_with("/rooms/") && admin::obey(path, &self.rooms)
+    }
+}
+
+fn open_doors(options: &Options) -> io::Result<Doors> {
+    // Both kinds of addresses where the system has them.
+    let matches = TcpListener::bind(("::", options.port))
+        .or_else(|_| TcpListener::bind(("0.0.0.0", options.port)))?;
+    let admin = |port| TcpListener::bind((Ipv4Addr::LOCALHOST, port));
+    let admin = options.admin.map(admin).transpose()?;
+    Ok(Doors { matches, admin })
+}
+
+/// Runs a server until `stop`, or until a newer version has taken over and all matches
+/// are finished. `ready` gets the ports of the matches and of the page.
 pub fn serve(
     options: &Options,
     stop: &AtomicBool,
     ready: impl FnOnce(u16, Option<u16>),
 ) -> io::Result<()> {
-    // Both kinds of addresses where the system has them.
-    let listener = TcpListener::bind(("::", options.port))
-        .or_else(|_| TcpListener::bind(("0.0.0.0", options.port)))?;
+    let folder = options.handover.as_deref();
+    let siblings = folder.map(|folder| Siblings::new(folder, &options.version));
+    let mut takeover = siblings.as_ref().map(|s| s.take_over()).transpose()?;
+    let inherited = takeover.as_mut().and_then(|takeover| takeover.doors.take());
+    let doors = inherited.map_or_else(|| open_doors(options), Ok)?;
+    let port = |listener: &TcpListener| Ok::<_, io::Error>(listener.local_addr()?.port());
+    let ports = (
+        port(&doors.matches)?,
+        doors.admin.as_ref().map(port).transpose()?,
+    );
+    let rooms = Rooms {
+        all: Arc::default(),
+        most: options.rooms,
+        is_closing: Arc::default(),
+        version: options.version.clone(),
+        siblings: siblings.clone(),
+        is_leaving: Arc::default(),
+    };
     let limits = Limits {
         total: options.rooms * 12,
         // A whole team may sit behind one router.
         per_address: 16,
     };
-    let rooms = Rooms {
-        all: Arc::default(),
-        most: options.rooms,
-        is_closing: Arc::default(),
-    };
-    let admin = options.admin.map(|port| admin::open(port, rooms.clone()));
-    ready(listener.local_addr()?.port(), admin.transpose()?);
-    door::keep(&listener, limits, stop, move |newcomer, room| {
-        rooms.receive(newcomer, room);
+    let door = Arc::new(Door::new(&options.version, limits, siblings.clone(), {
+        let rooms = rooms.clone();
+        move |newcomer, room| rooms.receive(newcomer, room)
+    }));
+    let own = doors.try_clone()?;
+    let host = Arc::new(Desks {
+        rooms: rooms.clone(),
+        door: door.clone(),
+        doors: Mutex::new(Some(doors)),
+    });
+    let is_stopped = || stop.load(Ordering::Relaxed);
+    let is_over = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        if let Some(siblings) = &siblings {
+            // From here on, the version before finds us as well.
+            let listener = siblings.open()?;
+            let (host, is_over) = (host.clone(), &is_over);
+            std::thread::Builder::new()
+                .name("siblings".into())
+                .spawn_scoped(scope, move || {
+                    siblings.answer(&listener, &host, || is_over.load(Ordering::Relaxed));
+                })?;
+        }
+        let result = (|| {
+            if let Some(listener) = own.admin {
+                admin::open(listener, rooms.clone())?;
+            }
+            if let Some(takeover) = takeover {
+                takeover.finish();
+            }
+            ready(ports.0, ports.1);
+            let matches = own.matches;
+            door.keep(&matches, || is_stopped() || rooms.is_leaving())?;
+            drop(matches);
+            while !is_stopped() && !rooms.lock().is_empty() {
+                std::thread::sleep(PAUSE);
+            }
+            if rooms.is_leaving() {
+                std::thread::sleep(GOODBYE);
+            }
+            Ok(())
+        })();
+        is_over.store(true, Ordering::Relaxed);
+        result
     })
 }
 
@@ -108,10 +224,41 @@ impl Rooms {
         self.is_closing.store(is_closing, Ordering::Relaxed);
     }
 
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+
+    pub fn is_leaving(&self) -> bool {
+        self.is_leaving.load(Ordering::Relaxed)
+    }
+
+    /// The rooms of old versions, as they describe them.
+    fn old_states(&self) -> Vec<serde_json::Value> {
+        let lists = self.siblings.as_ref().map(|others| others.rooms());
+        let lists = lists.unwrap_or_default().into_iter();
+        let read = |list: Vec<u8>| serde_json::from_slice::<Vec<_>>(&list).unwrap_or_default();
+        lists.flat_map(read).collect()
+    }
+
+    /// Together with those of old versions.
+    pub fn all_states(&self) -> Vec<serde_json::Value> {
+        let own = self.states().into_iter();
+        let own = own.filter_map(|state| serde_json::to_value(state).ok());
+        own.chain(self.old_states()).collect()
+    }
+
+    /// Whether an old version had something to do.
+    pub fn pass_order(&self, path: &str) -> bool {
+        self.siblings
+            .as_ref()
+            .is_some_and(|others| others.order(path))
+    }
+
     pub fn states(&self) -> Vec<RoomState> {
         let all = self.lock();
         let state = |(code, entry): (&String, &Entry)| {
             Some(RoomState {
+                version: self.version.clone(),
                 code: code.clone(),
                 is_open: entry.info.lock().ok()?.is_open,
                 age: entry.since.elapsed().as_secs(),
@@ -129,6 +276,14 @@ impl Rooms {
     }
 
     fn receive(&self, newcomer: Newcomer, room: Room) {
+        if self.is_leaving() {
+            // Only those who are in a match may return to it.
+            match room {
+                Room::Back { code, key } => self.enter(newcomer, &code, Some(key)),
+                _ => newcomer.refuse(OUTDATED),
+            }
+            return;
+        }
         match room {
             Room::List => self.list(newcomer),
             Room::New { is_open } => self.open(newcomer, is_open),
@@ -183,8 +338,10 @@ impl Rooms {
             newcomer.refuse("The server is about to be updated. Try again in a while.");
             return;
         }
+        // Matches of old versions need the same computer.
+        let old = self.old_states().len();
         let mut all = self.lock();
-        if all.len() >= self.most {
+        if all.len() + old >= self.most {
             drop(all);
             newcomer.refuse("The server is full. Try again in a few minutes.");
             return;
@@ -211,6 +368,7 @@ impl Rooms {
             report: report.clone(),
             orders: desk,
         });
+        hall.is_leaving = self.is_leaving.clone();
         let rooms = self.clone();
         let name = code.clone();
         let thread = std::thread::Builder::new()

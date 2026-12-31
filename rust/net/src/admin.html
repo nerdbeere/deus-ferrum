@@ -68,7 +68,7 @@
 		setTimeout(refresh, 300);
 	}
 
-	function showRoom(room) {
+	function showRoom(room, version) {
 		const box = make("section"), head = make("div");
 		const people = room.players.filter(p => p.client !== null).length;
 		head.append(
@@ -76,6 +76,7 @@
 			make("span", room.is_playing ? `Match, ${span(room.seconds)}` : `Lobby, open for ${span(room.age)}`),
 			make("span", `${people} ${people === 1 ? "player" : "players"}, ${room.players.length - people} bots`, "dim"),
 			make("span", room.is_open ? "public" : "only with the code", "dim"));
+		if (room.version !== version) head.append(make("span", `finishes in version ${room.version}`, "dim"));
 		if (room.is_playing) head.append(make("span", `${Math.round(room.load * 100)}% of a core`, room.load > 0.6 ? "bad" : "dim"));
 		head.append(button("Close room", `Close room ${room.code}? Its match ends for everyone.`, `/rooms/${room.code}/close`));
 		box.append(head);
@@ -120,9 +121,9 @@
 		$("closing").onclick = () => order(state.is_closing ? "/closing/off" : "/closing/on");
 		$("notice").hidden = !state.is_closing;
 		$("notice").textContent = state.rooms.length
-			? "No new rooms. Running matches continue; update the server when they are over."
-			: "No new rooms, and nobody is here: a good moment to update the server.";
-		const rooms = [...state.rooms].sort((a, b) => b.age - a.age).map(showRoom);
+			? "No new rooms. Running matches continue."
+			: "No new rooms, and nobody is here: a good moment to restart the computer.";
+		const rooms = [...state.rooms].sort((a, b) => b.age - a.age).map(room => showRoom(room, state.version));
 		$("rooms").replaceChildren(...rooms.length ? rooms : [make("p", "No rooms at the moment.", "dim")]);
 	}
 
