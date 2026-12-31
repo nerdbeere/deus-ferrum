@@ -122,7 +122,7 @@ func dress(material: ShaderMaterial) -> void:
 
 
 static func _filled(list: Array, count: int) -> PackedVector4Array:
-	assert(list.size() <= count, "too many joints")
+	assert(list.size() <= count)
 	var out := PackedVector4Array(list)
 	out.resize(count)
 	return out

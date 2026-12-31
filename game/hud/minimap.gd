@@ -5,7 +5,7 @@ extends Control
 signal looked_at(place: Vector2)
 signal ordered(place: Vector2)
 
-const WIDTH := 280.0
+const WIDTH := 300.0
 const INTERVAL := 0.12
 
 ## Corners of what the camera sees, in map coordinates.
@@ -23,6 +23,7 @@ var _alarms: Array[Array] = []
 static func create(sim: GameSim) -> Minimap:
 	var minimap := Minimap.new()
 	minimap._map_size = sim.map_size()
+	minimap.tooltip_text = "Left-click: look there\nRight-click: send your commander there"
 	minimap._image_size = sim.minimap_size()
 	minimap.custom_minimum_size = Vector2(WIDTH, roundf(WIDTH * minimap._map_size.y / minimap._map_size.x))
 	return minimap

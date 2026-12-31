@@ -42,9 +42,9 @@ const UPGRADES := {
 	GameSim.TURRET: "40% more damage",
 	GameSim.RADAR_TOWER: "Reaches 30% further",
 	GameSim.REPAIR_PAD: "Repairs 50% faster",
-	GameSim.BOT_WORKS: "6 more bots and an anti-armor in every\nwave, and all units 4% stronger",
-	GameSim.TANK_WORKS: "2 more tanks in every wave,\nand all units 4% stronger",
-	GameSim.AIR_WORKS: "3 more wasps in every wave,\nand all units 4% stronger",
+	GameSim.BOT_WORKS: "+6 bots per wave",
+	GameSim.TANK_WORKS: "+2 tanks per wave",
+	GameSim.AIR_WORKS: "+3 wasps per wave",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -55,9 +55,11 @@ var _army: Label
 var _title: Label
 var _crest: TextureRect
 var _metal: Label
+var _goal: Label
+var _advice: Label
+var _passive_name := ""
 var _health: Control
 var _charge: Control
-var _passive: SkillButton
 var _level: Label
 var _recall: SkillButton
 var _return: Control
@@ -68,11 +70,13 @@ var _experience: Control
 var _experience_share := 0.0
 var _learn: Array[Button] = []
 var _abilities: Array[SkillButton] = []
+## Names below buttons.
+var _titles: Dictionary[SkillButton, Label] = {}
 var _attack: SkillButton
 var _build: SkillButton
 var _items: Dictionary[int, SkillButton] = {}
 var _product_row: HBoxContainer
-var _structure_row: HBoxContainer
+var _structure_row: BoxContainer
 var _building_panel: HBoxContainer
 var _building_text: Label
 var _upgrade: SkillButton
@@ -82,12 +86,16 @@ var _selected := -1
 var _factories_label: Label
 var _repeat: Button
 var _income: Label
+var _reinforcements: Label
 var _clock: Label
 var _wave: Label
 var _core_bars: Array[Control] = []
 var _core_health := [1.0, 1.0]
 ## 0 while protected, otherwise the seconds until it is again, or -1 if it stays open.
 var _core_open := [-1, -1]
+var _bastions := [0, 0]
+## As many as there were at the start.
+var _all_bastions := [0, 0]
 var _bank: Button
 var _message: Label
 var _message_left := 0.0
@@ -142,16 +150,16 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_add_minimap(sim)
 	add_child(_announcer)
 	_announcer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_announcer.offset_top = 92
+	_announcer.offset_top = 124
 	_message = _label(20)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_message)
-	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 170)
+	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 206)
 	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_return = _bar(18, _draw_return)
 	_return.custom_minimum_size.x = 260
 	add_child(_return)
-	_return.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 205)
+	_return.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 236)
 	_return.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_return.hide()
 	_menu = Overlay.create_menu(is_host)
@@ -172,6 +180,8 @@ func _notification(what: int) -> void:
 
 
 func _write_tooltips() -> void:
+	if _commander:
+		_passive_name = tr(_commander.passive.tip).get_slice("\n", 0).get_slice(" (", 0)
 	for i in _learn.size():
 		_learn[i].tooltip_text = tr("Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)") % Settings.key_label("ability_%d" % (i + 1))
 	for kind in _items:
@@ -183,6 +193,8 @@ func _write_tooltips() -> void:
 		elif kind != GameSim.FACTORY:
 			more = tr("The commander walks there if it is too far away.")
 		_items[kind].tooltip_text = (tr(TIPS[kind]) + "\n\n" + more).strip_edges()
+	for button in _titles:
+		_titles[button].text = tr(button.tooltip_text).get_slice("\n", 0).get_slice(" (", 0)
 
 
 func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed: bool, placing: int, delta: float) -> void:
@@ -197,7 +209,6 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_is_hot = sim.is_melting_down()
 	_health.queue_redraw()
 	_charge.queue_redraw()
-	_passive.is_active = _is_hot
 	var is_alive := sim.commander() >= 0
 	# Burnt out until the commander is back.
 	_crest.modulate = Color.WHITE if is_alive else Color(0.28, 0.26, 0.28)
@@ -210,9 +221,11 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		if _has_works:
 			button.rank = sim.rank(i)
 			button.max_rank = sim.max_rank(i)
+			button.is_locked = button.rank == 0
 			_learn[i].visible = sim.can_learn(i)
 	if _has_works:
-		_level.text = str(sim.commander_level())
+		_advice.visible = is_alive and _learn.any(func(button: Button) -> bool: return button.visible)
+		_level.text = tr("Level %d") % sim.commander_level()
 		_experience_share = sim.experience()
 		_experience.queue_redraw()
 	_attack.is_active = attack_armed
@@ -244,10 +257,15 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 			var works := sim.building(sim.find_building(kind))
 			if works.is_empty():
 				continue
-			button.level = works.level
-			button.caption = str(roundi(works.price)) if works.price >= 0.0 else ""
-			button.cooldown = 1.0 - works.built
-			button.is_disabled = works.price < 0.0 or works.price > sim.metal()
+			var card: WorksCard = button
+			card.level = works.level
+			card.max_level = works.max_level
+			card.caption = str(roundi(works.price)) if works.price >= 0.0 else ""
+			card.cooldown = 1.0 - works.built
+			card.is_busy = works.built < 1.0
+			card.is_disabled = works.price < 0.0 or works.price > sim.metal()
+			card.title = tr(TIPS[kind]).get_slice("\n", 0)
+			card.effect = tr("Under construction") if card.is_busy else tr("Highest level") if works.price < 0.0 else tr(UPGRADES[kind])
 		elif is_structure:
 			button.is_disabled = sim.metal() < sim.cost(kind) or kind != GameSim.FACTORY and not is_alive
 			button.caption = str(roundi(sim.cost(kind)))
@@ -255,7 +273,10 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 			button.is_disabled = _factories.is_empty()
 	for side in _core_bars.size():
 		var open := 0 if sim.is_core_guarded(side) else ceili(sim.guard_return(side))
-		if _core_health[side] != sim.core_health(side) or _core_open[side] != open:
+		var bastions := sim.bastions(side)
+		_all_bastions[side] = maxi(_all_bastions[side], bastions)
+		if _core_health[side] != sim.core_health(side) or _core_open[side] != open or _bastions[side] != bastions:
+			_bastions[side] = bastions
 			_core_health[side] = sim.core_health(side)
 			_core_open[side] = open
 			_core_bars[side].queue_redraw()
@@ -267,12 +288,16 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		return
 	_wait = 0.1
 	_metal.text = "%d" % sim.metal()
-	_income.text = tr("metal  +%d/s") % roundi(sim.income())
+	_income.text = tr("+%d per second") % roundi(sim.income())
+	if _goal:
+		_update_goal()
 	var seconds := int(sim.seconds())
 	@warning_ignore("integer_division")
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	if sim.next_wave() >= 0.0:
-		_wave.text = tr("Next wave in %d s    Your metal adds %d units") % [ceili(sim.next_wave()), sim.reinforcements()]
+		_wave.text = tr("Wave in %d s") % ceili(sim.next_wave())
+	if _reinforcements:
+		_reinforcements.text = tr("Next wave: +%d units from the metal of your team") % sim.reinforcements()
 	if _bank:
 		_update_bank(sim)
 	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())
@@ -280,7 +305,22 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_status.text = tr("%d FPS\nserver %s ms\nnetwork %.0f ms") % [
 		Engine.get_frames_per_second(), Language.decimal(sim.step_milliseconds()), sim.delay_milliseconds(),
 	]
-	_army.text = "Your works" if _has_works else tr("%d in your army") % sim.army_size() if selection.size() < 2 else tr("%d in your army   %d selected") % [sim.army_size(), selection.size()]
+	_army.visible = not _has_works
+	_army.text = tr("%d in your army") % sim.army_size() if selection.size() < 2 else tr("%d in your army   %d selected") % [sim.army_size(), selection.size()]
+
+
+## What to do now, in one sentence.
+func _update_goal() -> void:
+	var color := Style.BONE
+	if _core_open[1] != 0:
+		_goal.text = "Destroy the enemy Core!"
+		color = Style.WHITE_HEAT
+	elif _core_open[0] != 0:
+		_goal.text = "Protect your Core!"
+		color = Style.EMBER
+	else:
+		_goal.text = "Break through on a lane, then destroy both bastions at the enemy Core."
+	_goal.add_theme_color_override("font_color", color)
 
 
 ## A short hint for the player.
@@ -329,7 +369,9 @@ func show_view(corners: PackedVector2Array) -> void:
 func use_item(index: int) -> void:
 	var row := _structure_row if _structure_row.visible else _product_row
 	if row.visible and index < row.get_child_count():
-		(row.get_child(index) as SkillButton).pressed.emit()
+		var place := row.get_child(index)
+		var button: SkillButton = place if place is SkillButton else place.get_child(0)
+		button.pressed.emit()
 
 
 func toggle_menu() -> void:
@@ -390,38 +432,41 @@ func hide_drag_box() -> void:
 func _add_commander_panel() -> void:
 	var panel := _panel(Control.PRESET_CENTER_BOTTOM)
 	var sides := HBoxContainer.new()
-	sides.add_theme_constant_override("separation", 8)
+	sides.add_theme_constant_override("separation", 14)
 	panel.add_child(sides)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 4)
+	sides.add_child(left)
 	_crest = TextureRect.new()
 	_crest.texture = _commander.crest
 	_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_crest.custom_minimum_size = Vector2(76, 0)
+	_crest.custom_minimum_size = Vector2(84, 0)
+	_crest.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sides.add_child(_crest)
+	left.add_child(_crest)
 	if _has_works:
-		_level = _label(20)
+		_level = _label(16)
 		_level.add_theme_font_override("font", Style.BOLD_FONT)
 		_level.add_theme_color_override("font_color", Style.WHITE_HEAT)
-		_level.add_theme_constant_override("outline_size", 8)
 		_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_crest.add_child(_level)
-		_level.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		_level.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		left.add_child(_level)
+		_experience = _bar(6, _draw_experience)
+		_experience.mouse_filter = Control.MOUSE_FILTER_STOP
+		_experience.tooltip_text = "Experience\nEnemies that die near your commander fill this bar. A full bar is a new level."
+		left.add_child(_experience)
+
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 5)
+	column.add_theme_constant_override("separation", 6)
 	sides.add_child(column)
 	_title = Style.title("", 22)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
-
 	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
 	column.add_child(row)
-	_passive = SkillButton.create(_commander.passive.symbol, "", _commander.passive.tip, 44)
-	_passive.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(_passive)
 	for i: int in _commander.abilities.size():
 		var ability: Dictionary = _commander.abilities[i]
 		var button := SkillButton.create(ability.symbol, "ability_%d" % (i + 1), ability.tip)
@@ -430,68 +475,99 @@ func _add_commander_panel() -> void:
 		_abilities.append(button)
 		var learn := Style.button("+", learn_clicked.emit.bind(i))
 		learn.focus_mode = Control.FOCUS_NONE
-		learn.add_theme_font_size_override("font_size", 18)
-		learn.add_theme_stylebox_override("normal", Style.box(Style.EMBER, Style.WHITE_HEAT, 1, 2))
-		learn.add_theme_stylebox_override("hover", Style.box(Style.WHITE_HEAT, Style.WHITE_HEAT, 1, 2))
+		learn.add_theme_font_size_override("font_size", 20)
+		learn.add_theme_stylebox_override("normal", Style.box(Style.EMBER, Style.WHITE_HEAT, 2, 2))
+		learn.add_theme_stylebox_override("hover", Style.box(Style.WHITE_HEAT, Style.WHITE_HEAT, 2, 2))
 		learn.add_theme_color_override("font_color", Style.SOOT)
 		learn.add_theme_color_override("font_hover_color", Style.SOOT)
-		learn.position = Vector2(-4, -8)
-		learn.size = Vector2(26, 26)
+		learn.position = Vector2(0, -8)
+		learn.size = Vector2(64, 24)
 		learn.hide()
 		button.add_child(learn)
 		_learn.append(learn)
-		row.add_child(button)
+		row.add_child(_named(button, 88))
 
-	_health = _bar(18, _draw_health)
+	_health = _bar(22, _draw_health)
 	column.add_child(_health)
-	_charge = _bar(8, _draw_charge)
+	_charge = _bar(18, _draw_charge)
+	_charge.mouse_filter = Control.MOUSE_FILTER_STOP
+	_charge.tooltip_text = _commander.passive.tip
 	column.add_child(_charge)
 	if _has_works:
-		_experience = _bar(4, _draw_experience)
-		column.add_child(_experience)
+		_advice = _label(18)
+		_advice.text = "New level: improve an ability"
+		_advice.add_theme_font_override("font", Style.BOLD_FONT)
+		_advice.add_theme_color_override("font_color", Style.WHITE_HEAT)
+		add_child(_advice)
+		_advice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 212)
+		_advice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+
+
+## A button with its name below, which is the first line of its tooltip.
+func _named(button: SkillButton, width: float) -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 2)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(button)
+	var name_ := _label(13)
+	name_.custom_minimum_size.x = width
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	column.add_child(name_)
+	_titles[button] = name_
+	return column
 
 
 func _add_top_bar(sim: GameSim) -> void:
 	var panel := _panel(Control.PRESET_CENTER_TOP)
 	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
 	column.add_child(row)
-	_metal = _label(26)
-	_metal.add_theme_font_override("font", Style.BOLD_FONT)
-	_metal.add_theme_color_override("font_color", Style.WHITE_HEAT)
-	_metal.custom_minimum_size = Vector2(52, 0)
-	_metal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(_metal)
-	_income = _label(14)
-	_income.custom_minimum_size = Vector2(84, 0)
-	row.add_child(_income)
 	if sim.has_cores():
 		for side in 2:
-			var bar := _bar(20, func() -> void: _draw_core(side))
-			bar.custom_minimum_size.x = 150
-			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var bar := _bar(58 if _has_works else 38, func() -> void: _draw_core(side))
+			bar.custom_minimum_size.x = 248
+			bar.mouse_filter = Control.MOUSE_FILTER_STOP
 			_core_bars.append(bar)
-	_clock = _label(22)
-	_clock.custom_minimum_size = Vector2(54, 0)
+			if _has_works:
+				bar.tooltip_text = "The two bastions at a Core protect it. When both have fallen, the Core is open\nuntil one of them returns. Whoever destroys the enemy Core wins."
+	var middle := VBoxContainer.new()
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	middle.add_theme_constant_override("separation", -2)
+	middle.custom_minimum_size.x = 96
+	_clock = _label(28)
+	_clock.add_theme_font_override("font", Style.BOLD_FONT)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	middle.add_child(_clock)
+	if sim.next_wave() >= 0.0:
+		_wave = _label(15)
+		_wave.add_theme_color_override("font_color", Style.WHITE_HEAT)
+		_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		middle.add_child(_wave)
 	if not _core_bars.is_empty():
 		row.add_child(_core_bars[0])
-	row.add_child(_clock)
+	row.add_child(middle)
 	if not _core_bars.is_empty():
 		row.add_child(_core_bars[1])
+	if _has_works:
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", 8)
+		column.add_child(line)
+		line.add_child(Style.heading("Goal"))
+		_goal = _label(16)
+		line.add_child(_goal)
 	if _has_factories:
 		_bank = Style.button("", _press_bank.bind(sim))
 		_bank.focus_mode = Control.FOCUS_NONE
 		_bank.custom_minimum_size = Vector2(178, 0)
 		_bank.tooltip_text = "Core upgrade\nMore metal per second for everyone in the team. The bank pays for it:\na quarter of all reclaimed metal goes there."
 		row.add_child(_bank)
-	else:
-		_wave = _label(14)
-		_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(_wave)
-		_wave.visible = sim.next_wave() >= 0.0
 
 
 func _press_bank(sim: GameSim) -> void:
@@ -514,22 +590,50 @@ func _update_bank(sim: GameSim) -> void:
 		_bank.disabled = sim.bank() < cost
 
 
+## Name and state, health, and the bastions that still stand. Mirrored around the clock.
 func _draw_core(side: int) -> void:
 	var bar := _core_bars[side]
-	var size := bar.size
-	bar.draw_rect(Rect2(Vector2.ZERO, size), Style.SOOT)
-	var width: float = size.x * _core_health[side]
-	# Both shrink towards the clock.
-	bar.draw_rect(Rect2(size.x - width if side == 0 else 0.0, 0, width, size.y), WorldView.TEAM_COLORS[side].darkened(0.15))
-	bar.draw_rect(Rect2(Vector2.ZERO, size), Style.BRASS, false, 1.0)
-	var core := tr(["Your Core", "Enemy Core"][side])
-	var text := "%s  %d%%" % [core, ceili(_core_health[side] * 100.0)]
+	var width := bar.size.x
+	var color := WorldView.TEAM_COLORS[side]
+	var near := HORIZONTAL_ALIGNMENT_LEFT if side == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+	var far := HORIZONTAL_ALIGNMENT_RIGHT if side == 0 else HORIZONTAL_ALIGNMENT_LEFT
+	bar.draw_string(Style.BOLD_FONT, Vector2(0, 14), tr(["Your Core", "Enemy Core"][side]), near, width, 17, color.lightened(0.45))
 	if _core_open[side] == 0:
-		# Protected: a second, brighter frame.
-		bar.draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(Style.BONE, 0.75), false, 1.5)
-	elif _core_open[side] > 0:
-		text = tr("%s  open %d s") % [core, _core_open[side]]
-	bar.draw_string(Style.BOLD_FONT, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14)
+		bar.draw_string(Style.TEXT_FONT, Vector2(0, 14), tr("Protected"), far, width, 15, Style.BONE)
+	else:
+		var text := tr("Open") if _core_open[side] < 0 else tr("Open for %d s") % _core_open[side]
+		if _has_works:
+			bar.draw_string(Style.BOLD_FONT, Vector2(0, 14), text, far, width, 15, Style.EMBER)
+
+	var back := Rect2(0, 20, width, 17)
+	bar.draw_rect(back, Style.SOOT)
+	var filled: float = width * _core_health[side]
+	# Both shrink towards the clock.
+	bar.draw_rect(Rect2(width - filled if side == 0 else 0.0, 20, filled, 17), color.darkened(0.2))
+	# A frame of light while it is protected.
+	bar.draw_rect(back, Style.BONE if _core_open[side] == 0 else Color(Style.BRASS, 0.7), false, 2.0 if _core_open[side] == 0 else 1.0)
+	_draw_centered(bar, "%d%%" % ceili(_core_health[side] * 100.0), Vector2(0, 34), width, 14)
+
+	if _all_bastions[side] == 0:
+		return
+	var text_width := Style.TEXT_FONT.get_string_size(tr("Bastions"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	bar.draw_string(Style.TEXT_FONT, Vector2(0, 54), tr("Bastions"), near, width, 14, Color(Style.BONE, 0.85))
+	for i: int in _all_bastions[side]:
+		var x := text_width + 14.0 + i * 17.0
+		var at := Vector2(x if side == 0 else width - x, 49)
+		# The mask with its horns.
+		var mask: PackedVector2Array = [at + Vector2(-7, -6), at + Vector2(-3, -3), at + Vector2(3, -3), at + Vector2(7, -6), at + Vector2(5, 3), at + Vector2(0, 7), at + Vector2(-5, 3)]
+		if i < _bastions[side]:
+			bar.draw_colored_polygon(mask, color.lightened(0.1))
+			bar.draw_circle(at + Vector2(0, 0.5), 1.8, Style.WHITE_HEAT)
+		else:
+			mask.append(mask[0])
+			bar.draw_polyline(mask, Color(Style.BONE, 0.35), 1.0)
+
+
+static func _draw_centered(on: Control, text: String, at: Vector2, width: float, size_: int) -> void:
+	on.draw_string_outline(Style.BOLD_FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size_, 5, Color(0, 0, 0, 0.85))
+	on.draw_string(Style.BOLD_FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size_, Color.WHITE)
 
 
 func _add_command_panel(sim: GameSim) -> void:
@@ -537,6 +641,29 @@ func _add_command_panel(sim: GameSim) -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
+
+	# Metal is shown where it is spent.
+	var purse := HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 8)
+	purse.tooltip_text = "Metal\nYou get it all the time, and from wrecks near your commander.\nSpend it here."
+	column.add_child(purse)
+	var ingot := Control.new()
+	ingot.custom_minimum_size = Vector2(36, 28)
+	ingot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ingot.draw.connect(func() -> void: SkillButton.draw_ingot(ingot, Vector2(16, 16), 1.05, Style.WHITE_HEAT))
+	purse.add_child(ingot)
+	_metal = _label(28)
+	_metal.add_theme_font_override("font", Style.BOLD_FONT)
+	_metal.add_theme_color_override("font_color", Style.WHITE_HEAT)
+	purse.add_child(_metal)
+	_income = _label(15)
+	_income.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_income.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	purse.add_child(_income)
+	if _has_works:
+		_reinforcements = _label(14)
+		column.add_child(_reinforcements)
+		column.add_child(Style.heading("Strengthen your waves"))
 
 	_army = _label(14)
 	column.add_child(_army)
@@ -550,7 +677,8 @@ func _add_command_panel(sim: GameSim) -> void:
 	column.add_child(_product_row)
 	for i in PRODUCTS.size():
 		_add_item(_product_row, PRODUCTS[i], i)
-	_structure_row = HBoxContainer.new()
+	_structure_row = BoxContainer.new()
+	_structure_row.vertical = _has_works
 	column.add_child(_structure_row)
 	var structures := WORKS if _has_works else STRUCTURES if _has_factories else STRUCTURES.slice(1)
 	structures = structures.filter(func(kind: int) -> bool: return sim.is_allowed(kind))
@@ -568,36 +696,40 @@ func _add_command_panel(sim: GameSim) -> void:
 	_building_panel.hide()
 
 	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(row)
 	_attack = SkillButton.create(SkillButton.Symbol.ATTACK, "attack", "Attack\nClick: attack the enemy closest to the cursor, or go there and fight on the way.\nDrag a circle: attack everything inside that area.", 48)
 	_attack.accent = COOL
 	_attack.pressed.connect(attack_clicked.emit)
-	row.add_child(_attack)
+	row.add_child(_named(_attack, 84))
 	var stop := SkillButton.create(SkillButton.Symbol.STOP, "stop", "Stop", 48)
 	stop.accent = COOL
 	stop.pressed.connect(stop_clicked.emit)
-	row.add_child(stop)
+	row.add_child(_named(stop, 84))
 	if sim.has_cores():
 		_recall = SkillButton.create(SkillButton.Symbol.RECALL, "recall", "Return\nStand still for 6 seconds, and your commander is back at the fountain\nbehind your Core, where it recovers quickly. Moving, fighting and\ndamage interrupt it.", 48)
 		_recall.accent = COOL
 		_recall.pressed.connect(recall_clicked.emit)
-		row.add_child(_recall)
+		row.add_child(_named(_recall, 84))
 	_build = SkillButton.create(SkillButton.Symbol.BUILD, "build", "Build", 48)
 	_build.accent = GREEN
 	_build.pressed.connect(build_menu_clicked.emit)
-	_build.visible = not _has_works
-	row.add_child(_build)
+	var build_ := _named(_build, 84)
+	build_.visible = not _has_works
+	row.add_child(build_)
 	if _has_factories:
 		_repeat = Style.button("", repeat_clicked.emit)
 		_repeat.toggle_mode = true
 		_repeat.focus_mode = Control.FOCUS_NONE
 		_repeat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_repeat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_repeat.tooltip_text = "Finished units go back into the queue."
 		row.add_child(_repeat)
 
 
 func _add_item(row: Container, kind: int, index: int) -> void:
-	var button := SkillButton.create_for(kind, "item_%d" % (index + 1), "", 48)
+	var action := "item_%d" % (index + 1)
+	var button := WorksCard.create_card(kind, action) if kind in WORKS else SkillButton.create_for(kind, action, "", 48)
 	button.accent = GREEN if kind in STRUCTURES or kind in WORKS else COOL
 	button.pressed.connect(func() -> void: item_clicked.emit(kind, _count()))
 	button.taken_back.connect(func() -> void:
@@ -605,7 +737,8 @@ func _add_item(row: Container, kind: int, index: int) -> void:
 			item_clicked.emit(kind, -_count())
 	)
 	_items[kind] = button
-	row.add_child(button)
+	# The cards of the works show their names themselves.
+	row.add_child(button if kind in WORKS else _named(button, 74))
 
 
 static func _count() -> int:
@@ -711,17 +844,14 @@ func _add_overlay(overlay: Overlay) -> void:
 
 func _add_minimap(sim: GameSim) -> void:
 	var panel := _panel(Control.PRESET_BOTTOM_LEFT)
-	panel.add_theme_stylebox_override("panel", Style.panel(6))
 	_minimap = Minimap.create(sim)
 	_minimap.looked_at.connect(minimap_clicked.emit)
 	_minimap.ordered.connect(minimap_ordered.emit)
 	panel.add_child(_minimap)
 
 
-func _panel(corner: Control.LayoutPreset) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.theme = Style.theme()
-	panel.add_theme_stylebox_override("panel", Style.panel(9))
+func _panel(corner: Control.LayoutPreset) -> Plate:
+	var panel := Plate.create()
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 10)
 	panel.grow_vertical = Control.GROW_DIRECTION_END if corner == Control.PRESET_CENTER_TOP else Control.GROW_DIRECTION_BEGIN
@@ -775,9 +905,7 @@ func _draw_health() -> void:
 	var text := "%d / %d" % [roundi(_health_share * _full_health), roundi(_full_health)]
 	if _shield_share > 0.0:
 		text += "   +%d" % roundi(_shield_share * _full_health)
-	var font := _health.get_theme_default_font()
-	_health.draw_string_outline(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, 4, Color(0, 0, 0, 0.8))
-	_health.draw_string(font, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12)
+	_draw_centered(_health, text, Vector2(0, size.y - 6), size.x, 15)
 
 
 func _draw_return() -> void:
@@ -791,7 +919,7 @@ func _draw_return() -> void:
 
 func _draw_experience() -> void:
 	_experience.draw_rect(Rect2(Vector2.ZERO, _experience.size), Color(0.04, 0.04, 0.05))
-	_experience.draw_rect(Rect2(0, 0, _experience.size.x * _experience_share, _experience.size.y), Style.BRASS.lightened(0.25))
+	_experience.draw_rect(Rect2(0, 0, _experience.size.x * _experience_share, _experience.size.y), Style.WHITE_HEAT)
 
 
 func _draw_charge() -> void:
@@ -800,4 +928,5 @@ func _draw_charge() -> void:
 	var color: Color = _commander.charge_colors[0].lerp(_commander.charge_colors[1], _charge_share)
 	if _is_hot:
 		color = Color(1.0, 0.85, 0.5).lerp(FIRE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02))
-	_charge.draw_rect(Rect2(0, 0, size.x * _charge_share, size.y), color)
+	_charge.draw_rect(Rect2(0, 0, size.x * _charge_share, size.y), color.darkened(0.25))
+	_draw_centered(_charge, "%s  %d%%" % [_passive_name, roundi(_charge_share * 100.0)], Vector2(0, size.y - 5), size.x, 13)

@@ -18,12 +18,14 @@ What changes for players. Each release on GitHub shows its part of this file, an
   - Metal for the waves pays for twice as many units.
   - The next level of a works is cheaper than before.
   - The team with less metal gets a smaller bonus: 25% at most, not 80%.
-  - The top of the screen shows how many units your metal adds to the next wave.
+  - Below your metal, you see how many units the metal of your team adds to the next wave.
 - **Waves grow more slowly without metal.**
 - **New balance:** Kiln and Toll are stronger, and Barrow is weaker.
 - **New models for all seven commanders:** each one carries the relic of its story, such as the cracked bell of Toll or the open maw of Barrow. You can recognize them better from above.
 - **Commanders move better:** their feet stay on the ground when they walk. Each ability has its own movement. The commander selection shows these movements.
 - **The Core is a foundry:** its ember burns between eight claws. Some of the claws break off as the Core takes damage.
+- **A clearer interface during a match:** the top of the screen shows your goal, the bastions that still stand, and whether a Core is protected. All abilities and buttons show their names.
+- **Works are easier to upgrade:** each one shows its level, what the next level adds to your waves, and the price. It lights up when you have enough metal. Your metal is now next to them.
 - **New models for all buildings:** the bastion is an iron mask with one eye, which gets brighter with every shot at a commander. Works get one more smokestack with each level.
 
 ## 0.8.0 (31 December 2026)

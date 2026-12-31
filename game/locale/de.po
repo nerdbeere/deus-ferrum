@@ -61,15 +61,6 @@ msgstr "Reicht 30% weiter"
 msgid "Repairs 50% faster"
 msgstr "Repariert 50% schneller"
 
-msgid "6 more bots and an anti-armor in every\nwave, and all units 4% stronger"
-msgstr "6 Bots und eine Panzerabwehr mehr in jeder\nWelle, und alle Einheiten 4 % stärker"
-
-msgid "2 more tanks in every wave,\nand all units 4% stronger"
-msgstr "2 Panzer mehr in jeder Welle,\nund alle Einheiten 4 % stärker"
-
-msgid "3 more wasps in every wave,\nand all units 4% stronger"
-msgstr "3 Wespen mehr in jeder Welle,\nund alle Einheiten 4 % stärker"
-
 msgid "%s,\n40%% more health"
 msgstr "%s,\n40%% mehr Leben"
 
@@ -93,20 +84,11 @@ msgstr "Klicke, um es auszubauen. Das geht von überall und dauert einen Moment.
 msgid "The commander walks there if it is too far away."
 msgstr "Wenn der Ort zu weit weg ist, geht der Kommandant dorthin."
 
-msgid "metal  +%d/s"
-msgstr "Metall  +%d/s"
-
-msgid "Next wave in %d s    Your metal adds %d units"
-msgstr "Nächste Welle in %d s    Dein Metall bringt %d Einheiten mehr"
-
 msgid "Back in %d"
 msgstr "Zurück in %d"
 
 msgid "%d FPS\nserver %s ms\nnetwork %.0f ms"
 msgstr "%d FPS\nServer %s ms\nNetzwerk %.0f ms"
-
-msgid "Your works"
-msgstr "Deine Werke"
 
 msgid "%d in your army"
 msgstr "%d in deiner Armee"
@@ -131,9 +113,6 @@ msgstr "Dein Kern"
 
 msgid "Enemy Core"
 msgstr "Feindkern"
-
-msgid "%s  open %d s"
-msgstr "%s  offen %d s"
 
 msgid "Upgrade this building. It is out of service until that is done."
 msgstr "Baue dieses Gebäude aus. Bis der Ausbau fertig ist, arbeitet es nicht."
@@ -1293,3 +1272,66 @@ msgstr "Huschen\nSpringt an einen Ort, auch über Klippen, und ruft ihre Drohnen
 
 msgid "Hive (ultimate)\nFor 9 seconds a hive makes one drone after the other,\nbeyond the usual limit. Those too many soon fall apart."
 msgstr "Brutstock (ultimativ)\n9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch\nüber die Grenze hinaus. Überzählige Drohnen zerfallen bald."
+
+msgid "+6 bots per wave"
+msgstr "+6 Bots pro Welle"
+
+msgid "+2 tanks per wave"
+msgstr "+2 Panzer pro Welle"
+
+msgid "+3 wasps per wave"
+msgstr "+3 Wespen pro Welle"
+
+msgid "Level %d"
+msgstr "Stufe %d"
+
+msgid "+%d per second"
+msgstr "+%d pro Sekunde"
+
+msgid "Wave in %d s"
+msgstr "Welle in %d s"
+
+msgid "Destroy the enemy Core!"
+msgstr "Zerstöre den feindlichen Kern!"
+
+msgid "Protect your Core!"
+msgstr "Beschütze deinen Kern!"
+
+msgid "Break through on a lane, then destroy both bastions at the enemy Core."
+msgstr "Brich auf einer Lane durch. Zerstöre dann beide Bastionen am feindlichen Kern."
+
+msgid "Experience\nEnemies that die near your commander fill this bar. A full bar is a new level."
+msgstr "Erfahrung\nGegner, die in der Nähe deines Kommandanten sterben, füllen diesen Balken.\nEin voller Balken ist eine neue Stufe."
+
+msgid "New level: improve an ability"
+msgstr "Neue Stufe: Verbessere eine Fähigkeit"
+
+msgid "The two bastions at a Core protect it. When both have fallen, the Core is open\nuntil one of them returns. Whoever destroys the enemy Core wins."
+msgstr "Die zwei Bastionen am Kern schützen ihn. Wenn beide gefallen sind, liegt der Kern offen,\nbis eine von ihnen zurückkehrt. Wer den feindlichen Kern zerstört, gewinnt."
+
+msgid "Goal"
+msgstr "Ziel"
+
+msgid "Protected"
+msgstr "Geschützt"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Open for %d s"
+msgstr "Noch %d s offen"
+
+msgid "Bastions"
+msgstr "Bastionen"
+
+msgid "Metal\nYou get it all the time, and from wrecks near your commander.\nSpend it here."
+msgstr "Metall\nDu bekommst es die ganze Zeit und aus Wracks in der Nähe deines Kommandanten.\nHier gibst du es aus."
+
+msgid "Strengthen your waves"
+msgstr "Verstärke deine Wellen"
+
+msgid "Left-click: look there\nRight-click: send your commander there"
+msgstr "Linksklick: dorthin schauen\nRechtsklick: deinen Kommandanten dorthin schicken"
+
+msgid "Next wave: +%d units from the metal of your team"
+msgstr "Nächste Welle: +%d Einheiten durch Metall des Teams"

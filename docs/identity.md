@@ -102,6 +102,17 @@ Gaps never run across roads, bases or shores, so that they are not mistaken for 
 
 Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
 
+## Interface in a match
+
+A player must understand it at first sight. That is more important than how it looks.
+
+- Plates of dark iron with a rivet in each corner. No texture behind text.
+- Things stand where they are used: metal next to what it buys, the state of a Core next to its health.
+- A button that can be used now has a bright frame. Everything else is gray. A lock means "not learned yet".
+- Every button shows its name. The tooltip only adds details.
+- One line at the top says what to do now.
+- Pirata One only for the name of the commander and for announcements.
+
 ## Type
 
 | Font | Use |

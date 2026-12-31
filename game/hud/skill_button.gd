@@ -23,15 +23,17 @@ var seconds_left := 0.0
 var rank := 0
 var max_rank := 0
 var is_disabled := false
-## Of works; nothing is shown below 0.
-var level := -1
+## Not learned yet.
+var is_locked := false
+## Of works.
+var level := 0
 ## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
 var picture := 0
 
 var _hovered := false
 
 
-static func create(symbol_: Symbol, action_: String, tip: String, size_ := 58.0) -> SkillButton:
+static func create(symbol_: Symbol, action_: String, tip: String, size_ := 64.0) -> SkillButton:
 	var button := SkillButton.new()
 	button.symbol = symbol_
 	button.action = action_
@@ -71,35 +73,78 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
-	var ready := cooldown <= 0.0 and not is_disabled
-	draw_rect(area, Color(0.07, 0.075, 0.095, 0.92))
-	var back := accent.darkened(0.62) if ready else Color(0.13, 0.13, 0.15)
-	draw_rect(area.grow(-3), back.lightened(0.12) if _hovered else back)
-	draw_set_transform(size * 0.5, 0.0, size / 64.0)
+	var ready := cooldown <= 0.0 and not is_disabled and not is_locked
+	var back := accent.darkened(0.68) if ready else Color("1d1c21")
+	draw_plate(area, back.lightened(0.10) if _hovered else back, Color.TRANSPARENT, 0.0)
+	draw_set_transform(size * 0.5, 0.0, size / 68.0)
 	_draw_symbol(INK if ready else Color(0.5, 0.5, 0.52), accent if ready else Color(0.4, 0.4, 0.42))
 	draw_set_transform(Vector2.ZERO)
 	if cooldown > 0.0:
 		_draw_wipe()
-	var border := INK if is_active else (accent if ready else Color(0.25, 0.25, 0.28))
-	draw_rect(area.grow(-1.5), border, false, 3.0 if is_active else 2.0)
+	var border := Style.WHITE_HEAT if is_active else accent if ready else Color(0.32, 0.31, 0.34)
+	draw_plate(area, Color.TRANSPARENT, border, 3.0 if is_active else 2.0)
+	if is_locked:
+		_draw_lock()
 	var font := Style.BOLD_FONT
-	if action != "":
-		var key := Settings.key_label(action)
-		draw_rect(Rect2(3, size.y - 18, 9 + 8 * key.length(), 15), Color(0, 0, 0, 0.7))
-		draw_string(font, Vector2(7, size.y - 6), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
-	for i in max_rank:
-		var place := Rect2(size.x - 9.0 - 8.0 * (max_rank - 1 - i), size.y - 10.0, 5.0, 5.0)
-		draw_rect(place.grow(1.0), Color(0, 0, 0, 0.7))
-		draw_rect(place, Style.WHITE_HEAT if i < rank else Color(0.3, 0.29, 0.3))
-	if level >= 0:
-		draw_string_outline(font, Vector2(6, 18), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color.BLACK)
-		draw_string(font, Vector2(6, 18), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.WHITE_HEAT)
+	_draw_key(Vector2(3, size.y - 19))
+	if not is_locked:
+		for i in max_rank:
+			var place := Rect2(size.x - 10.0 - 8.0 * (max_rank - 1 - i), size.y - 11.0, 6.0, 6.0)
+			draw_rect(place.grow(1.0), Color(0, 0, 0, 0.7))
+			draw_rect(place, Style.WHITE_HEAT if i < rank else Color(0.3, 0.29, 0.3))
 	if caption != "":
-		draw_string(font, Vector2(0, 14), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 11, INK)
+		draw_string_outline(font, Vector2(0, 15), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 13, 4, Color.BLACK)
+		draw_string(font, Vector2(0, 15), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 13, INK)
 	if seconds_left > 0.05:
 		var text := "%.1f" % seconds_left if seconds_left < 1.0 else str(ceili(seconds_left))
-		draw_string_outline(font, Vector2(0, size.y * 0.5 + 8), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, 5, Color.BLACK)
-		draw_string(font, Vector2(0, size.y * 0.5 + 8), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color.WHITE)
+		draw_string_outline(font, Vector2(0, size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, 6, Color.BLACK)
+		draw_string(font, Vector2(0, size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color.WHITE)
+
+
+## The key that does the same, like a key cap.
+func _draw_key(at: Vector2) -> void:
+	if action == "":
+		return
+	var key := Settings.key_label(action)
+	var width := maxf(17.0, Style.BOLD_FONT.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8.0)
+	draw_rect(Rect2(at, Vector2(width, 16)), Color(0, 0, 0, 0.82))
+	draw_string(Style.BOLD_FONT, at + Vector2(0, 13), key, HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color.WHITE)
+
+
+func _draw_lock() -> void:
+	var middle := size * 0.5 + Vector2(0, 2)
+	draw_circle(middle, 17, Color(0, 0, 0, 0.72))
+	draw_arc(middle + Vector2(0, -4), 5.0, PI, TAU, 12, Style.BONE, 2.5)
+	draw_rect(Rect2(middle + Vector2(-7.5, -4), Vector2(15, 11)), Style.BONE)
+
+
+## Iron with cut corners.
+func draw_plate(area: Rect2, fill: Color, border: Color, width: float) -> void:
+	const CUT := 6.0
+	area = area.grow(-width * 0.5)
+	var a := area.position
+	var b := area.end
+	var points: PackedVector2Array = [
+		Vector2(a.x + CUT, a.y), Vector2(b.x - CUT, a.y), Vector2(b.x, a.y + CUT), Vector2(b.x, b.y - CUT),
+		Vector2(b.x - CUT, b.y), Vector2(a.x + CUT, b.y), Vector2(a.x, b.y - CUT), Vector2(a.x, a.y + CUT),
+	]
+	if fill.a > 0.0:
+		draw_colored_polygon(points, fill)
+	if width > 0.0:
+		points.append(points[0])
+		draw_polyline(points, border, width, true)
+
+
+## A bar of metal: the sign for its price everywhere.
+static func draw_ingot(on: CanvasItem, middle: Vector2, scale_: float, color: Color) -> void:
+	var shape := func(points: Array[Vector2], tone: Color) -> void:
+		var placed := PackedVector2Array()
+		for point in points:
+			placed.append(middle + point * scale_)
+		on.draw_colored_polygon(placed, tone)
+	shape.call([Vector2(-13, 7), Vector2(-9, -2), Vector2(9, -2), Vector2(13, 7)] as Array[Vector2], color)
+	shape.call([Vector2(-9, -3.5), Vector2(-4, -8), Vector2(14, -8), Vector2(9, -3.5)] as Array[Vector2], color.lightened(0.35))
+	shape.call([Vector2(10.4, -2), Vector2(15, -7), Vector2(18, 1), Vector2(14.4, 7)] as Array[Vector2], color.darkened(0.3))
 
 
 ## Dark sector that shrinks clockwise.
