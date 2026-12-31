@@ -89,6 +89,8 @@ class Stage extends Node:
 			game.session = session
 			add_child(game)
 			game._hud.hide()
+			# The films move the camera after the match has uploaded the units.
+			game._view.shows_all = true
 
 	## One step for each answer of the server.
 	func _prepare(lobby: Dictionary) -> void:

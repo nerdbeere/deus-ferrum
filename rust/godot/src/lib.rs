@@ -1185,6 +1185,24 @@ impl GameSim {
         out
     }
 
+    /// Like `buffer_size`, but only instances whose place is in `area` on the map.
+    #[func]
+    fn buffer_size_in(&self, buffer: i64, area: Rect2) -> i64 {
+        self.instances_in(buffer, area).count() as i64
+    }
+
+    /// Like `buffer`, but only instances whose place is in `area` on the map.
+    #[func]
+    fn buffer_in(&self, buffer: i64, area: Rect2, capacity: i64) -> PackedFloat32Array {
+        let mut out = PackedFloat32Array::new();
+        out.resize(capacity as usize * INSTANCE_FLOATS);
+        let places = out.as_mut_slice().chunks_exact_mut(INSTANCE_FLOATS);
+        for (place, instance) in places.zip(self.instances_in(buffer, area)) {
+            place.copy_from_slice(instance);
+        }
+        out
+    }
+
     /// Own units whose center is inside a screen rectangle; with a `kind` other than -1
     /// only those. Buildings only come along when asked for.
     #[func]
@@ -1260,6 +1278,13 @@ impl GameSim {
 }
 
 impl GameSim {
+    fn instances_in(&self, buffer: i64, area: Rect2) -> impl Iterator<Item = &[f32]> {
+        let instances = self.snapshot.buffers[buffer as usize].chunks_exact(INSTANCE_FLOATS);
+        // The transform is stored row by row, with the position at the end of each row.
+        instances
+            .filter(move |instance| area.contains_point(Vector2::new(instance[3], instance[11])))
+    }
+
     fn on_screen(
         &self,
         view: Projection,

@@ -15,7 +15,18 @@ const UNIT_KINDS: Array[int] = [
 const FLOATS_PER_INSTANCE := 20
 ## Buffers grow in steps of this many instances, because resizing them is slow.
 const GROWTH := 256
+## Units this far outside of the picture can still be seen: tall ones, and their shadows.
+const REACH := 16.0
+## How much further units are uploaded, so that a moving camera rarely needs others before
+## the next tick.
+const SPARE := 8.0
 
+## Upload all units, wherever the camera looks. For films, which move the camera themselves.
+var shows_all := false
+var _uploaded := Rect2()
+## Kinds without joints. The others are few, and `rig.gdshader` gives each instance its own
+## rhythm by its number, which must not change when the camera moves.
+var _crowds: Array[int] = []
 var _layers: Dictionary[int, MultiMesh] = {}
 var _materials: Array[ShaderMaterial] = []
 var _icons: ShaderMaterial
@@ -36,6 +47,8 @@ func _ready() -> void:
 			lit.append(material)
 			if not UnitLook.has_joints(kind):
 				plain = material
+		if not UnitLook.has_joints(kind):
+			_crowds.append(kind)
 		_add_layer(kind, UnitLook.mesh(kind), material)
 
 	var ring := TorusMesh.new()
@@ -73,15 +86,33 @@ func _ready() -> void:
 	_add_layer(GameSim.ICONS, QuadMesh.new(), _icons)
 
 
-func update_tick(sim: GameSim) -> void:
-	for buffer in _layers:
-		var layer := _layers[buffer]
-		var count := sim.buffer_size(buffer)
-		if count > layer.instance_count:
-			layer.instance_count = ceili(count * 1.25 / GROWTH) * GROWTH
-		layer.visible_instance_count = count
-		if count > 0:
-			layer.buffer = sim.buffer(buffer, layer.instance_count)
+## Call this in each frame, after the camera has moved. `seen` is the part of the map in the
+## picture.
+func upload(sim: GameSim, is_new_tick: bool, seen: Rect2) -> void:
+	var needed := seen.grow(REACH)
+	if shows_all:
+		needed = Rect2(Vector2.ZERO, sim.map_size())
+	if is_new_tick:
+		for buffer in _layers:
+			if buffer not in _crowds:
+				var count := sim.buffer_size(buffer)
+				if _make_room(buffer, count):
+					_layers[buffer].buffer = sim.buffer(buffer, _layers[buffer].instance_count)
+	elif _uploaded.encloses(needed):
+		return
+	_uploaded = needed.grow(SPARE)
+	for kind in _crowds:
+		if _make_room(kind, sim.buffer_size_in(kind, _uploaded)):
+			_layers[kind].buffer = sim.buffer_in(kind, _uploaded, _layers[kind].instance_count)
+
+
+## Returns whether there is anything to upload.
+func _make_room(buffer: int, count: int) -> bool:
+	var layer := _layers[buffer]
+	if count > layer.instance_count:
+		layer.instance_count = ceili(count * 1.25 / GROWTH) * GROWTH
+	layer.visible_instance_count = count
+	return count > 0
 
 
 func update_frame(alpha: float, icon_fade: float, pixel_scale: float) -> void:

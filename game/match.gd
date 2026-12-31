@@ -143,12 +143,18 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_steer_commander(delta)
-	if sim.poll():
+	var is_new_tick := sim.poll()
+	if is_new_tick:
 		_after_tick()
 	var alpha := sim.alpha()
 	if _follow and sim.commander() >= 0:
 		_camera.jump_to(_commander_place(alpha))
 	_camera.update(delta)
+	var corners := _visible_ground()
+	var seen := Rect2(corners[0], Vector2.ZERO)
+	for corner in corners:
+		seen = seen.expand(corner)
+	_view.upload(sim, is_new_tick, seen)
 
 	var distance := _camera.distance
 	var models := distance < ICONS_ONLY
@@ -166,7 +172,7 @@ func _process(delta: float) -> void:
 	_update_aim(alpha)
 	_hud.update(sim, selection, _ability if _mode == Mode.AIM else -1, _mode == Mode.ATTACK, _structure if _mode == Mode.BUILD else -1, delta)
 	_hud.show_names(sim.commander_names(alpha), _camera)
-	_hud.show_view(_visible_ground())
+	_hud.show_view(corners)
 	Sounds.listen_from(_camera)
 	_update_cursor()
 	_core_alarm -= delta
@@ -177,7 +183,6 @@ func _process(delta: float) -> void:
 
 
 func _after_tick() -> void:
-	_view.update_tick(sim)
 	_scenery.update_cores(sim)
 	_scenery.update_sleeper(sim)
 	_fog_image.set_data(_fog_image.get_width(), _fog_image.get_height(), false, Image.FORMAT_RG8, sim.fog_data())

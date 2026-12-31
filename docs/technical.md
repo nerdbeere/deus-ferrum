@@ -20,8 +20,9 @@ Supports the rules in [game-design.md](game-design.md).
 - The simulation does not depend on Godot, so it can also run headless as a dedicated server.
 - Units are entries in data arrays. There is no Godot node, physics body or script per unit.
 - The simulation runs at a fixed 30 ticks per second on its own thread, so neither side waits for the other. Decisions, targeting and neighbor search use all CPU cores; their results are applied in a fixed order, so a run stays reproducible.
-- **Cost of a tick:** a battle with 5,000 units usually needs about 6 ms of the 33 ms on an M4 Pro, and up to 43 ms in the worst tick. Measured with `--example battle` on 31 December 2026. The website shows the usual value.
-- **Rendering:** GPU instancing per unit type. Units are uploaded once per tick; the shader interpolates and animates them in between, so the cost per frame hardly depends on the unit count.
+- **Cost of a tick:** a battle with 5,000 units usually needs about 6 ms of the 33 ms on an M4 Pro, and up to 43 ms in the worst tick. Measured with the scenario `battle` on 31 December 2026. The website shows the usual value.
+- **Rendering:** GPU instancing per unit type. Units are uploaded once per tick; the shader interpolates and animates them in between, so the processor needs hardly more time per frame for more units.
+- **Culling:** units without joints are only uploaded if they are in the picture or close to it. If the camera moves further than that before the next tick, `WorldView.upload` uploads them again at once. Units with joints are few, and are always uploaded.
 - **Renderer:** Godot's Mobile renderer. On an M4 Pro at 3840 × 1600 it needs less than half the GPU time of Forward+ for the same picture, and 4× MSAA is nearly free.
 - **Frame rate:** VSync is off. The game starts in fullscreen; F11 switches. macOS limits windowed games to the monitor's refresh rate, and sometimes does so in fullscreen as well.
 
@@ -34,7 +35,14 @@ Supports the rules in [game-design.md](game-design.md).
 | `rust/godot` | Binding for Godot: `Session` (menu, lobby, connection) and `GameSim` (a running match) |
 | `game` | `main` switches between `menu` and `match`; `hud`, `units`, `world` and `shaders` belong to the match; `ui` holds fonts and colors |
 
-After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Benchmarks: `cargo run --release -p hb-sim --example battle` (fighting) and `--example stress` (movement only). Network traffic: `cargo run --release -p hb-net --example traffic`.
+After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Network traffic: `cargo run --release -p hb-net --example traffic`.
+
+### Benchmarks
+
+- **Server:** `cargo run --release -p hb-net --example bench` measures each tick of four scenarios, and what the time was for. Add a name (`battle`, `march`, `lanes` or `rts`) to run only one.
+- **Checksum:** the benchmark also prints the exact state of all units as one number. If you only make the simulation faster, this number must not change.
+- **Client:** `tools/bench.gd` measures frames in a battle with 5,000 units. The start of the file has the command. With `parts`, it shows what each part of the picture costs.
+- Compare two versions on the same computer, one directly after the other. Other programs change the result.
 
 ### Playing on several computers
 
