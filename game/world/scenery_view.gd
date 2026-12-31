@@ -25,7 +25,7 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 	_ground.set_shader_parameter("plates", Land.plates())
 	var terrain := ArrayMesh.new()
 	terrain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sim.terrain_arrays())
-	# Its shadows would show the triangles; the shader draws those of the rocks.
+	# Flat, so it only receives shadows.
 	_add_mesh(terrain, _ground).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var melt := ShaderMaterial.new()
@@ -42,8 +42,7 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 	_add_scatter(sim.scenery(GameSim.PIPE), _pipe(), plants, true)
 	_add_scatter(sim.scenery(GameSim.GIRDER), _girder(), plants, true)
 	_add_scatter(sim.scenery(GameSim.CABLE), _cable(), plants, true)
-	_add_scatter(sim.scenery(GameSim.TUFT), _tuft(), plants, false)
-	_add_scatter(sim.scenery(GameSim.STONE), _stone(), plants, false)
+	_add_scatter(sim.scenery(GameSim.CHIPS), _chips(), plants, true)
 	_add_scatter(sim.scenery(GameSim.CRYSTAL), _crystal(), plants, true)
 	var works: Array[ArrayMesh] = [_furnace(), _stacks(), _crane()]
 	var ruins := sim.scenery(GameSim.WORKS)
@@ -52,11 +51,11 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 		var some := PackedFloat32Array()
 		for i in range(kind * 16, ruins.size(), works.size() * 16):
 			some.append_array(ruins.slice(i, i + 16))
-		_add_scatter(some, works[kind], plants, false)
+		_add_scatter(some, works[kind], plants, true)
 
 	var glass := ShaderMaterial.new()
 	glass.shader = preload("res://game/shaders/glass.gdshader")
-	_add_mesh(SlagGlass.build(land, _places(ruins)), glass).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_mesh(SlagGlass.build(land, _places(ruins)), glass)
 
 	var relics := _always_lit()
 	relics.set_shader_parameter("melt_share", 0.7)
@@ -116,6 +115,11 @@ func _add_sparks(level: float) -> void:
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+## Whether the sun casts shadows at the moment. If not, the ground draws those of the rocks.
+func use_shadows(on: bool) -> void:
+	_ground.set_shader_parameter("draws_shadows", not on)
 
 
 ## For shaders that include `ground.gdshaderinc`.
@@ -232,24 +236,12 @@ static func _cable() -> ArrayMesh:
 	return mesh.commit()
 
 
-## Dry stalks.
-static func _tuft() -> ArrayMesh:
+## Flat chips of slag glass. They lie still and dark, so that they do not look like units.
+static func _chips() -> ArrayMesh:
 	var mesh := LowPoly.new()
-	mesh.uv = Vector2(2.5, 0)
-	for i in 3:
-		mesh.color = Color(0.30, 0.26, 0.24).lerp(Color(0.42, 0.36, 0.31), i / 2.0)
-		var angle := i * 120.0
-		var foot := Vector3(0.1, 0, 0).rotated(Vector3.UP, deg_to_rad(angle))
-		mesh.prism(LowPoly.at(foot, Vector3(12, angle, 14)), 3, 0.06, 0.0, 0.36 + i * 0.08)
-	return mesh.commit()
-
-
-static func _stone() -> ArrayMesh:
-	var random := RandomNumberGenerator.new()
-	random.seed = 2
-	var mesh := LowPoly.new()
-	mesh.color = Color(0.36, 0.33, 0.34)
-	mesh.boulder(LowPoly.at(Vector3(0, 0.1, 0)), 0.32, random, 5)
+	for chip: Array in [[Vector3(0, 0, 0), Vector3(7, 20, 4), 0.62, 0.42], [Vector3(0.95, 0, 0.35), Vector3(-14, 75, 9), 0.40, 0.30], [Vector3(-0.45, 0, 0.85), Vector3(9, 140, -16), 0.28, 0.22]]:
+		mesh.color = Color(0.255, 0.238, 0.268)
+		mesh.prism(LowPoly.at(chip[0], chip[1]) * Transform3D(Basis.from_scale(Vector3(1.35, 1, 0.8)), Vector3.ZERO), 5, chip[2], chip[2] * 0.72, chip[3])
 	return mesh.commit()
 
 
@@ -268,8 +260,8 @@ static func _crystal() -> ArrayMesh:
 
 ## The rock below a foundry, so that it stands on something between the blades.
 static func _add_mound(mesh: LowPoly) -> void:
-	mesh.color = Color(0.13, 0.12, 0.137)
-	mesh.prism(LowPoly.at(Vector3(0, -6.5, 0), Vector3(0, 15, 0)), 7, 3.6, 2.9, 5.9)
+	mesh.color = Color(0.185, 0.171, 0.193)
+	mesh.prism(LowPoly.at(Vector3(0, -6.5, 0), Vector3(0, 15, 0)), 7, 3.3, 2.7, 5.9)
 
 
 ## A blast furnace that went cold, except for what still glows behind its tap hole.
@@ -406,77 +398,71 @@ func _pave(sim: GameSim) -> void:
 	_ground.set_shader_parameter("sanctuary_colors", [WorldView.TEAM_COLORS[0], WorldView.TEAM_COLORS[1]])
 
 
-## What is left of the colonnade around a fountain, with a broken halo at its far end. The
-## camera looks north: columns are tall there, and stumps in the south, where they would hide
+## The stacks around a hearth, with pipes between them and a broken halo at the far end. The
+## camera looks north: stacks are tall there, and stumps in the south, where they would hide
 ## commanders.
 func _add_sanctuary(sim: GameSim, side: int) -> void:
 	var at := sim.fountain(side)
 	var ahead := signf(sim.core(side).x - at.x)
 	var team: Color = WorldView.TEAM_COLORS[side]
-	var stone := Color(0.33, 0.31, 0.325)
-	var dark := Color(0.17, 0.155, 0.17)
+	var stone := Color(0.265, 0.245, 0.262)
+	var dark := Color(0.145, 0.133, 0.147)
 	var brass := Color(0.50, 0.35, 0.14)
-	var ember := Color(1.0, 0.42, 0.10)
 	var ring: float = sim.sanctuary_size().x + 1.7
 	var mesh := LowPoly.new()
 	var random := RandomNumberGenerator.new()
 	random.seed = 11
-	var tops: Array[Vector3] = []
-	const COLUMNS := 19
+	var joints: Array[Vector3] = []
+	const STACKS := 15
 	const OPEN := deg_to_rad(64.0)
-	for i in COLUMNS:
-		var angle := lerpf(OPEN, TAU - OPEN, i / (COLUMNS - 1.0))
+	for i in STACKS:
+		var angle := lerpf(OPEN, TAU - OPEN, i / (STACKS - 1.0))
 		var place := Vector3(cos(angle) * ahead, 0, sin(angle)) * ring
 		var north := smoothstep(-0.35, 0.75, -sin(angle))
 		var turn := Transform3D(Basis(Vector3.UP, -atan2(place.z, place.x)), place)
-		var is_end := i == 0 or i == COLUMNS - 1
-		var is_broken := i in [12, 15]
-		var height := lerpf(1.1, 7.6, north) * (random.randf_range(0.45, 0.65) if is_broken else 1.0)
+		var is_broken := i == 9
+		var height := lerpf(0.9, 6.6, north) * (0.5 if is_broken else random.randf_range(0.86, 1.12))
+		joints.append(Vector3.INF)
 		mesh.uv = Vector2.ZERO
 		mesh.color = dark
-		mesh.box(turn * LowPoly.at(Vector3(0, 0.1, 0)), Vector3(2.3, 1.1, 2.3), Vector2(0.86, 0.86))
-		if is_end:
-			# Bowls of fire at the entrance.
+		mesh.prism(turn * LowPoly.at(Vector3(0, -0.4, 0)), 8, 1.55, 1.3, 1.15)
+		if i == 0 or i == STACKS - 1:
+			# Bowls of the team's fire at the entrance.
 			mesh.color = stone
-			mesh.prism(turn * LowPoly.at(Vector3(0, 0.6, 0)), 6, 0.55, 0.42, 1.3)
+			mesh.prism(turn * LowPoly.at(Vector3(0, 0.6, 0)), 8, 0.6, 0.46, 1.2)
 			mesh.color = brass
-			mesh.prism(turn * LowPoly.at(Vector3(0, 1.85, 0)), 8, 0.5, 1.25, 0.75)
+			mesh.prism(turn * LowPoly.at(Vector3(0, 1.75, 0)), 8, 0.55, 1.3, 0.8)
 			mesh.uv = Vector2(0, 1)
 			mesh.color = team.darkened(0.15)
-			mesh.prism(turn * LowPoly.at(Vector3(0, 2.5, 0)), 6, 0.95, 0.55, 0.5)
-			mesh.prism(turn * LowPoly.at(Vector3(0.1, 2.9, 0), Vector3(6, 0, -5)), 5, 0.55, 0.0, 1.5)
-			tops.append(Vector3.INF)
+			mesh.prism(turn * LowPoly.at(Vector3(0, 2.45, 0)), 8, 1.05, 0.95, 0.14)
+			mesh.prism(turn * LowPoly.at(Vector3(0.1, 2.5, 0), Vector3(6, 0, -5)), 5, 0.55, 0.0, 1.5)
 			continue
-		mesh.color = stone.lerp(dark, random.randf() * 0.35)
-		mesh.prism(turn * LowPoly.at(Vector3(0, 0.6, 0)), 8, 0.78, 0.64, height)
+		mesh.color = stone.lerp(Color(0.31, 0.215, 0.175), random.randf() * 0.3)
+		mesh.prism(turn * LowPoly.at(Vector3(0, 0.7, 0)), 8, 0.92, 0.70, height)
 		mesh.color = brass
-		mesh.prism(turn * LowPoly.at(Vector3(0, 0.6 + height * 0.16, 0)), 8, 0.86, 0.84, 0.24)
-		if is_broken or north < 0.35:
-			# The break, and a candle that someone still lights.
-			mesh.color = stone
-			mesh.prism(turn * LowPoly.at(Vector3(0, 0.55 + height, 0), Vector3(14, 40.0 * i, 9)), 5, 0.62, 0.2, 0.55)
-			mesh.uv = Vector2(0, 1)
-			mesh.color = ember
-			mesh.prism(turn * LowPoly.at(Vector3(-0.95, 0.65, 0.3)), 4, 0.1, 0.05, 0.42)
-			mesh.prism(turn * LowPoly.at(Vector3(-0.9, 0.65, -0.35)), 4, 0.09, 0.04, 0.3)
-			tops.append(Vector3.INF)
-			if is_broken and north > 0.35:
-				# The rest of it lies next to it.
-				mesh.uv = Vector2.ZERO
-				mesh.color = stone.lerp(dark, 0.25)
-				mesh.prism(turn * LowPoly.at(Vector3(0.5, 0.45, 1.5), Vector3(82, 25, 0)), 8, 0.66, 0.6, 2.3)
-		else:
-			mesh.color = dark
-			mesh.box(turn * LowPoly.at(Vector3(0, 0.85 + height, 0)), Vector3(1.6, 0.55, 1.6), Vector2(1.2, 1.2))
-			tops.append(place + Vector3(0, 1.4 + height, 0))
-			mesh.color = team.darkened(0.25)
-			mesh.prism(turn * LowPoly.at(Vector3(0, 1.75 + height, 0)), 4, 0.72, 0.0, 2.2)
-	# Beams between those that still stand next to each other.
+		mesh.prism(turn * LowPoly.at(Vector3(0, 0.95, 0)), 8, 1.0, 0.98, 0.26)
+		# The mouth: a dark hole, in which the team's fire still burns.
+		var top := turn * LowPoly.at(Vector3(0, 0.7 + height, 0), Vector3(9, 0, -7) if is_broken else Vector3.ZERO)
+		mesh.color = dark
+		mesh.prism(top, 8, 0.78, 0.98, 0.55)
+		mesh.color = Color(0.035, 0.03, 0.035)
+		mesh.prism(top * LowPoly.at(Vector3(0, 0.55, 0)), 8, 0.74, 0.74, 0.03)
+		mesh.uv = Vector2(0, 0.9)
+		mesh.color = team.darkened(0.1)
+		mesh.prism(top * LowPoly.at(Vector3(0, 0.58, 0)), 8, 0.50, 0.40, 0.05)
+		if north > 0.5 and not is_broken:
+			joints[i] = place + Vector3(0, 0.7 + height * 0.72, 0)
+	# Pipes between those that still stand next to each other.
 	mesh.uv = Vector2.ZERO
-	mesh.color = stone.lerp(dark, 0.4)
-	for i in COLUMNS - 1:
-		if tops[i].is_finite() and tops[i + 1].is_finite():
-			mesh.beam(tops[i], tops[i + 1], Vector2(0.75, 1.0))
+	for i in STACKS - 1:
+		if joints[i].is_finite() and joints[i + 1].is_finite():
+			mesh.color = stone.lerp(dark, 0.4)
+			mesh.beam(joints[i], joints[i + 1], Vector2(0.62, 0.62), Vector2.ONE, 45.0)
+			mesh.color = brass
+			for share: float in [0.24, 0.76]:
+				var middle := joints[i].lerp(joints[i + 1], share)
+				var along := (joints[i + 1] - joints[i]).normalized() * 0.16
+				mesh.beam(middle - along, middle + along, Vector2(0.86, 0.86), Vector2.ONE, 45.0)
 
 	# The halo of the god, broken, on an altar. Turned a little towards the camera.
 	var altar := Transform3D(Basis(Vector3.UP, 0.0), Vector3(-ahead * (ring + 0.6), 0, 0))

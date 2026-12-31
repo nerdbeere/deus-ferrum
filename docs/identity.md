@@ -77,7 +77,7 @@ The map is what the fire left behind. Every part of it also tells the player som
 |---|---|---|
 | Open ground | The crust: matt plates of cold slag, still warm below in a few places | Free to walk; the gaps are only decoration |
 | Roads | Trodden bone dust | The way between the Cores |
-| Sanctuary | Worn slabs, brass and a broken halo above the melt | Heals its own and burns enemies, up to the ring of brass |
+| Sanctuary | A hearth: riveted iron around a crucible, in which the melt burns in the color of the team, with smokestacks and a broken halo | Heals its own and burns enemies, up to the ring of brass |
 | Melt | Liquid metal that flows slowly, brightest at the shore, below the broken edge of the crust | Stops units, not shots |
 | Thickets | Tangles of torn pipes, girders and cable | Stop units and shots |
 | Rocks | Black slag glass that burst through the crust, with dead foundries between the blades | Stop units and shots |

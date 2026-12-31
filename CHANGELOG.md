@@ -9,6 +9,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **The maps have a new look:** the ground is a crust of cold slag, broken into large plates. The mountains are black slag glass.
 - **The water is now molten metal.** It flows slowly and lights up the ground, the rocks and the units at its shore.
 - **Dead foundries replace the chapels and trees.** Look into the melt: old parts of the furnace lie there.
+- **The sanctuary is a hearth of iron:** the melt in its channels has the color of the team.
+- **Better shadows:** they have a higher resolution and soft edges. If your computer is slow, set "Shadows" to "Simple".
 - **Clear borders:** the melt begins where your units must stop. The edges of roads and bases are smooth.
 
 ### New

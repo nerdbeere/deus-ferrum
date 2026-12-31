@@ -35,9 +35,12 @@ pub fn mesh_arrays(layout: &Layout, ground: &Ground) -> VarArray {
                 // The rocks are models of their own.
                 height = height.min(0.5);
             }
-            if melt(&land, p) > 0.0 {
-                height = WATER_LEVEL;
-            }
+            // Steep shores must not dive below the melt beyond the map.
+            height = if melt(&land, p) > 0.0 {
+                WATER_LEVEL
+            } else {
+                height.max(WATER_LEVEL + 0.3)
+            };
             vertices.push(Vector3::new(p.x, height, p.y));
         }
     }

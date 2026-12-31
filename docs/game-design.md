@@ -68,7 +68,7 @@ It plays like a champion in League of Legends:
 - **Auto-attacks:** single shots that follow their target and cannot miss. They need an order, a right-click on an enemy or an attack move; a setting lets a standing commander attack on its own. Attacking needs a stand, and walking away cancels it, so good players attack between steps.
 - **Abilities:** Q, W, E and the ultimate R, with cooldowns and no other cost. Holding the key shows a preview on the ground, releasing it casts. Right-click or Escape cancels.
 - **Abilities are for units:** they do nothing to bastions, turrets and Cores. Those fall to attacks and armies.
-- **Sanctuary:** a large paved headland behind the Core, with a ruined colonnade around it and a pool of embers in the middle. Commanders start and rise there. Up to its ring of brass it heals quickly and burns enemies, and whoever leaves it is faster for a moment. A commander that stands still for 6 s returns to it from anywhere.
+- **Sanctuary:** a large paved headland behind the Core, with smokestacks around it and a crucible in the middle. Commanders start and rise there. Up to its ring of brass it heals quickly and burns enemies, and whoever leaves it is faster for a moment. A commander that stands still for 6 s returns to it from anywhere.
 - **Passive:** something that gives each commander its own rhythm.
 - **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
 - **Upgrades:** a click on an own building opens its menu, where it can be upgraded to level 3. The commander does not have to be there.

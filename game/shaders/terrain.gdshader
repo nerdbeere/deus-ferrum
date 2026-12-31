@@ -25,6 +25,8 @@ uniform vec2 plates_scale = vec2(100.0, 2.5);
 uniform vec2 core_places[2];
 /// 0 for a map without main buildings.
 uniform float core_radius = 0.0;
+/// From far away, and without shadows in the settings, the ground draws those of the rocks.
+uniform bool draws_shadows = false;
 
 #include "land.gdshaderinc"
 #include "melt.gdshaderinc"
@@ -49,9 +51,30 @@ float line(float d, float width, float pixel) {
 	return (1.0 - smoothstep(w * 0.5 - pixel * 0.5, w * 0.5 + pixel * 0.5, abs(d))) * width / w;
 }
 
-/// Worn slabs in rings around a pool of embers, from which channels lead to a ring of brass.
-/// `glow` is what shines in the color of the team.
-vec3 pave(vec3 ground, vec2 p, float pixel, out vec3 glow) {
+/// Cast iron: `side` and `front` are the distances to the joints of a plate, `dice` its own
+/// numbers. Rivets sit in its corners, and boots have worn its middle.
+vec3 iron(vec2 p, float side, float front, vec2 dice, float pixel) {
+	float edge = min(side, front);
+	vec4 stain = texture(clouds, p / 13.0 + dice * 0.5);
+	vec3 plate = vec3(0.041, 0.039, 0.045) * mix(0.78, 1.26, dice.x);
+	plate = mix(plate, vec3(0.066, 0.036, 0.024), smoothstep(0.50, 0.68, stain.r) * 0.55);
+	plate *= 0.86 + 0.32 * smoothstep(0.3, 1.5, edge) * stain.b;
+	// A tread of small ridges, as long as they are larger than a pixel.
+	vec2 ridge = abs(fract(vec2(p.x + p.y, p.x - p.y) * 1.15) - 0.5);
+	float tread = smoothstep(0.36, 0.44, max(ridge.x, ridge.y)) * step(0.45, edge);
+	plate *= 1.0 + 0.22 * tread * (1.0 - smoothstep(0.05, 0.14, pixel));
+	float bevel = 1.0 - smoothstep(0.10, 0.24 + pixel, edge);
+	float joint = 1.0 - smoothstep(0.05, 0.05 + max(pixel, 0.05), edge);
+	plate = mix(plate, plate * 1.7, bevel * (1.0 - joint));
+	float rivet = length(vec2(side, front) - 0.46);
+	plate = mix(plate, vec3(0.016), (1.0 - smoothstep(0.15, 0.19 + pixel, rivet)) * 0.8);
+	plate = mix(plate, vec3(0.115, 0.105, 0.108), 1.0 - smoothstep(0.09, 0.11 + pixel, rivet));
+	return mix(plate, vec3(0.006, 0.005, 0.006), joint);
+}
+
+/// The hearth behind each Core: iron plates around a crucible, from which channels lead the
+/// team's own melt to a ring of brass. `glow` is what shines in the color of the team.
+vec3 pave(vec3 ground, vec2 p, float pixel, out vec3 glow, inout float metal) {
 	glow = vec3(0.0);
 	for (int i = 0; i < 2; i++) {
 		vec2 q = (p - sanctuaries[i].xy) * sanctuaries[i].z;
@@ -61,94 +84,109 @@ vec3 pave(vec3 ground, vec2 p, float pixel, out vec3 glow) {
 		}
 		vec3 team = sanctuary_colors[int(sanctuaries[i].w)];
 		float turn = atan(q.y, q.x) / TAU + 0.5;
+		float heals = sanctuary_size.y;
+		const float HEARTH = 5.2;
 
-		// Slabs: every ring has more of them, and is laid with an offset.
-		float deep = 2.6;
-		float row = floor(r / deep);
-		float count = 6.0 * (row + 1.0);
-		float along = turn * count + mod(row, 2.0) * 0.5;
+		// Two plates between each pair of channels, in rings of the same depth.
+		float deep = (heals - HEARTH) / 3.0;
+		float row = floor((r - HEARTH) / deep);
+		float count = r > heals ? 24.0 : 16.0;
+		float along = turn * count + (r > heals ? 0.5 : 0.0);
 		float number = mod(floor(along), count);
 		float side = (0.5 - abs(fract(along) - 0.5)) * TAU * r / count;
-		float front = (0.5 - abs(fract(r / deep) - 0.5)) * deep;
-		bool is_way = false;
-		if (q.x > sanctuary_size.x - 3.2 && abs(q.y) < 3.6) {
+		float front = (0.5 - abs(fract((r - HEARTH) / deep) - 0.5)) * deep;
+		bool is_way = q.x > heals && abs(q.y) < 3.5;
+		if (is_way) {
 			// The way to the Core.
-			is_way = true;
-			row = 100.0 + floor(q.x / 1.7);
-			along = q.y / 2.4 + mod(row, 2.0) * 0.5;
+			row = 100.0 + floor(q.x / 2.6);
+			along = q.y / 3.5;
 			number = floor(along);
-			side = (0.5 - abs(fract(along) - 0.5)) * 2.4;
-			front = (0.5 - abs(fract(q.x / 1.7) - 0.5)) * 1.7;
+			side = (0.5 - abs(fract(along) - 0.5)) * 3.5;
+			front = (0.5 - abs(fract(q.x / 2.6) - 0.5)) * 2.6;
 		}
 		vec2 dice = scatter(vec2(number + 3.0, row * 7.0 + 1.0));
-		// Slabs at the edge have sunk or are gone.
-		float ragged = is_way ? 0.0 : smoothstep(sanctuary_size.x - 5.5, sanctuary_size.x + 1.5, r);
-		float is_there = step(ragged * 1.05, dice.x + 0.12) * step(r, sanctuary_size.x + 1.5);
+		// Behind the ring of brass, plates have come loose and sunk into the crust.
+		float reach = sanctuary_size.x + 0.6 - 2.4 * step(0.62, dice.x) * (1.0 - step(q.x, 0.0) * 0.4);
 		if (is_way) {
-			is_there = step(q.x, sanctuary_size.x + 3.4);
+			reach = sanctuary_size.x + 3.4;
 		}
-		float joint = 1.0 - smoothstep(0.05, 0.05 + max(pixel, 0.06), min(side, front));
-		float bevel = 1.0 - smoothstep(0.08, 0.35 + pixel, min(side, front));
-		vec3 slab = mix(vec3(0.052, 0.047, 0.050), vec3(0.098, 0.088, 0.086), dice.y);
-		slab *= 1.0 + 0.10 * sin(p.x * 1.9 + dice.x * 9.0) * sin(p.y * 2.3 + dice.y * 7.0);
-		slab = mix(slab, slab * 1.35, bevel * (1.0 - joint));
-		slab = mix(slab, vec3(0.012, 0.010, 0.012), joint);
-		ground = mix(ground, slab, is_there);
+		float is_there = 1.0 - smoothstep(reach, reach + max(pixel, 0.05), is_way ? q.x : r);
+		side = min(side, max(reach - (is_way ? q.x : r), 0.0));
+		ground = mix(ground, ground * 0.45, (1.0 - smoothstep(0.0, 1.3, (is_way ? q.x : r) - reach)) * (1.0 - is_there));
+		ground = mix(ground, iron(q, side, front, dice, pixel), is_there);
+		metal = max(metal, is_there);
 
 		// Brass marks where the healing ends: a halo with rays that point outward.
-		vec3 brass = vec3(0.36, 0.19, 0.045);
-		float heals = sanctuary_size.y;
-		float rays = abs(fract(turn * 48.0) - 0.5) * 2.0;
-		float ray = step(heals, r) * step(r, heals + 0.25 + 1.0 * rays * rays * rays);
-		float halo = max(line(r - heals, 0.34, pixel), ray * 0.9);
-		halo = max(halo, line(r - 5.6, 0.26, pixel));
+		vec3 brass = vec3(0.215, 0.108, 0.030) * (0.7 + 0.5 * texture(clouds, p / 7.0).g);
+		float rays = abs(fract(turn * 40.0) - 0.5) * 2.0;
+		float ray = step(heals, r) * (1.0 - smoothstep(0.0, max(pixel, 0.05), r - heals - 0.3 - 1.3 * rays * rays * rays));
+		float halo = max(line(r - heals, 0.42, pixel), ray);
 		if (is_way) {
-			halo = max(halo, line(abs(q.y) - 3.35, 0.24, pixel) * step(q.x, sanctuary_size.x + 3.4));
+			halo = max(halo * step(r, heals + 0.3), line(abs(q.y) - 3.3, 0.26, pixel) * step(q.x, reach));
 		}
-		ground = mix(ground, brass * (0.8 + 0.4 * dice.x), halo * 0.92);
+		ground = mix(ground, ground * 0.35, (1.0 - smoothstep(0.2, 0.75, abs(r - heals))) * 0.8);
+		ground = mix(ground, brass, halo);
 
-		// Eight channels, and light that runs outward in them.
-		float eighth = (fract(turn * 8.0) - 0.5) / 8.0 * TAU * r;
-		float inside = step(4.2, r) * step(r, heals);
-		float channel = line(eighth, 0.24, pixel) * inside;
-		channel = max(channel, line(r - heals + 0.55, 0.16, pixel));
-		float flow = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(r * 0.85 - TIME * 2.2), 3.0);
-		float shine = exp(-abs(eighth) * 1.6) * inside * 0.05;
-		glow += team * (channel * flow * 1.5 + shine * flow);
+		// The same melt as outside, but it burns in the color of the team.
+		float eighth = abs((fract(turn * 8.0) - 0.5) / 8.0 * TAU * r);
+		float inside = step(HEARTH - 0.4, r) * step(r, heals - 0.3);
+		float ring = abs(r - heals + 0.85);
+		float trough = min(mix(9.0, eighth, inside), ring);
+		// It runs outward, and slag drifts on it.
+		vec2 stream = ring < eighth ? vec2(turn * 9.0 + TIME * 0.02, 0.3) : vec2(floor(turn * 8.0) * 0.37, r / 17.0 - TIME * 0.055);
+		float heat = texture(clouds, stream).r * 0.65 + texture(clouds, stream * vec2(1.0, 2.3) + 0.4).g * 0.35;
+		float lip = 1.0 - smoothstep(0.42, 0.42 + max(pixel, 0.05), trough);
+		float flow = 1.0 - smoothstep(0.17, 0.17 + max(pixel, 0.06), trough);
+		ground = mix(ground, vec3(0.012, 0.011, 0.013), lip);
+		glow += team * flow * mix(0.10, 1.35, smoothstep(0.36, 0.62, heat));
+		glow += team * 0.045 * exp(-trough * 1.5) * is_there;
 
-		// The pool in the middle.
-		float pool = 1.0 - smoothstep(4.0, 4.0 + max(pixel, 0.1), r + 0.12 * sin(turn * TAU * 9.0));
-		float waves = sin(r * 2.7 - TIME * 1.6 + 1.1 * sin(turn * TAU * 3.0 + TIME * 0.5));
-		float crust = smoothstep(-0.2, 0.9, waves + 0.35 * sin(q.x * 3.1) * sin(q.y * 2.7));
-		ground = mix(ground, vec3(0.02), pool);
-		glow = mix(glow, team * mix(0.12, 1.25, crust) + vec3(0.25) * pow(crust, 4.0), pool);
-		glow += team * 0.10 * exp(-max(r - 4.0, 0.0) * 0.45) * (1.0 - pool);
+		// The crucible in the middle, with a thick rim.
+		if (r < HEARTH + 1.5) {
+			float rim = 1.0 - smoothstep(HEARTH, HEARTH + max(pixel, 0.05), r);
+			float bolts = length(vec2((fract(turn * 16.0) - 0.5) / 16.0 * TAU * r, r - 4.65));
+			vec3 cast = vec3(0.060, 0.054, 0.058) * (0.8 + 0.5 * smoothstep(5.2, 4.2, r));
+			cast = mix(cast, vec3(0.16, 0.145, 0.145), 1.0 - smoothstep(0.17, 0.21 + pixel, bolts));
+			ground = mix(ground * mix(0.4, 1.0, smoothstep(HEARTH, HEARTH + 1.4, r)), cast, rim);
+			ground = mix(ground, brass, line(r - HEARTH, 0.22, pixel));
+			glow *= 1.0 - rim;
+			float pool = 1.0 - smoothstep(4.0, 4.0 + max(pixel, 0.05), r);
+			vec3 color;
+			vec3 up;
+			vec3 hot = melt_surface(p * 2.1, (4.0 - r) * 1.6, color, up);
+			float strength = dot(hot, vec3(0.75, 0.5, 0.5));
+			vec3 fire = team * (0.05 + 1.5 * strength) + vec3(0.55) * smoothstep(0.55, 1.1, strength);
+			fire *= smoothstep(4.0, 3.4, r) * 0.55 + 0.45;
+			ground = mix(ground, color, pool);
+			glow = mix(glow, fire, pool);
+			// Its light on the rim and the first plates.
+			glow += team * 0.20 * exp(-max(r - 4.0, 0.0) * 0.8) * (1.0 - pool);
+		}
 	}
 	return ground;
 }
 
-/// Slabs in rings around each main building, with an edge of brass.
-vec3 pave_core(vec3 ground, vec2 p, float pixel) {
+/// The same plates around each main building.
+vec3 pave_core(vec3 ground, vec2 p, float pixel, inout float metal) {
 	for (int i = 0; i < 2; i++) {
 		vec2 q = p - core_places[i];
 		float r = length(q);
-		if (core_radius <= 0.0 || r > core_radius + 1.0) {
+		if (core_radius <= 0.0 || r > core_radius + 1.5) {
 			continue;
 		}
-		const float DEEP = 2.3;
-		float row = floor(r / DEEP);
-		float count = 8.0 * (row + 1.0);
-		float along = (atan(q.y, q.x) / TAU + 0.5) * count + mod(row, 2.0) * 0.5;
-		float side = min((0.5 - abs(fract(along) - 0.5)) * TAU * r / count, (0.5 - abs(fract(r / DEEP) - 0.5)) * DEEP);
-		vec2 dice = scatter(vec2(mod(floor(along), count) + 5.0, row * 5.0 + 2.0));
-		float joint = 1.0 - smoothstep(0.05, 0.05 + max(pixel, 0.06), side);
-		float bevel = 1.0 - smoothstep(0.08, 0.35 + pixel, side);
-		vec3 slab = mix(vec3(0.050, 0.045, 0.049), vec3(0.090, 0.081, 0.081), dice.y);
-		slab = mix(slab, slab * 1.35, bevel * (1.0 - joint));
-		slab = mix(slab, vec3(0.012, 0.010, 0.012), joint);
 		float edge = core_radius - 0.5;
-		ground = mix(ground * mix(0.55, 1.0, smoothstep(edge, edge + 1.5, r)), slab, 1.0 - smoothstep(edge, edge + max(pixel, 0.05), r));
-		ground = mix(ground, vec3(0.36, 0.19, 0.045), line(r - edge, 0.3, pixel) * 0.9);
+		const float DEEP = 3.7;
+		float count = 16.0;
+		float turn = atan(q.y, q.x) / TAU + 0.5;
+		float row = floor((edge - r) / DEEP);
+		float along = turn * count + mod(row, 2.0) * 0.5;
+		float side = (0.5 - abs(fract(along) - 0.5)) * TAU * r / count;
+		float front = (0.5 - abs(fract((edge - r) / DEEP) - 0.5)) * DEEP;
+		vec2 dice = scatter(vec2(mod(floor(along), count) + 5.0, row * 5.0 + 2.0));
+		float is_there = 1.0 - smoothstep(edge, edge + max(pixel, 0.05), r);
+		ground = mix(ground * mix(0.45, 1.0, smoothstep(edge, edge + 1.4, r)), iron(q, side, front, dice, pixel), is_there);
+		ground = mix(ground, vec3(0.215, 0.108, 0.030), line(r - edge, 0.34, pixel));
+		metal = max(metal, is_there);
 	}
 	return ground;
 }
@@ -177,12 +215,16 @@ vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	color = mix(color, vec3(0.007, 0.005, 0.006), joint * open * thin * 0.92);
 
 	// Bone dust on the roads.
-	float d = road + (fine.r - 0.5) * 2.2;
+	float d = road + (fine.r - 0.5) * 2.2 + (texture(clouds, p / 5.0).a - 0.5) * 0.9;
 	vec3 dust = vec3(0.128, 0.098, 0.079) * (0.86 + 0.28 * fine.g);
-	color = mix(color, color * 0.72, 1.0 - smoothstep(4.0, 5.6, d));
-	color = mix(color, dust, 1.0 - smoothstep(3.1, 4.3, d));
+	color = mix(color, color * 0.72, 1.0 - smoothstep(3.9, 5.0, d));
+	color = mix(color, dust, 1.0 - smoothstep(3.45, 3.80, d));
 
 	float calm = smoothstep(5.5, 10.0, road) * smoothstep(-1.5, -5.0, land.b) * smoothstep(0.0, -2.0, land.g);
+	for (int i = 0; i < 2; i++) {
+		calm *= smoothstep(core_radius, core_radius + 6.0, distance(p, core_places[i]) + step(core_radius, 0.0) * 99.0);
+		calm *= smoothstep(sanctuary_size.x + 4.0, sanctuary_size.x + 11.0, distance(p, sanctuaries[i].xy) + step(sanctuary_size.x, 0.0) * 99.0);
+	}
 	float warm = smoothstep(0.60, 0.70, wide.g) * calm;
 	float pulse = 0.78 + 0.22 * sin(TIME * 0.8 + p.x * 0.15 + p.y * 0.11);
 	glow = ((1.0 - smoothstep(0.05, 0.05 + max(0.16, pixel), border)) * 0.85 + 0.075 * exp(-border * 1.5)) * warm * pulse;
@@ -241,6 +283,7 @@ void fragment() {
 	float is_melt = smoothstep(-0.5 * pixel, 0.5 * pixel, land.b);
 	if (is_melt < 1.0) {
 		float warm = 0.0;
+		float metal = 0.0;
 		color = crust(p, land, pixel, warm);
 		// Where the melt once stood: old shores on the edge of the crust, one below the other.
 		if (land.b > -5.0) {
@@ -252,22 +295,26 @@ void fragment() {
 			// The edge itself is lit from below.
 			shine += MELT_LIGHT * 0.30 * smoothstep(-0.42, -0.05, land.b) * melt_flicker(p);
 		}
-		// Rocks and what stands in the way of the sun.
-		float shadow = 0.0;
-		shadow = max(shadow, smoothstep(-0.2, 1.4, land_at(p - SUN * 2.0).g));
-		shadow = max(shadow, smoothstep(0.6, 2.6, land_at(p - SUN * 4.6).g));
-		shadow = max(shadow, smoothstep(2.0, 4.5, land_at(p - SUN * 7.4).g));
-		color *= mix(1.0, 0.42, shadow);
-		color *= mix(1.0, 0.40, smoothstep(-2.4, 0.4, land.g));
+		if (draws_shadows) {
+			float shadow = smoothstep(-0.2, 1.4, land_at(p - SUN * 2.0).g);
+			shadow = max(shadow, smoothstep(0.6, 2.6, land_at(p - SUN * 4.6).g));
+			shadow = max(shadow, smoothstep(2.0, 4.5, land_at(p - SUN * 7.4).g));
+			color *= mix(1.0, 0.42, shadow);
+		}
+		// Little light gets into the corner between rock and ground.
+		color *= mix(1.0, 0.40, smoothstep(-1.3, 0.7, land.g));
 		if (core_radius > 0.0) {
-			color = pave_core(color, p, pixel);
+			color = pave_core(color, p, pixel, metal);
 		}
 		if (sanctuary_size.x > 0.0) {
 			vec3 channels;
-			color = pave(color, p, pixel, channels);
+			color = pave(color, p, pixel, channels, metal);
 			shine += channels;
 		}
-		shine += vec3(1.15, 0.19, 0.016) * warm;
+		// Nothing shines through a floor of iron.
+		shine += vec3(1.15, 0.19, 0.016) * warm * (1.0 - metal);
+		rough = mix(1.0, 0.55, metal);
+		gloss = mix(0.15, 0.45, metal);
 		// The light of the melt.
 		shine += color * MELT_LIGHT * land.a * melt_flicker(p) * 3.4;
 	}
@@ -289,8 +336,8 @@ void fragment() {
 		color = mix(color, liquid, is_melt);
 		shine = mix(shine, hot, is_melt);
 		up = normalize(mix(up, swell, is_melt * (1.0 - wall)));
-		rough = mix(1.0, 0.26, is_melt * (1.0 - wall));
-		gloss = mix(0.15, 0.6, is_melt * (1.0 - wall));
+		rough = mix(rough, 0.26, is_melt * (1.0 - wall));
+		gloss = mix(gloss, 0.6, is_melt * (1.0 - wall));
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	float gray = dot(color, vec3(0.3, 0.5, 0.2));

@@ -56,7 +56,12 @@ const KEYS := {
 }
 ## These do nothing in Lanes matches, so the list of keys leaves them out.
 const HIDDEN_KEYS: Array[String] = ["build", "item_4", "item_5", "item_6", "repeat"]
-const SHADOW_SIZES := [0, 1024, 2048]
+const SHADOW_SIZES := [0, 2048, 4096]
+const SHADOW_FILTERS := [
+	RenderingServer.SHADOW_QUALITY_HARD,
+	RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+	RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
+]
 
 static var _values := {}
 static var _keys: Dictionary[String, int] = {}
@@ -96,6 +101,7 @@ static func apply() -> void:
 	var shadows: int = SHADOW_SIZES[read("display/shadows")]
 	if shadows > 0:
 		RenderingServer.directional_shadow_atlas_set_size(shadows, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTERS[read("display/shadows")])
 	Sounds.apply_volumes()
 
 

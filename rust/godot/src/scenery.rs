@@ -10,11 +10,10 @@ use crate::terrain::melt;
 pub const PIPE: usize = 0;
 pub const GIRDER: usize = 1;
 pub const CABLE: usize = 2;
-pub const TUFT: usize = 3;
-pub const STONE: usize = 4;
-pub const CRYSTAL: usize = 5;
-pub const WORKS: usize = 6;
-pub const KINDS: usize = 7;
+pub const CHIPS: usize = 3;
+pub const CRYSTAL: usize = 4;
+pub const WORKS: usize = 5;
+pub const KINDS: usize = 6;
 
 const STEP: f32 = 2.1;
 
@@ -75,19 +74,18 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
                     c if land.shore < 6.0 && hides_nobody && c < 0.02 => WORKS,
                     c if land.shore < 6.0 && c < 0.16 => GIRDER,
                     c if land.shore < 6.0 && c < 0.24 => PIPE,
-                    c if c < 0.29 => STONE,
+                    c if c < 0.29 => CHIPS,
                     _ => continue,
                 }
             } else if land.road < 4.0 {
                 continue;
             } else {
-                let by_the_water = land.water > -3.0;
-                match chance {
-                    c if by_the_water && c < 0.6 => TUFT,
-                    c if c < 0.24 => TUFT,
-                    c if c < 0.25 => STONE,
-                    _ => continue,
+                // Only where something broke: at the foot of rocks and at the shore.
+                let is_edge = land.cliff > -3.2 || melt(&land, p) > -3.0;
+                if !is_edge || chance > 0.13 {
+                    continue;
                 }
+                CHIPS
             };
             let size = match kind {
                 WORKS => 1.25 + dice(4.0) * 0.3,

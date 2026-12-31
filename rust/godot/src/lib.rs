@@ -185,9 +185,7 @@ impl GameSim {
     #[constant]
     const CABLE: i64 = scenery::CABLE as i64;
     #[constant]
-    const TUFT: i64 = scenery::TUFT as i64;
-    #[constant]
-    const STONE: i64 = scenery::STONE as i64;
+    const CHIPS: i64 = scenery::CHIPS as i64;
     #[constant]
     const CRYSTAL: i64 = scenery::CRYSTAL as i64;
     #[constant]

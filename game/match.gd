@@ -135,6 +135,7 @@ func _process(delta: float) -> void:
 	var models := distance < ICONS_ONLY
 	sim.set_view(models, distance > ICONS_FROM)
 	_sun.shadow_enabled = models and Settings.read("display/shadows") > 0
+	_scenery.use_shadows(_sun.shadow_enabled)
 	# Shadows only as far as the view reaches, which keeps them sharp when zoomed in.
 	_sun.directional_shadow_max_distance = distance * 1.7
 	_view.update_frame(

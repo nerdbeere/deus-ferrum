@@ -18,20 +18,21 @@ static func build(land: Land, clearings: PackedVector2Array) -> ArrayMesh:
 			var depth := land.rock(at)
 			if depth < 0.9:
 				continue
-			var is_free := true
+			var share := 1.0
 			for clearing in clearings:
-				is_free = is_free and clearing.distance_to(at) > 3.7
-			if not is_free:
-				continue
-			_add_blade(mesh, land, random, at, depth)
+				if clearing.distance_to(at) < 3.3:
+					# The camera looks north: low blades hide the foot, but not the building.
+					share = 0.5 if at.y > clearing.y + 1.7 else 0.0
+			if share > 0.0:
+				_add_blade(mesh, land, random, at, depth, share)
 	return mesh.commit()
 
 
-static func _add_blade(mesh: LowPoly, land: Land, random: RandomNumberGenerator, at: Vector2, depth: float) -> void:
+static func _add_blade(mesh: LowPoly, land: Land, random: RandomNumberGenerator, at: Vector2, depth: float, share: float) -> void:
 	var out := land.out_of_rock(at)
 	# Broad and low at the edge, so that nothing sticks out over the way.
 	var inside := smoothstep(0.9, 6.0, depth)
-	var height := lerpf(3.0, 11.0, inside) * random.randf_range(0.75, 1.2)
+	var height := lerpf(3.0, 11.0, inside) * random.randf_range(0.75, 1.2) * share
 	var width := lerpf(1.35, 2.05, inside) * random.randf_range(0.85, 1.15)
 	var lean := lerpf(13.0, 4.0, inside)
 	var tilt := Vector3(out.y * lean, 0, -out.x * lean)

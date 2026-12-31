@@ -1,5 +1,4 @@
 shader_type spatial;
-render_mode shadows_disabled;
 // Slag glass: black, sharp and glossy, lit from below where the melt is close.
 
 #include "land.gdshaderinc"
