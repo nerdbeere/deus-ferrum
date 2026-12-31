@@ -77,7 +77,8 @@
  "regeneration": 40.0,
  "ultimate_levels": [
   6,
-  11
+  9,
+  12
  ],
  "units": [
   {
@@ -125,7 +126,7 @@
         "grows": true,
         "name": "Shield",
         "unit": "",
-        "value": 2200.0
+        "value": 3000.0
        },
        {
         "grows": false,
@@ -159,7 +160,7 @@
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 220.0
+        "value": 320.0
        }
       ],
       "radius": 2.6,
@@ -169,13 +170,19 @@
      },
      {
       "aim": "area",
-      "cooldown": 40.0,
+      "cooldown": 45.0,
       "facts": [
        {
         "grows": true,
         "name": "Damage",
         "unit": "",
         "value": 1580.0
+       },
+       {
+        "grows": false,
+        "name": "Against the units of a wave",
+        "unit": "%",
+        "value": 50.0
        },
        {
         "grows": false,
@@ -196,7 +203,7 @@
         "value": 4.0
        }
       ],
-      "radius": 10.0,
+      "radius": 8.0,
       "range": 38.0,
       "name": "Eruption",
       "text": "After a short warning the ground erupts and leaves a lake of lava."
@@ -249,7 +256,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 9000.0,
+   "health": 10400.0,
    "height": 4.2,
    "hits_air": true,
    "id": "Kiln",
@@ -265,7 +272,7 @@
    "speed": 7.8,
    "weapon": {
     "against_light": 1.0,
-    "damage": 195.0,
+    "damage": 235.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 21.0,
@@ -280,14 +287,14 @@
    "text": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
    "color": "#ff851f",
    "belief": "The god can be recast, if enough is melted down.",
+   "voice": "Feed the fire. Feed it everything.",
+   "story": "Kiln fed the furnace, and swore that it would never go hungry. Now they carry their own fire in their chest and throw whole armies into it. When enough has been melted down, they will cast the god anew.",
    "tips": [
     "Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
     "Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
     "{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
    ],
-   "number": 0,
-   "voice": "Feed the fire. Feed it everything.",
-   "story": "Kiln fed the furnace, and swore that it would never go hungry. Now they carry their own fire in their chest and throw whole armies into it. When enough has been melted down, they will cast the god anew."
+   "number": 0
   },
   {
    "commander": null,
@@ -892,14 +899,14 @@
    "text": "Lives off wrecks. Weak when empty, hard to stop when full.",
    "color": "#e0b875",
    "belief": "The god is in every wreck, so every wreck must be eaten.",
+   "voice": "Come to me, broken ones. You will march again.",
+   "story": "Barrow buried the dead of a thousand battles, until they found a spark in one of them. Since then they bury nobody. They devour the fallen of both sides, to gather the god again inside themselves.",
    "tips": [
     "Win the wrecks first. An empty hopper means weak attacks and thin armor.",
     "{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
     "{R} empties the hopper. Use it to end a fight, not to open one."
    ],
-   "number": 12,
-   "voice": "Come to me, broken ones. You will march again.",
-   "story": "Barrow buried the dead of a thousand battles, until they found a spark in one of them. Since then they bury nobody. They devour the fallen of both sides, to gather the god again inside themselves."
+   "number": 12
   },
   {
    "commander": {
@@ -1113,14 +1120,14 @@
    "text": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
    "color": "#db545c",
    "belief": "The god was murdered, and the guilty are still walking.",
+   "voice": "I saw you that night. Run.",
+   "story": "Shrike stood guard on the night the fire died, and saw a shadow leave the furnace. They have hunted it ever since. They kill one suspect at a time, and the list still has saints on it.",
    "tips": [
     "Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
     "Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
     "{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
    ],
-   "number": 13,
-   "voice": "I saw you that night. Run.",
-   "story": "Shrike stood guard on the night the fire died, and saw a shadow leave the furnace. They have hunted it ever since. They kill one suspect at a time, and the list still has saints on it."
+   "number": 13
   },
   {
    "commander": {
@@ -1316,14 +1323,14 @@
    "text": "As strong as the army around it. Protects it, and brings back the fallen.",
    "color": "#f2cc6b",
    "belief": "The god never died; doubting it is the crime.",
+   "voice": "The god lives. You will kneel. Thank you.",
+   "story": "Paragon commanded the guard of the god and has never accepted its death. Whoever says that the fire is out is a traitor. Behind their banner, an army of the faithful marches into any fire without a question.",
    "tips": [
     "Walk with your wave. Alone you are weak, among many allies you hit much harder.",
     "{Q} first, then attack: everything your army does hurts the branded more.",
     "{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
    ],
-   "number": 14,
-   "voice": "The god lives. You will kneel. Thank you.",
-   "story": "Paragon commanded the guard of the god and has never accepted its death. Whoever says that the fire is out is a traitor. Behind their banner, an army of the faithful marches into any fire without a question."
+   "number": 14
   },
   {
    "commander": {
@@ -1549,14 +1556,14 @@
    "text": "Throws lightning into crowds. Has to keep moving to stay charged.",
    "color": "#73adff",
    "belief": "There never was a god, only the storm it was built to hold.",
+   "voice": "There was no god. There was only the, do you hear it, it is here.",
+   "story": "Tempest hung in chains above the furnace and heard what raged inside. It was no god. It was a storm, and the furnace was its prison. Tempest broke the chains and carries a piece of it in their heart.",
    "tips": [
     "Step between attacks. Every meter charges the next one.",
     "{Q} stays where it lands. Throw it where the enemy has to stand.",
     "{E} leaves a discharge where you were. Let them come close first."
    ],
-   "number": 15,
-   "voice": "There was no god. There was only the, do you hear it, it is here.",
-   "story": "Tempest hung in chains above the furnace and heard what raged inside. It was no god. It was a storm, and the furnace was its prison. Tempest broke the chains and carries a piece of it in their heart."
+   "number": 15
   },
   {
    "commander": {
@@ -1753,14 +1760,14 @@
    "text": "Digs in and outranges everything. Slow, and helpless on the move.",
    "color": "#adbdcc",
    "belief": "The god sleeps, and has to be woken, whatever breaks.",
+   "voice": "Three strikes for the wall. The fourth is for you.",
+   "story": "Toll's bell woke the furnace every morning. On the last morning it stayed silent. So Toll built a gun as large as the bell, and will break the world open until something down there answers.",
    "tips": [
     "Choose your place before the fight. Dug in, you outrange bastions.",
     "{E} digs you in at once. It is a way in as much as a way out.",
     "{W} throws back whoever got too close. Keep it for that."
    ],
-   "number": 16,
-   "voice": "Three strikes for the wall. The fourth is for you.",
-   "story": "Toll's bell woke the furnace every morning. On the last morning it stayed silent. So Toll built a gun as large as the bell, and will break the world open until something down there answers."
+   "number": 16
   },
   {
    "commander": {
@@ -1962,14 +1969,14 @@
    "text": "Never fights alone. Builds drones and sends them ahead.",
    "color": "#eda82e",
    "belief": "The god will be born again, and every drone may be the one.",
+   "voice": "Fly, Oda. Burn them all, and come home.",
+   "story": "Brood was casting ten thousand young when the fire died, and all of them went cold in their arms. Now they give birth without rest and send every child into the war. One of them will be the god.",
    "tips": [
     "Count your drones before you fight. Without them you are almost harmless.",
     "Living drones repair you, wherever they are. The more of them, the faster.",
     "{R} makes more drones than you can keep. Send them out with {Q} before they fall apart."
    ],
-   "number": 17,
-   "voice": "Fly, Oda. Burn them all, and come home.",
-   "story": "Brood was casting ten thousand young when the fire died, and all of them went cold in their arms. Now they give birth without rest and send every child into the war. One of them will be the god."
+   "number": 17
   },
   {
    "commander": null,
@@ -2213,7 +2220,7 @@
    "number": 22
   }
  ],
- "version": "0.9.0",
+ "version": "0.9.1",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -2242,6 +2249,7 @@
    "Charges forward and throws enemies out of the way.": "Stürmt vorwärts und wirft Feinde aus dem Weg.",
    "Eruption": "Eruption",
    "After a short warning the ground erupts and leaves a lake of lava.": "Nach einer kurzen Warnung bricht der Boden auf und hinterlässt einen See aus Lava.",
+   "Against the units of a wave": "Gegen die Einheiten einer Welle",
    "Erupts after": "Bricht aus nach",
    "Lava, damage per second": "Lava, Schaden pro Sekunde",
    "Lava lasts": "Die Lava bleibt",
