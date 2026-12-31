@@ -16,15 +16,17 @@ env:
 
 jobs:
   macos:
-    runs-on: macos-15
-    timeout-minutes: 45
+    # Apple silicon machines are scarce: 0.9.0 waited for one in vain. The build makes both
+    # kinds of programs on either.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - run: test "v$(python3 tools/version.py)" = "$GITHUB_REF_NAME"
       - run: rustup toolchain install $RUST --profile minimal -t aarch64-apple-darwin,x86_64-apple-darwin && rustup default $RUST
       - name: Install Godot
         run: |
-          curl -fsSL -o /tmp/godot.zip "${GODOT_FILES}_macos.arm64.zip"
+          curl -fsSL -o /tmp/godot.zip "${GODOT_FILES}_macos.x86_64.zip"
           ditto -x -k /tmp/godot.zip /tmp/godot
           curl -fsSL -o /tmp/templates.zip "${GODOT_FILES}_export_templates.tpz"
           folder="$HOME/Library/Application Support/Godot/export_templates/$TEMPLATES"
