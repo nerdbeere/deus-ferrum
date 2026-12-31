@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deus Ferrum: Führe Tausende Maschinen und kämpfe mitten unter ihnen</title>
+<meta name="description" content="Ein Low-Poly-Strategiespiel mit Tausenden Einheiten. Du kämpfst als Kommandant selbst an der Front. Kostenloser Playtest für macOS und Windows.">
+<meta property="og:title" content="Deus Ferrum">
+<meta property="og:description" content="Führe Tausende Maschinen und kämpfe mitten unter ihnen. Kostenloser Playtest für macOS und Windows.">
+<meta property="og:image" content="https://deusferrum.dev/images/share.jpg">
+<meta property="og:url" content="https://deusferrum.dev/de/">
+<link rel="canonical" href="https://deusferrum.dev/de/">
+<link rel="alternate" hreflang="en" href="https://deusferrum.dev/">
+<link rel="alternate" hreflang="de" href="https://deusferrum.dev/de/">
+<link rel="alternate" hreflang="x-default" href="https://deusferrum.dev/">
+<script src="../language.js?8ac1f541"></script>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a0c">
+<link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css?f60c31d3">
+</head>
+<body data-soon="In der nächsten Version">
+
+<header class="hero">
+	<img class="backdrop" src="../images/title.webp" alt="" width="1920" height="1080">
+	<nav>
+		<a href="#trailer">Trailer</a>
+		<a href="#commanders">Kommandanten</a>
+		<a href="units.html">Einheiten</a>
+		<a href="#lanes">Lanes</a>
+		<a href="#install">Installation</a>
+		<a href="#changelog">Neuigkeiten</a>
+		<a href="https://github.com/nerdbeere/deus-ferrum">GitHub</a>
+		<a href="../" hreflang="en" lang="en">English</a>
+	</nav>
+	<div class="intro">
+		<h1><img src="../images/wordmark.svg" alt="Deus Ferrum" width="820" height="180"></h1>
+		<p class="lead">Führe Tausende Maschinen und kämpfe mitten unter ihnen.</p>
+		<div class="downloads" id="download">
+			<a class="download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für macOS</a>
+			<a class="download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für Windows</a>
+		</div>
+		<p class="version" data-known="Version {version}, {date}. Kostenloser Playtest, aktualisiert sich selbst.">Kostenlose Playtest-Version. Sie aktualisiert sich selbst.</p>
+	</div>
+</header>
+
+<main>
+	<section id="trailer">
+		<video src="../media/films/trailer.mp4" poster="../media/films/trailer.webp" width="1280" height="720" controls playsinline preload="none"></video>
+		<p class="dim">Alle Bilder stammen direkt aus dem Spiel.</p>
+	</section>
+
+	<section class="wide">
+		<img src="../images/battle.webp" alt="Hunderte blaue und rote Maschinen prallen in einem engen Pass aufeinander" width="1600" height="900" loading="lazy">
+		<div class="text">
+			<h2>Gott war ein Ofen. Er ist erloschen.</h2>
+			<p>Nun kämpfen alle um das, was noch warm ist. Schicke eine Armee von Tausenden durch Asche und Glut. Dein Kommandant steht an der Front, zielt mit jeder Fähigkeit von Hand und sammelt die Wracks der Gefallenen für die nächste Welle.</p>
+			<ul class="facts">
+				<li><b>5.000</b> Einheiten in einer Schlacht</li>
+				<li><b>7</b> Kommandanten</li>
+				<li><b>1 gegen 1 bis 5 gegen 5</b> im Internet oder LAN</li>
+				<li><b>Bots</b> für jeden freien Platz</li>
+			</ul>
+		</div>
+	</section>
+
+	<section id="commanders">
+		<h2>Wähle, wer führt</h2>
+		<p>Jeder Kommandant kämpft auf seine eigene Weise. Sieh sie im Einsatz, mit allen Zahlen zu ihren Fähigkeiten.</p>
+		<div class="cards">
+<a class="card" href="commanders/kiln.html" style="--own: #ff851f">
+	<img src="../images/kiln.webp" alt="" loading="lazy">
+	<h3>Kiln</h3>
+	<p class="role">die wandelnde Gießerei</p>
+	<p>Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+<a class="card" href="commanders/barrow.html" style="--own: #e0b875">
+	<img src="../images/barrow.webp" alt="" loading="lazy">
+	<h3>Barrow</h3>
+	<p class="role">der Wrackfresser</p>
+	<p>Lebt von Wracks. Leer ist er schwach, voll kaum aufzuhalten.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+<a class="card" href="commanders/shrike.html" style="--own: #db545c">
+	<img src="../images/shrike.webp" alt="" loading="lazy">
+	<h3>Shrike</h3>
+	<p class="role">die Pfählerin</p>
+	<p>Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, aber zerbrechlich.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+<a class="card" href="commanders/paragon.html" style="--own: #f2cc6b">
+	<img src="../images/paragon.webp" alt="" loading="lazy">
+	<h3>Paragon</h3>
+	<p class="role">der Bannerträger</p>
+	<p>So stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+<a class="card" href="commanders/tempest.html" style="--own: #73adff">
+	<img src="../images/tempest.webp" alt="" loading="lazy">
+	<h3>Tempest</h3>
+	<p class="role">der gefangene Sturm</p>
+	<p>Schleudert Blitze in Mengen. Sie muss in Bewegung bleiben, um geladen zu sein.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+<a class="card" href="commanders/toll.html" style="--own: #adbdcc">
+	<img src="../images/toll.webp" alt="" loading="lazy">
+	<h3>Toll</h3>
+	<p class="role">die Belagerungsglocke</p>
+	<p>Gräbt sich ein und schießt weiter als alle anderen. Langsam und unterwegs hilflos.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+<a class="card" href="commanders/brood.html" style="--own: #eda82e">
+	<img src="../images/brood.webp" alt="" loading="lazy">
+	<h3>Brood</h3>
+	<p class="role">die Maschinenmutter</p>
+	<p>Kämpft nie allein. Sie baut Drohnen und schickt sie voraus.</p>
+	<p class="more">Werte und Fähigkeiten</p>
+</a>
+		</div>
+	</section>
+
+	<section id="units">
+		<h2>Kenne jede Maschine</h2>
+		<p>Leben, Schaden, Reichweite und Preis von allem, was läuft, rollt, fliegt oder im Weg steht. Direkt aus dem Spiel und mit jeder Version neu.</p>
+		<div class="strip">
+<a href="units.html#bot"><img src="../media/units/1.webp" alt="" loading="lazy"><span>Bot</span></a>
+<a href="units.html#antiarmor"><img src="../media/units/2.webp" alt="" loading="lazy"><span>Panzerabwehr</span></a>
+<a href="units.html#tank"><img src="../media/units/3.webp" alt="" loading="lazy"><span>Panzer</span></a>
+<a href="units.html#artillery"><img src="../media/units/4.webp" alt="" loading="lazy"><span>Artillerie</span></a>
+<a href="units.html#colossus"><img src="../media/units/5.webp" alt="" loading="lazy"><span>Koloss</span></a>
+<a href="units.html#bastion"><img src="../media/units/10.webp" alt="" loading="lazy"><span>Bastion</span></a>
+<a href="units.html#core"><img src="../media/units/11.webp" alt="" loading="lazy"><span>Kern</span></a>
+<a href="units.html#drone"><img src="../media/units/18.webp" alt="" loading="lazy"><span>Drohne</span></a>
+<a href="units.html#wasp"><img src="../media/units/19.webp" alt="" loading="lazy"><span>Wespe</span></a>
+<a href="units.html#botworks"><img src="../media/units/20.webp" alt="" loading="lazy"><span>Bot-Werk</span></a>
+<a href="units.html#tankworks"><img src="../media/units/21.webp" alt="" loading="lazy"><span>Panzerwerk</span></a>
+<a href="units.html#airworks"><img src="../media/units/22.webp" alt="" loading="lazy"><span>Flugwerk</span></a>
+		</div>
+		<p><a class="download" href="units.html">Alle Einheiten und ihre Zahlen</a></p>
+	</section>
+
+	<section id="lanes">
+		<h2>So gewinnst du eine Lane</h2>
+		<p>Jeder Feind, der nahe bei deinem Kommandanten stirbt, gibt Erfahrung. Jede der 12 Stufen macht den Kommandanten stärker und verbessert eine Fähigkeit. Ab Minute 20 brennen die Kerne aus. Dann gewinnt, wer weiter gekommen ist.</p>
+		<div class="triple">
+			<article>
+				<img src="../images/tower.webp" alt="Ein gehörnter Turm schießt auf einen Kommandanten innerhalb seiner roten Grenze" width="1110" height="624" loading="lazy">
+				<h3>Fürchte die Bastionen</h3>
+				<p>Wenn du allein kommst, schießen sie auf dich. Sie treffen immer, und jeder Treffer ist härter als der letzte. Lass deine Welle vorgehen.</p>
+			</article>
+			<article>
+				<img src="../images/works.webp" alt="Eine Basis mit Kern und Werken, aus der eine Welle aufbricht" width="1110" height="624" loading="lazy">
+				<h3>Nähre die Welle</h3>
+				<p>Deine Werke schicken mit jeder Welle Bots, Panzer und Flugzeuge. Baue sie von überall aus, ohne den Kampf zu verlassen.</p>
+			</article>
+			<article>
+				<img src="../images/sleeper.webp" alt="Ein Kommandant steht neben einem schlafenden Giganten, und ein Ring um beide füllt sich" width="1110" height="624" loading="lazy">
+				<h3>Wecke den Schläfer</h3>
+				<p>Abseits der Lanes liegt ein Gigant. Halte den Ort 8 Sekunden lang gegen feindliche Kommandanten. Dann zieht er für dein Team.</p>
+			</article>
+		</div>
+	</section>
+
+	<section id="install">
+		<h2>Installation</h2>
+		<p>Das Spiel ist noch nicht bei Apple oder Microsoft registriert. Darum fragen beide Systeme beim ersten Start nach.</p>
+		<div class="pair">
+			<article>
+				<h3>macOS 11 oder neuer</h3>
+				<ol>
+					<li>Entpacke den Download und bewege die App in den Ordner „Programme“. Nur dort funktionieren Updates.</li>
+					<li>Öffne die App einmal. macOS lehnt das ab.</li>
+					<li>Öffne die Systemeinstellungen und dort „Datenschutz &amp; Sicherheit“. Klicke auf „Dennoch öffnen“.</li>
+					<li>Erlaube den Zugriff auf das lokale Netzwerk, um Matches zu finden.</li>
+				</ol>
+			</article>
+			<article>
+				<h3>Windows 10 oder neuer</h3>
+				<ol>
+					<li>Entpacke den Download in einen eigenen Ordner, zum Beispiel in „Dokumente“.</li>
+					<li>Starte „Deus Ferrum.exe“.</li>
+					<li>Wenn Windows warnt, klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.</li>
+					<li>Erlaube den Zugriff auf private Netzwerke, um im LAN zu spielen.</li>
+				</ol>
+			</article>
+		</div>
+		<p class="dim">In einem LAN-Match brauchen alle dieselbe Version. Dies ist eine frühe Version: Vieles fehlt noch, und die Balance ist grob.</p>
+	</section>
+
+	<section id="changelog">
+		<h2>Neuigkeiten</h2>
+		<details open><summary>0.8.0 (31. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Deutsch:</b> das Spiel und die Website gibt es jetzt auch auf Deutsch. Beide beginnen in der Sprache deines Systems. Du kannst sie im Spiel unter „Einstellungen“ und auf der Website im Menü ändern.</li>
+<li><b>Wähle deinen Namen:</b> das Spiel fragt beim ersten Start nach deinem Namen. Du kannst ihn in den Einstellungen unter „Allgemein“ ändern.</li>
+<li><b>Eine Geschichte beim Start:</b> ein Erzähler führt dich in den Krieg, auf Englisch mit deutschen Untertiteln. Jede Taste überspringt die Geschichte. Du kannst sie in den Einstellungen unter „Allgemein“ ausschalten.</li>
+<li><b>Ein neuer Soundtrack:</b> Start, Menü und Match haben neue, epische Musik.</li>
+<li><b>Mehr auf der Website:</b> ein Trailer, Filme und alle Zahlen zu jedem Kommandanten und eine <a href="https://deusferrum.dev/de/units.html">Liste aller Einheiten</a>.</li>
+</ul>
+<h4>Geändert</h4>
+<ul>
+<li><b>Alle Karten sehen neu aus:</b> der Boden ist eine Kruste aus kalter Schlacke, zerbrochen in große Platten. Die Felsen sind schwarzes Schlackenglas.</li>
+<li><b>Aus dem Wasser ist Schmelze geworden:</b> flüssiges Metall fließt langsam und beleuchtet den Boden, die Felsen und die Einheiten am Ufer. Die Schmelze beginnt dort, wo deine Einheiten anhalten müssen.</li>
+<li><b>Tote Gießereien:</b> zwischen den Felsen stehen Öfen, Schornsteine und Kräne. Rohre und Träger ersetzen die Bäume. In der Schmelze liegen alte Teile des großen Ofens.</li>
+<li><b>Das Heiligtum ist ein Herd aus Eisen:</b> die Schmelze in seinen Kanälen hat die Farbe des Teams. Es heilt wie bisher bis zum Ring aus Messing.</li>
+<li><b>Bessere Schatten:</b> sie haben eine höhere Auflösung und weiche Kanten. Wenn das Spiel langsam ist, stelle „Schatten“ in den Einstellungen auf „Einfach“.</li>
+</ul>
+</details>
+<details><summary>0.7.2 (31. Dezember 2026)</summary>
+<h4>Besser</h4>
+<ul>
+<li><b>Updates unterbrechen keine Online-Matches mehr:</b> wenn eine neue Version erscheint, hat der Server sie nach wenigen Minuten. Laufende Matches gehen bis zum Ende. Nur neue Matches brauchen die neue Version.</li>
+</ul>
+</details>
+<details><summary>0.7.1 (31. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Ein Heiligtum hinter jedem Kern:</b> aus dem kleinen Brunnen ist eine gepflasterte Landspitze über dem Teermeer geworden. Dort stehen ein verfallener Säulengang, Feuerschalen und ein Glutbecken in der Farbe des Teams.</li>
+</ul>
+<p>  - Es heilt bis zum Ring aus Messing, mehr als doppelt so weit wie vorher.</p>
+<p>  - Dein Kommandant startet dort und kehrt nach seinem Tod dorthin zurück.</p>
+<p>  - Wer es verlässt, ist einige Sekunden lang schneller.</p>
+<p>  - Dein Team sieht immer, wer darin ist.</p>
+<h4>Geändert</h4>
+<ul>
+<li><b>Matches kommen zu einem Ende:</b> wenn du beide Bastionen einer Lane zerstörst, ist die feindliche Linie gebrochen. Von da an</li>
+</ul>
+<p>  - zieht mit jeder deiner Wellen auf dieser Lane ein Koloss,</p>
+<p>  - sind die Wellen des Feindes halb so groß,</p>
+<p>  - erleiden die Bastionen und der Kern des Feindes doppelten Schaden,</p>
+<p>  - und die Bastionen am feindlichen Kern bleiben zerstört, wenn sie fallen.</p>
+<ul>
+<li>Das Spiel sagt an, wenn eine Linie bricht.</li>
+</ul>
+</details>
+<details><summary>0.7.0 (31. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Eine richtige Auswahl der Kommandanten:</b> du siehst jeden in 3D, mit Rolle, Stärken und allen Fähigkeiten auf einen Blick. In einer Lobby siehst du auch, wer was spielt. Der Host wählt auf dieselbe Weise für Bots.</li>
+<li><b>Jeder Kommandant stärkt jetzt seine Lane und seine Mitspieler:</b></li>
+</ul>
+<p>  - <b>Barrow:</b> „Verschlingen“ gibt Verbündeten Platten aus dem Schrott. Sie erleiden ein Drittel weniger Schaden.</p>
+<p>  - <b>Shrike:</b> aus der Tarnung ist der „Ruf der Jagd“ geworden. Verbündete stürmen los, während Shrike verschwindet.</p>
+<p>  - <b>Tempest:</b> „Statisches Feld“ lädt Verbündete auf. Sie laufen und schießen schneller.</p>
+<p>  - <b>Toll:</b> Verbündete, die „Geläut“ hören, stehen fest und erleiden ein Drittel weniger Schaden.</p>
+<p>  - <b>Brood:</b> „Gelege“ repariert Verbündete.</p>
+<p>  - Kiln und Paragon konnten das schon vorher.</p>
+<ul>
+<li><b>Jeder Kommandant kann eine Welle ohne seine ultimative Fähigkeit abräumen:</b> Shrikes „Lanze“ ist breiter, und ihr „Sprung“ zermalmt Gruppen. Barrows „Stampede“ trampelt einen Weg durch eine Welle. Broods Drohnen stürzen sich auf ihr Ziel.</li>
+</ul>
+<h4>Geändert</h4>
+<ul>
+<li><b>Neue Balance</b> aus mehr als 2.000 simulierten Matches: Kiln und Brood sind schwächer, Shrike, Tempest, Toll und Barrow stärker.</li>
+<li><b>Bots spielen viel besser:</b> sie nehmen nur Duelle an, die sie gewinnen können. Sie weichen aus, halten Abstand und zielen voraus.</li>
+</ul>
+</details>
+<details><summary>0.6.0 (31. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Online spielen ohne Adresse:</b> das Spiel kennt jetzt seinen Server. Wenn du einen eigenen betreibst, wähle „Anderer Server“.</li>
+<li><b>Jetzt spielen</b> bringt dich in das öffentliche Match, in dem die meisten Leute warten, oder eröffnet eins.</li>
+<li><b>Eine Liste aller öffentlichen Matches</b> mit Karte, Spielern und Bots, auch der laufenden. Darunter siehst du, wie viele Leute online sind, und deinen Ping.</li>
+<li><b>Öffentlich oder privat:</b> das wählst du, wenn du ein Match eröffnest. In der Lobby kannst du es ändern. Freunde kommen mit dem Code immer hinein.</li>
+<li><b>Mit Bots auffüllen:</b> ein Klick in der Lobby gleicht beide Seiten aus. Wenn ein Match voll ist, machen Bots Platz für Menschen.</li>
+</ul>
+<h4>Geändert</h4>
+<ul>
+<li><b>Zu Hause spielen</b> ist jetzt eine einzige Seite. Dort eröffnest du Matches in deinem Netzwerk und trittst ihnen bei.</li>
+<li>Das Hauptmenü zeigt, welche Seite offen ist.</li>
+<li>Wenn deine Version nicht zum Server passt, sagt dir das Spiel, was du tun musst.</li>
+<li>Die Website ist zu <a href="https://deusferrum.dev/">deusferrum.dev</a> umgezogen.</li>
+</ul>
+</details>
+<details><summary>0.5.2 (30. Dezember 2026)</summary>
+<h4>Geändert</h4>
+<ul>
+<li><b>Wellen verhalten sich wie Vasallen in League of Legends:</b></li>
+</ul>
+<p>  - Einheiten bleiben bei ihrem Ziel, bis es tot oder außer Reichweite ist. Sie wechseln nicht mehr zum nächsten Feind.</p>
+<p>  - Sie greifen zuerst Einheiten an, dann Gebäude. Kommandanten kommen zuletzt.</p>
+<p>  - <b>Wenn du einen feindlichen Kommandanten angreifst, wendet sich seine Welle</b> einige Sekunden lang gegen dich. Gezielte Fähigkeiten reizen keine Einheiten, nur Bastionen.</p>
+<ul>
+<li>Auch dein Kommandant bleibt bei seinem Ziel, bis du ein anderes wählst.</li>
+<li><b>Balance für die neuen Regeln:</b> Barrow und Paragon sind etwas schwächer, Brood und ihre Drohnen etwas stärker.</li>
+</ul>
+<h4>Behoben</h4>
+<ul>
+<li>Ein Match konnte abstürzen, wenn eine Menge eine Einheit über den Rand der Karte schob.</li>
+</ul>
+</details>
+<details><summary>0.5.1 (30. Dezember 2026)</summary>
+<h4>Geändert</h4>
+<ul>
+<li><b>Der Schläfer sieht aus wie ein Gigant:</b> er kniet, mit gehörntem Schädel und den Fäusten auf dem Boden.</li>
+<li><b>Das Ergebnis zeigt die Statistik</b> von allen. Bots stehen dort mit dem Namen ihres Kommandanten. Spalten, die niemand braucht, fehlen.</li>
+<li>Kommandanten bleiben unter starkem Beschuss erkennbar und blitzen nicht mehr ständig weiß auf.</li>
+<li>Fallender Schrott und fallende Granaten kündigen sich mit einem wachsenden Schatten an. Er verdeckt nicht mehr, wer dort steht.</li>
+<li>Die Liste der Tasten zeigt nur noch, was in Lanes etwas tut.</li>
+<li>Am Rand der Sicht gibt es keine grünen Linien mehr auf dem Boden.</li>
+</ul>
+<h4>Behoben</h4>
+<ul>
+<li>Nachdem du ein eigenes Match verlassen hattest, konnte „Kämpfen“ bei „Einen Moment ...“ hängen bleiben.</li>
+</ul>
+</details>
+<details><summary>0.5.0 (30. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Online spielen:</b> eröffne einen Raum und gib deinen Freunden den Code, oder lass alle hinein. Dafür brauchst du einen Internet-Server. Seine Adresse gibst du unter „Online spielen“ ein.</li>
+<li><b>Verbindung verloren?</b> Das Spiel kehrt von selbst ins Match zurück. Bis dahin spielt ein Bot für dich.</li>
+<li><b>Ein Brunnen hinter jedem Kern</b> heilt das eigene Team schnell und verbrennt Feinde. Er ersetzt die Heilung am Kern.</li>
+<li><b>Rückkehr nach Hause (D):</b> stehe 6 Sekunden still, dann ist dein Kommandant wieder am Brunnen. Bewegung, Fähigkeiten und Schaden brechen die Rückkehr ab.</li>
+<li><b>Statistik (Tab halten):</b> Abschüsse, Tode und Hilfen von allen, Schaden nach Fähigkeit, Angriffen und Armee, Heilung und mehr. Das Spiel speichert jedes beendete Match auch in `matches.csv`, neben den Einstellungen des Spiels.</li>
+<li><b>Der Schläfer:</b> abseits der Lanes liegt ein Gigant in einem Seitengang. Stehe ab Minute 3 dort 8 Sekunden neben ihm, ohne einen feindlichen Kommandanten in der Nähe. Dann zieht er für dein Team.</li>
+<li><b>Abschüsse lohnen sich:</b> Metall für dich und deine Helfer und größere Wellen. Starke Opfer sind mehr wert.</li>
+</ul>
+<h4>Geändert</h4>
+<ul>
+<li><b>Vorerst nur Lanes.</b> „Fabriken“ ist nicht mehr im Menü.</li>
+<li><b>Kein Bauen mehr in Lanes.</b> Deine drei Werke stehen von Anfang an in deiner Basis. Baue sie von überall aus: mit ihren Knöpfen, ihren Tasten oder einem Klick auf ein Werk. Niemand kann sie zerstören. Geschütztürme, Reparaturplätze und Radartürme gibt es nicht mehr.</li>
+<li><b>Aufholen ist leichter:</b> Metall und Erfahrung sind für das Team mehr wert, das zurückliegt.</li>
+<li><b>Fähigkeiten machen weniger Schaden an Wellen</b> und so viel wie vorher an Kommandanten.</li>
+<li><b>Fähigkeiten schaden Bastionen, Geschütztürmen und Kernen nicht mehr.</b> Angriffe schon, auch wenn eine Fähigkeit sie verstärkt.</li>
+<li><b>Dein Kommandant greift nur auf Befehl an:</b> mit einem Rechtsklick auf einen Feind oder einer Angriffsbewegung. „Ohne Befehl angreifen“ in den Einstellungen bringt das alte Verhalten zurück.</li>
+<li><b>Tempests „Sturm“ ist gegen einzelne Feinde schwächer:</b> er trifft niemanden öfter als einmal pro Sekunde, und jeder Blitz macht weniger Schaden.</li>
+<li><b>Toll gräbt sich sichtbar ein:</b> sie senkt den Körper, spreizt die Beine und treibt Sporne in den Boden. Du siehst, wann sie bereit ist, weit zu schießen.</li>
+<li><b>Die Kommandanten sind ähnlicher stark:</b></li>
+</ul>
+<p>  - <b>Shrike</b> ist zäher, trifft härter und erholt sich, während sie wartet.</p>
+<p>  - <b>Tempest</b> ist zäher und greift schneller an. Ihre volle Ladung zählt jetzt auch gegen einen einzelnen Feind, und „Statisches Feld“ gibt ihr einen Schild.</p>
+<p>  - <b>Brood</b> wird von ihren Drohnen repariert.</p>
+<p>  - <b>Kiln, Barrow und Paragon</b> sind etwas schwächer. Barrow sammelt Wracks nicht mehr schneller als andere.</p>
+<ul>
+<li>Matches brauchen viel weniger Bandbreite.</li>
+</ul>
+</details>
+<details><summary>0.4.0 (30. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Lanes: dein Kommandant steigt in Stufen auf</b>, bis Stufe 12. Jede Stufe macht ihn stärker und gibt einen Punkt für eine Fähigkeit. Klicke auf das + oder drücke Strg und die Taste der Fähigkeit.</li>
+<li><b>Lanes: baue Werke für bessere Wellen.</b> Bot-Werk, Panzerwerk und Flugwerk schicken ihre Einheiten in jede Welle. Dein Kommandant muss sie bauen. Sie gehen leicht kaputt, also behalte sie in deiner Basis. Baue auf einem Werk noch einmal, um es zu verbessern.</li>
+<li><b>Wespen:</b> die ersten Flugzeuge. Sie fliegen über Klippen, und Panzer und Artillerie können sie nicht treffen.</li>
+<li><b>Vier weitere Kommandanten</b>, insgesamt sieben:</li>
+</ul>
+<p>  - <b>Paragon, der Bannerträger,</b> ist so stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück.</p>
+<p>  - <b>Tempest, der gefangene Sturm,</b> schleudert Blitze in Mengen und muss in Bewegung bleiben, um geladen zu sein.</p>
+<p>  - <b>Toll, die Belagerungsglocke,</b> gräbt sich ein und schießt weiter als alle anderen. Unterwegs ist sie langsam und schwach.</p>
+<p>  - <b>Brood, die Maschinenmutter,</b> kämpft nie allein: sie baut Drohnen und schickt sie voraus.</p>
+<h4>Geändert</h4>
+<ul>
+<li><b>Bastionen sind zu fürchten.</b> Sie blicken mit gehörntem Schädel auf dich herab und folgen den Regeln von League of Legends. Wenn du allein kommst, schießen sie auf dich, und sie treffen immer. Wenn du mit einer Welle kommst, schießen sie zuerst auf die Welle. Das gilt nicht, wenn du neben ihnen einen feindlichen Kommandanten verletzt. Jeder weitere Treffer ist härter. Eine rote Grenze zeigt ihre Reichweite.</li>
+<li><b>Die Angriffsbewegung wählt den Feind, der dem Mauszeiger am nächsten ist</b>, wenn dein Kommandant ihn erreichen kann. Sonst geht er dorthin und kämpft unterwegs.</li>
+<li>Bots halten sich von Bastionen fern, wenn keine Welle die Schüsse abfängt.</li>
+<li><b>Shrike ist stärker:</b> mehr Leben, ein etwas schnellerer Angriff, und „Lanze“ und Tarnung sind früher bereit.</li>
+<li><b>Lanes: Matches kommen zu einem Ende.</b> Je länger es dauert, desto schwächer werden die Bastionen. Ab Minute 20 brennen die Kerne aus, schneller bei dem Team, das mehr Bastionen verloren hat.</li>
+<li>Lanes: Kommandanten erholen sich zu Hause schnell. Die Türme am Kern kehren nicht zurück, solange Feinde dort stehen.</li>
+<li>Kommandanten und Einheiten gehen um Gebäude herum und bleiben nicht mehr hängen.</li>
+</ul>
+</details>
+<details><summary>0.3.0 (30. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Ein dritter Kommandant: Shrike, die Pfählerin.</b> Eine schnelle, zerbrechliche Jägerin für Giganten und Kommandanten. Je länger sie wartet, desto härter ist ihr nächster Treffer. Sie kann sich tarnen, über Klippen springen und verletzte Feinde hinrichten.</li>
+<li><b>Ein Vorspann:</b> beim Start des Spiels fängt das Emblem Feuer. Jede Taste überspringt ihn.</li>
+</ul>
+</details>
+<details><summary>0.2.0 (30. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Ein zweiter Kommandant: Barrow, der Wrackfresser.</b> Er lebt von Wracks: leer ist er schwach, voll kaum aufzuhalten. Wähle ihn vor dem Match, auch für Bots.</li>
+<li><b>Ton und Musik.</b> Das Spiel ist nicht mehr stumm. Die Lautstärke stellst du in den Einstellungen ein.</li>
+<li><b>Neues Menü</b> mit Vorschau der Karten und direktem Start gegen Bots, bis 5 gegen 5.</li>
+<li><b>Einstellungen</b> für Anzeige, Ton, Steuerung und Tastenbelegung, auch während eines Matches. Du kannst jede Taste ändern.</li>
+<li><b>Minikarte:</b> ein Linksklick zeigt den Ort, ein Rechtsklick schickt deine Einheiten hin.</li>
+<li><b>Ansagen</b>, wenn ein Turm fällt, ein Kommandant stirbt oder ein Feind deinen Kern angreift.</li>
+</ul>
+<h4>Geändert</h4>
+<ul>
+<li>Das Spiel startet im Vollbild. F11 wechselt.</li>
+<li>Die Oberfläche ist kleiner, und du kannst ihre Größe einstellen.</li>
+<li><b>Lanes:</b> der Kern ist unverwundbar, solange einer seiner zwei Türme steht. Nur diese zwei kehren zurück, 2 Minuten nach ihrem Fall.</li>
+<li>Am Anfang liegen keine Wracks mehr auf der Karte.</li>
+<li>Kapellen verdecken keine Einheiten mehr.</li>
+</ul>
+</details>
+<details><summary>0.1.1 (30. Dezember 2026)</summary>
+<h4>Neu</h4>
+<ul>
+<li>Das dunkle Aussehen: Asche, Glut und verfallene Kapellen statt grüner Wiesen.</li>
+<li>Kilns Wappen in der Anzeige des Kommandanten.</li>
+</ul>
+</details>
+<details><summary>0.1.0 (30. Dezember 2026)</summary>
+<p>Die erste Playtest-Version.</p>
+<ul>
+<li>Zwei Modi: Fabriken und Lanes.</li>
+<li>Drei Karten, für 1 gegen 1 bis 5 gegen 5.</li>
+<li>Der Kommandant Kiln, die wandelnde Gießerei.</li>
+<li>Matches im LAN, mit Bots für freie Plätze.</li>
+<li>Updates installieren sich selbst.</li>
+</ul>
+</details>
+	</section>
+</main>
+
+<footer>
+	<img src="../images/emblem.svg" alt="" width="72" height="72" loading="lazy">
+	<p><a href="https://github.com/nerdbeere/deus-ferrum/releases">Alle Versionen</a> <a href="https://github.com/nerdbeere/deus-ferrum">Quellcode</a> <a href="https://github.com/nerdbeere/deus-ferrum/issues">Problem melden</a></p>
+	<p class="dim">Gebaut mit Godot und Rust. Nichts wird verschwendet. Nichts wird vergeben.</p>
+</footer>
+
+<script src="../downloads.js?7d5d1266"></script>
+</body>
+</html>

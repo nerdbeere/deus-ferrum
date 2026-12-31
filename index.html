@@ -9,12 +9,17 @@
 <meta property="og:description" content="Lead thousands of machines, and fight among them. Free playtest for macOS and Windows.">
 <meta property="og:image" content="https://deusferrum.dev/images/share.jpg">
 <meta property="og:url" content="https://deusferrum.dev/">
+<link rel="canonical" href="https://deusferrum.dev/">
+<link rel="alternate" hreflang="en" href="https://deusferrum.dev/">
+<link rel="alternate" hreflang="de" href="https://deusferrum.dev/de/">
+<link rel="alternate" hreflang="x-default" href="https://deusferrum.dev/">
+<script src="language.js?8ac1f541"></script>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?f60c31d3">
 </head>
-<body>
+<body data-soon="In the next version">
 
 <header class="hero">
 	<img class="backdrop" src="images/title.webp" alt="" width="1920" height="1080">
@@ -26,6 +31,7 @@
 		<a href="#install">Install</a>
 		<a href="#changelog">Changelog</a>
 		<a href="https://github.com/nerdbeere/deus-ferrum">GitHub</a>
+		<a href="de/" hreflang="de" lang="de">Deutsch</a>
 	</nav>
 	<div class="intro">
 		<h1><img src="images/wordmark.svg" alt="Deus Ferrum" width="820" height="180"></h1>
@@ -34,7 +40,7 @@
 			<a class="download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download for macOS</a>
 			<a class="download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download for Windows</a>
 		</div>
-		<p class="version">Free playtest version. It updates itself.</p>
+		<p class="version" data-known="Version {version}, {date}. Free playtest, updates itself.">Free playtest version. It updates itself.</p>
 	</div>
 </header>
 
@@ -184,7 +190,25 @@
 
 	<section id="changelog">
 		<h2>Changelog</h2>
-		<details open><summary>0.7.2 (31 December 2026)</summary>
+		<details open><summary>0.8.0 (31 December 2026)</summary>
+<h4>New</h4>
+<ul>
+<li><b>German:</b> the game and the website are now also available in German. Both start in the language of your system. You can change it in the game under &quot;Settings&quot;, and on the website in the menu.</li>
+<li><b>Choose your name:</b> the game asks for your name at the first start. You can change it in the settings under &quot;General&quot;.</li>
+<li><b>A story at the start:</b> a narrator leads you into the war. Any key skips the story. You can switch it off in the settings under &quot;General&quot;.</li>
+<li><b>A new soundtrack:</b> the start, the menu and the match have new, epic music.</li>
+<li><b>More on the website:</b> a trailer, films and all numbers of every commander, and a <a href="https://deusferrum.dev/units.html">list of all units</a>.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+<li><b>A new look for all maps:</b> the ground is a crust of cold slag, broken into large plates. The rocks are black slag glass.</li>
+<li><b>The water is now melt:</b> liquid metal flows slowly, and it lights up the ground, the rocks and the units at its shore. The melt begins where your units must stop.</li>
+<li><b>Dead foundries:</b> furnaces, smokestacks and cranes stand between the rocks. Pipes and girders replace the trees. Old parts of the furnace lie in the melt.</li>
+<li><b>The sanctuary is a hearth of iron:</b> the melt in its channels has the color of the team. It heals up to the ring of brass, as before.</li>
+<li><b>Better shadows:</b> they have a higher resolution and soft edges. If the game is slow, set &quot;Shadows&quot; to &quot;Simple&quot; in the settings.</li>
+</ul>
+</details>
+<details><summary>0.7.2 (31 December 2026)</summary>
 <h4>Better</h4>
 <ul>
 <li><b>Updates do not interrupt online matches any more:</b> when a new version comes out, the server has it within minutes, and running matches are played to the end. Only new matches need the new version.</li>
@@ -387,6 +411,6 @@
 	<p class="dim">Made with Godot and Rust. Nothing is wasted. Nothing is forgiven.</p>
 </footer>
 
-<script src="downloads.js?ea37310a"></script>
+<script src="downloads.js?7d5d1266"></script>
 </body>
 </html>

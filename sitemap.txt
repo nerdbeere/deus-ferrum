@@ -7,3 +7,12 @@ https://deusferrum.dev/commanders/paragon.html
 https://deusferrum.dev/commanders/tempest.html
 https://deusferrum.dev/commanders/toll.html
 https://deusferrum.dev/commanders/brood.html
+https://deusferrum.dev/de/
+https://deusferrum.dev/de/units.html
+https://deusferrum.dev/de/commanders/kiln.html
+https://deusferrum.dev/de/commanders/barrow.html
+https://deusferrum.dev/de/commanders/shrike.html
+https://deusferrum.dev/de/commanders/paragon.html
+https://deusferrum.dev/de/commanders/tempest.html
+https://deusferrum.dev/de/commanders/toll.html
+https://deusferrum.dev/de/commanders/brood.html

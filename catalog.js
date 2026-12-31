@@ -33,7 +33,7 @@ if (level) {
 		document.querySelector("#level-shown").textContent = level.value;
 		for (const value of document.querySelectorAll("[data-grows]")) {
 			const now = value.dataset.base * factors[value.dataset.grows];
-			value.textContent = Math.round(now).toLocaleString("en");
+			value.textContent = Math.round(now).toLocaleString(document.documentElement.lang);
 			// The bar compares with the others at the same level, so it stays.
 		}
 	});
