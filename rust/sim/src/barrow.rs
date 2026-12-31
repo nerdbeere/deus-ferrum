@@ -7,6 +7,7 @@ use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
 use crate::hero::{Ability, Hero};
 use crate::kinds::{Kind, LARGE};
 use crate::stats::Cause;
+use crate::status::Status;
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 
@@ -21,20 +22,22 @@ pub(crate) const RECLAIM_REACH: f32 = 15.0;
 pub(crate) const RECLAIM_WRECKS: usize = 5;
 
 const HOOK_SPEED: f32 = 42.0;
-const HOOK_DAMAGE: f32 = 320.0;
+const HOOK_DAMAGE: f32 = 340.0;
 const PULL_SPEED: f32 = 36.0;
 const PULL_SECONDS: f32 = 1.0;
 const DEVOUR_METAL: f32 = 250.0;
-const DEVOUR_REPAIR: f32 = 500.0;
+const DEVOUR_REPAIR: f32 = 535.0;
 const REPAIR_PER_METAL: f32 = 11.0;
 pub(crate) const STAMPEDE_SECONDS: f32 = 3.0;
 pub(crate) const STAMPEDE_SPEED: f32 = 1.75;
-const TRAMPLE_DAMAGE: f32 = 150.0;
+const TRAMPLE_DAMAGE: f32 = 205.0;
+/// Allies around it get plates from what it eats, for this long.
+const PLATE_SECONDS: f32 = 5.0;
 /// In ticks.
 const TRAMPLE_INTERVAL: u32 = 9;
 /// Damage of an avalanche by how full the hopper is.
-pub(crate) const AVALANCHE_EMPTY: f32 = 700.0;
-pub(crate) const AVALANCHE_FULL: f32 = 3000.0;
+pub(crate) const AVALANCHE_EMPTY: f32 = 750.0;
+pub(crate) const AVALANCHE_FULL: f32 = 3200.0;
 
 /// The claw on its chain: first it flies, then it brings back what it caught.
 pub(crate) struct Hook {
@@ -93,6 +96,7 @@ impl World {
         let power = self.ability_power(player, 1);
         self.heal(i, (DEVOUR_REPAIR + REPAIR_PER_METAL * metal) * power);
         let (radius, team) = (Ability::Devour.radius(), self.bodies[i].team);
+        self.bless(p, radius, team, Status::Plated, PLATE_SECONDS * power);
         self.effect(EffectKind::Repair, p, 0.4, radius, team);
     }
 

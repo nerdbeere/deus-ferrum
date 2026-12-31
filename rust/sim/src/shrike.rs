@@ -3,6 +3,7 @@
 //! Shrike hunts single large targets. The longer it holds back, the harder its next hit, so
 //! it strikes, slips away and waits, instead of standing in the front line.
 
+use crate::brood::SKITTER_DAMAGE;
 use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
@@ -18,25 +19,28 @@ const CLOAKED_PATIENCE: f32 = 2.0;
 /// Extra damage of the next hit with full patience.
 const PATIENT_POWER: f32 = 2.0;
 /// Health per second with full patience.
-pub(crate) const PATIENT_RECOVERY: f32 = 160.0;
+pub(crate) const PATIENT_RECOVERY: f32 = 175.0;
 
 const LANCE_SPEED: f32 = 80.0;
-const LANCE_DAMAGE: f32 = 450.0;
+const LANCE_DAMAGE: f32 = 505.0;
 /// Factor against giants and commanders.
 const AGAINST_GREAT: f32 = 1.4;
 
 pub(crate) const CLOAK_SECONDS: f32 = 6.0;
 pub(crate) const CLOAK_SPEED: f32 = 1.3;
+/// Vanishing, it calls its allies to the hunt.
+const CALL_RADIUS: f32 = 14.0;
+const CALL_SECONDS: f32 = 4.0;
 /// An enemy this close sees it anyway.
 const CLOAK_REVEAL: f32 = 8.0;
 
 const LEAP_SPEED: f32 = 34.0;
 const LEAP_HEIGHT: f32 = 8.0;
-const LANDING_DAMAGE: f32 = 280.0;
+const LANDING_DAMAGE: f32 = 505.0;
 const LANDING_PATIENCE: f32 = 0.5;
 
 const VERDICT_DELAY: f32 = 0.9;
-const VERDICT_DAMAGE: f32 = 1200.0;
+const VERDICT_DAMAGE: f32 = 1340.0;
 /// Plus this part of all health that the victim has lost.
 const VERDICT_SHARE: f32 = 0.35;
 /// The victim gets away beyond this distance, or behind a cliff.
@@ -138,6 +142,14 @@ impl World {
                 self.known[i].radar &= 1 << player.team;
             }
         }
+    }
+
+    /// The signal for the hunt: allies around it charge.
+    pub(crate) fn call_hunt(&mut self, i: usize, power: f32) {
+        let (p, team) = (self.position[i], self.bodies[i].team);
+        self.bless(p, CALL_RADIUS, team, Status::Stoked, CALL_SECONDS * power);
+        self.bless(p, CALL_RADIUS, team, Status::Hastened, CALL_SECONDS * 0.5);
+        self.effect(EffectKind::Stoke, p, 0.4, CALL_RADIUS, team);
     }
 
     pub(crate) fn throw_lance(&mut self, player: usize, i: usize, direction: Vec2) {
@@ -265,16 +277,19 @@ impl World {
         if landed {
             let hero = &mut self.players[player].hero;
             hero.leap = None;
-            if hero.kind == Kind::Shrike {
+            let (ability, damage) = if hero.kind == Kind::Shrike {
                 hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
-            }
+                (Ability::Pounce, LANDING_DAMAGE)
+            } else {
+                (Ability::Skitter, SKITTER_DAMAGE)
+            };
             let heading = self.heading[i];
             self.units[i].settle(at, heading);
-            let (radius, team) = (Ability::Pounce.radius(), self.bodies[i].team);
+            let (radius, team) = (ability.radius(), self.bodies[i].team);
             self.blast(
                 at,
                 radius,
-                LANDING_DAMAGE * self.ability_power(player, 2),
+                damage * self.ability_power(player, 2),
                 Cause::ability(player as u8, 2),
                 6.0,
             );

@@ -1,7 +1,7 @@
 //! A simple computer player. It only knows what its team sees.
 
 use crate::game::{Mode, march};
-use crate::hero::{Ability, BASE_RADIUS};
+use crate::hero::BASE_RADIUS;
 use crate::kinds::Kind;
 use crate::world::{TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -60,8 +60,8 @@ impl Bot {
         let lane = &lanes[self.lane % lanes.len()];
         // Not all bots in the same tick.
         let turn = world.tick() + self.player as u32 * 3;
-        fight_as_commander(world, self.player);
-        if turn.is_multiple_of(TICK_RATE / 2) {
+        let is_busy = world.fight_well(self.player, self.is_retreating);
+        if !is_busy && turn.is_multiple_of(TICK_RATE / 2) {
             self.lead(world, lane);
         }
         if mode == Mode::Lanes && turn.is_multiple_of(TICK_RATE) {
@@ -133,7 +133,10 @@ impl Bot {
             .filter(|&q| lane_distance(lane, q) < 30.0)
             .min_by(|a, b| a.distance(goal).total_cmp(&b.distance(goal)));
         let target = match front {
-            Some(front) => front + (world.map().base(team) - front).clamp_length_max(7.0),
+            Some(front) => {
+                let back = distance_to_front(world.kind(id));
+                front + (world.map().base(team) - front).clamp_length_max(back)
+            }
             // Alone, wait at the middle of the lane.
             None => lane[lane.len() / 2 - 1],
         };
@@ -261,6 +264,16 @@ impl Bot {
     }
 }
 
+/// How far behind its wave a commander feels well.
+fn distance_to_front(kind: Kind) -> f32 {
+    match kind {
+        Kind::Toll => 15.0,
+        Kind::Shrike | Kind::Brood => 10.0,
+        Kind::Tempest => 8.0,
+        _ => 6.0,
+    }
+}
+
 pub(crate) fn lane_distance(lane: &[Vec2], p: Vec2) -> f32 {
     lane.windows(2)
         .map(|w| {
@@ -290,7 +303,7 @@ fn seen_enemies(world: &World, team: usize, p: Vec2, reach: f32) -> Vec<Vec2> {
 const ESCORT: usize = 3;
 
 /// Where to go instead of `goal`, if that is too dangerous because of a bastion.
-fn careful(world: &World, id: UnitId, goal: Vec2) -> Vec2 {
+pub(crate) fn careful(world: &World, id: UnitId, goal: Vec2) -> Vec2 {
     let team = world.team(id);
     let p = world.position(id);
     let range = Kind::Bastion
@@ -318,189 +331,4 @@ fn careful(world: &World, id: UnitId, goal: Vec2) -> Vec2 {
         return goal;
     }
     bastion + (p - bastion).normalize_or_zero() * (range + 4.0)
-}
-
-/// Use abilities where they pay off, and escape when it gets dangerous.
-pub(crate) fn fight_as_commander(world: &mut World, player: usize) {
-    let Some(id) = world.commander(player) else {
-        return;
-    };
-    if !world.tick().is_multiple_of(10) {
-        return;
-    }
-    let team = world.players[player].team as usize;
-    let p = world.position(id);
-    let near = seen_enemies(world, team, p, 26.0);
-    let close = near.iter().filter(|q| q.distance(p) < 12.0).count();
-    let middle = near.iter().sum::<Vec2>() / near.len().max(1) as f32;
-    let kind = world.kind(id);
-    if kind == Kind::Barrow {
-        fight_as_barrow(world, id, &near, middle);
-    } else if kind == Kind::Shrike {
-        fight_as_shrike(world, id, &near, middle);
-    } else if kind == Kind::Paragon {
-        fight_as_paragon(world, id, &near, middle);
-    } else if kind == Kind::Tempest {
-        fight_as_tempest(world, id, &near, middle);
-    } else if kind == Kind::Toll {
-        fight_as_toll(world, id, &near, close);
-    } else if kind == Kind::Brood {
-        if !near.is_empty() {
-            world.cast(id, Ability::Clutch, p);
-            world.cast(id, Ability::Swarm, middle);
-        }
-        if near.len() >= 8 {
-            world.cast(id, Ability::Hive, middle);
-        }
-    } else {
-        if near.len() >= 4 {
-            world.cast(id, Ability::SlagShot, middle);
-        }
-        if near.len() >= 12 {
-            world.cast(id, Ability::Eruption, middle);
-        }
-        if close >= 4 {
-            world.cast(id, Ability::Stoke, p);
-        }
-    }
-    // Out of the reach of bastions, unless others take the shots.
-    if world.locks().any(|lock| lock.victim == id) {
-        let place = careful(world, id, p);
-        if place != p {
-            world.order_move(&[id], place, false);
-        }
-    }
-    // Fall back to recover, like a careful player.
-    if world.health(id) < 0.35 && !near.is_empty() {
-        let home = world.home(team);
-        // Whatever the commander has to get away.
-        world.cast(id, Ability::of(kind)[2], home);
-        world.order_move(&[id], home, false);
-    }
-}
-
-fn fight_as_barrow(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
-    let p = world.position(id);
-    let wrecks = world.wrecks().iter();
-    let food: f32 = wrecks
-        .filter(|wreck| wreck.position.distance(p) < Ability::Devour.radius())
-        .map(|wreck| wreck.metal)
-        .sum();
-    let health = world.health(id);
-    if health < 0.8 && food > 25.0 || health < 0.6 && !near.is_empty() {
-        world.cast(id, Ability::Devour, p);
-    }
-    // Enemy commanders are the best catch.
-    let team = world.team(id);
-    let prey = world
-        .ids()
-        .iter()
-        .filter(|&&other| world.team(other) != team && world.kind(other).is_commander())
-        .filter(|&&other| world.is_seen(team as usize, other))
-        .map(|&other| world.position(other))
-        .find(|q| (6.0..Ability::Hook.range()).contains(&q.distance(p)));
-    if let Some(prey) = prey {
-        world.cast(id, Ability::Hook, prey);
-    }
-    if near.len() >= 6 {
-        world.cast(id, Ability::Stampede, p);
-    }
-    let charge = world.charge(world.owner(id) as usize);
-    if near.len() >= 10 && charge > 0.6 {
-        world.cast(id, Ability::Avalanche, middle);
-    }
-}
-
-fn fight_as_shrike(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
-    let (p, health) = (world.position(id), world.health(id));
-    let team = world.team(id);
-    let prey = world
-        .ids()
-        .iter()
-        .copied()
-        .filter(|&other| world.team(other) != team && world.is_seen(team as usize, other))
-        .filter(|&other| world.kind(other).is_commander() || world.kind(other) == Kind::Colossus)
-        .min_by(|&a, &b| {
-            let distance = |other| world.position(other).distance(p);
-            distance(a).total_cmp(&distance(b))
-        });
-    if let Some(prey) = prey {
-        let (q, left) = (world.position(prey), world.health(prey));
-        let distance = q.distance(p);
-        if distance < Ability::Verdict.range() && left < 0.5 {
-            world.cast(id, Ability::Verdict, q);
-        }
-        if distance < Ability::Lance.range() * 0.8 {
-            world.cast(id, Ability::Lance, q);
-        }
-        // Only go in for the kill.
-        if distance < Ability::Pounce.range() && left < 0.4 && health > 0.6 {
-            world.cast(id, Ability::Pounce, q);
-        }
-    }
-    if near.len() >= 6 {
-        world.cast(id, Ability::Lance, middle);
-    }
-    // Slip away when it gets hurt.
-    if !near.is_empty() && health < 0.6 {
-        world.cast(id, Ability::Cloak, p);
-    }
-}
-
-fn fight_as_paragon(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
-    let (p, team) = (world.position(id), world.team(id));
-    let is_ally =
-        |other: UnitId| world.team(other) == team && world.kind(other).is_mobile() && other != id;
-    let allies = world.ids().iter().copied().filter(|&other| is_ally(other));
-    let around = allies
-        .filter(|&other| world.position(other).distance(p) < Ability::ShieldWall.radius())
-        .count();
-    if near.len() >= 4 {
-        world.cast(id, Ability::Decree, middle);
-    }
-    if near.len() >= 6 && around >= 6 {
-        world.cast(id, Ability::ShieldWall, p);
-        world.cast(id, Ability::Advance, middle);
-    }
-    // Where most of the fallen lie.
-    let (at, count) = world.best_miracle(id);
-    if count >= 8 {
-        world.cast(id, Ability::Miracle, at);
-    }
-}
-
-fn fight_as_toll(world: &mut World, id: UnitId, near: &[Vec2], close: usize) {
-    let (p, team) = (world.position(id), world.team(id) as usize);
-    // It reaches further than the others look.
-    let far = seen_enemies(world, team, p, Ability::Knell.range());
-    let crowd = |at: &Vec2, radius: f32| far.iter().filter(|q| q.distance(*at) < radius).count();
-    let best = far
-        .iter()
-        .step_by(3)
-        .max_by_key(|at| crowd(at, 6.0))
-        .copied();
-    if let Some(at) = best {
-        world.cast(id, Ability::Knell, at);
-        if crowd(&at, Ability::LastHour.radius()) >= 10 {
-            world.cast(id, Ability::LastHour, at);
-        }
-    }
-    if close >= 5 || !near.is_empty() && world.health(id) < 0.4 {
-        world.cast(id, Ability::Peal, p);
-    }
-}
-
-fn fight_as_tempest(world: &mut World, id: UnitId, near: &[Vec2], middle: Vec2) {
-    let p = world.position(id);
-    if near.len() >= 3 {
-        world.cast(id, Ability::BallLightning, middle);
-    }
-    if near.len() >= 7 {
-        world.cast(id, Ability::Storm, middle);
-    }
-    let reach = Ability::StaticField.radius();
-    let is_hit = world.seconds_since_hit(id) < 0.5 && near.len() >= 2;
-    if is_hit || near.iter().any(|q| q.distance(p) < reach) {
-        world.cast(id, Ability::StaticField, p);
-    }
 }

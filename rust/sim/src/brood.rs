@@ -4,7 +4,7 @@
 //! it is almost harmless, and when it dies they die with it.
 
 use crate::combat::EffectKind;
-use crate::hero::{Ability, Zone};
+use crate::hero::{Ability, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
 use crate::status::Status;
@@ -24,7 +24,17 @@ const SWARM_SECONDS: f32 = 7.0;
 /// Part of its health that every drone beyond `SWARM` loses per second.
 const DECAY: f32 = 0.12;
 /// Health per second that a full swarm repairs.
-pub(crate) const NURSED_RECOVERY: f32 = 130.0;
+pub(crate) const NURSED_RECOVERY: f32 = 95.0;
+/// Allies around a clutch are repaired: part of their health per second. Commanders have
+/// much more of it, so they get less.
+const NURSE_SECONDS: f32 = 5.0;
+const NURSE_RATE: f32 = 0.03;
+const NURSE_COMMANDERS: f32 = 0.01;
+/// The swarm dives onto the place it is sent to.
+const DIVE_DELAY: f32 = 0.8;
+const DIVE_DAMAGE: f32 = 140.0;
+/// Where it lands after a jump.
+pub(crate) const SKITTER_DAMAGE: f32 = 200.0;
 const HIVE_INTERVAL: u32 = 18;
 pub(crate) const HIVE_SECONDS: f32 = 9.0;
 
@@ -38,6 +48,7 @@ impl World {
     }
 
     pub(crate) fn update_broods(&mut self) {
+        self.nurse();
         for player in 0..self.players.len() {
             if self.players[player].hero.kind != Kind::Brood {
                 continue;
@@ -131,7 +142,11 @@ impl World {
             .most_drones(player)
             .saturating_sub(self.drones(player).len());
         let count = (CLUTCH as f32 * self.ability_power(player, 1)).round() as usize;
-        self.hatch(player, self.position[i], count.min(room));
+        let (p, team) = (self.position[i], self.bodies[i].team);
+        self.hatch(player, p, count.min(room));
+        let seconds = NURSE_SECONDS * self.ability_power(player, 1);
+        self.bless(p, Ability::Clutch.radius(), team, Status::Nursed, seconds);
+        self.effect(EffectKind::Repair, p, 0.4, Ability::Clutch.radius(), team);
     }
 
     /// Send all drones at something.
@@ -153,6 +168,32 @@ impl World {
         self.swarm(player, to, SWARM_SECONDS);
         let (radius, team) = (Ability::Swarm.radius(), self.players[player].team);
         self.effect(EffectKind::Stoke, to, 0.4, radius, team);
+        self.zones.push(Zone {
+            kind: ZoneKind::Falling,
+            position: to,
+            radius,
+            team,
+            owner: player as u8,
+            slot: 0,
+            victim: None,
+            age: 0.0,
+            duration: DIVE_DELAY,
+            damage: DIVE_DAMAGE * self.ability_power(player, 0),
+        });
+    }
+
+    /// Everyone under the care of a machine mother.
+    fn nurse(&mut self) {
+        for i in 0..self.units.len() {
+            if self.units[i].status.has(Status::Nursed, self.tick) {
+                let rate = if self.bodies[i].kind.is_commander() {
+                    NURSE_COMMANDERS
+                } else {
+                    NURSE_RATE
+                };
+                self.heal(i, rate * self.full_health(i) * DT);
+            }
+        }
     }
 
     pub(crate) fn run_hive(&mut self, zone: &Zone) {

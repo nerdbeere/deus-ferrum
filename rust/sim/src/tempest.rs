@@ -21,21 +21,21 @@ const JUMP_SHARE: f32 = 0.75;
 const GROUNDED_SHARE: f32 = 0.18;
 
 const ORB_SPEED: f32 = 11.0;
-const ORB_DAMAGE: f32 = 120.0;
+const ORB_DAMAGE: f32 = 135.0;
 /// In ticks.
 const ORB_INTERVAL: u32 = 6;
 const ORB_TARGETS: usize = 7;
 
-const FIELD_DAMAGE: f32 = 260.0;
+const FIELD_DAMAGE: f32 = 300.0;
 const FIELD_SECONDS: f32 = 3.0;
-const FIELD_SHIELD: f32 = 2500.0;
+const FIELD_SHIELD: f32 = 2900.0;
 const FIELD_SHIELD_SECONDS: f32 = 4.0;
 
-const FLICKER_DAMAGE: f32 = 260.0;
+const FLICKER_DAMAGE: f32 = 300.0;
 const FLICKER_CHARGE: f32 = 0.5;
 
 pub(crate) const STORM_SECONDS: f32 = 6.0;
-const STORM_DAMAGE: f32 = 360.0;
+const STORM_DAMAGE: f32 = 410.0;
 const STORM_INTERVAL: u32 = 5;
 /// The same enemy is not struck again for this many ticks. So the storm is terrible for a
 /// crowd, but does not kill whoever is alone in it.
@@ -172,6 +172,14 @@ impl World {
         hero.raise_shield(FIELD_SHIELD * power, FIELD_SHIELD_SECONDS);
         self.blast(p, radius, damage, Cause::ability(by, 1), 0.0);
         self.bless(p, radius, 1 - team, Status::Slowed, FIELD_SECONDS);
+        // Its allies take the charge along.
+        self.bless(
+            p,
+            radius,
+            team,
+            Status::Stoked,
+            FIELD_SHIELD_SECONDS * power,
+        );
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);
     }
 

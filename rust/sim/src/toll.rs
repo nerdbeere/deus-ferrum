@@ -18,15 +18,16 @@ const ANCHORED_POWER: f32 = 0.3;
 pub(crate) const AGAINST_BUILDINGS: f32 = 2.5;
 
 pub(crate) const KNELL_DELAY: f32 = 1.0;
-pub(crate) const KNELL_DAMAGE: f32 = 650.0;
-const PEAL_DAMAGE: f32 = 240.0;
+pub(crate) const KNELL_DAMAGE: f32 = 740.0;
+const PEAL_DAMAGE: f32 = 280.0;
 const PEAL_THROW: f32 = 18.0;
 const PEAL_SECONDS: f32 = 2.0;
-pub(crate) const HAUL_DAMAGE: f32 = 220.0;
+const COURAGE_SECONDS: f32 = 5.0;
+pub(crate) const HAUL_DAMAGE: f32 = 250.0;
 pub(crate) const LAST_HOUR_SECONDS: f32 = 5.0;
 /// In ticks.
 const SHELL_INTERVAL: u32 = 12;
-const SHELL_DAMAGE: f32 = 800.0;
+const SHELL_DAMAGE: f32 = 920.0;
 const SHELL_RADIUS: f32 = 5.5;
 
 impl Hero {
@@ -75,6 +76,9 @@ impl World {
         let damage = PEAL_DAMAGE * self.ability_power(by as usize, 1);
         self.blast(p, radius, damage, Cause::ability(by, 1), PEAL_THROW);
         self.bless(p, radius, 1 - team, Status::Slowed, PEAL_SECONDS);
+        // Whoever stands with the bell stands firm.
+        let power = self.ability_power(by as usize, 1);
+        self.bless(p, radius, team, Status::Plated, COURAGE_SECONDS * power);
         self.effect(EffectKind::Stoke, p, 0.4, radius, team);
     }
 

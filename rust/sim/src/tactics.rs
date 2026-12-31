@@ -1,0 +1,513 @@
+//! How bots fight with their commander: whom they take on, how they move between attacks,
+//! what they dodge, and where their abilities go. They only know what their team sees, and
+//! need a moment to react.
+
+use crate::hero::{Ability, Aim, ZoneKind};
+use crate::kinds::Kind;
+use crate::world::{TICK_RATE, UnitId, World};
+use glam::Vec2;
+
+/// Ticks between two decisions.
+const INTERVAL: u32 = 3;
+/// Seconds until something new on the ground is noticed.
+const REACTION: f32 = 0.25;
+/// Units this close to an attacked commander, and this close to the attacker, join in.
+const HELPERS: f32 = 24.0;
+const HELPERS_REACH: f32 = 25.0;
+/// How often a unit really hits, and how often a commander does.
+const UNIT_SHARE: f32 = 0.5;
+/// Extra strength for each ability that is ready.
+const READY: f32 = 0.18;
+/// How many units a commander is worth as a target.
+const WORTH: f32 = 6.0;
+
+struct Foe {
+    id: UnitId,
+    place: Vec2,
+    way: Vec2,
+    /// Health points with the shield.
+    health: f32,
+    share: f32,
+    range: f32,
+    distance: f32,
+}
+
+struct Scene {
+    id: UnitId,
+    player: usize,
+    team: u8,
+    kind: Kind,
+    place: Vec2,
+    share: f32,
+    range: f32,
+    foe: Option<Foe>,
+    /// Enemy units in sight, up to 45 m away.
+    units: Vec<Vec2>,
+    /// Seconds until one of the two would be dead if they fought now.
+    to_kill: f32,
+    to_die: f32,
+}
+
+impl Scene {
+    fn count(&self, at: Vec2, radius: f32) -> usize {
+        self.units
+            .iter()
+            .filter(|q| q.distance(at) < radius)
+            .count()
+    }
+
+    /// It would win, with a little to spare.
+    fn is_good(&self) -> bool {
+        self.foe.is_some() && self.to_kill * 1.15 < self.to_die && self.share > 0.3
+    }
+
+    fn is_bad(&self) -> bool {
+        self.foe.is_some() && self.to_die < self.to_kill
+    }
+
+    /// The enemy commander, if it is close enough.
+    fn foe_within(&self, range: f32) -> Option<&Foe> {
+        self.foe.as_ref().filter(|foe| foe.distance < range)
+    }
+}
+
+/// Damage per second of its attacks.
+fn attack(kind: Kind) -> f32 {
+    let weapon = kind.stats().weapon.as_ref();
+    weapon.map_or(0.0, |weapon| weapon.damage / weapon.reload)
+}
+
+fn range(kind: Kind) -> f32 {
+    kind.stats().weapon.as_ref().map_or(0.0, |w| w.range)
+}
+
+impl World {
+    /// Health points, with the shield.
+    fn toughness(&self, id: UnitId) -> f32 {
+        let i = self.slot(id);
+        self.units[i].health.max(0.0) + self.players[self.owner(id) as usize].hero.shield
+    }
+
+    fn survey(&self, player: usize) -> Option<Scene> {
+        let id = self.commander(player)?;
+        let (i, place, team) = (self.slot(id), self.position(id), self.team(id));
+        let kind = self.kind(id);
+        let mut units = Vec::new();
+        let mut foe: Option<Foe> = None;
+        for (k, &other) in self.ids.iter().enumerate() {
+            let body = &self.bodies[k];
+            let q = self.position[k];
+            let distance = q.distance(place);
+            if body.team == team || distance > 45.0 || !self.is_seen(team as usize, other) {
+                continue;
+            }
+            if !body.kind.is_commander() {
+                if body.kind.is_mobile() {
+                    units.push(q);
+                }
+                continue;
+            }
+            if foe.as_ref().is_none_or(|foe| distance < foe.distance) {
+                foe = Some(Foe {
+                    id: other,
+                    place: q,
+                    way: self.velocity[k],
+                    health: self.toughness(other),
+                    share: self.health(other),
+                    range: range(body.kind),
+                    distance,
+                });
+            }
+        }
+        let weapon = kind.stats().weapon.as_ref()?;
+        let (mut to_kill, mut to_die) = (f32::INFINITY, f32::INFINITY);
+        if let Some(foe) = &foe {
+            let hero = &self.players[player].hero;
+            let ready = hero.cooldowns.iter().filter(|&&left| left <= 0.5).count() as f32;
+            let progress = &self.players[player].progress;
+            let mine = attack(kind) * hero.power().max(1.0) * progress.damage();
+            to_kill = foe.health / (mine * (1.0 + READY * ready));
+            let owner = self.owner(foe.id) as usize;
+            let theirs = attack(self.kind(foe.id)) * self.players[owner].progress.damage();
+            // Nobody knows what the other one has ready.
+            let mut danger = theirs * (1.0 + READY * 2.0);
+            for (k, body) in self.bodies.iter().enumerate() {
+                let q = self.position[k];
+                let joins = body.team != team
+                    && body.kind.is_wave_unit()
+                    && q.distance(foe.place) < HELPERS
+                    && q.distance(place) < HELPERS_REACH;
+                if joins {
+                    danger += attack(body.kind) * UNIT_SHARE;
+                } else if body.team != team
+                    && body.kind == Kind::Bastion
+                    && q.distance(foe.place) < range(Kind::Bastion) + 2.0
+                {
+                    danger += 600.0;
+                }
+            }
+            to_die = self.toughness(id) / danger;
+        }
+        Some(Scene {
+            id,
+            player,
+            team,
+            kind,
+            place,
+            share: self.health(id),
+            range: self.weapon_range(i, weapon),
+            foe,
+            units,
+            to_kill,
+            to_die,
+        })
+    }
+
+    /// Where to step to get out of something dangerous.
+    fn escape(&self, scene: &Scene) -> Option<Vec2> {
+        let (p, radius) = (scene.place, scene.kind.stats().radius);
+        let zones = self.zones.iter().filter(|zone| zone.team != scene.team);
+        for zone in zones {
+            let is_harmful = matches!(
+                zone.kind,
+                ZoneKind::Warning
+                    | ZoneKind::Falling
+                    | ZoneKind::Storm
+                    | ZoneKind::LastHour
+                    | ZoneKind::Lava
+            );
+            let out = zone.radius + radius + 0.8;
+            if is_harmful && zone.age > REACTION && zone.position.distance(p) < out {
+                let way = (p - zone.position).normalize_or(self.homeward(scene));
+                return Some(zone.position + way * (out + 2.0));
+            }
+        }
+        for shot in self.ability_shots() {
+            if shot.team == scene.team {
+                continue;
+            }
+            let from = Vec2::new(shot.position.x, shot.position.z);
+            let velocity = Vec2::new(shot.velocity.x, shot.velocity.z);
+            let way = velocity.normalize_or_zero();
+            let ahead = (p - from).dot(way);
+            let side = (p - from).perp_dot(way);
+            let seconds = ahead / velocity.length().max(1.0);
+            // What is about to hit cannot be dodged any more.
+            if ahead > 0.0 && (0.12..0.9).contains(&seconds) && side.abs() < radius + 2.2 {
+                let step = if side > 0.0 { -way.perp() } else { way.perp() };
+                return Some(p + step * (radius + 4.0));
+            }
+        }
+        None
+    }
+
+    fn homeward(&self, scene: &Scene) -> Vec2 {
+        (self.home(scene.team as usize) - scene.place).normalize_or(Vec2::X)
+    }
+
+    /// The best place for an ability: as many units as possible, or a commander that is
+    /// aimed at where it will be. With how much is hit there.
+    fn best_place(&self, scene: &Scene, ability: Ability, delay: f32) -> Option<(Vec2, f32)> {
+        let (p, reach) = (scene.place, ability.range());
+        let is_line = ability.aim() == Aim::Line;
+        let radius = ability.radius() + if is_line { 1.0 } else { 0.5 };
+        let foe = scene.foe.as_ref().map(|foe| {
+            let delay = if is_line { foe.distance * delay } else { delay };
+            (foe.place + foe.way * delay * 0.8, WORTH)
+        });
+        let value = |at: Vec2| {
+            let hits = |q: Vec2| {
+                if is_line {
+                    let way = (at - p).normalize_or(Vec2::X);
+                    let along = (q - p).dot(way);
+                    (0.0..reach).contains(&along) && (q - p).perp_dot(way).abs() < radius
+                } else {
+                    q.distance(at) < radius
+                }
+            };
+            let units = scene.units.iter().filter(|&&q| hits(q)).count() as f32;
+            units
+                + foe
+                    .filter(|&(q, _)| hits(q))
+                    .map_or(0.0, |(_, worth)| worth)
+        };
+        let step = 1 + scene.units.len() / 24;
+        let spots = scene.units.iter().step_by(step).copied();
+        spots
+            .chain(foe.map(|(q, _)| q))
+            .filter(|q| q.distance(p) < reach)
+            .map(|q| (q, value(q)))
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
+    /// Cast at the best place if that is worth it.
+    fn cast_at_best(&mut self, scene: &Scene, ability: Ability, delay: f32, worth: f32) -> bool {
+        if self.players[scene.player].hero.cooldowns[ability.slot()] > 0.0 {
+            return false;
+        }
+        let Some((at, value)) = self.best_place(scene, ability, delay) else {
+            return false;
+        };
+        if value >= worth {
+            self.cast(scene.id, ability, at);
+        }
+        value >= worth
+    }
+
+    fn use_abilities(&mut self, scene: &Scene, is_leaving: bool) {
+        let (id, p) = (scene.id, scene.place);
+        let home = p + self.homeward(scene) * 18.0;
+        let is_hit = self.seconds_since_hit(id) < 0.6;
+        let foe = scene.foe.as_ref().map(|foe| (foe.place, foe.distance));
+        let foe_share = scene.foe.as_ref().map_or(1.0, |foe| foe.share);
+        let is_close = |range: f32| foe.is_some_and(|(_, distance)| distance < range);
+        let is_good = scene.is_good() && !is_leaving;
+        // Going after someone who gets away, or finishing it.
+        let chases = |range: f32| {
+            is_good && foe.is_some_and(|(_, d)| d < range && (d > scene.range || foe_share < 0.35))
+        };
+        let foe_at = foe.map_or(p, |(q, _)| q);
+        // The big one: for a fight that counts, or a crowd.
+        let big = if is_good && foe_share < 0.8 {
+            5.0
+        } else {
+            11.0
+        };
+        match scene.kind {
+            Kind::Kiln => {
+                self.cast_at_best(scene, Ability::SlagShot, 1.0 / 44.0, 3.0);
+                self.cast_at_best(scene, Ability::Eruption, 0.9, big);
+                if is_hit && (is_close(24.0) || scene.count(p, 24.0) >= 5) {
+                    self.cast(id, Ability::Stoke, p);
+                }
+                if is_leaving && is_close(28.0) {
+                    self.cast(id, Ability::PistonDash, home);
+                } else if chases(scene.range + 10.0) {
+                    self.cast(id, Ability::PistonDash, foe_at);
+                }
+            }
+            Kind::Barrow => {
+                let food: f32 = self
+                    .wrecks()
+                    .iter()
+                    .filter(|wreck| wreck.position.distance(p) < Ability::Devour.radius())
+                    .map(|wreck| wreck.metal)
+                    .sum();
+                let lane = self.allies_around(scene, Ability::Devour.radius());
+                let helps = lane >= 5 && scene.units.len() >= 4;
+                if helps || scene.share < 0.8 && food > 40.0 || scene.share < 0.5 && is_hit {
+                    self.cast(id, Ability::Devour, p);
+                }
+                if is_good
+                    && let Some(foe) = scene.foe_within(Ability::Hook.range() - 1.0)
+                    && foe.distance > 7.0
+                {
+                    let at = foe.place + foe.way * foe.distance / 42.0;
+                    self.cast(id, Ability::Hook, at);
+                }
+                if is_leaving && is_close(26.0) || chases(30.0) || scene.count(p, 9.0) >= 5 {
+                    self.cast(id, Ability::Stampede, p);
+                }
+                if self.charge(scene.player) > 0.5 {
+                    self.cast_at_best(scene, Ability::Avalanche, 0.9, big);
+                }
+            }
+            Kind::Shrike => {
+                let patience = self.charge(scene.player);
+                if patience > 0.55 || foe_share < 0.25 {
+                    self.cast_at_best(scene, Ability::Lance, 1.0 / 80.0, 5.0);
+                }
+                if let Some(foe) = scene.foe_within(Ability::Verdict.range())
+                    && foe.share < 0.5
+                {
+                    self.cast(id, Ability::Verdict, foe.place);
+                }
+                if chases(Ability::Pounce.range()) {
+                    self.cast(id, Ability::Pounce, foe_at);
+                } else if !is_leaving && scene.share > 0.6 && !scene.is_bad() {
+                    self.cast_at_best(scene, Ability::Pounce, 0.0, 5.0);
+                } else if is_leaving && is_close(22.0) {
+                    self.cast(id, Ability::Pounce, home);
+                }
+                let lane = self.allies_around(scene, 14.0);
+                let calls = lane >= 6 && scene.count(p, 28.0) >= 5;
+                if calls || is_hit && (is_leaving || scene.share < 0.6) {
+                    self.cast(id, Ability::Cloak, p);
+                }
+            }
+            Kind::Paragon => {
+                self.cast_at_best(scene, Ability::Decree, 0.0, 3.0);
+                let around = self.allies_around(scene, Ability::ShieldWall.radius());
+                if is_hit && (around >= 5 || is_close(22.0)) {
+                    self.cast(id, Ability::ShieldWall, p);
+                }
+                if is_leaving && is_close(28.0) {
+                    self.cast(id, Ability::Advance, home);
+                } else if chases(scene.range + 10.0) || around >= 8 && scene.units.len() >= 6 {
+                    let ahead = scene.units.first().copied().unwrap_or(foe_at);
+                    self.cast(id, Ability::Advance, p + (ahead - p).clamp_length_max(8.0));
+                }
+                let (at, count) = self.best_miracle(id);
+                if count >= 8 {
+                    self.cast(id, Ability::Miracle, at);
+                }
+            }
+            Kind::Tempest => {
+                self.cast_at_best(scene, Ability::BallLightning, 1.0 / 20.0, 3.0);
+                self.cast_at_best(scene, Ability::Storm, 0.5, big - 2.0);
+                let reach = Ability::StaticField.radius();
+                let lane = self.allies_around(scene, reach);
+                let charges = lane >= 5 && scene.units.len() >= 4;
+                if charges || is_close(reach) || scene.count(p, reach) >= 3 {
+                    self.cast(id, Ability::StaticField, p);
+                }
+                if is_leaving && is_close(26.0) {
+                    self.cast(id, Ability::Flicker, home);
+                } else if chases(scene.range + 10.0) {
+                    self.cast(
+                        id,
+                        Ability::Flicker,
+                        p + (foe_at - p).clamp_length_max(10.0),
+                    );
+                }
+            }
+            Kind::Toll => {
+                self.cast_at_best(scene, Ability::Knell, 1.0, 3.0);
+                self.cast_at_best(scene, Ability::LastHour, 1.0, big);
+                let lane = self.allies_around(scene, Ability::Peal.radius());
+                let steadies = lane >= 5 && scene.count(p, 34.0) >= 4;
+                if steadies || is_close(12.0) || scene.count(p, 11.0) >= 4 {
+                    self.cast(id, Ability::Peal, p);
+                }
+                if is_close(if is_leaving { 26.0 } else { 9.0 }) {
+                    self.cast(id, Ability::Haul, home);
+                }
+            }
+            Kind::Brood => {
+                if is_good && is_close(Ability::Swarm.range()) {
+                    self.cast(id, Ability::Swarm, foe_at);
+                } else {
+                    self.cast_at_best(scene, Ability::Swarm, 0.5, 3.0);
+                }
+                if !scene.units.is_empty() || foe.is_some() {
+                    self.cast(id, Ability::Clutch, p);
+                }
+                self.cast_at_best(scene, Ability::Hive, 0.0, big - 4.0);
+                if is_leaving && is_close(26.0) {
+                    self.cast(id, Ability::Skitter, home);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn allies_around(&self, scene: &Scene, radius: f32) -> usize {
+        let bodies = self.bodies.iter().zip(&self.position);
+        bodies
+            .filter(|(body, q)| {
+                body.team == scene.team
+                    && body.kind.is_wave_unit()
+                    && q.distance(scene.place) < radius
+            })
+            .count()
+    }
+
+    /// Fight with the commander of a player. True if that decides where it goes.
+    pub(crate) fn fight_well(&mut self, player: usize, is_leaving: bool) -> bool {
+        if !(self.tick + player as u32).is_multiple_of(INTERVAL) {
+            // Keep doing the same.
+            return self.players[player].hero.is_in_fight;
+        }
+        let is_in_fight = self.decide_fight(player, is_leaving);
+        self.players[player].hero.is_in_fight = is_in_fight;
+        is_in_fight
+    }
+
+    fn decide_fight(&mut self, player: usize, is_leaving: bool) -> bool {
+        let Some(scene) = self.survey(player) else {
+            return false;
+        };
+        if self.is_dashing(player) || self.recall_seconds(player) > 0.0 {
+            return true;
+        }
+        self.use_abilities(&scene, is_leaving);
+        if self.is_dashing(player) {
+            return true;
+        }
+        let (id, p) = (scene.id, scene.place);
+        if let Some(place) = self.escape(&scene) {
+            self.order_move(&[id], place, false);
+            return true;
+        }
+        let home = self.homeward(&scene);
+        // Out of the reach of bastions, unless others take the shots.
+        if self.locks().any(|lock| lock.victim == id) {
+            let place = crate::bot::careful(self, id, p);
+            if place != p {
+                self.order_move(&[id], place, false);
+                return true;
+            }
+        }
+        if is_leaving {
+            return false;
+        }
+        // A whole wave is angry: let it calm down.
+        let angry = self.units.iter().zip(&self.bodies);
+        let angry = angry
+            .filter(|(unit, body)| {
+                body.team != scene.team && body.kind.is_wave_unit() && unit.gun.target == Some(id)
+            })
+            .count();
+        let Some(foe) = &scene.foe else {
+            if angry >= 5 && self.allies_around(&scene, 18.0) < angry {
+                self.order_move(&[id], p + home * 10.0, false);
+                return true;
+            }
+            return false;
+        };
+        let weapon = scene.kind.stats().weapon.as_ref();
+        let reload = weapon.map_or(1.0, |weapon| weapon.reload);
+        let since = self.players[player].hero.since_attack;
+        // Time to walk between two attacks. Toll has to stand.
+        let has_time = since > 0.05 && since < reload - 0.3 && scene.kind != Kind::Toll;
+        let is_finish = foe.share < 0.3 && scene.to_kill < scene.to_die * 1.5;
+        if (scene.is_good() || is_finish) && foe.distance < scene.range + 14.0 {
+            let goal = crate::bot::careful(self, id, foe.place);
+            if goal != foe.place && scene.to_kill > 2.5 {
+                // Not worth a dive.
+                return false;
+            }
+            if has_time && foe.distance < scene.range + 1.0 {
+                let away = (p - foe.place).normalize_or(home);
+                // Around it, and as far as the own weapon allows.
+                let side = if (self.tick / (TICK_RATE * 3 / 2)).is_multiple_of(2) {
+                    1.0
+                } else {
+                    -1.0
+                };
+                let wanted = if scene.range > foe.range + 1.0 {
+                    scene.range - 1.0
+                } else {
+                    (scene.range - 2.0).min(foe.distance)
+                };
+                let step = away * (wanted - foe.distance) + away.perp() * side * 3.0;
+                self.order_move(&[id], p + step.clamp_length(2.0, 5.0), false);
+            } else {
+                self.order_attack(&[id], foe.id);
+            }
+            return true;
+        }
+        if scene.is_bad() && foe.distance < foe.range + 4.0 {
+            // Shoot back only from where it cannot be hit.
+            if scene.range > foe.range + 2.0 && foe.distance > foe.range + 0.5 && !has_time {
+                self.order_attack(&[id], foe.id);
+            } else {
+                let away = (p - foe.place).normalize_or(home) + home;
+                let place = p + away.normalize_or(home) * 7.0;
+                self.order_move(&[id], place, false);
+            }
+            return true;
+        }
+        false
+    }
+}

@@ -25,7 +25,7 @@ const DECREE_DAMAGE: f32 = 260.0;
 const BRAND_SECONDS: f32 = 5.0;
 const WALL_SECONDS: f32 = 4.0;
 const HASTE_SECONDS: f32 = 3.5;
-pub(crate) const ADVANCE_DAMAGE: f32 = 180.0;
+pub(crate) const ADVANCE_DAMAGE: f32 = 175.0;
 pub(crate) const MIRACLE_DELAY: f32 = 1.0;
 /// Who fell longer ago stays dead.
 const MIRACLE_SECONDS: f32 = 25.0;

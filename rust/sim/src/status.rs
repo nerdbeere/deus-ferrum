@@ -15,9 +15,13 @@ pub enum Status {
     Hastened,
     /// Moves slower.
     Slowed,
+    /// Armored with scrap, or steadied by a bell: takes less damage.
+    Plated,
+    /// Repaired bit by bit.
+    Nursed,
 }
 
-const COUNT: usize = 6;
+const COUNT: usize = 8;
 
 /// Until which tick each of them lasts.
 #[derive(Clone, Copy, Default)]
@@ -38,6 +42,8 @@ impl Statuses {
         let mut factor = 1.0;
         if self.has(Status::Walled, now) {
             factor *= 0.45;
+        } else if self.has(Status::Plated, now) {
+            factor *= 0.7;
         } else if self.has(Status::Guarded, now) {
             factor *= 0.85;
         }

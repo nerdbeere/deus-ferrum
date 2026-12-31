@@ -24,6 +24,7 @@ mod shrike;
 mod sleeper;
 mod stats;
 mod status;
+mod tactics;
 mod tempest;
 mod toll;
 pub mod view;

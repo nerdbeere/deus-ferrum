@@ -20,7 +20,8 @@ var _update_button: Button
 var _wait := 0.0
 
 var _solo: MatchOptions
-var _solo_commander := CommanderChoice.new()
+var _solo_commander := CommanderCard.new()
+var _select := CommanderSelect.new()
 var _solo_choice := { "map": 0, "fog": true, "size": 1 }
 var _size_label: Label
 var _found: VBoxContainer
@@ -29,7 +30,7 @@ var _shown_matches: Array = []
 var _online := OnlinePage.new()
 
 var _lobby_options: MatchOptions
-var _lobby_commander := CommanderChoice.new()
+var _lobby_commander := CommanderCard.new()
 var _teams: Array[VBoxContainer] = []
 var _start: Button
 var _fill: Button
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_message.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
 	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_add_corner()
+	add_child(_select)
 
 
 func _process(delta: float) -> void:
@@ -71,6 +73,7 @@ func _process(delta: float) -> void:
 		# Stays as it is behind the closing curtain. Afterwards there is an ordinary lobby.
 		_quick_start = {}
 		_shown_lobby = {}
+		_select.hide()
 		return
 	if not is_visible_in_tree():
 		return
@@ -86,6 +89,7 @@ func _process(delta: float) -> void:
 	else:
 		# The next lobby may look just like the last one.
 		_shown_lobby = {}
+		_select.show_teams([])
 		if phase == Session.OFFLINE:
 			_quick_start = {}
 	if session.is_returning():
@@ -102,7 +106,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby"]:
+	if not _select.visible and event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby"]:
 		_open("")
 		get_viewport().set_input_as_handled()
 
@@ -192,10 +196,7 @@ func _add_entry(name: String, text: String, hint: String, action: Callable) -> v
 func _build_solo() -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
-	_solo_commander.chosen.connect(func(kind: int) -> void:
-		Commanders.prefer(kind)
-		_show_solo()
-	)
+	_solo_commander.pressed.connect(_select_solo.bind("Choose"))
 	column.add_child(_solo_commander)
 	_solo = MatchOptions.create(session)
 	_solo.custom_minimum_size = Vector2(590, 0)
@@ -218,7 +219,7 @@ func _build_solo() -> Control:
 	var battle := Style.button("Endless battle", _start_battle)
 	battle.tooltip_text = "5,000 units that never stop fighting, to test the engine."
 	row.add_child(battle)
-	var start := Style.button("Fight", _start_solo)
+	var start := Style.button("Fight", _select_solo.bind("Fight"))
 	start.custom_minimum_size = Vector2(150, 0)
 	row.add_child(start)
 	column.ready.connect(_show_solo)
@@ -239,6 +240,16 @@ func _show_solo() -> void:
 	_solo_commander.display(Commanders.preferred())
 	_solo.display(_solo_choice, true)
 	_size_label.text = "%d vs %d" % [_solo_choice.size, _solo_choice.size]
+
+
+## Choose a commander, and with "Fight" start right after.
+func _select_solo(confirm: String) -> void:
+	_select.open(Commanders.preferred(), confirm, func(kind: int) -> void:
+		Commanders.prefer(kind)
+		_show_solo()
+		if confirm == "Fight":
+			_start_solo()
+	)
 
 
 func _start_solo() -> void:
@@ -326,7 +337,7 @@ func _build_lobby() -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	row.add_child(column)
-	_lobby_commander.chosen.connect(_choose_in_lobby)
+	_lobby_commander.pressed.connect(func() -> void: _select.open(Commanders.preferred(), "Choose", _choose_in_lobby))
 	column.add_child(_lobby_commander)
 	_lobby_options = MatchOptions.create(session)
 	_lobby_options.custom_minimum_size = Vector2(560, 0)
@@ -383,6 +394,7 @@ func _update_lobby() -> void:
 	if lobby.is_empty() or lobby == _shown_lobby:
 		return
 	_shown_lobby = lobby
+	_select.show_teams(lobby.slots if _quick_start.is_empty() else [])
 	var sizes := [0, 0]
 	for i: int in lobby.slots.size():
 		var slot: Dictionary = lobby.slots[i]
@@ -442,7 +454,7 @@ func _prepare_quick_start(lobby: Dictionary, sizes: Array) -> void:
 
 func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
 	var row := HBoxContainer.new()
-	var crest := CommanderChoice.crest(slot.commander, 24)
+	var crest := CommanderCard.crest(slot.commander, 24)
 	crest.mouse_filter = Control.MOUSE_FILTER_STOP
 	crest.tooltip_text = Commanders.of(slot.commander).title
 	row.add_child(crest)
@@ -451,8 +463,7 @@ func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
 		crest.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		crest.gui_input.connect(func(event: InputEvent) -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				var kinds := Commanders.LIST.keys()
-				session.set_commander(index, kinds[(kinds.find(slot.commander) + 1) % kinds.size()])
+				_select.open(slot.commander, "Choose for %s" % slot.name, func(kind: int) -> void: session.set_commander(index, kind))
 		)
 	var label := Style.label(slot.name, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

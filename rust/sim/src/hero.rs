@@ -145,7 +145,7 @@ impl Ability {
     }
 
     /// Which of the four keys it is on.
-    fn slot(self) -> usize {
+    pub(crate) fn slot(self) -> usize {
         self as usize % 4
     }
 
@@ -187,11 +187,11 @@ impl Ability {
             Ability::Eruption => (40.0, 38.0, 10.0),
             Ability::Hook => (9.0, 24.0, 1.2),
             Ability::Devour => (14.0, 0.0, 12.0),
-            Ability::Stampede => (11.0, 0.0, 3.2),
+            Ability::Stampede => (11.0, 0.0, 4.6),
             Ability::Avalanche => (45.0, 34.0, 9.0),
-            Ability::Lance => (5.0, 38.0, 1.0),
+            Ability::Lance => (5.0, 38.0, 1.8),
             Ability::Cloak => (14.0, 0.0, 3.0),
-            Ability::Pounce => (11.0, 20.0, 4.5),
+            Ability::Pounce => (11.0, 20.0, 6.0),
             Ability::Verdict => (42.0, 32.0, 5.0),
             Ability::Decree => (7.0, 32.0, 1.6),
             Ability::ShieldWall => (15.0, 0.0, 15.0),
@@ -205,8 +205,8 @@ impl Ability {
             Ability::Peal => (12.0, 0.0, 13.0),
             Ability::Haul => (11.0, 18.0, 2.6),
             Ability::LastHour => (55.0, 75.0, 13.0),
-            Ability::Swarm => (6.0, 40.0, 5.0),
-            Ability::Clutch => (14.0, 0.0, 4.0),
+            Ability::Swarm => (6.0, 40.0, 6.0),
+            Ability::Clutch => (14.0, 0.0, 14.0),
             Ability::Skitter => (10.0, 15.0, 3.5),
             Ability::Hive => (50.0, 28.0, 5.0),
         }
@@ -235,15 +235,15 @@ const HEAT_DECAY: f32 = 6.0;
 const ATTACK_HEAT: f32 = 6.0;
 
 const SLAG_SPEED: f32 = 44.0;
-const SLAG_DAMAGE: f32 = 340.0;
+const SLAG_DAMAGE: f32 = 300.0;
 const SLAG_BURST: f32 = 4.5;
 const STOKE_SECONDS: f32 = 5.0;
-const STOKE_SHIELD: f32 = 2500.0;
+const STOKE_SHIELD: f32 = 2200.0;
 const DASH_SPEED: f32 = 46.0;
-const DASH_DAMAGE: f32 = 250.0;
+const DASH_DAMAGE: f32 = 220.0;
 const ERUPTION_DELAY: f32 = 0.9;
-const ERUPTION_DAMAGE: f32 = 1800.0;
-const LAVA_DAMAGE: f32 = 160.0;
+const ERUPTION_DAMAGE: f32 = 1580.0;
+const LAVA_DAMAGE: f32 = 140.0;
 
 pub const BUILD_RANGE: f32 = 18.0;
 /// Factories have to be this close to the Core.
@@ -302,6 +302,8 @@ pub(crate) struct Hero {
     pub auto_attack: bool,
     /// Its last order was to attack.
     pub is_engaged: bool,
+    /// Of bots: the fight decides where it goes, not the lane.
+    pub is_in_fight: bool,
     /// Seconds until it is home, or 0 when it is not on its way.
     pub recall: f32,
 }
@@ -335,6 +337,7 @@ impl Hero {
             plan: None,
             auto_attack: true,
             is_engaged: false,
+            is_in_fight: false,
             recall: 0.0,
         }
     }
@@ -670,7 +673,7 @@ impl World {
             Ability::Lance => self.throw_lance(owner as usize, i, direction),
             Ability::Cloak => {
                 hero.cloak = CLOAK_SECONDS * power;
-                self.effect(EffectKind::Repair, p, 0.4, 3.0, team);
+                self.call_hunt(i, power);
             }
             Ability::Pounce => {
                 let to = p + offset.clamp_length_max(ability.range());

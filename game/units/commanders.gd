@@ -11,6 +11,13 @@ const AMBER := Color(0.93, 0.66, 0.18)
 const LIST := {
 	GameSim.KILN: {
 		"name": "Kiln",
+		"role": "Fighter",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 4, "Toughness": 4, "Against waves": 5, "For the team": 3, "Speed": 2 },
+		"difficulty": 1,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1],
+		"clears": [0],
 		"title": "Kiln, the Walking Foundry",
 		"summary": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
 		"charge_colors": [Color(0.75, 0.22, 0.06), Color(1.0, 0.72, 0.25)],
@@ -50,6 +57,13 @@ const LIST := {
 	},
 	GameSim.BARROW: {
 		"name": "Barrow",
+		"role": "Brawler",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 3, "Toughness": 5, "Against waves": 3, "For the team": 3, "Speed": 4 },
+		"difficulty": 2,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1],
+		"clears": [2],
 		"title": "Barrow, the Wreck Eater",
 		"summary": "Lives off wrecks. Weak when empty, hard to stop when full.",
 		"charge_colors": [Color(0.42, 0.36, 0.30), BONE],
@@ -68,13 +82,13 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.DEVOUR,
-				"tip": "Devour\nSwallows all wrecks around Barrow at once and repairs it,\nmore so the more there is to eat.",
+				"tip": "Devour\nSwallows all wrecks around Barrow and repairs it. Allies nearby\nget plates from the scrap: a third less damage for 5 seconds.",
 				"accent": BONE,
 				"sound": "crash",
 			},
 			{
 				"symbol": SkillButton.Symbol.STAMPEDE,
-				"tip": "Stampede\nRuns much faster for 3 seconds and tramples enemies nearby.",
+				"tip": "Stampede\nRuns much faster for 3 seconds and tramples everyone in its way,\nright through a wave.",
 				"accent": BONE,
 				"sound": "dash",
 			},
@@ -88,6 +102,13 @@ const LIST := {
 	},
 	GameSim.SHRIKE: {
 		"name": "Shrike",
+		"role": "Hunter",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 5, "Toughness": 2, "Against waves": 3, "For the team": 3, "Speed": 5 },
+		"difficulty": 3,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1],
+		"clears": [0, 2],
 		"title": "Shrike, the Impaler",
 		"summary": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
 		"charge_colors": [Color(0.35, 0.12, 0.15), BLOOD],
@@ -100,19 +121,19 @@ const LIST := {
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.LANCE,
-				"tip": "Lance\nGoes through everything in a line.\nHurts giants and commanders most.",
+				"tip": "Lance\nA wide lance that goes through a whole wave.\nHurts giants and commanders most.",
 				"accent": BLOOD,
 				"sound": "lance",
 			},
 			{
 				"symbol": SkillButton.Symbol.CLOAK,
-				"tip": "Cloak\nFaster, and hidden from sight and radar for 6 seconds. Ends when\nShrike attacks, uses an ability or gets hurt. Enemies very close\nsee it anyway. Cloaked, it only attacks when told to.",
+				"tip": "Call of the Hunt\nAllies nearby charge: faster, and quicker with their weapons.\nShrike itself vanishes for 6 seconds, until it attacks, uses an\nability or gets hurt. Enemies very close see it anyway.",
 				"accent": BLOOD,
 				"sound": "cloak",
 			},
 			{
 				"symbol": SkillButton.Symbol.POUNCE,
-				"tip": "Pounce\nLeaps to a place, also over cliffs, and hurts enemies where it\nlands. Half of its patience comes back.",
+				"tip": "Pounce\nLeaps to a place, also over cliffs, and crushes a group of units\nwhere it lands. Half of its patience comes back.",
 				"accent": BLOOD,
 				"sound": "dash",
 			},
@@ -126,6 +147,13 @@ const LIST := {
 	},
 	GameSim.PARAGON: {
 		"name": "Paragon",
+		"role": "Guardian",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 3, "Toughness": 3, "Against waves": 3, "For the team": 5, "Speed": 3 },
+		"difficulty": 1,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1, 2],
+		"clears": [0],
 		"title": "Paragon, the Standard Bearer",
 		"summary": "As strong as the army around it. Protects it, and brings back the fallen.",
 		"charge_colors": [Color(0.40, 0.34, 0.22), GOLD],
@@ -164,6 +192,13 @@ const LIST := {
 	},
 	GameSim.TEMPEST: {
 		"name": "Tempest",
+		"role": "Skirmisher",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 4, "Toughness": 3, "Against waves": 4, "For the team": 3, "Speed": 5 },
+		"difficulty": 3,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1],
+		"clears": [0, 1],
 		"title": "Tempest, the Caged Storm",
 		"summary": "Throws lightning into crowds. Has to keep moving to stay charged.",
 		"charge_colors": [Color(0.16, 0.22, 0.42), STORM],
@@ -182,7 +217,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.STATIC_FIELD,
-				"tip": "Static Field\nShields Tempest for 4 seconds. Hurts enemies around it and\nhalves their speed for 3 seconds.",
+				"tip": "Static Field\nCharges allies nearby: they move and fire faster for 4 seconds.\nShields Tempest, hurts enemies around it and slows them.",
 				"accent": STORM,
 				"sound": "",
 			},
@@ -202,6 +237,13 @@ const LIST := {
 	},
 	GameSim.TOLL: {
 		"name": "Toll",
+		"role": "Siege",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 4, "Toughness": 2, "Against waves": 5, "For the team": 3, "Speed": 1 },
+		"difficulty": 2,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1],
+		"clears": [0],
 		"title": "Toll, the Siege Bell",
 		"summary": "Digs in and outranges everything. Slow, and helpless on the move.",
 		"charge_colors": [Color(0.26, 0.29, 0.32), STEEL],
@@ -220,7 +262,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.PEAL,
-				"tip": "Peal\nRings its bell: throws all enemies around it back\nand slows them.",
+				"tip": "Peal\nRings its bell: throws enemies back and slows them. Allies who\nhear it stand firm: a third less damage for 5 seconds.",
 				"accent": STEEL,
 				"sound": "toll",
 			},
@@ -240,6 +282,13 @@ const LIST := {
 	},
 	GameSim.BROOD: {
 		"name": "Brood",
+		"role": "Summoner",
+		## From 1 to 5, for the selection.
+		"strengths": { "Attack": 3, "Toughness": 3, "Against waves": 3, "For the team": 4, "Speed": 3 },
+		"difficulty": 2,
+		## Abilities that strengthen allies, and that clear waves.
+		"helps": [1],
+		"clears": [0],
 		"title": "Brood, the Machine Mother",
 		"summary": "Never fights alone. Builds drones and sends them ahead.",
 		"charge_colors": [Color(0.36, 0.27, 0.10), AMBER],
@@ -252,13 +301,13 @@ const LIST := {
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.SWARM,
-				"tip": "Swarm\nSends all drones to a place. They return after a while.",
+				"tip": "Swarm\nSends all drones to a place. They dive on everyone there first,\nand return after a while.",
 				"accent": AMBER,
 				"sound": "order",
 			},
 			{
 				"symbol": SkillButton.Symbol.CLUTCH,
-				"tip": "Clutch\nFive more drones at once, up to fourteen in all.",
+				"tip": "Clutch\nFive more drones at once, up to fourteen in all.\nAllies nearby are repaired for 5 seconds.",
 				"accent": AMBER,
 				"sound": "",
 			},

@@ -106,11 +106,11 @@ Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an en
 
 | | Cooldown | Range | Effect |
 |---|---:|---:|---|
-| Attack | 0.55 s | 21 m | 220 damage |
-| Q Slag Shot | 4 s | 30 m | 340 damage, burst radius 4.5 m |
-| W Stoke | 12 s | 15 m around | 2,500 shield; allies move 25% and fire 50% faster for 5 s |
-| E Piston Dash | 7 s | 14 m | 250 damage |
-| R Eruption | 40 s | 38 m | 1,800 damage within 10 m after 0.9 s, then lava for 4 s |
+| Attack | 0.55 s | 21 m | 195 damage |
+| Q Slag Shot | 4 s | 30 m | 300 damage, burst radius 4.5 m |
+| W Stoke | 12 s | 15 m around | 2,200 shield; allies move 25% and fire 50% faster for 5 s |
+| E Piston Dash | 7 s | 14 m | 220 damage |
+| R Eruption | 40 s | 38 m | 1,580 damage within 10 m after 0.9 s, then lava for 4 s |
 
 Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
@@ -118,35 +118,35 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 9,700 |
+| Health | 10,600 |
 | Speed | 7.2 m/s |
-| Attack | 225 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Attack | 245 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
 | With a full hopper | 20% less damage taken, attacks 60% stronger |
 | Reclaim | 5 wrecks at once within 15 m (others: within 14 m) |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Hook | 9 s | 24 m, 320 damage |
-| Devour | 14 s | 12 m, up to 250 metal; repairs 500 + 11 per metal |
-| Stampede | 11 s | 3 s at 175% speed; 150 damage every 0.3 s within 3.2 m |
-| Avalanche | 45 s | 34 m, radius 9 m; 700 damage empty to 3,000 full, after 0.9 s |
+| Hook | 9 s | 24 m, 345 damage |
+| Devour | 14 s | 12 m, up to 250 metal; repairs 545 + 11 per metal; allies take 30% less damage for 5 s |
+| Stampede | 11 s | 3 s at 175% speed; 210 damage every 0.3 s within 4.6 m |
+| Avalanche | 45 s | 34 m, radius 9 m; 760 damage empty to 3,250 full, after 0.9 s |
 
 ## Commander: Shrike
 
 | Value | Amount |
 |---|---:|
-| Health | 10,400 |
+| Health | 11,700 |
 | Speed | 8.6 m/s |
-| Attack | 420 damage, every 1.25 s, 25 m |
-| Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 160 health per second |
+| Attack | 470 damage, every 1.25 s, 25 m |
+| Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 175 health per second |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Lance | 5 s | 38 m, 450 damage, 40% more against giants and commanders; times patience |
-| Cloak | 14 s | 6 s, 30% faster |
-| Pounce | 11 s | 20 m, 280 damage within 4.5 m, half of the patience back |
-| Verdict | 42 s | 32 m, after 0.9 s; 1,200 damage plus 35% of the health already lost |
+| Lance | 5 s | 38 m, 3.6 m wide, 505 damage, 40% more against giants and commanders; times patience |
+| Call of the Hunt | 14 s | hidden for 6 s and 30% faster; allies within 14 m move 25% and fire 50% faster for 4 s, and run for the first 2 s |
+| Pounce | 11 s | 20 m, 505 damage within 6 m, half of the patience back |
+| Verdict | 42 s | 32 m, after 0.9 s; 1,340 damage plus 35% of the health already lost |
 
 ## Commander: Paragon
 
@@ -154,7 +154,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 8,700 |
 | Speed | 7.6 m/s |
-| Attack | 230 damage, every 0.8 s, 20 m |
+| Attack | 225 damage, every 0.8 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
 | With full devotion | 50% more damage dealt, 22% less taken |
 | Allies within 16 m | 15% less damage taken |
@@ -163,73 +163,75 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|---|
 | Decree | 7 s | 32 m, 260 damage; 35% more damage taken for 5 s |
 | Shield Wall | 15 s | 15 m, 55% less damage taken for 4 s |
-| Advance | 10 s | 13 m, 180 damage; allies within 16 m 60% faster for 3.5 s |
+| Advance | 10 s | 13 m, 175 damage; allies within 16 m 60% faster for 3.5 s |
 | Miracle | 75 s | 26 m, radius 12 m, after 1 s; units worth up to 130 metal of wrecks from the last 25 s, with 60% health |
 
 ## Commander: Tempest
 
 | Value | Amount |
 |---|---:|
-| Health | 12,000 |
+| Health | 13,500 |
 | Speed | 8.2 m/s |
-| Attack | 340 damage, every 0.75 s, 20 m |
+| Attack | 380 damage, every 0.75 s, 20 m |
 | Full charge | 30 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time. Every jump that finds nobody adds 18% to the first hit |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Ball Lightning | 9 s | 30 m at 11 m/s; 120 damage every 0.2 s to up to 7 enemies within 6 m |
-| Static Field | 13 s | 11 m, 260 damage, half speed for 3 s; a shield of 2,500 for 4 s |
-| Flicker | 9 s | 16 m; 260 damage within 5 m of where it was, half a charge |
-| Storm | 48 s | 34 m, radius 12 m, 6 s; 360 damage 6 times per second, but at most once per second to the same enemy (2,160 in total) |
+| Ball Lightning | 9 s | 30 m at 11 m/s; 135 damage every 0.2 s to up to 7 enemies within 6 m |
+| Static Field | 13 s | 11 m, 295 damage, half speed for 3 s; a shield of 2,850 for 4 s; allies move 25% and fire 50% faster for 4 s |
+| Flicker | 9 s | 16 m; 295 damage within 5 m of where it was, half a charge |
+| Storm | 48 s | 34 m, radius 12 m, 6 s; 405 damage 6 times per second, but at most once per second to the same enemy (2,430 in total) |
 
 ## Commander: Toll
 
 | Value | Amount |
 |---|---:|
-| Health | 9,000 |
+| Health | 10,000 |
 | Speed | 6.2 m/s |
-| Attack | 300 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
+| Attack | 330 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
 | Dug in | after 1.8 s of standing: 32 m, 30% more damage |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Knell | 6 s | 44 m, radius 6 m, 650 damage after 1 s; 30% more when dug in |
-| Peal | 12 s | 13 m, 240 damage, half speed for 2 s |
-| Haul | 11 s | 18 m, 220 damage |
-| Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 800 damage within 5.5 m |
+| Knell | 6 s | 44 m, radius 6 m, 720 damage after 1 s; 30% more when dug in |
+| Peal | 12 s | 13 m, 270 damage, half speed for 2 s; allies take 30% less damage for 5 s |
+| Haul | 11 s | 18 m, 245 damage |
+| Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 890 damage within 5.5 m |
 
 ## Commander: Brood
 
 | Value | Amount |
 |---|---:|
-| Health | 10,000 |
+| Health | 7,300 |
 | Speed | 7.4 m/s |
-| Attack | 240 damage, every 0.8 s, 18 m |
-| Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 130 health per second |
-| A drone | 400 health, 11 m/s, 32 damage every 0.35 s, 12 m |
+| Attack | 180 damage, every 0.8 s, 18 m |
+| Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 95 health per second |
+| A drone | 400 health, 11 m/s, 24 damage every 0.35 s, 12 m |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Swarm | 6 s | 40 m; drones 60% faster for 3 s, back after 7 s |
-| Clutch | 14 s | 5 drones |
-| Skitter | 10 s | 15 m, 280 damage within 3.5 m |
+| Swarm | 6 s | 40 m; 145 damage within 6 m after 0.8 s; drones 60% faster for 3 s, back after 7 s |
+| Clutch | 14 s | 5 drones; allies within 14 m regain 3% of their health per second for 5 s, commanders 1% |
+| Skitter | 10 s | 15 m, 205 damage within 3.5 m |
 | Hive | 50 s | 28 m, 9 s, a drone every 0.6 s |
 
 ## Bots against each other
 
-126 Lanes matches, every pair of commanders three times on each side (`cargo run --release -p hb-sim --example series -- 3`):
+420 matches one against one, every pair of commanders ten times on each side (`cargo run --release -p hb-sim --example series -- 10`), and 120 matches three against three with mixed teams on two lanes (`-- 120 teams`):
 
-| Commander | Wins of 36 |
-|---|---:|
-| Paragon | 26 |
-| Barrow | 24 |
-| Shrike | 18 |
-| Kiln | 16 |
-| Toll | 15 |
-| Brood | 14 |
-| Tempest | 13 |
+| Commander | Wins 1v1 | Wins 3v3 |
+|---|---:|---:|
+| Toll | 56% | 34% |
+| Brood | 55% | 59% |
+| Kiln | 50% | 51% |
+| Shrike | 48% | 50% |
+| Paragon | 48% | 54% |
+| Barrow | 47% | 68% |
+| Tempest | 47% | 34% |
 
-Bots do not play all of them equally well, so this only shows that nobody is hopeless or unbeatable. Small advantages add up in a 1v1: twice the damage of one ability moved a commander by about 5 wins of 36.
+By chance, the shares can be off by about 9 percent points in 1v1 and 10 in 3v3. So 1v1 is balanced as far as bots can tell; in teams, Barrow is too strong, Tempest and Toll too weak.
+
+Single pairings differ more, which is intended as long as everyone has good and bad ones: Kiln wins only 15% against Shrike, Paragon 15% against Toll, and Shrike 20% against Tempest.
 
 ## Supporting structures
 

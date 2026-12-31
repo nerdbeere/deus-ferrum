@@ -2,7 +2,6 @@
 //! the other base. Team 1 is fully played by this; of team 0 it only sends new units.
 //! Player 0 has to be in team 0 and player 1 in team 1.
 
-use crate::bot::fight_as_commander;
 use crate::kinds::Kind;
 use crate::world::{TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -46,7 +45,7 @@ impl Battle {
             }
             self.command_enemy(world);
         }
-        fight_as_commander(world, 1);
+        world.fight_well(1, false);
     }
 
     /// First armies, already on their way in several columns.

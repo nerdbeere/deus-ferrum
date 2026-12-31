@@ -78,7 +78,7 @@ pub enum Condition {
     Normal,
     /// Only its own team, and whoever is very close, gets to see it.
     Cloaked,
-    /// Protected by Paragon.
+    /// Protected by a commander: takes less damage.
     Walled,
     Branded,
     Slowed,
@@ -97,7 +97,7 @@ impl Condition {
         let has = |status| world.has_status(id, status);
         if world.is_cloaked(id) {
             Condition::Cloaked
-        } else if has(Status::Walled) {
+        } else if has(Status::Walled) || has(Status::Plated) {
             Condition::Walled
         } else if has(Status::Branded) {
             Condition::Branded

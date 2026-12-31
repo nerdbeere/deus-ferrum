@@ -1,6 +1,8 @@
 //! Plays every pair of commanders against each other and prints what decides matches:
 //! cargo run --release -p hb-sim --example series -- <rounds> [commander]
 //!
+//! `-- <matches> teams` plays three against three instead.
+//!
 //! Every round starts a little differently, so more of them say more.
 
 use hb_sim::glam::Vec2;
@@ -81,7 +83,74 @@ fn play(kinds: [Kind; 2], round: u32) -> Outcome {
     }
 }
 
+/// Three against three with mixed teams: who helps a team most?
+fn play_teams(count: u32) {
+    let kinds = Kind::COMMANDERS;
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::new());
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                loop {
+                    let k = next.fetch_add(1, Ordering::Relaxed);
+                    if k >= count as usize {
+                        return;
+                    }
+                    // Six different ones, another mix every time; one sits out.
+                    let mut order: Vec<usize> = (0..kinds.len()).collect();
+                    let mut dice = k as u32 * 7919 + 17;
+                    for n in (1..order.len()).rev() {
+                        dice = dice.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                        order.swap(n, (dice >> 16) as usize % (n + 1));
+                    }
+                    let seats = (0..6).map(|n| Seat {
+                        team: n as u8 % 2,
+                        commander: kinds[order[n]],
+                        is_bot: true,
+                    });
+                    let mut game = Match::new(Setup {
+                        mode: Mode::Lanes,
+                        map: MapId::TwoLanes,
+                        fog: true,
+                        rules: Default::default(),
+                        seats: seats.collect(),
+                    });
+                    while game.winner().is_none() && game.world.tick() < 35 * 60 * 30 {
+                        game.step();
+                    }
+                    let winner = game.winner();
+                    results.lock().unwrap().push((order, winner));
+                }
+            });
+        }
+    });
+    let results = results.into_inner().unwrap();
+    println!(
+        "three against three, {} matches\ncommander  wins",
+        results.len()
+    );
+    for (k, kind) in kinds.iter().enumerate() {
+        let sides = results.iter().filter_map(|(order, winner)| {
+            let place = order[..6].iter().position(|&other| other == k)?;
+            Some(*winner == Some(place as u8 % 2))
+        });
+        let sides: Vec<bool> = sides.collect();
+        let wins = sides.iter().filter(|&&won| won).count();
+        let share = wins as f32 * 100.0 / sides.len().max(1) as f32;
+        println!(
+            "{:9} {wins:3} of {:3}  {share:3.0}%",
+            format!("{kind:?}"),
+            sides.len()
+        );
+    }
+}
+
 fn main() {
+    if std::env::args().nth(2).as_deref() == Some("teams") {
+        let count = std::env::args().nth(1).and_then(|n| n.parse().ok());
+        return play_teams(count.unwrap_or(40));
+    }
     let kinds = Kind::COMMANDERS;
     let pairs = kinds
         .iter()
@@ -183,6 +252,36 @@ fn main() {
             row.3 as f32 / n,
             row.5 as f32 / n
         );
+    }
+
+    // With this many matches, the real share is within this distance 19 times out of 20.
+    let each = results.len() as f32 * 2.0 / kinds.len() as f32;
+    let west = decided.iter().filter(|(_, w)| *w == 0).count();
+    println!(
+        "\nwest wins {west} of {}, shares are exact to {:.0} percent points",
+        decided.len(),
+        196.0 * (0.25 / each).sqrt()
+    );
+    println!("\nwins in percent of the row against the column");
+    let names = kinds.map(|kind| format!("{:>8}", format!("{kind:?}")));
+    println!("{:9}{}", "", names.join(""));
+    for a in kinds {
+        let cells = kinds.map(|b| {
+            let sides = [[a, b], [b, a]];
+            let (mut n, mut wins) = (0, 0);
+            for outcome in results.iter().filter(|_| a != b) {
+                if let Some(side) = sides.iter().position(|pair| *pair == outcome.kinds) {
+                    n += 1;
+                    wins += (outcome.winner == Some(side)) as u32;
+                }
+            }
+            if n == 0 {
+                format!("{:>8}", "-")
+            } else {
+                format!("{:8.0}", wins as f32 * 100.0 / n as f32)
+            }
+        });
+        println!("{:9}{}", format!("{a:?}"), cells.join(""));
     }
 
     println!(

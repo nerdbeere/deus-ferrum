@@ -4,6 +4,23 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **A real selection of commanders:** see each one in 3D, with its role, its strengths and all abilities at a glance. In a lobby you also see who plays what, and the host chooses for bots the same way.
+- **Every commander strengthens its lane and its teammates now:**
+  - **Barrow:** Devour gives allies plates from the scrap. They take a third less damage.
+  - **Shrike:** Cloak has become the Call of the Hunt. Allies charge while Shrike vanishes.
+  - **Tempest:** Static Field charges allies, who move and fire faster.
+  - **Toll:** allies who hear Peal stand firm and take a third less damage.
+  - **Brood:** Clutch repairs allies.
+  - Kiln and Paragon could do this before.
+- **Every commander can clear a wave without its ultimate:** Shrike's Lance is wider and its Pounce crushes groups, Barrow's Stampede tramples a way through a wave, and Brood's drones dive on their target.
+
+### Changed
+
+- **New balance,** from more than 2,000 simulated matches: Kiln and Brood are weaker, Shrike, Tempest, Toll and Barrow stronger.
+- **Bots play much better:** they take duels they can win and leave the others, dodge, keep their distance and aim ahead.
+
 ## 0.6.0 (31 December 2026)
 
 ### New
