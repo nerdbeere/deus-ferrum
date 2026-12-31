@@ -21,6 +21,10 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
   - Oben am Bildschirm steht, wie viele Einheiten dein Metall in die nächste Welle bringt.
 - **Ohne Metall wachsen die Wellen langsamer.**
 - **Neue Balance:** Kiln und Toll sind stärker, Barrow ist schwächer.
+- **Neue Modelle für alle sieben Kommandanten:** jeder trägt das Relikt seiner Geschichte, zum Beispiel die gesprungene Glocke von Toll oder den offenen Schlund von Barrow. Von oben erkennst du sie besser.
+- **Kommandanten bewegen sich besser:** beim Gehen bleiben ihre Füße am Boden. Jede Fähigkeit hat ihre eigene Bewegung. Die Auswahl der Kommandanten zeigt diese Bewegungen.
+- **Der Kern ist eine Gießerei:** seine Glut brennt zwischen acht Klauen. Einige Klauen brechen ab, wenn der Kern Schaden nimmt.
+- **Neue Modelle für alle Gebäude:** die Bastion ist eine eiserne Maske mit einem Auge, das mit jedem Schuss auf einen Kommandanten heller wird. Werke bekommen mit jeder Stufe einen Schornstein mehr.
 
 ## 0.8.0 (31. Dezember 2026)
 

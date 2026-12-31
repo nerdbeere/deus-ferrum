@@ -1,6 +1,6 @@
 class_name UnitMeshes
-## Low poly models of all units and structures. They face +X; `unit.gdshader` colors
-## them, moves the legs and turns the turrets.
+## Low poly models of all units and structures. They face +X. Saints and buildings are a
+## `Rig`; the others are colored and moved by `unit.gdshader`.
 
 const FORWARD := Vector3(0, 0, -90)
 
@@ -40,6 +40,8 @@ static func rig(kind: int) -> Rig:
 			return BastionMesh.build()
 		GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS:
 			return WorksMesh.build(kind)
+		GameSim.TURRET, GameSim.RADAR_TOWER, GameSim.REPAIR_PAD, GameSim.FACTORY:
+			return StructureMesh.build(kind)
 		GameSim.CORE:
 			return CoreMesh.build()
 	return null
@@ -59,11 +61,9 @@ static func build(kind: int) -> ArrayMesh:
 			return _artillery()
 		GameSim.COLOSSUS:
 			return _colossus()
-		GameSim.FACTORY:
-			return _factory()
 		GameSim.WASP:
 			return WorksMesh.build_wasp()
-	return _structure(kind)
+	return null
 
 
 static func _start(hip: float, stride: float) -> LowPoly:
@@ -226,83 +226,4 @@ static func _colossus() -> ArrayMesh:
 			mesh.prism(LowPoly.at(Vector3(x, 3.55, z), FORWARD), 6, 0.4, 0.4, 0.14)
 		mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.EYES)
 		mesh.prism(LowPoly.at(Vector3(2.84, 3.55, z), FORWARD), 6, 0.18, 0.15, 0.06)
-	return mesh.commit()
-
-
-## Where units are cast: a hall with a glowing gate, sawtooth roof and chimneys.
-static func _factory() -> ArrayMesh:
-	var mesh := _start(1.0, 0.0)
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-	mesh.box(LowPoly.at(Vector3(0, 0.15, 0)), Vector3(5.2, 0.3, 5.0), Vector2(0.94, 0.94))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.STEEL)
-	mesh.box(LowPoly.at(Vector3(-0.35, 1.25, 0)), Vector3(3.7, 2.0, 4.0), Vector2(0.92, 0.92))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.TEAM)
-	for x: float in [-1.55, -0.4, 0.75]:
-		mesh.box(LowPoly.at(Vector3(x, 2.55, 0)), Vector3(1.1, 0.75, 3.7), Vector2(0.12, 1), Vector2(-0.45, 0))
-	# Gate towards the front, with the fire behind it.
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(1.65, 1.3, side * 1.25)), Vector3(0.7, 2.3, 0.55), Vector2(0.75, 0.8))
-	mesh.box(LowPoly.at(Vector3(1.6, 2.35, 0)), Vector3(0.75, 0.45, 3.0), Vector2(0.8, 0.9))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.FIRE)
-	mesh.box(LowPoly.at(Vector3(1.48, 1.15, 0)), Vector3(0.12, 1.7, 1.9))
-	for side: float in [-1.0, 1.0]:
-		mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-		mesh.prism(LowPoly.at(Vector3(-1.75, 2.0, side * 1.45)), 6, 0.42, 0.3, 2.6)
-		mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.BRASS)
-		mesh.prism(LowPoly.at(Vector3(-1.75, 4.45, side * 1.45)), 6, 0.4, 0.4, 0.22)
-	return mesh.commit()
-
-
-static func _structure(kind: int) -> ArrayMesh:
-	var mesh := LowPoly.new()
-	var paint := func(motion: float, color: float) -> void: mesh.uv = Vector2(motion, color)
-	paint.call(UnitMeshes.BODY, UnitMeshes.STEEL)
-	mesh.prism(LowPoly.at(Vector3.ZERO), 8, 1.55, 1.3, 0.35)
-	paint.call(UnitMeshes.BODY, UnitMeshes.TEAM)
-	mesh.prism(LowPoly.at(Vector3(0, 0.35, 0)), 8, 1.15, 0.95, 0.25)
-	match kind:
-		GameSim.RADAR_TOWER:
-			paint.call(UnitMeshes.BODY, UnitMeshes.IRON)
-			mesh.prism(LowPoly.at(Vector3(0, 0.6, 0)), 6, 0.42, 0.2, 3.7)
-			for i in 3:
-				var angle := i * 120.0
-				var foot := Vector3(0.85, 0.5, 0).rotated(Vector3.UP, deg_to_rad(angle))
-				mesh.box(LowPoly.at(foot * 0.75 + Vector3(0, 0.55, 0), Vector3(0, angle, 32)), Vector3(0.16, 1.5, 0.16))
-			paint.call(UnitMeshes.BODY, UnitMeshes.BRASS)
-			mesh.prism(LowPoly.at(Vector3(0, 4.2, 0)), 6, 0.4, 0.4, 0.25)
-			# Dish: a shallow bowl on its side.
-			paint.call(UnitMeshes.UPPER, UnitMeshes.TEAM)
-			mesh.prism(LowPoly.at(Vector3(0.05, 5.0, 0), Vector3(0, 0, -75)), 8, 0.35, 1.25, 0.4)
-			paint.call(UnitMeshes.UPPER, UnitMeshes.STEEL)
-			mesh.prism(LowPoly.at(Vector3(0.44, 5.1, 0), Vector3(0, 0, -75)), 8, 1.12, 1.05, 0.03)
-			paint.call(UnitMeshes.UPPER, UnitMeshes.EYES)
-			mesh.prism(LowPoly.at(Vector3(0.45, 5.1, 0), Vector3(0, 0, -75)), 4, 0.12, 0.06, 0.6)
-		GameSim.TURRET:
-			paint.call(UnitMeshes.BODY, UnitMeshes.IRON)
-			mesh.prism(LowPoly.at(Vector3(0, 0.6, 0)), 8, 0.75, 0.6, 0.9)
-			paint.call(UnitMeshes.UPPER, UnitMeshes.TEAM)
-			mesh.box(LowPoly.at(Vector3(-0.1, 2.0, 0)), Vector3(1.5, 0.95, 1.5), Vector2(0.65, 0.7))
-			paint.call(UnitMeshes.UPPER, UnitMeshes.BRASS)
-			mesh.prism(LowPoly.at(Vector3(0, 1.42, 0)), 8, 0.95, 0.95, 0.12)
-			for z: float in [-0.35, 0.35]:
-				paint.call(UnitMeshes.CANNON, UnitMeshes.IRON)
-				mesh.prism(LowPoly.at(Vector3(0.5, 2.0, z), FORWARD), 6, 0.2, 0.15, 1.5)
-				paint.call(UnitMeshes.CANNON, UnitMeshes.STEEL)
-				mesh.prism(LowPoly.at(Vector3(1.85, 2.0, z), FORWARD), 6, 0.22, 0.22, 0.25)
-			paint.call(UnitMeshes.UPPER, UnitMeshes.EYES)
-			mesh.box(LowPoly.at(Vector3(0.56, 2.22, 0)), Vector3(0.1, 0.12, 0.3))
-		GameSim.REPAIR_PAD:
-			paint.call(UnitMeshes.BODY, UnitMeshes.IRON)
-			mesh.prism(LowPoly.at(Vector3(0, 0.6, 0)), 8, 0.85, 0.8, 0.12)
-			paint.call(UnitMeshes.BODY, UnitMeshes.EYES)
-			mesh.box(LowPoly.at(Vector3(0, 0.75, 0)), Vector3(1.0, 0.08, 0.3))
-			mesh.box(LowPoly.at(Vector3(0, 0.75, 0)), Vector3(0.3, 0.08, 1.0))
-			for i in 4:
-				var angle := i * 90.0 + 45.0
-				var foot := Vector3(1.05, 0, 0).rotated(Vector3.UP, deg_to_rad(angle))
-				paint.call(UnitMeshes.BODY, UnitMeshes.STEEL)
-				mesh.box(LowPoly.at(foot + Vector3(0, 0.8, 0), Vector3(0, angle, 0)), Vector3(0.3, 1.1, 0.4), Vector2(0.6, 0.7), Vector2(-0.12, 0))
-				paint.call(UnitMeshes.BODY, UnitMeshes.BRASS)
-				mesh.box(LowPoly.at(foot * 0.92 + Vector3(0, 1.38, 0), Vector3(0, angle, 0)), Vector3(0.24, 0.14, 0.34))
 	return mesh.commit()

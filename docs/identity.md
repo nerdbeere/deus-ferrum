@@ -82,7 +82,21 @@ The map is what the fire left behind. Every part of it also tells the player som
 | Thickets | Tangles of torn pipes, girders and cable | Stop units and shots |
 | Rocks | Black slag glass that burst through the crust, with dead foundries between the blades | Stop units and shots |
 | Chokes | Ember crystals | Worth fighting for |
-| Core | Reliquary with spires in the team color | Defend it |
+| Core | A foundry with four smokestacks between blades in the team color; the ember burns small and bright between eight claws | Defend it; claws break off as it takes damage |
+| Bastion | Horned mask of iron with one eye, on a pillar | The eye is brighter the more it has shot at a commander |
+| Works | Small foundries, open above, so that one sees what they cast | One smokestack for each level |
+
+Saints are black iron, burnt on the side that faced the furnace, with one place where their ember burns. Each has one relic that no other has, and one can see it from above:
+
+| Saint | Relic |
+|---|---|
+| Kiln | Open crucible full of melt on the back |
+| Shrike | Thorns on the back that carry pieces of its victims |
+| Paragon | Halo of thorns, and a banner that shows the furnace burning |
+| Barrow | Open maw with the parts it has devoured; the heap shows its load |
+| Tempest | Storm in a cracked cage, above four torn chains |
+| Toll | Cracked bell in an open tower, and a gun as wide as the bell |
+| Brood | Two rows of casting moulds, some of them open |
 
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
 
