@@ -114,7 +114,7 @@ class Bench extends "res://tools/film.gd".Stage:
 
 	func _leave_out(part: String) -> void:
 		for node in game._view.get_children():
-			var is_unit: bool = WorldView.UNIT_KINDS.any(func(kind: int) -> bool: return game._view._layers[kind] == node.multimesh)
+			var is_unit: bool = WorldView.UNIT_KINDS.any(func(kind: int) -> bool: return node.multimesh in [game._view._layers[kind], game._view._shadows.get(kind)])
 			node.visible = part != ("no units" if is_unit else "no effects")
 		for node in game._scenery.get_children():
 			if node is GeometryInstance3D:

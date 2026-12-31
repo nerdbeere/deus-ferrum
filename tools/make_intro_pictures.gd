@@ -204,6 +204,8 @@ func _matte(color: Color, glow := 0.0) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 1.0
 	material.metallic_specular = 0.12
+	# Units have no faces below, and fallen ones show that side.
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if glow > 0.0:
 		material.emission_enabled = true
 		material.emission = Color(1.0, 0.42, 0.1)

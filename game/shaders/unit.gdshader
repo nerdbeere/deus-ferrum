@@ -25,7 +25,6 @@ varying flat vec3 albedo;
 varying flat vec3 glow;
 varying flat float shine;
 varying flat float paint;
-varying flat float cloaked;
 varying flat vec3 tint;
 varying vec3 local;
 
@@ -46,7 +45,6 @@ void vertex() {
 	float heat = float((packed >> 14) & 31) / 31.0;
 	float recoil = float((packed >> 19) & 15) / 15.0;
 	float condition = floor(COLOR.g / 2000.0);
-	cloaked = condition == 1.0 ? 1.0 : 0.0;
 	tint = vec3(0.0);
 	if (condition == 2.0) {
 		tint = vec3(0.34, 0.26, 0.1);
@@ -111,21 +109,13 @@ void vertex() {
 	glow += (albedo * 1.6 + 0.02) * MELT_LIGHT * land_at(at).a * melt_flicker(at) * (1.2 - 0.6 * NORMAL.y);
 }
 
+// Never use `discard` here: with it, the graphics card cannot leave out what is behind other
+// units, and everything gets slower. Only commanders can cloak, see rig.gdshader.
 void fragment() {
-	if (cloaked > 0.5) {
-		// Only its own team sees this: thin ripples of light where it stands.
-		float ripple = sin(local.y * 9.0 - TIME * 5.0 + sin(local.x * 3.0 + TIME) * 1.5);
-		float edge = 1.0 - abs(dot(NORMAL, VIEW));
-		ivec2 pixel = ivec2(FRAGCOORD.xy) % 2;
-		float dither = float(pixel.x * 2 + pixel.y * 3 - pixel.x * pixel.y * 4) * 0.25;
-		if (smoothstep(0.55, 1.0, ripple) * 0.6 + edge * edge < dither + 0.3) {
-			discard;
-		}
-	}
 	ALBEDO = albedo;
 	// The tint is on the outline, because it must not hide the color of the team.
 	float outline = 1.0 - abs(dot(NORMAL, VIEW));
-	EMISSION = glow + vec3(0.25, 0.5, 0.75) * cloaked + tint * (0.12 + 0.8 * outline * outline);
+	EMISSION = glow + tint * (0.12 + 0.8 * outline * outline);
 	vec3 color = ALBEDO;
 	vec3 light = EMISSION;
 	finish_paint(paint, local, color, light);

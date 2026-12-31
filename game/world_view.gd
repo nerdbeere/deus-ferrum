@@ -24,10 +24,13 @@ const SPARE := 8.0
 ## Upload all units, wherever the camera looks. For films, which move the camera themselves.
 var shows_all := false
 var _uploaded := Rect2()
-## What there are thousands of: smoke, and kinds without joints. The others are few, and `rig.gdshader` gives each instance its own
-## rhythm by its number, which must not change when the camera moves.
+## What there are thousands of: smoke, and kinds without joints. The others are few, and
+## `rig.gdshader` gives each instance its own rhythm by its number, which must not change when
+## the camera moves.
 var _crowds: Array[int] = []
 var _layers: Dictionary[int, MultiMesh] = {}
+## Simple shapes that cast the shadows of common units.
+var _shadows: Dictionary[int, MultiMesh] = {}
 var _materials: Array[ShaderMaterial] = []
 var _icons: ShaderMaterial
 
@@ -49,7 +52,13 @@ func _ready() -> void:
 				plain = material
 		if not UnitLook.has_joints(kind):
 			_crowds.append(kind)
-		_add_layer(kind, UnitLook.mesh(kind), material)
+		var node := _add_layer(kind, UnitLook.mesh(kind), material)
+		var shadow := UnitMeshes.build_shadow(kind)
+		if shadow:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var caster := _add_node(shadow, material)
+			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_shadows[kind] = caster.multimesh
 	# In a huge battle there is as much smoke as there are units.
 	_crowds.append(GameSim.PUFFS)
 
@@ -108,8 +117,19 @@ func upload(sim: GameSim, is_new_tick: bool, seen: Rect2) -> void:
 		return
 	_uploaded = needed.grow(SPARE)
 	for kind in _crowds:
-		if _make_room(kind, sim.buffer_size_in(kind, _uploaded)):
-			_layers[kind].buffer = sim.buffer_in(kind, _uploaded, _layers[kind].instance_count)
+		var layer := _layers[kind]
+		var is_any := _make_room(kind, sim.buffer_size_in(kind, _uploaded))
+		var data: PackedFloat32Array
+		if is_any:
+			data = sim.buffer_in(kind, _uploaded, layer.instance_count)
+			layer.buffer = data
+		if kind in _shadows:
+			var shadow := _shadows[kind]
+			if shadow.instance_count != layer.instance_count:
+				shadow.instance_count = layer.instance_count
+			shadow.visible_instance_count = layer.visible_instance_count
+			if is_any:
+				shadow.buffer = data
 
 
 ## Returns whether there is anything to upload.
@@ -136,7 +156,15 @@ func _material(shader: Shader) -> ShaderMaterial:
 	return material
 
 
-func _add_layer(buffer: int, mesh: Mesh, material: Material) -> void:
+func _add_layer(buffer: int, mesh: Mesh, material: Material) -> MultiMeshInstance3D:
+	var node := _add_node(mesh, material)
+	if buffer not in UNIT_KINDS and buffer != GameSim.WRECKS:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_layers[buffer] = node.multimesh
+	return node
+
+
+func _add_node(mesh: Mesh, material: Material) -> MultiMeshInstance3D:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -147,7 +175,5 @@ func _add_layer(buffer: int, mesh: Mesh, material: Material) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multimesh
 	node.material_override = material
-	if buffer not in UNIT_KINDS and buffer != GameSim.WRECKS:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	_layers[buffer] = multimesh
+	return node

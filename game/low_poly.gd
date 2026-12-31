@@ -8,6 +8,8 @@ var uv2 := Vector2.ZERO
 var color := Color.WHITE
 ## Applied to every shape, on top of its own place.
 var frame := Transform3D.IDENTITY
+## Faces that look in one of these directions are left out, because nobody sees them.
+var hidden: Array[Vector3] = []
 
 var _tool := SurfaceTool.new()
 
@@ -21,8 +23,9 @@ func commit() -> ArrayMesh:
 	return _tool.commit()
 
 
-## A box around `at`. `top` scales its upper face, for wedges and armor plates.
-func box(at: Transform3D, size: Vector3, top := Vector2.ONE, shift := Vector2.ZERO) -> void:
+## A box around `at`. `top` scales its upper face, for wedges and armor plates. If it is not
+## `closed`, it has no upper and lower face, because they are inside of other shapes.
+func box(at: Transform3D, size: Vector3, top := Vector2.ONE, shift := Vector2.ZERO, closed := true) -> void:
 	at = frame * at
 	var h := size * 0.5
 	var corners: Array[Vector3] = []
@@ -31,7 +34,7 @@ func box(at: Transform3D, size: Vector3, top := Vector2.ONE, shift := Vector2.ZE
 		var o := shift if y > 0.0 else Vector2.ZERO
 		for p: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			corners.append(at * Vector3(p.x * h.x * s.x + o.x, y * h.y, p.y * h.z * s.y + o.y))
-	_solid(corners, 4)
+	_solid(corners, 4, closed)
 
 
 ## An upright prism standing on `at`, wider or narrower at the top. A top radius of zero
@@ -49,7 +52,8 @@ func prism(at: Transform3D, sides: int, bottom: float, top: float, height: float
 
 ## A tapered beam between two points. `size` is its thickness in the direction it faces and
 ## across, `tip` scales its end; a tip of zero makes a spike. `roll` turns it around itself.
-func beam(from: Vector3, to: Vector3, size: Vector2, tip := Vector2.ONE, roll := 0.0) -> void:
+## If it is not `closed`, its ends are open.
+func beam(from: Vector3, to: Vector3, size: Vector2, tip := Vector2.ONE, roll := 0.0, closed := true) -> void:
 	var y := (to - from).normalized()
 	var x: Vector3
 	var z: Vector3
@@ -60,7 +64,7 @@ func beam(from: Vector3, to: Vector3, size: Vector2, tip := Vector2.ONE, roll :=
 		z = Vector3.RIGHT.cross(y).normalized()
 		x = y.cross(z)
 	var turned := Basis(x, y, z) * Basis(Vector3.UP, deg_to_rad(roll))
-	box(Transform3D(turned, (from + to) * 0.5), Vector3(size.x, from.distance_to(to), size.y), tip)
+	box(Transform3D(turned, (from + to) * 0.5), Vector3(size.x, from.distance_to(to), size.y), tip, Vector2.ZERO, closed)
 
 
 ## A round joint whose axis points sideways.
@@ -131,7 +135,11 @@ func _face(middle: Vector3, points: Array) -> void:
 		c = swap
 	else:
 		normal = -normal
-	_tool.set_normal(normal.normalized())
+	normal = normal.normalized()
+	for direction in hidden:
+		if normal.dot(direction) > 0.85:
+			return
+	_tool.set_normal(normal)
 	_tool.set_uv(uv)
 	_tool.set_color(color)
 	for point: Vector3 in [a, b, c]:
