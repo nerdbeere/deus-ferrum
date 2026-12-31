@@ -862,6 +862,9 @@ msgstr "Der Krieg"
 msgid "Behind it"
 msgstr "Dahinter"
 
+msgid "You were built to serve a burning god. The god is dead. And the fire is almost gone. Across the ash, they are coming for what is left. Rise. And take theirs first."
+msgstr "Du wurdest gebaut, um einem brennenden Gott zu dienen. Der Gott ist tot. Und das Feuer ist fast erloschen. Über die Asche kommen sie, um den Rest zu holen. Erhebe dich. Und nimm dir ihres zuerst."
+
 msgid "Watch the film"
 msgstr "Film ansehen"
 

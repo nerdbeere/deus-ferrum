@@ -479,7 +479,7 @@ class Pages:
         return f'data-id="{unit["id"].lower()}" data-group="{group(unit)}" data-name="{escape(self.name(unit))}"'
 
     def picture(self, unit, up, loading="lazy"):
-        return f'<img src="{up}media/units/{unit["number"]}.webp" alt="" loading="{loading}">'
+        return f'<img src="{up}media/units/{unit["number"]}.webp" alt="" loading="{loading}" decoding="sync">'
 
     def tile(self, unit):
         values = self.measured(unit)

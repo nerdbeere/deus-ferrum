@@ -197,6 +197,8 @@ nav a { text-decoration: none; }
 .play:hover svg { scale: 1.15; }
 .screen { width: min(96vw, 160vh); max-width: none; padding: 0; background: #000; border-color: #a9792f88; overflow: visible; }
 .screen form { position: absolute; right: 0; bottom: 100%; float: none; }
+.screen p { padding: 14px 20px; background: #0b0a0c; color: var(--dim); text-align: center; font-size: 19px; }
+.screen video { max-height: 78vh; }
 .screen::backdrop { background: #050405f2; }
 .clip { align-items: flex-end; min-height: min(100svh, 62vw); padding-block: 60px; }
 .clip .layers::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(var(--soot), transparent 22%), linear-gradient(20deg, #0b0a0cf0 12%, transparent 56%); }
@@ -408,7 +410,7 @@ select { appearance: none; padding-right: 36px; background: linear-gradient(45de
 .tile:hover { background: radial-gradient(circle at 50% 28%, #8a3510, #1d1517 70%); }
 .tile a { display: block; padding: 24px 20px 6px; color: var(--bone); text-decoration: none; }
 .tile a:focus-visible { outline-offset: -6px; }
-.tile img { width: 100%; height: 150px; object-fit: contain; margin-bottom: 18px; transition: transform .25s; filter: drop-shadow(0 12px 10px #0009); }
+.tile img { width: 100%; height: 150px; object-fit: contain; margin-bottom: 18px; transition: transform .25s; }
 .tile:hover img { transform: scale(1.07); }
 .tile .role { margin-bottom: 0; font-size: 15px; letter-spacing: .06em; line-height: 1.3; }
 .tile h2 { font-size: 34px; margin-bottom: 4px; }
