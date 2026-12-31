@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.7.1 (31 December 2026)
+
 ### New
 
 - **A sanctuary behind each Core:** the small fountain has become a paved headland above the sea of tar, with a ruined colonnade, bowls of fire and a pool of embers in the color of the team.
