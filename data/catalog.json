@@ -267,6 +267,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.4,
+   "reclaim": 15.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.8,
@@ -276,8 +277,8 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 21.0,
-    "reload": 0.55,
-    "shot_speed": 48.0,
+    "reload": 0.63,
+    "shot_speed": 80.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
@@ -311,6 +312,7 @@
    "metal": 5.0,
    "radar": 0.0,
    "radius": 0.45,
+   "reclaim": null,
    "seconds": 1.0,
    "sight": 35.0,
    "speed": 8.0,
@@ -347,6 +349,7 @@
    "metal": 25.0,
    "radar": 0.0,
    "radius": 0.6,
+   "reclaim": null,
    "seconds": 3.0,
    "sight": 35.0,
    "speed": 5.5,
@@ -383,6 +386,7 @@
    "metal": 40.0,
    "radar": 0.0,
    "radius": 1.0,
+   "reclaim": null,
    "seconds": 4.0,
    "sight": 35.0,
    "speed": 5.5,
@@ -419,6 +423,7 @@
    "metal": 75.0,
    "radar": 0.0,
    "radius": 1.1,
+   "reclaim": null,
    "seconds": 7.0,
    "sight": 35.0,
    "speed": 4.0,
@@ -455,6 +460,7 @@
    "metal": 2500.0,
    "radar": 0.0,
    "radius": 2.5,
+   "reclaim": null,
    "seconds": 120.0,
    "sight": 35.0,
    "speed": 3.0,
@@ -491,6 +497,7 @@
    "metal": 60.0,
    "radar": 130.0,
    "radius": 1.5,
+   "reclaim": null,
    "seconds": 6.0,
    "sight": 40.0,
    "speed": 0.0,
@@ -519,6 +526,7 @@
    "metal": 100.0,
    "radar": 0.0,
    "radius": 1.3,
+   "reclaim": null,
    "seconds": 8.0,
    "sight": 35.0,
    "speed": 0.0,
@@ -569,6 +577,7 @@
    "metal": 120.0,
    "radar": 0.0,
    "radius": 1.5,
+   "reclaim": null,
    "seconds": 8.0,
    "sight": 25.0,
    "speed": 0.0,
@@ -597,6 +606,7 @@
    "metal": 200.0,
    "radar": 0.0,
    "radius": 2.5,
+   "reclaim": null,
    "seconds": 15.0,
    "sight": 35.0,
    "speed": 0.0,
@@ -650,6 +660,7 @@
    "metal": null,
    "radar": 0.0,
    "radius": 2.0,
+   "reclaim": null,
    "seconds": null,
    "sight": 40.0,
    "speed": 0.0,
@@ -686,6 +697,7 @@
    "metal": null,
    "radar": 0.0,
    "radius": 7.0,
+   "reclaim": null,
    "seconds": null,
    "sight": 45.0,
    "speed": 0.0,
@@ -737,7 +749,7 @@
         "grows": false,
         "name": "Metal at most",
         "unit": "",
-        "value": 250.0
+        "value": 50.0
        },
        {
         "grows": false,
@@ -755,7 +767,7 @@
       "radius": 12.0,
       "range": 0.0,
       "name": "Devour",
-      "text": "Swallows all wrecks around Barrow and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds."
+      "text": "Swallows up to 50 metal from the wrecks around Barrow at once and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds."
      },
      {
       "aim": "around",
@@ -855,12 +867,6 @@
        "name": "Full: stronger attacks",
        "unit": "%",
        "value": 60.0
-      },
-      {
-       "grows": false,
-       "name": "Reclaims within",
-       "unit": "m",
-       "value": 15.0
       }
      ]
     },
@@ -879,6 +885,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.5,
+   "reclaim": 15.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.2,
@@ -888,8 +895,8 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 17.0,
-    "reload": 0.9,
-    "shot_speed": 40.0,
+    "reload": 0.98,
+    "shot_speed": 64.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
@@ -1100,6 +1107,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.3,
+   "reclaim": 10.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 8.6,
@@ -1109,8 +1117,8 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 25.0,
-    "reload": 1.25,
-    "shot_speed": 85.0,
+    "reload": 1.33,
+    "shot_speed": 130.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
@@ -1303,6 +1311,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.4,
+   "reclaim": 19.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.6,
@@ -1312,8 +1321,8 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
-    "reload": 0.8,
-    "shot_speed": 55.0,
+    "reload": 0.88,
+    "shot_speed": 88.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
@@ -1536,6 +1545,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.3,
+   "reclaim": 14.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 8.2,
@@ -1545,8 +1555,8 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
-    "reload": 0.75,
-    "shot_speed": 90.0,
+    "reload": 0.83,
+    "shot_speed": 150.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
@@ -1588,7 +1598,7 @@
       "radius": 6.0,
       "range": 44.0,
       "name": "Knell",
-      "text": "A heavy shell with a long way to fall. Hits harder when dug in."
+      "text": "A heavy shell with a long way to fall. Hits harder in siege mode."
      },
      {
       "aim": "around",
@@ -1631,20 +1641,44 @@
       "text": "Rings its bell: throws enemies back and slows them. Allies who hear it stand firm: a third less damage for 5 seconds."
      },
      {
-      "aim": "dash",
-      "cooldown": 11.0,
+      "aim": "around",
+      "cooldown": 2.5,
       "facts": [
        {
+        "grows": false,
+        "name": "Siege mode: longer range",
+        "unit": "%",
+        "value": 90.0
+       },
+       {
         "grows": true,
-        "name": "Damage",
+        "name": "Siege mode: stronger attacks and Knell",
+        "unit": "%",
+        "value": 45.0
+       },
+       {
+        "grows": false,
+        "name": "Siege mode: less damage taken",
+        "unit": "%",
+        "value": 20.0
+       },
+       {
+        "grows": false,
+        "name": "Ready after",
+        "unit": "s",
+        "value": 0.7
+       },
+       {
+        "grows": true,
+        "name": "Damage of the spades",
         "unit": "",
         "value": 250.0
        }
       ],
-      "radius": 2.6,
-      "range": 18.0,
-      "name": "Haul",
-      "text": "Throws its anchor and drags itself there. It stands firm at once."
+      "radius": 6.0,
+      "range": 0.0,
+      "name": "Siege",
+      "text": "Starts or ends the siege mode. Toll cannot move then, but it attacks on its own, reaches almost twice as far, hits harder and takes less damage. The spades throw back enemies who are close."
      },
      {
       "aim": "area",
@@ -1693,35 +1727,17 @@
       "name": "Burst damage",
       "unit": "%",
       "value": 60.0
-     },
-     {
-      "grows": false,
-      "name": "More against buildings",
-      "unit": "%",
-      "value": 150.0
      }
     ],
     "passive": {
-     "name": "Footing",
-     "text": "When Toll stands still, it digs in within 2 seconds: it reaches much further and hits harder. Its attacks are strongest against buildings.",
+     "name": "Siege Gun",
+     "text": "Its attacks burst, and do two and a half times the damage to buildings.",
      "facts": [
       {
        "grows": false,
-       "name": "Dug in after",
-       "unit": "s",
-       "value": 1.8
-      },
-      {
-       "grows": false,
-       "name": "Dug in: longer range",
+       "name": "More against buildings",
        "unit": "%",
-       "value": 60.0
-      },
-      {
-       "grows": false,
-       "name": "Dug in: stronger attacks and Knell",
-       "unit": "%",
-       "value": 30.0
+       "value": 150.0
       }
      ]
     },
@@ -1740,6 +1756,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.7,
+   "reclaim": 12.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 6.2,
@@ -1749,21 +1766,21 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
-    "reload": 1.7,
-    "shot_speed": 42.0,
+    "reload": 1.78,
+    "shot_speed": 72.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
    "works": null,
    "wreck": 150.0,
    "name": "Toll",
-   "text": "Digs in and outranges everything. Slow, and helpless on the move.",
+   "text": "In siege mode, it outranges everything. Slow, and helpless on the move.",
    "color": "#adbdcc",
    "belief": "The god sleeps, and has to be woken, whatever breaks.",
    "voice": "Three strikes for the wall. The fourth is for you.",
    "story": "Toll's bell woke the furnace every morning. On the last morning it stayed silent. So Toll built a gun as large as the bell, and will break the world open until something down there answers.",
    "tips": [
-    "Choose your place before the fight. Dug in, you outrange bastions.",
+    "Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move.",
     "{E} digs you in at once. It is a way in as much as a way out.",
     "{W} throws back whoever got too close. Keep it for that."
    ],
@@ -1949,6 +1966,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.5,
+   "reclaim": 19.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.4,
@@ -1958,8 +1976,8 @@
     "flight": "homing",
     "min_range": 0.0,
     "range": 18.0,
-    "reload": 0.8,
-    "shot_speed": 50.0,
+    "reload": 0.88,
+    "shot_speed": 82.0,
     "splash": 0.0
    },
    "withstands_abilities": false,
@@ -1993,6 +2011,7 @@
    "metal": null,
    "radar": 0.0,
    "radius": 0.4,
+   "reclaim": null,
    "seconds": null,
    "sight": 35.0,
    "speed": 11.0,
@@ -2029,6 +2048,7 @@
    "metal": 30.0,
    "radar": 0.0,
    "radius": 0.9,
+   "reclaim": null,
    "seconds": 4.0,
    "sight": 35.0,
    "speed": 8.5,
@@ -2065,6 +2085,7 @@
    "metal": 120.0,
    "radar": 0.0,
    "radius": 2.2,
+   "reclaim": null,
    "seconds": 10.0,
    "sight": 25.0,
    "speed": 0.0,
@@ -2130,6 +2151,7 @@
    "metal": 150.0,
    "radar": 0.0,
    "radius": 2.2,
+   "reclaim": null,
    "seconds": 12.0,
    "sight": 25.0,
    "speed": 0.0,
@@ -2181,6 +2203,7 @@
    "metal": 150.0,
    "radar": 0.0,
    "radius": 2.2,
+   "reclaim": null,
    "seconds": 12.0,
    "sight": 25.0,
    "speed": 0.0,
@@ -2220,7 +2243,7 @@
    "number": 22
   }
  ],
- "version": "0.11.0",
+ "version": "0.12.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -2285,11 +2308,10 @@
    "Metal for a full hopper": "Metall für eine volle Mulde",
    "Full: less damage taken": "Voll: weniger Schaden erlitten",
    "Full: stronger attacks": "Voll: stärkere Angriffe",
-   "Reclaims within": "Sammelt im Umkreis",
    "Hook": "Haken",
    "A claw on a chain. Pulls the first enemy it meets to Barrow, except giants and buildings.": "Eine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft, zu Barrow. Giganten und Gebäude zieht sie nicht.",
    "Devour": "Verschlingen",
-   "Swallows all wrecks around Barrow and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds.": "Verschluckt alle Wracks um Barrow und repariert ihn. Verbündete in der Nähe bekommen Platten aus dem Schrott: 5 Sekunden lang ein Drittel weniger Schaden.",
+   "Swallows up to 50 metal from the wrecks around Barrow at once and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds.": "Verschluckt sofort bis zu 50 Metall aus den Wracks um Barrow und repariert ihn. Verbündete in der Nähe bekommen Platten aus dem Schrott: 5 Sekunden lang ein Drittel weniger Schaden.",
    "Repair": "Reparatur",
    "More repair for each metal": "Mehr Reparatur pro Metall",
    "Metal at most": "Metall höchstens",
@@ -2378,20 +2400,22 @@
    "For 6 seconds, lightning strikes again and again within an area and slows everyone in it. Nobody is struck more than once per second, so it is worth most against a crowd.": "6 Sekunden lang schlagen immer wieder Blitze in ein Gebiet ein und verlangsamen alle darin. Sie treffen jeden höchstens einmal pro Sekunde. Darum lohnt sich der Sturm am meisten gegen eine Menge.",
    "Strikes per second": "Blitze pro Sekunde",
    "Same enemy at most every": "Derselbe Feind höchstens alle",
-   "Digs in and outranges everything. Slow, and helpless on the move.": "Gräbt sich ein und schießt weiter als alle anderen. Langsam und unterwegs hilflos.",
+   "In siege mode, it outranges everything. Slow, and helpless on the move.": "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und unterwegs hilflos.",
    "the Siege Bell": "die Belagerungsglocke",
+   "Siege Gun": "Belagerungsgeschütz",
+   "Its attacks burst, and do two and a half times the damage to buildings.": "Ihre Angriffe explodieren und richten an Gebäuden zweieinhalbmal so viel Schaden an.",
    "More against buildings": "Mehr gegen Gebäude",
-   "Footing": "Fester Stand",
-   "When Toll stands still, it digs in within 2 seconds: it reaches much further and hits harder. Its attacks are strongest against buildings.": "Wenn Toll still steht, gräbt sie sich in 2 Sekunden ein: Sie schießt viel weiter und trifft härter. Gegen Gebäude sind ihre Angriffe am stärksten.",
-   "Dug in after": "Eingegraben nach",
-   "Dug in: longer range": "Eingegraben: mehr Reichweite",
-   "Dug in: stronger attacks and Knell": "Eingegraben: stärkere Angriffe und Totenglocke",
    "Knell": "Totenglocke",
-   "A heavy shell with a long way to fall. Hits harder when dug in.": "Eine schwere Granate mit einem langen Fall. Eingegraben trifft sie härter.",
+   "A heavy shell with a long way to fall. Hits harder in siege mode.": "Eine schwere Granate mit einem langen Fall. Im Belagerungsmodus trifft sie härter.",
    "Peal": "Geläut",
    "Rings its bell: throws enemies back and slows them. Allies who hear it stand firm: a third less damage for 5 seconds.": "Läutet die Glocke, wirft Feinde zurück und verlangsamt sie. Verbündete, die sie hören, stehen fest: 5 Sekunden lang ein Drittel weniger Schaden.",
-   "Haul": "Ankerzug",
-   "Throws its anchor and drags itself there. It stands firm at once.": "Wirft ihren Anker und zieht sich dorthin. Sie steht sofort fest.",
+   "Siege": "Belagerung",
+   "Starts or ends the siege mode. Toll cannot move then, but it attacks on its own, reaches almost twice as far, hits harder and takes less damage. The spades throw back enemies who are close.": "Startet oder beendet den Belagerungsmodus. Toll kann dann nicht gehen, aber sie greift von selbst an, schießt fast doppelt so weit, trifft härter und erleidet weniger Schaden. Die Sporne werfen nahe Feinde zurück.",
+   "Siege mode: longer range": "Belagerungsmodus: mehr Reichweite",
+   "Siege mode: stronger attacks and Knell": "Belagerungsmodus: stärkere Angriffe und Totenglocke",
+   "Siege mode: less damage taken": "Belagerungsmodus: weniger Schaden erlitten",
+   "Ready after": "Bereit nach",
+   "Damage of the spades": "Schaden der Sporne",
    "Last Hour": "Letzte Stunde",
    "Shells rain on an area for 5 seconds, from very far away.": "Granaten regnen 5 Sekunden lang aus großer Ferne auf ein Gebiet.",
    "Damage of each shell": "Schaden jeder Granate",

@@ -142,7 +142,7 @@
 		<p class="role">the Siege Bell</p>
 		<h3>Toll</h3>
 		<blockquote>Three strikes for the wall. The fourth is for you.</blockquote>
-		<p>Digs in and outranges everything. Slow, and helpless on the move.</p>
+		<p>In siege mode, it outranges everything. Slow, and helpless on the move.</p>
 		<p><a class="button" href="commanders/toll.html">Stats and abilities</a></p>
 	</div>
 	<div class="figure"><img class="halo" src="images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="images/toll.webp" alt="Toll" loading="lazy"></div>
@@ -264,7 +264,31 @@
 
 	<section id="changelog">
 		<h2>Changelog</h2>
-		<details open><summary>0.11.0 (31 December 2026)</summary>
+		<details open><summary>0.12.0 (31 December 2026)</summary>
+<h4>New</h4>
+<ul>
+<li><b>Attacks of commanders that you can see and feel:</b> each commander winds up visibly, and the barrel flashes. Each has its own shot, which is larger and faster than before. A hit bursts in the color of the commander, with sparks and its own sound.</li>
+<li><b>The game shows your damage:</b> each hit of your commander shows its damage as a number, and a red ring marks your target. You can switch off the numbers in the settings under &quot;Display&quot;.</li>
+<li><b>A siege mode for Toll (E):</b> Toll cannot move in siege mode. In exchange, it attacks on its own, reaches almost twice as far, hits harder and takes less damage. Press E again to end it. This replaces Haul and Footing.</li>
+<li><b>A countdown before each match:</b> you see the map for 5 seconds. Orders that you give in this time start with the match.</li>
+<li><b>The host starts, then everybody chooses:</b> you choose your commander after the start of the match, also when you play alone. You see what the others choose. If other people wait, you have 60 seconds.</li>
+<li><b>The menu shows a living picture:</b> the host of the dead god marches past your last commander.</li>
+<li><b>A new lobby:</b> it fills the screen. It shows both sides with their free places, and the map between them.</li>
+<li><b>The campaign has a new beginning:</b> in &quot;The Furnace&quot;, you walk through the night in which the fire died. You carry the last ember out of the furnace. Its light wakes the engines on the road, and they follow you. Wrecks feed the ember. Your way decides how many engines come out. The campaign is an experiment. You can switch it on in the settings under &quot;Experiments&quot;.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+<li><b>Commanders are balanced by their income:</b> each commander now collects metal from wrecks at its own distance: Paragon and Brood within 19 m, Kiln and Barrow 15 m, Tempest 14 m, Toll 12 m, Shrike 10 m. In 1,176 duels between bots, each commander won between 43% and 54%. Before, it was between 28% and 72%. In teams of three, Toll is still too strong.</li>
+<li><b>You see how far you collect metal:</b> a circle appears around your commander when a wreck is close. When you choose a commander, a bar compares the distance.</li>
+<li><b>Barrow swallows less metal with Devour (W):</b> at most 50, not 250.</li>
+<li><b>A darker battlefield:</b> the sun is lower and weaker, shadows are longer, and smoke drifts over the map. The ground has cracks, soot, ash and shell holes. They are only decoration.</li>
+<li><b>Towers and works give light:</b> their fires light up the ground and the units around them.</li>
+<li><b>Units do less damage to commanders late in a match:</b> upgraded works no longer make units stronger against commanders. With each level, a commander takes 4% less damage from units.</li>
+<li><b>Toll finds the way out of its base:</b> before, it stopped behind its own Core if you sent it straight along the lane.</li>
+<li><b>Attacks follow a fair rhythm:</b> the windup is now a part of the time between two attacks. If you move during the windup, you lose no time. If the windup is complete, the shot leaves, also when the target steps back a little.</li>
+</ul>
+</details>
+<details><summary>0.11.0 (31 December 2026)</summary>
 <h4>New</h4>
 <ul>
 <li><b>A kill feed:</b> the top right of the screen shows who destroyed which commander or bastion. You see the ability that did it and the players who helped.</li>
@@ -561,7 +585,7 @@
 
 <footer>
 	<div class="columns"><img src="images/emblem.svg" alt="" width="120" height="120" loading="lazy"><div><h2>The game</h2><ul><li><a href="index.html#trailer">Trailer</a></li><li><a href="index.html#lanes">How a lane is won</a></li><li><a href="index.html#install">Install</a></li><li><a href="index.html#changelog">Changelog</a></li></ul></div><div><h2>The war</h2><ul><li><a href="lore.html">The world</a></li><li><a href="index.html#commanders">Commanders</a></li><li><a href="units.html">All units</a></li></ul></div><div><h2>Behind it</h2><ul><li><a href="technology.html">Technology</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum">Source code</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/releases">All versions</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/issues">Report a problem</a></li></ul></div></div>
-	<p class="dim">Made with Godot and Rust. Nothing is wasted. Nothing is forgiven.<br>All numbers come from version 0.11.0 of the game.</p>
+	<p class="dim">Made with Godot and Rust. Nothing is wasted. Nothing is forgiven.<br>All numbers come from version 0.12.0 of the game.</p>
 </footer>
 <script src="site.js?47d286d6"></script>
 <script src="downloads.js?58e42126"></script>
