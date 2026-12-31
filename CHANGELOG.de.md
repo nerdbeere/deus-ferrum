@@ -20,6 +20,10 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Große Schlachten fordern deine Grafikkarte weniger:** das Spiel zeichnet jetzt nur die Einheiten im Bild. In einer Schlacht mit 5.000 Einheiten brauchte die Grafikkarte in unserem Test für jedes Bild etwa ein Viertel bis fast die Hälfte weniger Zeit.
 - **Der Server schafft mehr Matches gleichzeitig:** wenn Spieler ihren Kommandanten mit gehaltener Maustaste steuern, braucht ein Match etwa die halbe Rechenzeit.
 
+### Behoben
+
+- **Der Server ruht nach einem Match:** Bisher belegte er einen ganzen Prozessorkern, während Spieler das Ergebnis ansahen. Das gilt auch für deinen Computer, wenn du offline spielst.
+
 ## 0.10.0 (31. Dezember 2026)
 
 ### Neu

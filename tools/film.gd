@@ -56,6 +56,7 @@ class Stage extends Node:
 	## Commanders of everyone else, the enemies first.
 	var others: Array[int] = [GameSim.BARROW]
 	var per_team := 1
+	var bot_level := 2
 	var _start := 0
 	var _frame := 0
 
@@ -109,7 +110,7 @@ class Stage extends Node:
 			return
 		for team: int in [1, 0]:
 			if counts[team] < per_team:
-				session.add_bot(team, 2)
+				session.add_bot(team, bot_level)
 				return
 		var bot := 0
 		for i in slots.size():
@@ -240,6 +241,9 @@ class PlaceFilm extends Film:
 		per_team = 1
 		own = GameSim.TEMPEST if name == "bastion" else GameSim.PARAGON
 		others = [GameSim.BROOD if name == "bastion" else GameSim.KILN]
+		if name == "sleeper":
+			# A stronger bot wins before the giant comes to rest, because nobody plays against it.
+			bot_level = 0
 
 	func play(delta: float) -> void:
 		if place == "bastion":

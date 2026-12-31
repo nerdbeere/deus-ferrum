@@ -775,8 +775,13 @@ impl Hall {
         let Some(game) = &mut self.game else { return };
         let now = Instant::now();
         let tick = Duration::from_secs_f32(DT);
-        // The players look at the result. Everything stands still.
-        if now < game.due || game.running.is_over() {
+        if now < game.due {
+            return;
+        }
+        // The players look at the result. Everything stands still, but `run` still waits for
+        // the next tick. Without this, it would use a whole core.
+        if game.running.is_over() {
+            game.due = now + tick;
             return;
         }
         game.due += tick;

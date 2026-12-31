@@ -20,6 +20,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Large battles need less from your graphics card:** the game now draws only the units in the picture. In a battle with 5,000 units, the graphics card needed about a quarter to almost half less time for each frame in our test.
 - **The server can run more matches at once:** when players steer their commanders with the mouse button held, a match needs about half the computing time.
 
+### Fixed
+
+- **The server rests after a match:** before, it used a whole processor core while players looked at the result. This also applies to your computer when you play offline.
+
 ## 0.10.0 (31 December 2026)
 
 ### New
