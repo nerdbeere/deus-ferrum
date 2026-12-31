@@ -236,6 +236,48 @@ fn a_new_building_reroutes_moving_units() {
 }
 
 #[test]
+fn a_unit_that_walks_straight_finds_a_way_once_it_is_blocked() {
+    // Two gaps in a wall. The unit sees its goal through the first one.
+    let mut w = world(80, 80, |p| {
+        (38.0..42.0).contains(&p.x) && !(15.0..25.0).contains(&p.y) && !(60.0..70.0).contains(&p.y)
+    });
+    let id = w.spawn(Kind::Kiln, 0, vec2(15.0, 20.0)).unwrap();
+    let goal = vec2(60.0, 20.0);
+    w.order_move(&[id], goal, false);
+    for _ in 0..TICK_RATE {
+        w.step();
+    }
+    w.set_building(IVec2::new(36, 13), IVec2::new(44, 27), true);
+    let step = Kind::Kiln.stats().speed / TICK_RATE as f32;
+    for _ in 0..TICK_RATE {
+        let before = w.position(id);
+        w.step();
+        let moved = w.position(id).distance(before);
+        assert!(moved > step * 0.8, "it waits for its path");
+    }
+    run_until_idle(&mut w, &[id], 40.0);
+    assert!(w.position(id).distance(goal) < 0.15);
+}
+
+#[test]
+fn units_with_the_same_goal_arrive_whether_they_see_it_or_not() {
+    let goal = vec2(60.0, 20.0);
+    for order in [[0, 1], [1, 0]] {
+        let mut w = world(120, 80, |p| (38.0..42.0).contains(&p.x) && p.y < 60.0);
+        let ids = [vec2(110.0, 20.0), vec2(10.0, 10.0)]
+            .map(|start| w.spawn(Kind::Kiln, 0, start).unwrap());
+        for k in order {
+            w.order_move(&[ids[k]], goal, false);
+        }
+        run_until_idle(&mut w, &ids, 40.0);
+        for id in ids {
+            let off = w.position(id).distance(goal);
+            assert!(off < 4.0, "{id} stops {off} m away, order {order:?}");
+        }
+    }
+}
+
+#[test]
 fn queued_moves_run_in_order() {
     let mut w = world(80, 80, |_| false);
     let id = w.spawn(Kind::Kiln, 0, vec2(10.0, 10.0)).unwrap();

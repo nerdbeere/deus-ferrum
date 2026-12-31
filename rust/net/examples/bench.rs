@@ -252,8 +252,9 @@ fn main() {
     let scenarios: [Scenario; 5] = [
         ("battle", battle),
         ("march", march),
-        ("lanes", || game(Mode::Lanes, MapId::TwoLanes, 5, 6)),
-        ("rts", || game(Mode::Rts, MapId::TwoLanes, 5, 6)),
+        ("lanes", || game(Mode::Lanes, MapId::TwoLanes, 5, 6, true)),
+        ("rts", || game(Mode::Rts, MapId::TwoLanes, 5, 6, true)),
+        ("steer", || game(Mode::Lanes, MapId::TwoLanes, 5, 4, false)),
     ];
     for (name, run) in scenarios {
         if wanted == "all" || wanted == name {

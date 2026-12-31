@@ -11,7 +11,7 @@ use crate::grid::Grid;
 use crate::hero::{Slag, Zone};
 use crate::kinds::Kind;
 use crate::map::{Map, size_class};
-use crate::movement::Decision;
+use crate::movement::{Contact, Decision, Room, path_margin};
 use crate::paragon::Fallen;
 use crate::shrike::Lance;
 use crate::sleeper::Sleeper;
@@ -30,6 +30,9 @@ const VISION_INTERVAL: u32 = 3;
 const TRAFFIC_INTERVAL: u32 = 10;
 /// Smaller groups never fill a route on their own.
 const TRAFFIC_GROUP: usize = 120;
+/// How much further than its units the path of a group is solved again. Units leave their
+/// path to fight whoever they see.
+const TRAFFIC_MARGIN: f32 = 80.0;
 /// Along a drawn line, units share a path if their places are this close to its end.
 const LINE_SECTION: f32 = 12.0;
 /// How often units chasing a target get a new path.
@@ -207,7 +210,9 @@ pub struct World {
     pub(crate) desired: Vec<Vec2>,
     pub(crate) intent: Vec<Vec2>,
     pub(crate) pairs: Vec<(u32, u32)>,
-    pub(crate) contacts: Vec<(u32, u32)>,
+    pub(crate) contacts: Vec<Contact>,
+    pub(crate) rooms: Vec<Room>,
+    pub(crate) paces: Vec<f32>,
     pub(crate) row_pairs: Vec<Vec<(u32, u32)>>,
     pub(crate) decisions: Vec<Decision>,
     pub(crate) neighbors: Vec<Neighbor>,
@@ -274,6 +279,8 @@ impl World {
             intent: Vec::new(),
             pairs: Vec::new(),
             contacts: Vec::new(),
+            rooms: Vec::new(),
+            paces: Vec::new(),
             row_pairs: Vec::new(),
             decisions: Vec::new(),
             neighbors: Vec::new(),
@@ -744,7 +751,9 @@ impl World {
             .iter()
             .map(|r| (r.goal, r.class, r.starts.as_slice()))
             .collect();
-        let fields = self.acquire_fields(&requests, crowd_radius * 3.0 + 10.0);
+        let is_straight = matches!(to, Destination::Point(target)
+            if !queue && movers.len() == 1 && self.is_straight(movers[0].0, routes.first().map(|r| r.goal), target));
+        let fields = self.acquire_fields(&requests, path_margin(crowd_radius), is_straight);
 
         let spots = match (spots, to) {
             (Some(spots), _) => sent.iter().map(|&(m, _)| spots[m]).collect(),
@@ -781,6 +790,18 @@ impl World {
                 crowd_radius,
             });
         }
+    }
+
+    /// Whether this unit sees the place where it will stand, so that it needs no path. The
+    /// orders of a player who holds the mouse button are mostly like this, 30 per second.
+    fn is_straight(&self, i: usize, goal: Option<usize>, target: Vec2) -> bool {
+        let radius = self.bodies[i].radius;
+        goal == Some(self.map.cell_at(target))
+            && target.cmpge(Vec2::ZERO).all()
+            && target.cmplt(self.map.size()).all()
+            && self.map.clearance_at(target).0 >= radius
+            && (self.bodies[i].kind.flies()
+                || self.map.clear_line(self.position[i], target, radius))
     }
 
     /// A formation around one point, facing the direction of travel.
@@ -826,7 +847,11 @@ impl World {
                 scope.spawn(move || {
                     let goal = map.cell_center(field.goal);
                     if let Some(goal) = map.nearest_passable(field.class, goal, None) {
-                        *field = Field::solve(map, goal, field.class, None, traffic);
+                        *field = if field.is_solved() {
+                            Field::solve(map, goal, field.class, None, traffic)
+                        } else {
+                            Field::unsolved(goal, field.class)
+                        };
                     }
                 });
             }
@@ -978,26 +1003,53 @@ impl World {
         if let Some(i) = due {
             if let Some(field) = &self.fields[i] {
                 let (goal, class) = (field.goal, field.class);
-                self.fields[i] = Some(Field::solve(&self.map, goal, class, None, &self.traffic));
+                let starts = self.starts_of(i, class);
+                let needed = Some((starts.as_slice(), TRAFFIC_MARGIN));
+                self.fields[i] = Some(Field::solve(&self.map, goal, class, needed, &self.traffic));
             }
             self.next_field = i + 1;
         }
     }
 
-    /// Fields for the given (goal, class, starts), solving the missing ones in parallel.
-    fn acquire_fields(&mut self, requests: &[(usize, usize, &[usize])], margin: f32) -> Vec<usize> {
+    /// The cells from which units follow a field, now or after their earlier orders.
+    fn starts_of(&self, field: usize, class: usize) -> Vec<usize> {
+        let units = self.units.iter().zip(&self.position);
+        let starts = units.flat_map(|(unit, &p)| {
+            let before = std::iter::once(p).chain(unit.orders.iter().map(|order| order.place));
+            let orders = unit.orders.iter().zip(before);
+            orders.filter_map(move |(order, start)| (order.field == field).then_some(start))
+        });
+        starts
+            .filter_map(|p| self.map.nearest_passable(class, p, None))
+            .collect()
+    }
+
+    /// Fields for the given (goal, class, starts), solving the missing ones in parallel. With
+    /// `is_straight`, nobody needs a path yet, so new ones stay unsolved.
+    fn acquire_fields(
+        &mut self,
+        requests: &[(usize, usize, &[usize])],
+        margin: f32,
+        is_straight: bool,
+    ) -> Vec<usize> {
         let mut jobs = Vec::new();
         let mut result = Vec::with_capacity(requests.len());
         for &(goal, class, starts) in requests {
             let existing = self.fields.iter().position(|f| {
-                f.as_ref()
-                    .is_some_and(|f| (f.goal, f.class) == (goal, class))
+                f.as_ref().is_some_and(|f| {
+                    let reaches = |&c: &usize| f.distance(&self.map, c).is_finite();
+                    (f.goal, f.class) == (goal, class)
+                        // Not one that would have to be solved further.
+                        && (!is_straight || !f.is_solved() || starts.iter().all(reaches))
+                })
             });
             let index = match existing {
                 Some(i) => {
                     let field = self.fields[i].as_ref().expect("found above");
                     let unsolved = |&c: &usize| field.distance(&self.map, c).is_infinite();
-                    if !field.complete && starts.iter().any(unsolved) {
+                    if !is_straight && !field.is_solved() {
+                        jobs.push((i, goal, class, Some((starts, margin))));
+                    } else if !is_straight && !field.complete && starts.iter().any(unsolved) {
                         jobs.push((i, goal, class, None));
                     }
                     i
@@ -1010,7 +1062,11 @@ impl World {
                             self.fields.push(None);
                             self.fields.len() - 1
                         });
-                    jobs.push((free, goal, class, Some((starts, margin))));
+                    if is_straight {
+                        self.fields[free] = Some(Field::unsolved(goal, class));
+                    } else {
+                        jobs.push((free, goal, class, Some((starts, margin))));
+                    }
                     free
                 }
             };
@@ -1063,5 +1119,11 @@ pub fn climb(height: f32, ground: f32) -> f32 {
 
 pub(crate) fn wrap_angle(angle: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
-    (angle + PI).rem_euclid(TAU) - PI
+    let turned = angle + PI;
+    // Most angles are in range already, and the remainder is a slow function call.
+    if (0.0..TAU).contains(&turned) {
+        turned - PI
+    } else {
+        turned.rem_euclid(TAU) - PI
+    }
 }

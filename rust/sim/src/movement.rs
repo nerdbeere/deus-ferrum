@@ -42,6 +42,8 @@ pub(crate) struct Decision {
     velocity: Vec2,
     /// This field ended before it reached the unit.
     unsolved_field: Option<usize>,
+    /// Nobody needed that field until now, so the unit does not know yet where to go.
+    is_waiting: bool,
 }
 
 impl Decision {
@@ -49,9 +51,38 @@ impl Decision {
         Self {
             velocity,
             unsolved_field: None,
+            is_waiting: false,
         }
     }
 }
+
+/// Two units that may touch in this tick, with what stays the same during all iterations.
+pub(crate) struct Contact {
+    a: u32,
+    b: u32,
+    /// They overlap below this distance.
+    reach: f32,
+    /// Part of an overlap that `a` resolves; `b` does the rest.
+    share_a: f32,
+    /// An idle unit that an ally pushes aside, or `NOBODY`.
+    disturbed: u32,
+}
+
+const NOBODY: u32 = u32::MAX;
+
+/// Where a unit was when its distance to the walls was measured, and how far it can move
+/// from there before it can touch one.
+#[derive(Clone, Copy)]
+pub(crate) struct Room {
+    from: Vec2,
+    radius: f32,
+}
+
+/// The distance to the closest wall changes by at most this much per meter: by one along
+/// each axis, because `Map::clearance_at` blends the distances of neighboring cells.
+const STEEPEST: f32 = std::f32::consts::SQRT_2;
+/// Far more than what rounding can add up to.
+const ROUNDING: f32 = 0.01;
 
 /// What a unit does about its current target.
 enum Fight {
@@ -86,6 +117,14 @@ impl World {
         self.timing.end(Phase::Avoid);
         self.accelerate();
         self.collect_contacts();
+        self.rooms.clear();
+        self.rooms.resize(
+            self.position.len(),
+            Room {
+                from: Vec2::ZERO,
+                radius: 0.0,
+            },
+        );
         for _ in 0..SOLVER_ITERATIONS {
             self.separate_units();
             self.separate_walls();
@@ -118,6 +157,17 @@ impl World {
                 decision
             })
             .collect_into_vec(&mut decisions);
+        for (i, decision) in decisions.iter_mut().enumerate() {
+            if decision.is_waiting
+                && let Some(index) = decision.unsolved_field
+                && let Some(order) = units[i].orders.front()
+            {
+                self.solve_first(index, i, path_margin(order.crowd_radius));
+                *decision = self.follow(i, index);
+                decision.velocity =
+                    self.go_around(i, decision.velocity, Some(order.place), &buildings);
+            }
+        }
 
         self.desired.clear();
         for ((decision, unit), body) in decisions.iter().zip(&units).zip(&mut self.bodies) {
@@ -246,7 +296,38 @@ impl World {
             return Decision::go(offset / distance * speed);
         }
 
+        self.follow(i, field_index)
+    }
+
+    /// Solve a field that nobody needed before, as far as this unit.
+    fn solve_first(&mut self, index: usize, i: usize, margin: f32) {
+        let field = self.fields[index].as_ref().expect("in use");
+        let (goal, class) = (field.goal, field.class);
+        let start = self.map.nearest_passable(class, self.position[i], None);
+        let needed = if !field.is_solved() {
+            Some((start.as_slice(), margin))
+        } else if start.is_some_and(|cell| field.distance(&self.map, cell).is_infinite()) {
+            // Just solved for another unit, but not as far as this one.
+            None
+        } else {
+            return;
+        };
+        let field = Field::solve(&self.map, goal, class, needed, &self.traffic);
+        self.fields[index] = Some(field);
+    }
+
+    /// Along the path of a field.
+    fn follow(&self, i: usize, field_index: usize) -> Decision {
+        let p = self.position[i];
+        let stats = self.bodies[i].kind.stats();
         let field = self.fields[field_index].as_ref().expect("in use");
+        if !field.is_solved() {
+            return Decision {
+                unsolved_field: Some(field_index),
+                is_waiting: true,
+                ..Decision::go(Vec2::ZERO)
+            };
+        }
         if let Some(direction) = field.direction(&self.map, p) {
             return Decision::go(direction * stats.speed);
         }
@@ -337,16 +418,17 @@ impl World {
         // Read the undisturbed intentions so that the result does not depend on pair order.
         self.intent.clone_from(&self.desired);
         let intent = &self.intent;
+        self.paces.clear();
+        self.paces.extend(intent.iter().map(|v| v.length()));
         for &(a, b) in &self.pairs {
             let (a, b) = (a as usize, b as usize);
-            if self.bodies[a].kind.flies() != self.bodies[b].kind.flies() {
-                continue;
-            }
             let relative = intent[a] - intent[b];
             let closing = relative.length_squared();
             // Standing still or travelling together: contact handling is enough.
-            let together = intent[a].dot(intent[b]) > 0.5 * intent[a].length() * intent[b].length();
-            if closing < 1.0 || together {
+            if closing < 1.0 || intent[a].dot(intent[b]) > 0.5 * self.paces[a] * self.paces[b] {
+                continue;
+            }
+            if self.bodies[a].kind.flies() != self.bodies[b].kind.flies() {
                 continue;
             }
             let offset = self.position[b] - self.position[a];
@@ -502,23 +584,33 @@ impl World {
     fn collect_contacts(&mut self) {
         self.contacts.clear();
         for &(a, b) in &self.pairs {
-            let reach =
-                self.bodies[a as usize].radius + self.bodies[b as usize].radius + CONTACT_MARGIN;
+            let (body_a, body_b) = (&self.bodies[a as usize], &self.bodies[b as usize]);
+            let reach = body_a.radius + body_b.radius;
+            let near = reach + CONTACT_MARGIN;
             let distance = self.position[a as usize].distance_squared(self.position[b as usize]);
-            let are_apart =
-                self.bodies[a as usize].kind.flies() != self.bodies[b as usize].kind.flies();
-            if distance < reach * reach && !are_apart {
-                self.contacts.push((a, b));
+            if distance >= near * near || body_a.kind.flies() != body_b.kind.flies() {
+                continue;
             }
+            let is_push = body_a.pushing != body_b.pushing && body_a.team == body_b.team;
+            self.contacts.push(Contact {
+                a,
+                b,
+                reach,
+                share_a: push_share(body_a, body_b),
+                disturbed: match (is_push, body_a.pushing) {
+                    (false, _) => NOBODY,
+                    (true, true) => b,
+                    (true, false) => a,
+                },
+            });
         }
     }
 
     fn separate_units(&mut self) {
-        for &(a, b) in &self.contacts {
-            let (a, b) = (a as usize, b as usize);
+        for contact in &self.contacts {
+            let (a, b) = (contact.a as usize, contact.b as usize);
             let offset = self.position[b] - self.position[a];
-            let (body_a, body_b) = (self.bodies[a], self.bodies[b]);
-            let reach = body_a.radius + body_b.radius;
+            let reach = contact.reach;
             let distance_squared = offset.length_squared();
             if distance_squared >= reach * reach {
                 continue;
@@ -530,22 +622,26 @@ impl World {
                 // Same spot: any direction works, as long as it varies between pairs.
                 Vec2::from_angle((a * 7 + b * 13) as f32)
             };
-            if body_a.pushing != body_b.pushing && body_a.team == body_b.team {
-                let idle = if body_a.pushing { b } else { a };
-                self.units[idle].calm = 0;
+            if contact.disturbed != NOBODY {
+                self.units[contact.disturbed as usize].calm = 0;
             }
-            let share_a = push_share(&body_a, &body_b);
             let push = normal * (reach - distance);
-            self.position[a] -= push * share_a;
-            self.position[b] += push * (1.0 - share_a);
+            self.position[a] -= push * contact.share_a;
+            self.position[b] += push * (1.0 - contact.share_a);
         }
     }
 
     fn separate_walls(&mut self) {
         let size = self.map.size();
-        for (p, body) in self.position.iter_mut().zip(&self.bodies) {
-            if !body.kind.flies() {
+        let units = self.position.iter_mut().zip(&self.bodies);
+        for ((p, body), room) in units.zip(&mut self.rooms) {
+            let is_free = p.distance_squared(room.from) < room.radius * room.radius;
+            if !is_free && !body.kind.flies() {
                 let (clearance, away) = self.map.clearance_at(*p);
+                *room = Room {
+                    from: *p,
+                    radius: ((clearance - body.radius) / STEEPEST - ROUNDING).max(0.0),
+                };
                 if clearance < body.radius {
                     *p += away.normalize_or_zero() * (body.radius - clearance);
                 }
@@ -602,6 +698,11 @@ impl World {
             }
         }
     }
+}
+
+/// How much further than its units the path of a group is solved.
+pub(crate) fn path_margin(crowd_radius: f32) -> f32 {
+    crowd_radius * 3.0 + 10.0
 }
 
 /// Enemies, commanders and buildings do not step aside for others.

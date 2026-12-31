@@ -39,8 +39,9 @@ After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Netw
 
 ### Benchmarks
 
-- **Server:** `cargo run --release -p hb-net --example bench` measures each tick of four scenarios, and what the time was for. Add a name (`battle`, `march`, `lanes` or `rts`) to run only one.
-- **Checksum:** the benchmark also prints the exact state of all units as one number. If you only make the simulation faster, this number must not change.
+- **Server:** `cargo run --release -p hb-net --example bench` measures each tick of five scenarios, and what the time was for. Add a name (`battle`, `march`, `lanes`, `rts` or `steer`) to run only one. In `steer`, ten people hold the mouse button and send 30 orders per second each. Bots do not show that cost.
+- **Checksum:** the benchmark also prints the exact state of all units as one number, and a second one for all updates that the server sends. If you only make the simulation faster, these numbers must not change. If they change, find out why.
+- **Busy computer:** if other programs run, compare cycles instead of time: `RAYON_NUM_THREADS=1 /usr/bin/time -l <benchmark>` on macOS.
 - **Client:** `tools/bench.gd` measures frames in a battle with 5,000 units. The start of the file has the command. With `parts`, it shows what each part of the picture costs.
 - Compare two versions on the same computer, one directly after the other. Other programs change the result.
 
@@ -69,7 +70,7 @@ All need the same version, so the easiest way is the published one: see the READ
 ### Movement
 
 - **Paths:** one flow field per destination and unit size, shared by the whole group. Short moves only solve the part of the map they need.
-- **Clear way:** a unit that can see its destination walks straight to it.
+- **Clear way:** a unit that can see its destination walks straight to it. The path of a single unit is only solved when it needs a way around something, because a player who steers sends 30 orders per second.
 - **Formation:** a group lines up in rows facing its direction of travel, with tanks in front and artillery behind. Every unit gets its own place.
 - **Arrival:** in a crowd, a unit that no longer makes progress settles where it is.
 - **Passing:** units sidestep oncoming traffic to their right, so opposing groups form lanes.
@@ -77,7 +78,7 @@ All need the same version, so the easiest way is the published one: see the READ
 - **Obstacles:** placing or removing a building updates the map and all active paths at once.
 
 - **Fighting:** a unit whose shots are blocked by allies several times in a row walks around them.
-- **Congestion:** places where units are stuck cost extra, and the paths of large groups are solved again regularly. Armies therefore spread over both chokes once one is jammed.
+- **Congestion:** places where units are stuck cost extra, and the paths of large groups are solved again regularly, as far as their units need them. Armies therefore spread over both chokes once one is jammed.
 
 ### Commanders and map
 

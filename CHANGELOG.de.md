@@ -11,6 +11,11 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Neue Schüsse und Explosionen:** Raketen haben eine Flamme und eine Rauchspur. Panzer und Bots schießen Linien aus Licht. Mündungen blitzen, Treffer sprühen Funken, und aus Explosionen und Wracks steigt Rauch auf.
 - **Neue Klänge für alle Einheiten:** jede Waffe, jeder Treffer und jedes Wrack hat einen eigenen Klang. Du hörst die Schritte eines Kolosses.
 
+### Geändert
+
+- **Große Schlachten fordern deine Grafikkarte weniger:** das Spiel zeichnet jetzt nur die Einheiten im Bild. In einer Schlacht mit 5.000 Einheiten brauchte die Grafikkarte in unserem Test für jedes Bild etwa ein Viertel bis fast die Hälfte weniger Zeit.
+- **Der Server schafft mehr Matches gleichzeitig:** wenn Spieler ihren Kommandanten mit gehaltener Maustaste steuern, braucht ein Match etwa die halbe Rechenzeit.
+
 ## 0.10.0 (31. Dezember 2026)
 
 ### Neu

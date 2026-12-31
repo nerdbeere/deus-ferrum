@@ -158,8 +158,27 @@ impl Field {
         }
     }
 
+    /// For a unit that can walk straight to its goal. `World::decide` solves it as soon as a
+    /// unit needs a way around something.
+    pub fn unsolved(goal: usize, class: usize) -> Self {
+        Self {
+            goal,
+            class,
+            complete: false,
+            distance: Vec::new(),
+        }
+    }
+
+    pub fn is_solved(&self) -> bool {
+        !self.distance.is_empty()
+    }
+
     pub fn distance(&self, map: &Map, cell: usize) -> f32 {
-        self.distance[map.bordered(cell)]
+        match self.distance.get(map.bordered(cell)) {
+            Some(&distance) => distance,
+            None if cell == self.goal => 0.0,
+            None => f32::INFINITY,
+        }
     }
 
     /// Direction of the shortest path at `p`, or `None` where the field has no solution.
