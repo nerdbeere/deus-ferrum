@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.7.2 (31 December 2026)
+
 ### Better
 
 - **Updates do not interrupt online matches any more:** when a new version comes out, the server has it within minutes, and running matches are played to the end. Only new matches need the new version.
