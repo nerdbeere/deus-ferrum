@@ -96,6 +96,10 @@ All need the same version, so the easiest way is the published one: see the READ
 - **Experiments:** parts that are not finished have a setting in `experiments/` in `game/settings.gd`, which is off at first, and a switch in the settings under "Experiments".
 - `game/campaign` is the campaign, one of these experiments. A mission is a match on the own server with a `Mission` in its `Setup`. [campaign.md](campaign.md) lists the parts.
 - `rust/godot/src/snapshot.rs` makes the smoke, the recoil and the rockets of a salvo from what the server sends. They change nothing in the match. One shot of an artillery is shown as five rockets. The simulation knows only one.
+- `rust/godot/src/attacks.rs` shows the attacks of commanders: the flash at the barrel, the shot and the hit. A shot that follows its target hits one tick after it has arrived. Thus everybody sees it arrive.
+- The time between two attacks starts with the windup, see `Kind::attack_windup`. A windup that is cancelled costs no time.
+- After the start by the host, `Lobby::is_choosing` is true until all people have locked in a commander, or until the time is over. Then the server makes one step, so that everybody sees the map, and waits for the countdown.
+- The menu shows `game/menu/war_scene.gd`. Its units never get new places: `alpha` of their shader moves them along one period of the pattern.
 - Common units stay below 250 (bot), 300 (anti-armor, Wasp) and 700 triangles (tank, artillery), because thousands of them are on the screen. They have no joints. They have no faces that look down, because the camera never sees them.
 - `UnitMeshes.build_shadow` makes a simple shape for each common unit, and only this shape casts a shadow. If you change a model, change its shadow too. Before this, the shadows were a fifth of the time of the graphics card.
 - Do not use `discard` in `unit.gdshader`. It makes each frame of a large battle about 5% slower.

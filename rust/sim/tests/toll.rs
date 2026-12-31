@@ -127,3 +127,28 @@ fn the_last_hour_reaches_very_far_and_ends() {
 fn bots_play_it_and_use_everything() {
     bots_use_everything(Kind::Toll);
 }
+
+/// The map is symmetric, and commanders start right behind their Core: both ways around it are
+/// equally long.
+#[test]
+fn it_finds_a_way_around_its_own_core() {
+    let seat = |team, commander| Seat {
+        team,
+        commander,
+        bot: None,
+    };
+    let mut game = Match::new(Setup {
+        mode: Mode::Lanes,
+        map: MapId::OneLane,
+        fog: true,
+        rules: Default::default(),
+        mission: None,
+        seats: vec![seat(0, Kind::Toll), seat(1, Kind::Kiln)],
+    });
+    let toll = game.world.commander(0).unwrap();
+    let (own, other) = (game.world.map().core(0), game.world.map().core(1));
+    let target = own.lerp(other, 0.4);
+    game.world.order_move(&[toll], target, false);
+    run(&mut game.world, 8.0);
+    assert!(game.world.position(toll).x > own.x + 10.0);
+}

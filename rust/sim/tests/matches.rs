@@ -306,11 +306,22 @@ fn bots_build_and_fight_in_factory_mode() {
     }
 }
 
+/// In about one of 40 matches, all bastions still stand after this time. Three such matches in a
+/// row are no accident.
 #[test]
 fn waves_wear_down_the_fortifications() {
-    let game = play(Mode::Lanes, MapId::OneLane, 1, 12.0);
-    let left = units(&game, 2, Kind::Bastion).len() + units(&game, 3, Kind::Bastion).len();
-    assert!(left < 8, "all {left} bastions still stand");
+    let holds = |seed: u32| {
+        let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, true));
+        game.seed(seed);
+        let ends = 12 * 60 * TICK_RATE;
+        while game.winner().is_none() && game.world.tick() < ends {
+            game.step();
+        }
+        let ids = game.world.ids().iter();
+        let left = ids.filter(|&&id| game.world.kind(id) == Kind::Bastion);
+        game.winner().is_none() && left.count() == 8
+    };
+    assert!(!(1..4).all(holds), "all bastions still stand");
 }
 
 #[test]

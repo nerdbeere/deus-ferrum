@@ -148,7 +148,8 @@ fn a_mission_starts_with_its_own_rules() {
     });
     host.change(LobbyChange::Mission(mission));
     host.lobby(|lobby| lobby.mission == Some(mission));
-    host.change(LobbyChange::StartNow);
+    host.change(LobbyChange::Start);
+    // The campaign says who fights, so nobody chooses.
     let start = host.start();
     assert_eq!(start.setup, mission.setup());
     assert_eq!(start.names, ["Host", "Brood"]);
@@ -222,11 +223,10 @@ fn everybody_chooses_after_the_start_and_then_the_match_counts_down() {
         team: 1,
         skill: Skill::Hard,
     });
-    guest.change(LobbyChange::Lock);
     host.change(LobbyChange::Start);
     let lobby = guest.lobby(|lobby| lobby.is_choosing);
     assert!(lobby.seconds_left.unwrap() > 30.0 && !lobby.is_playing);
-    assert!(lobby.slots.iter().all(|slot| !slot.is_locked), "too early");
+    assert!(lobby.slots.iter().all(|slot| !slot.is_locked));
 
     // The match is about to start, so nobody new comes in, and nobody changes the teams.
     let mut late = Player::join(&server, "Late");

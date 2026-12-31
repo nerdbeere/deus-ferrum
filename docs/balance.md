@@ -106,7 +106,7 @@ Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an en
 
 | | Cooldown | Range | Effect |
 |---|---:|---:|---|
-| Attack | 0.55 s | 21 m | 235 damage |
+| Attack | 0.63 s, windup 0.14 s | 21 m | 235 damage |
 | Q Slag Shot | 4 s | 30 m | 300 damage, burst radius 4.5 m |
 | W Stoke | 12 s | 15 m around | 3,000 shield; allies move 25% and fire 50% faster for 5 s |
 | E Piston Dash | 7 s | 14 m | 320 damage |
@@ -120,7 +120,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 9,200 |
 | Speed | 7.2 m/s |
-| Attack | 240 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Attack | 240 damage, every 0.98 s, windup 0.2 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
 | With a full hopper | 20% less damage taken, attacks 60% stronger |
 | Reclaim | 5 wrecks at once within 15 m (others: within 14 m) |
@@ -138,7 +138,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 11,300 |
 | Speed | 8.6 m/s |
-| Attack | 450 damage, every 1.25 s, 25 m |
+| Attack | 450 damage, every 1.33 s, windup 0.27 s, 25 m |
 | Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 175 health per second |
 
 | Ability | Cooldown | Values |
@@ -154,7 +154,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 8,700 |
 | Speed | 7.6 m/s |
-| Attack | 225 damage, every 0.8 s, 20 m |
+| Attack | 225 damage, every 0.88 s, windup 0.17 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
 | With full devotion | 50% more damage dealt, 22% less taken |
 | Allies within 16 m | 15% less damage taken |
@@ -172,7 +172,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 13,600 |
 | Speed | 8.2 m/s |
-| Attack | 385 damage, every 0.75 s, 20 m |
+| Attack | 385 damage, every 0.83 s, windup 0.14 s, 20 m |
 | Full charge | 30 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time. Every jump that finds nobody adds 18% to the first hit |
 
 | Ability | Cooldown | Values |
@@ -188,14 +188,13 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 11,300 |
 | Speed | 6.2 m/s |
-| Attack | 380 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
-| Dug in | after 1.8 s of standing: 32 m, 30% more damage |
+| Attack | 380 damage, every 1.78 s, windup 0.3 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Knell | 6 s | 44 m, radius 6 m, 720 damage after 1 s; 30% more when dug in |
+| Knell | 6 s | 44 m, radius 6 m, 720 damage after 1 s; 45% more in siege mode, and more with each rank of Siege |
 | Peal | 12 s | 13 m, 270 damage, half speed for 2 s; allies take 30% less damage for 5 s |
-| Haul | 11 s | 18 m, 245 damage |
+| Siege | 2.5 s | Starts or ends the siege mode. After 0.7 s: 38 m, 45% more damage (more with each rank), 20% less damage taken, attacks on its own, cannot move. After the end, it takes 0.4 s until Toll can walk. The start does 250 damage within 6 m |
 | Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 890 damage within 5.5 m |
 
 ## Commander: Brood
@@ -204,7 +203,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 7,200 |
 | Speed | 7.4 m/s |
-| Attack | 175 damage, every 0.8 s, 18 m |
+| Attack | 175 damage, every 0.88 s, windup 0.17 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 95 health per second |
 | A drone | 400 health, 11 m/s, 24 damage every 0.35 s, 12 m |
 
@@ -297,7 +296,8 @@ Everyone starts with one of each, at level 0. Each level adds one crew to every 
 | Air works | 150 | 12 | 3 wasps |
 
 - Every level of any works makes the next one 50% of the first price more expensive.
-- Every level of any works makes the units of all waves of the team 4% stronger: they do more damage, and other units and bastions do less damage to them. In a team, the average of all players counts. Commanders, abilities and drones are not affected. More units also leave more wrecks for the enemy, but stronger units do not.
+- Every level of any works makes the units of all waves of the team 4% stronger: they do more damage, and other units and bastions do less damage to them. In a team, the average of all players counts. Commanders, abilities and drones are not affected: units do not hit commanders harder because of the works. More units also leave more wrecks for the enemy, but stronger units do not.
+- Every level of a commander reduces the damage that it takes from units by 4%, down to 56% at level 12. Bastions are not affected.
 - They cannot be destroyed, and send nothing while they are being upgraded.
 
 ### The Sleeper

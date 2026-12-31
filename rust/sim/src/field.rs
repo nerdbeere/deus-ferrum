@@ -10,6 +10,9 @@ use glam::Vec2;
 /// The error is far below what a unit's path shows, and no sorting is needed.
 const BAND: f32 = 0.1;
 const BANDS: usize = 64;
+/// If less than this part of the directions around a unit is left when they are added, they
+/// contradict each other.
+const AGREEMENT: f32 = 0.35;
 const _: () = assert!(BAND * (BANDS - 1) as f32 > MAX_COST + MAX_JAM_COST);
 
 /// Extra cost per meter through a completely jammed area.
@@ -190,10 +193,28 @@ impl Field {
         let f = g - Vec2::new(x as f32, y as f32);
         let stride = map.stride();
         let i = y * stride + x;
-        let blend = self.descent(i, stride) * (1.0 - f.x) * (1.0 - f.y)
-            + self.descent(i + 1, stride) * f.x * (1.0 - f.y)
-            + self.descent(i + stride, stride) * (1.0 - f.x) * f.y
-            + self.descent(i + stride + 1, stride) * f.x * f.y;
+        let corners = [
+            (i, (1.0 - f.x) * (1.0 - f.y)),
+            (i + 1, f.x * (1.0 - f.y)),
+            (i + stride, (1.0 - f.x) * f.y),
+            (i + stride + 1, f.x * f.y),
+        ];
+        let (mut blend, mut full) = (Vec2::ZERO, 0.0);
+        for (cell, share) in corners {
+            let descent = self.descent(cell, stride) * share;
+            blend += descent;
+            full += descent.length();
+        }
+        if blend.length() < full * AGREEMENT {
+            // Between two ways around something, the directions cancel each other. Whoever
+            // stands exactly there has to choose one, or it never leaves.
+            let distance = |cell: usize| self.distance[cell];
+            let nearest = corners
+                .iter()
+                .map(|&(cell, _)| cell)
+                .min_by(|&a, &b| distance(a).total_cmp(&distance(b)))?;
+            return self.descent(nearest, stride).try_normalize();
+        }
         blend.try_normalize()
     }
 
