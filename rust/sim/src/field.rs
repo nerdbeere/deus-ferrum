@@ -83,7 +83,8 @@ impl Field {
         let costs = map.costs(class);
         let stride = map.stride();
         let mut distance = vec![f32::INFINITY; costs.len()];
-        let mut done = vec![false; costs.len()];
+        // The final distances. Those of cells in the queue are only estimates.
+        let mut solved = vec![f32::INFINITY; costs.len()];
         let mut limit = f32::INFINITY;
         let mut missing = vec![];
         let mut missing_count = usize::MAX;
@@ -110,26 +111,29 @@ impl Field {
             };
             queued -= 1;
             let cell = cell as usize;
-            if done[cell] {
+            if solved[cell] < f32::INFINITY {
                 continue;
             }
-            done[cell] = true;
+            let here = distance[cell];
+            solved[cell] = here;
             if let Some((_, margin)) = needed
                 && missing[cell]
             {
                 missing_count -= 1;
                 if missing_count == 0 {
-                    limit = distance[cell] + margin;
+                    limit = here + margin;
                 }
             }
             for n in [cell - 1, cell + 1, cell - stride, cell + stride] {
-                let cost = costs[n] + traffic.cost[n];
-                if done[n] || cost.is_infinite() {
+                if solved[n] < f32::INFINITY {
                     continue;
                 }
-                let solved = |c: usize| if done[c] { distance[c] } else { f32::INFINITY };
-                let a = solved(n - 1).min(solved(n + 1));
-                let b = solved(n - stride).min(solved(n + stride));
+                let cost = costs[n] + traffic.cost[n];
+                if cost.is_infinite() {
+                    continue;
+                }
+                let a = solved[n - 1].min(solved[n + 1]);
+                let b = solved[n - stride].min(solved[n + stride]);
                 let d = if (a - b).abs() < cost {
                     (a + b + (2.0 * cost * cost - (a - b) * (a - b)).sqrt()) * 0.5
                 } else {
@@ -144,17 +148,11 @@ impl Field {
                 }
             }
         }
-        // Whatever is left in the queue was only estimated.
-        for cell in bands.into_iter().flatten() {
-            if !done[cell as usize] {
-                distance[cell as usize] = f32::INFINITY;
-            }
-        }
         Self {
             goal,
             class,
             complete: limit.is_infinite(),
-            distance,
+            distance: solved,
         }
     }
 
