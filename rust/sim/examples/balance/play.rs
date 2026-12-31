@@ -73,6 +73,7 @@ impl Outcome {
                     "health": strength.health,
                     "attack": strength.attack,
                     "abilities": strength.abilities,
+                    "reach": strength.reach,
                     "metal": strength.metal,
                 },
                 "plan": {

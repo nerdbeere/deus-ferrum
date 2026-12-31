@@ -1,6 +1,5 @@
 //! Players, metal, factories and wrecks.
 
-use crate::barrow;
 use crate::hero::Hero;
 use crate::kills::Run;
 use crate::kinds::Kind;
@@ -23,7 +22,6 @@ pub const CANCEL_SECONDS: f32 = 5.0;
 /// Metal per second and player that the Core puts into the bank.
 const TRICKLE: f32 = 1.0;
 
-pub const RECLAIM_RADIUS: f32 = 14.0;
 /// Metal per second from each wreck, and how many at once.
 const RECLAIM_RATE: f32 = 12.0;
 const RECLAIM_WRECKS: usize = 5;
@@ -33,6 +31,18 @@ const PILE: f32 = 1.6;
 const PILE_METAL: f32 = 60.0;
 const MAX_WRECKS: usize = 1200;
 const LONGEST_QUEUE: usize = 200;
+
+/// How far a commander reclaims. Metal decides matches more than anything else, so this is
+/// where commanders are balanced against each other, see `docs/balance.md`.
+pub fn reclaim_radius(kind: Kind) -> f32 {
+    match kind {
+        Kind::Paragon | Kind::Brood => 19.0,
+        Kind::Kiln | Kind::Barrow => 15.0,
+        Kind::Toll => 12.0,
+        Kind::Shrike => 10.0,
+        _ => 14.0,
+    }
+}
 
 pub(crate) struct Player {
     pub team: u8,
@@ -207,6 +217,14 @@ impl World {
         self.run_factories();
     }
 
+    pub(crate) fn reclaim_reach(&self, player: usize) -> f32 {
+        let player = &self.players[player];
+        let gifts = self.teams[player.team as usize].gifts;
+        reclaim_radius(player.hero.kind)
+            * player.strength.reach
+            * gifts.factor(Gift::Maw, mission::REACH)
+    }
+
     /// Commanders take apart the closest wrecks around them, even while fighting.
     fn reclaim(&mut self) {
         self.reclaiming.clear();
@@ -218,12 +236,7 @@ impl World {
                 continue;
             };
             let p = self.position(id);
-            let (reach, most) = match self.players[player].hero.kind {
-                Kind::Barrow => (barrow::RECLAIM_REACH, barrow::RECLAIM_WRECKS),
-                _ => (RECLAIM_RADIUS, RECLAIM_WRECKS),
-            };
-            let gifts = self.teams[self.players[player].team as usize].gifts;
-            let reach = reach * gifts.factor(Gift::Maw, mission::REACH);
+            let reach = self.reclaim_reach(player);
             let mut near: Vec<(f32, usize)> = self
                 .wrecks
                 .iter()
@@ -233,16 +246,16 @@ impl World {
                 .collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
             let mut metal = 0.0;
-            for &(_, k) in near.iter().take(most) {
+            for &(_, k) in near.iter().take(RECLAIM_WRECKS) {
                 let wreck = &mut self.wrecks[k];
                 let part = (RECLAIM_RATE * DT).min(wreck.metal);
                 wreck.metal -= part;
                 metal += part;
                 self.reclaiming.push((player as u8, wreck.position));
             }
+            let gifts = self.teams[self.players[player].team as usize].gifts;
             let worth = gifts.factor(Gift::Thrift, mission::WORTH);
-            let strength = self.players[player].strength.metal;
-            self.earn_reclaimed(player, metal * worth * strength);
+            self.earn_reclaimed(player, metal * worth);
         }
         self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
     }
@@ -251,6 +264,7 @@ impl World {
     pub(crate) fn earn_reclaimed(&mut self, player: usize, metal: f32) {
         let bonus = self.underdog_bonus(self.players[player].team);
         let player = &mut self.players[player];
+        let metal = metal * player.strength.metal;
         player.hero.reclaimed(metal);
         player.reclaimed += metal;
         let metal = metal * bonus;

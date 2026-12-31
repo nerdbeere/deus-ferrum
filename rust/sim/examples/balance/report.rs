@@ -262,12 +262,12 @@ fn players(outcomes: &[Outcome]) {
     }
 }
 
-const LEVERS: [&str; 7] = ["health", "attack", "Q", "W", "E", "R", "metal"];
+const LEVERS: [&str; 8] = ["health", "attack", "Q", "W", "E", "R", "reach", "metal"];
 
 fn levers_of(player: &Player) -> [f64; LEVERS.len()] {
     let s = player.strength;
     let [q, w, e, r] = s.abilities;
-    [s.health, s.attack, q, w, e, r, s.metal].map(|factor| (factor as f64).ln())
+    [s.health, s.attack, q, w, e, r, s.reach, s.metal].map(|factor| (factor as f64).ln())
 }
 
 pub fn levers(outcomes: &[Outcome]) {
@@ -401,9 +401,9 @@ pub fn teams(outcomes: &[Outcome]) {
     let pairs: Vec<(usize, usize)> = (0..KINDS.len())
         .flat_map(|a| (a + 1..KINDS.len()).map(move |b| (a, b)))
         .collect();
-    let mut rows = rows(outcomes, pairs.len(), |_| vec![]);
+    let mut with_pairs = rows(outcomes, pairs.len(), |_| vec![]);
     let decided = outcomes.iter().filter(|o| o.winner.is_some());
-    for ((x, _), outcome) in rows.iter_mut().zip(decided) {
+    for ((x, _), outcome) in with_pairs.iter_mut().zip(decided) {
         let players = &outcome.job.players;
         for (k, &(a, b)) in pairs.iter().enumerate() {
             for (side, sign) in [(0, 1.0), (1, -1.0)] {
@@ -415,9 +415,10 @@ pub fn teams(outcomes: &[Outcome]) {
             }
         }
     }
-    let model = Model::fit(&rows, &ridge(&vec![10.0; pairs.len()]));
+    let alone = Model::fit(&rows(outcomes, 0, |_| vec![]), &ridge(&[]));
     println!("chance of a team with this commander instead of an average one");
-    print_ratings(&model);
+    print_ratings(&alone);
+    let model = Model::fit(&with_pairs, &ridge(&vec![10.0; pairs.len()]));
     println!("\npairs that win surely more or less often than their members");
     let mut found = false;
     for (k, (a, b)) in pairs.into_iter().enumerate() {

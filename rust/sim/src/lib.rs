@@ -43,7 +43,7 @@ pub use bot::Skill;
 pub use combat::{
     AGAINST_WAVES, Beam, COMMANDER_REGENERATION, Effect, EffectKind, Look, Projectile,
 };
-pub use economy::{CANCEL_SECONDS, INCOME, RECLAIM_RADIUS, Wreck};
+pub use economy::{CANCEL_SECONDS, INCOME, Wreck, reclaim_radius};
 pub use formation::{Spot, along_line};
 pub use fountain::{FOUNTAIN_RADIUS, RECALL_SECONDS};
 pub use game::{BURNOUT_MINUTE, Command, Match, Mode, Rules, Seat, Setup, reinforcement_units};

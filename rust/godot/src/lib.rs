@@ -1227,6 +1227,24 @@ impl GameSim {
     }
 
     /// Is the own commander collecting metal right now?
+    /// How far a commander of this kind reclaims wrecks.
+    #[func]
+    fn reclaim_radius(kind: i64) -> f32 {
+        hb_sim::reclaim_radius(Kind::ALL[kind as usize])
+    }
+
+    /// The same for the own commander in this match, with what it gained.
+    #[func]
+    fn own_reclaim_radius(&self) -> f32 {
+        self.snapshot.me.reach
+    }
+
+    /// Whether a wreck is in the reach of the own commander, or a few steps outside.
+    #[func]
+    fn is_wreck_near(&self) -> bool {
+        self.snapshot.is_wreck_near
+    }
+
     #[func]
     fn is_reclaiming(&self) -> bool {
         self.snapshot.is_reclaiming

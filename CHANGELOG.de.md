@@ -16,6 +16,9 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Geändert
 
+- **Das Einkommen gleicht die Kommandanten aus:** Jeder Kommandant sammelt Metall aus Wracks jetzt in seinem eigenen Umkreis: Paragon und Brood 19 m, Kiln und Barrow 15 m, Tempest 14 m, Toll 12 m, Shrike 10 m. In 1.176 Duellen zwischen Bots gewann jeder Kommandant zwischen 43 % und 54 %. Vorher waren es zwischen 28 % und 72 %. In Dreierteams ist Toll noch zu stark.
+- **Du siehst, wie weit du Metall sammelst:** Ein Kreis erscheint um deinen Kommandanten, wenn ein Wrack in der Nähe ist. Bei der Wahl des Kommandanten vergleicht ein Balken den Umkreis.
+- **Barrow verschluckt mit Verschlingen (W) weniger Metall:** höchstens 50 statt 250.
 - **Einheiten richten spät im Match weniger Schaden an Kommandanten an:** ausgebaute Werke machen Einheiten gegen Kommandanten nicht mehr stärker. Mit jeder Stufe erleidet ein Kommandant 4 % weniger Schaden durch Einheiten.
 - **Toll findet aus ihrer Basis heraus:** bisher blieb sie hinter dem eigenen Kern stehen, wenn du sie gerade die Lane entlang geschickt hast.
 - **Angriffe haben einen fairen Rhythmus:** das Ausholen gehört jetzt zur Zeit zwischen zwei Angriffen. Wenn du dich beim Ausholen bewegst, verlierst du keine Zeit. Wenn das Ausholen vorbei ist, geht der Schuss los, auch wenn das Ziel ein wenig zurückweicht.

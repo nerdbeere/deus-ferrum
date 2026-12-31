@@ -419,6 +419,7 @@ class Pages:
             (t("Health recovered per second"), number(self.catalog["regeneration"])),
             (t("Speed"), f"{number(unit['speed'])} m/s"),
             (t("Sight"), f"{number(unit['sight'])} m"),
+            (t("Reclaims within"), f"{number(unit['reclaim'])} m"),
             (t("Radar"), f"{number(unit['radar'])} m"),
             (t("Metal in its wreck"), number(unit["wreck"])),
         ]

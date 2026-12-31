@@ -14,6 +14,8 @@ pub struct Strength {
     pub attack: f32,
     /// What a rank improves: damage, healing or duration.
     pub abilities: [f32; 4],
+    /// How far it reclaims.
+    pub reach: f32,
     /// Metal from wrecks.
     pub metal: f32,
 }
@@ -24,6 +26,7 @@ impl Default for Strength {
             health: 1.0,
             attack: 1.0,
             abilities: [1.0; 4],
+            reach: 1.0,
             metal: 1.0,
         }
     }

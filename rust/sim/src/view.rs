@@ -382,6 +382,8 @@ pub struct PlayerView {
     pub progress: Progress,
     /// Of the commander, whether it is alive or not.
     pub full_health: f32,
+    /// How far it reclaims wrecks.
+    pub reach: f32,
     /// Seconds until the commander is home, or 0.
     pub recall: f32,
     /// Levels of the works for bots, tanks and aircraft.
@@ -417,6 +419,7 @@ impl PlayerView {
             metal: me.metal,
             income: me.income,
             reclaimed: me.reclaimed,
+            reach: world.reclaim_reach(player),
             units: world
                 .bodies
                 .iter()

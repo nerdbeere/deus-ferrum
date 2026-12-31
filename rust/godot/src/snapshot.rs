@@ -45,6 +45,9 @@ const NOWHERE: u32 = u32::MAX;
 const WORKS_SIZE: f32 = 1.25;
 const WORKS_STACKS: [f32; 6] = [-0.37, 0.37, -1.11, 1.11, -1.85, 1.85];
 /// How long the gesture of an ability takes.
+/// The circle around the commander appears this far before it reaches a wreck.
+const STEPS_TO_WRECK: f32 = 10.0;
+
 const GESTURE_TICKS: u8 = 30;
 const MAX_SCORCHES: usize = 700;
 const SCORCH_SECONDS: f32 = 30.0;
@@ -135,6 +138,7 @@ pub struct Snapshot {
     /// Bastions that still stand: ours and theirs.
     pub bastions: [u8; 2],
     pub is_reclaiming: bool,
+    pub is_wreck_near: bool,
     /// Whether the Cores cannot be hurt, and when that is so again: ours and theirs.
     pub is_core_guarded: [bool; 2],
     pub guard_return: [Option<f32>; 2],
@@ -608,6 +612,12 @@ impl SnapshotMaker {
                 .filter(|lock| Some(lock.victim) == commander)
                 .map(|lock| lock.warmth as f32 / MAX_WARMTH as f32)
                 .fold(0.0, f32::max),
+            is_wreck_near: commander.and_then(|id| known.unit(id)).is_some_and(|unit| {
+                let reach = me.reach + STEPS_TO_WRECK;
+                let place = unit.position.get();
+                let mut wrecks = known.wrecks.iter();
+                wrecks.any(|wreck| wreck.position.get().distance(place) < reach)
+            }),
             is_reclaiming: commander
                 .is_some_and(|id| known.now.reclaiming.iter().any(|(unit, _)| *unit == id)),
             blips: known.now.blips.iter().map(|blip| blip.get()).collect(),

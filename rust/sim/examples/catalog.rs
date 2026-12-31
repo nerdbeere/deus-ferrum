@@ -114,6 +114,7 @@ fn unit(kind: Kind) -> Value {
         "weapon": stats.weapon.as_ref().map(weapon),
         "facts": facts(unit_facts(kind)),
         "works": works(kind),
+        "reclaim": kind.is_commander().then(|| number(hb_sim::reclaim_radius(kind))),
         "commander": abilities(kind),
     })
 }

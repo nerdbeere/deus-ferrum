@@ -3,8 +3,9 @@
 //!
 //! - `duels`: every commander against every other, on all maps. Who is too strong, and
 //!   against whom? How do matches go?
-//! - `levers`: duels in which health, attack, each ability and metal of both sides are a bit
+//! - `levers`: duels in which health, attack, each ability, the reach for wrecks and metal of both sides are a bit
 //!   stronger or weaker by chance. What does a change of a number do?
+//! - `team-levers`: the same three against three. What decides there?
 //! - `plans`: duels in which the bots play in different ways by chance. Is a commander weak,
 //!   or does its bot not know how to play it?
 //! - `tuned`: the same commander on both sides, one with the plan of its bot, the other with
@@ -30,8 +31,16 @@ use std::path::Path;
 /// How much stronger or weaker a lever makes something.
 const NUDGE: f32 = 0.25;
 
-const NAMES: [&str; 8] = [
-    "duels", "levers", "plans", "tuned", "teams", "pairs", "levels", "skills",
+const NAMES: [&str; 9] = [
+    "duels",
+    "levers",
+    "team-levers",
+    "plans",
+    "tuned",
+    "teams",
+    "pairs",
+    "levels",
+    "skills",
 ];
 
 fn main() {
@@ -47,7 +56,7 @@ fn main() {
         // Each match has its own dice, so more matches do not change the first ones.
         let mut dice = Dice::new(seed << 32 | k as u64);
         let players = players(name, k, &mut dice);
-        let map = if name == "teams" {
+        let map = if name.starts_with("team") {
             MapId::TwoLanes
         } else {
             MapId::ALL[k / 2 % 3]
@@ -63,7 +72,7 @@ fn main() {
     report::facts(&outcomes);
     match name {
         "duels" => report::duels(&outcomes),
-        "levers" => report::levers(&outcomes),
+        "levers" | "team-levers" => report::levers(&outcomes),
         "plans" => report::plans(&outcomes),
         "tuned" => report::tuned(&outcomes),
         "teams" | "pairs" => report::teams(&outcomes),
@@ -74,12 +83,18 @@ fn main() {
 
 fn players(name: &str, k: usize, dice: &mut Dice) -> Vec<Player> {
     let kinds = Kind::COMMANDERS;
-    if name == "teams" || name == "pairs" {
+    if ["teams", "team-levers", "pairs"].contains(&name) {
         // All different; the rest sits out.
         let mut kinds = kinds.to_vec();
         dice.shuffle(&mut kinds);
-        let count = if name == "teams" { 6 } else { 4 };
-        return kinds[..count].iter().map(|&k| Player::new(k)).collect();
+        let count = if name == "pairs" { 4 } else { 6 };
+        let mut players: Vec<_> = kinds[..count].iter().map(|&k| Player::new(k)).collect();
+        if name == "team-levers" {
+            for player in &mut players {
+                player.strength = some_strength(dice);
+            }
+        }
+        return players;
     }
     if name == "tuned" {
         let mut pair = [Player::new(kinds[k / 2 % kinds.len()]); 2];
@@ -118,6 +133,7 @@ fn some_strength(dice: &mut Dice) -> Strength {
         health: nudge(),
         attack: nudge(),
         abilities: [nudge(), nudge(), nudge(), nudge()],
+        reach: nudge(),
         metal: nudge(),
     }
 }

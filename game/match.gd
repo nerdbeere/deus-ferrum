@@ -20,6 +20,8 @@ const FIRE := Color(1.0, 0.55, 0.15)
 const ATTACK_RED := Color(1.0, 0.25, 0.15)
 const GOOD := Color(0.35, 1.0, 0.45)
 const BAD := Color(1.0, 0.2, 0.15)
+## Dim, because it is there in most fights.
+const SALVAGE := Color(0.5, 0.3, 0.12)
 const MOVE_GREEN := Color(0.45, 1.0, 0.5)
 ## Seconds between warnings about the same thing.
 const ALARM_PAUSE := 25.0
@@ -794,6 +796,9 @@ func _update_aim(alpha: float) -> void:
 						from = Vector2(sim.unit_position(factory.id, 1.0).x, sim.unit_position(factory.id, 1.0).z)
 						to = factory.rally
 						line_width = 0.5 * _marker_scale()
+			elif sim.commander() >= 0 and sim.is_wreck_near():
+				color = SALVAGE
+				circles.append(Vector4(from.x, from.y, sim.own_reclaim_radius(), 1))
 	_scenery.aim_line(from, to, line_width)
 	_scenery.aim_circles(circles, color)
 	_show_places()

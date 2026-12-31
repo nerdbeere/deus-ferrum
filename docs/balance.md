@@ -123,12 +123,11 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Attack | 240 damage, every 0.98 s, windup 0.2 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
 | With a full hopper | 20% less damage taken, attacks 60% stronger |
-| Reclaim | 5 wrecks at once within 15 m (others: within 14 m) |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
 | Hook | 9 s | 24 m, 345 damage |
-| Devour | 14 s | 12 m, up to 250 metal; repairs 545 + 11 per metal; allies take 30% less damage for 5 s |
+| Devour | 14 s | 12 m, up to 50 metal; repairs 545 + 11 per metal; allies take 30% less damage for 5 s |
 | Stampede | 11 s | 3 s at 175% speed; 210 damage every 0.3 s within 4.6 m |
 | Avalanche | 45 s | 34 m, radius 9 m; 760 damage empty to 3,250 full, after 0.9 s |
 
@@ -222,6 +221,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|---|
 | `duels` | 588 | Who is too strong, against whom, and on which map? |
 | `levers` | 1,470 | What does 10% more health, attack, metal or power of one ability change? |
+| `team-levers` | 600 | The same three against three |
 | `plans` | 1,176 | Is a commander weak, or does its bot play it badly? |
 | `tuned` | 700 | Are the plans of the bots in `Plan::of` better than the usual one? |
 | `teams`, `pairs` | 420 | Who helps a team of three or two, and who fits together? |
@@ -230,34 +230,31 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 `levers` and `plans` change many things at the same time and by chance. A model then tells the effects apart, so each match answers all questions.
 
-588 duels after 0.10.0, on all three maps. "Chance" is against the average of the other commanders. In 19 of 20 cases, the real value is not more than 9 points away; for one map it is up to 14.
+Chance against the average of the other commanders. "Before" is 1,764 duels with levers after the attacks got their rhythm and Toll its siege mode, when all but Barrow (15 m) reclaimed within 14 m and Devour took up to 100 metal. "Now" is 1,176 duels and 360 matches of three against three with the numbers of this document. In 19 of 20 cases, the real value is not more than 6 points away in 1v1; for one map it is up to 10, and in 3v3 up to 15.
 
-| Commander | Chance | Ironway | Twin Rivers | Twin Chokes | Metal lead at minute 8 |
-|---|---:|---:|---:|---:|---:|
-| Barrow | 75% | 71% | 85% | 69% | +1,631 |
-| Shrike | 66% | 54% | 67% | 75% | +286 |
-| Brood | 53% | 25% | 77% | 56% | +672 |
-| Paragon | 51% | 52% | 50% | 50% | −77 |
-| Tempest | 39% | 50% | 23% | 46% | −456 |
-| Toll | 33% | 56% | 21% | 25% | −1,197 |
-| Kiln | 32% | 42% | 27% | 29% | −802 |
+| Commander | Before | Now | Ironway | Twin Rivers | Twin Chokes | 3v3 |
+|---|---:|---:|---:|---:|---:|---:|
+| Paragon | 28% | 54% | 51% | 56% | 56% | 50% |
+| Barrow | 64% | 52% | 46% | 62% | 48% | 54% |
+| Shrike | 72% | 52% | 40% | 58% | 57% | 36% |
+| Brood | 29% | 52% | 19% | 81% | 57% | 40% |
+| Tempest | 52% | 51% | 62% | 33% | 57% | 52% |
+| Kiln | 44% | 46% | 65% | 38% | 36% | 47% |
+| Toll | 61% | 43% | 68% | 22% | 40% | 70% |
 
-- **Metal decides, not the fight:** 10% more metal wins about 11 more of 100 matches, 10% more health about 3, and 10% more attack none that we can measure. To make a commander stronger or weaker, change how well it collects metal.
-- **Both sides of the maps are fair:** the west wins 50%.
-- **Bots play Barrow, Paragon and Kiln with a plan of their own.** Against the usual plan, it wins 71%, 61% and 56%. The table is from before that, so Barrow is stronger today.
+What 10% more of something changes, in wins out of 100 matches (error 1):
+
+| | Health | Attack | Q | W | E | R | Reach for wrecks | Metal |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1v1 | 4.3 | 3.4 | 2.9 | 1.4 | 1.8 | 0.9 | 6.2 | 6.8 |
+| 3v3 | 3.3 | 2.6 | 2.9 | 0.7 | 0.4 | 0.7 | 3.4 | 4.3 |
+
+- **Income balances 1v1:** nothing changes the result as much as metal, and the reach for wrecks changes metal.
+- **Toll is too strong in 3v3**, and we do not know why yet. These changes did not help: 20% less damage to buildings, 21% less attack with 20% more health, and a third less damage of Knell to waves. Its long range in siege mode is not tested yet.
+- **Brood, Toll and Kiln depend on the map.** Reach cannot change that.
+- **Both sides of the maps are fair:** the west wins 48% of all duels.
+- **Bots play Barrow, Paragon and Kiln with a plan of their own.** Against the usual plan, it wins 71%, 61% and 56%.
 - **Only air works is a bad plan:** it costs 21 points. Only bot works costs 12, only tank works nothing.
-
-### Kiln and its Eruption
-
-96 matches of Kiln against all others both with the bots of 0.9.1, but still with all abilities from the start:
-
-| | 0.9.0 numbers | Now |
-|---|---:|---:|
-| Wins | 31% | 36% |
-| Damage of Eruption in a match | 355k | 229k |
-| Damage to waves in a match | 1,109k | 1,013k |
-
-The shares can be off by about 10 percent points. A smaller area and a longer cooldown count more than less damage: small units die either way.
 
 ### Levels of bots
 
@@ -281,7 +278,15 @@ Energy does not exist yet, so only metal counts.
 | Metal per second | 8, 11, 14 or 18 by Core level | 2 |
 | Reclaimed metal for the team | 25% | 50% |
 
-Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest wrecks.
+Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far it reaches depends on the commander, and that is what balances them:
+
+| Commander | Reach |
+|---|---:|
+| Paragon, Brood | 19 m |
+| Kiln, Barrow | 15 m |
+| Tempest | 14 m |
+| Toll | 12 m |
+| Shrike | 10 m |
 
 **Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. The next wave takes half of the metal in the bank of the team. For each metal, units worth 2 metal come. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 

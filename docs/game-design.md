@@ -73,7 +73,7 @@ It plays like a champion in League of Legends:
 - **Passive:** something that gives each commander its own rhythm.
 - **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
 - **Upgrades:** a click on an own building opens its menu, where it can be upgraded to level 3. The commander does not have to be there.
-- **Reclaim:** automatically collects wrecks within a radius, even while fighting.
+- **Reclaim:** automatically collects wrecks within a radius, even while fighting. The radius is different for each commander and balances them. A circle on the ground shows it when a wreck is close, and the choice of commanders compares it.
 
 ### Kiln, the Walking Foundry
 
@@ -93,7 +93,7 @@ A six-legged scrapper with a claw, a crane and an open hopper on its back. It li
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It reclaims from a little further away than others, and spills its load when it dies |
+| Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It spills its load when it dies |
 | Q | Hook | Skillshot along a line. Pulls the first enemy it meets to Barrow, except giants and buildings |
 | W | Devour | Swallows the wrecks around it at once and repairs itself. Allies around it get plates from the scrap and take less damage |
 | E | Stampede | Runs much faster for a while and tramples a way through a wave |

@@ -730,7 +730,7 @@ func _add_command_panel(sim: GameSim) -> void:
 	# Metal is shown where it is spent.
 	var purse := HBoxContainer.new()
 	purse.add_theme_constant_override("separation", 8)
-	purse.tooltip_text = "Metal\nYou get it all the time, and from wrecks near your commander.\nSpend it here."
+	purse.tooltip_text = tr("Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches.\nSpend it here.") % roundi(sim.own_reclaim_radius())
 	column.add_child(purse)
 	var ingot := Control.new()
 	ingot.custom_minimum_size = Vector2(36, 28)

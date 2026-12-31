@@ -1199,6 +1199,12 @@ msgstr "Zähigkeit"
 msgid "Against waves"
 msgstr "Gegen Wellen"
 
+msgid "Metal from wrecks"
+msgstr "Metall aus Wracks"
+
+msgid "within %d m"
+msgstr "im Umkreis von %d m"
+
 msgid "For the team"
 msgstr "Für das Team"
 
@@ -1438,8 +1444,8 @@ msgstr "Noch %d s offen"
 msgid "Bastions"
 msgstr "Bastionen"
 
-msgid "Metal\nYou get it all the time, and from wrecks near your commander.\nSpend it here."
-msgstr "Metall\nDu bekommst es die ganze Zeit und aus Wracks in der Nähe deines Kommandanten.\nHier gibst du es aus."
+msgid "Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches.\nSpend it here."
+msgstr "Metall\nDu bekommst es die ganze Zeit, und aus Wracks im Umkreis von %d m um deinen Kommandanten:\nder Kreis am Boden zeigt, wie weit er reicht.\nGib es hier aus."
 
 msgid "Strengthen your waves"
 msgstr "Verstärke deine Wellen"

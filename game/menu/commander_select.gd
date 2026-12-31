@@ -293,7 +293,7 @@ func _show(kind: int) -> void:
 	for child in _details.get_children():
 		_details.remove_child(child)
 		child.queue_free()
-	_add_strengths(commander.strengths)
+	_add_strengths(commander.strengths, roundi(GameSim.reclaim_radius(kind)))
 	_details.add_child(Style.heading("Abilities"))
 	_add_ability(commander.passive, "", [], 56.0)
 	for i in 4:
@@ -304,7 +304,8 @@ func _show(kind: int) -> void:
 		_add_ability(commander.abilities[i], "ability_%d" % (i + 1), marks, 56.0)
 
 
-func _add_strengths(strengths: Dictionary) -> void:
+## `reach` is how far it reclaims wrecks, in meters.
+func _add_strengths(strengths: Dictionary, reach: int) -> void:
 	_details.add_child(Style.heading("Strengths"))
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -312,16 +313,24 @@ func _add_strengths(strengths: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 3)
 	_details.add_child(grid)
 	for what: String in strengths:
-		grid.add_child(Style.label(what, 17))
-		var bar := Control.new()
-		bar.custom_minimum_size = Vector2(330, 20)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.draw.connect(func() -> void:
-			for i in 5:
-				var place := Rect2(i * 44.0, 6, 39, 9)
-				bar.draw_rect(place, Style.EMBER if i < strengths[what] else Color(Style.IRON, 0.9))
-		)
-		grid.add_child(bar)
+		_add_strength(grid, what, strengths[what])
+	# From 10 to 19 m, like the others from 1 to 5.
+	_add_strength(grid, "Metal from wrecks", clampi(roundi((reach - 7) / 2.5), 1, 5), tr("within %d m") % reach)
+
+
+func _add_strength(grid: GridContainer, what: String, value: int, note := "") -> void:
+	grid.add_child(Style.label(what, 17))
+	var row := HBoxContainer.new()
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(226, 20)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.draw.connect(func() -> void:
+		for i in 5:
+			bar.draw_rect(Rect2(i * 44.0, 6, 39, 9), Style.EMBER if i < value else Color(Style.IRON, 0.9))
+	)
+	row.add_child(bar)
+	row.add_child(Style.label(note, 15, Style.DIM))
+	grid.add_child(row)
 
 
 func _add_ability(ability: Dictionary, action: String, marks: Array[String], size_: float) -> void:

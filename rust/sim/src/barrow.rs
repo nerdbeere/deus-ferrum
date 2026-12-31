@@ -18,15 +18,12 @@ const LOAD_PER_METAL: f32 = 0.7;
 /// With a full hopper: part of all damage that it does not feel, and extra damage it deals.
 const LOADED_ARMOR: f32 = 0.2;
 const LOADED_POWER: f32 = 0.6;
-/// It reaches a little further than other commanders.
-pub(crate) const RECLAIM_REACH: f32 = 15.0;
-pub(crate) const RECLAIM_WRECKS: usize = 5;
 
 const HOOK_SPEED: f32 = 42.0;
 const HOOK_DAMAGE: f32 = 340.0;
 const PULL_SPEED: f32 = 36.0;
 const PULL_SECONDS: f32 = 1.0;
-const DEVOUR_METAL: f32 = 250.0;
+const DEVOUR_METAL: f32 = 50.0;
 const DEVOUR_REPAIR: f32 = 535.0;
 const REPAIR_PER_METAL: f32 = 11.0;
 pub(crate) const STAMPEDE_SECONDS: f32 = 3.0;
@@ -49,7 +46,6 @@ pub(crate) const FACTS: Facts = [
         Fact::new("Metal for a full hopper", FULL_LOAD / LOAD_PER_METAL, ""),
         Fact::share("Full: less damage taken", LOADED_ARMOR),
         Fact::share("Full: stronger attacks", LOADED_POWER),
-        Fact::new("Reclaims within", RECLAIM_REACH, "m"),
     ],
     &[Fact::new("Damage", HOOK_DAMAGE, "").grows()],
     &[
