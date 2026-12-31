@@ -12,14 +12,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?028ad4af">
+<link rel="stylesheet" href="style.css?f60c31d3">
 </head>
 <body>
 
 <header class="hero">
 	<img class="backdrop" src="images/title.webp" alt="" width="1920" height="1080">
 	<nav>
+		<a href="#trailer">Trailer</a>
 		<a href="#commanders">Commanders</a>
+		<a href="units.html">Units</a>
 		<a href="#lanes">Lanes</a>
 		<a href="#install">Install</a>
 		<a href="#changelog">Changelog</a>
@@ -28,7 +30,7 @@
 	<div class="intro">
 		<h1><img src="images/wordmark.svg" alt="Deus Ferrum" width="820" height="180"></h1>
 		<p class="lead">Lead thousands of machines, and fight among them.</p>
-		<div class="downloads">
+		<div class="downloads" id="download">
 			<a class="download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download for macOS</a>
 			<a class="download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download for Windows</a>
 		</div>
@@ -37,6 +39,11 @@
 </header>
 
 <main>
+	<section id="trailer">
+		<video src="media/films/trailer.mp4" poster="media/films/trailer.webp" width="1280" height="720" controls playsinline preload="none"></video>
+		<p class="dim">Everything you see was filmed in the game.</p>
+	</section>
+
 	<section class="wide">
 		<img src="images/battle.webp" alt="Hundreds of blue and red machines clash in a narrow pass" width="1600" height="900" loading="lazy">
 		<div class="text">
@@ -53,50 +60,78 @@
 
 	<section id="commanders">
 		<h2>Choose who leads</h2>
+		<p>Each commander fights in its own way. See them in action, with every number behind their abilities.</p>
 		<div class="cards">
-			<article>
-				<img src="images/kiln.webp" alt="Kiln, a furnace on legs with a cannon and a hammer" width="776" height="800" loading="lazy">
-				<h3>Kiln</h3>
-				<p class="role">The Walking Foundry</p>
-				<p>The longer it fights, the hotter it gets. At full heat it melts down, and every blow explodes.</p>
-			</article>
-			<article>
-				<img src="images/barrow.webp" alt="Barrow, a six-legged scrapper with a claw and a crane" width="846" height="800" loading="lazy">
-				<h3>Barrow</h3>
-				<p class="role">The Wreck Eater</p>
-				<p>Lives off the fallen. Empty it is weak, full it is hard to stop. Then it hurls the whole load at you.</p>
-			</article>
-			<article>
-				<img src="images/shrike.webp" alt="Shrike, a lean raptor with a lance and a hooked talon" width="674" height="800" loading="lazy">
-				<h3>Shrike</h3>
-				<p class="role">The Impaler</p>
-				<p>Hunts giants and other commanders. Cloaks, waits, strikes once, and is gone.</p>
-			</article>
-			<article>
-				<img src="images/paragon.webp" alt="Paragon, a knight with a tower shield and a banner" width="483" height="800" loading="lazy">
-				<h3>Paragon</h3>
-				<p class="role">The Standard Bearer</p>
-				<p>As strong as the army around him. He protects it, and brings back the fallen.</p>
-			</article>
-			<article>
-				<img src="images/tempest.webp" alt="Tempest, a hovering engine that holds lightning" width="748" height="800" loading="lazy">
-				<h3>Tempest</h3>
-				<p class="role">The Caged Storm</p>
-				<p>Throws lightning into crowds. It has to keep moving to stay charged.</p>
-			</article>
-			<article>
-				<img src="images/toll.webp" alt="Toll, a heavy walking gun" width="510" height="800" loading="lazy">
-				<h3>Toll</h3>
-				<p class="role">The Siege Bell</p>
-				<p>Digs in and outranges everything. On the move it is slow and weak.</p>
-			</article>
-			<article>
-				<img src="images/brood.webp" alt="Brood, a many-legged machine that builds drones" width="831" height="800" loading="lazy">
-				<h3>Brood</h3>
-				<p class="role">The Machine Mother</p>
-				<p>Never fights alone. She builds drones and sends them ahead.</p>
-			</article>
+<a class="card" href="commanders/kiln.html" style="--own: #ff851f">
+	<img src="images/kiln.webp" alt="" loading="lazy">
+	<h3>Kiln</h3>
+	<p class="role">the Walking Foundry</p>
+	<p>Runs hot. The longer it fights, the closer it gets to its meltdown.</p>
+	<p class="more">Stats and abilities</p>
+</a>
+<a class="card" href="commanders/barrow.html" style="--own: #e0b875">
+	<img src="images/barrow.webp" alt="" loading="lazy">
+	<h3>Barrow</h3>
+	<p class="role">the Wreck Eater</p>
+	<p>Lives off wrecks. Weak when empty, hard to stop when full.</p>
+	<p class="more">Stats and abilities</p>
+</a>
+<a class="card" href="commanders/shrike.html" style="--own: #db545c">
+	<img src="images/shrike.webp" alt="" loading="lazy">
+	<h3>Shrike</h3>
+	<p class="role">the Impaler</p>
+	<p>Strikes from hiding. Deadly to giants and commanders, but fragile.</p>
+	<p class="more">Stats and abilities</p>
+</a>
+<a class="card" href="commanders/paragon.html" style="--own: #f2cc6b">
+	<img src="images/paragon.webp" alt="" loading="lazy">
+	<h3>Paragon</h3>
+	<p class="role">the Standard Bearer</p>
+	<p>As strong as the army around it. Protects it, and brings back the fallen.</p>
+	<p class="more">Stats and abilities</p>
+</a>
+<a class="card" href="commanders/tempest.html" style="--own: #73adff">
+	<img src="images/tempest.webp" alt="" loading="lazy">
+	<h3>Tempest</h3>
+	<p class="role">the Caged Storm</p>
+	<p>Throws lightning into crowds. Has to keep moving to stay charged.</p>
+	<p class="more">Stats and abilities</p>
+</a>
+<a class="card" href="commanders/toll.html" style="--own: #adbdcc">
+	<img src="images/toll.webp" alt="" loading="lazy">
+	<h3>Toll</h3>
+	<p class="role">the Siege Bell</p>
+	<p>Digs in and outranges everything. Slow, and helpless on the move.</p>
+	<p class="more">Stats and abilities</p>
+</a>
+<a class="card" href="commanders/brood.html" style="--own: #eda82e">
+	<img src="images/brood.webp" alt="" loading="lazy">
+	<h3>Brood</h3>
+	<p class="role">the Machine Mother</p>
+	<p>Never fights alone. Builds drones and sends them ahead.</p>
+	<p class="more">Stats and abilities</p>
+</a>
 		</div>
+	</section>
+
+	<section id="units">
+		<h2>Know every machine</h2>
+		<p>Health, damage, range and price of everything that walks, rolls, flies or stands in the way. Straight from the game, and new with every version.</p>
+		<div class="strip">
+<a href="units.html#bot"><img src="media/units/1.webp" alt="" loading="lazy"><span>Bot</span></a>
+<a href="units.html#antiarmor"><img src="media/units/2.webp" alt="" loading="lazy"><span>Anti-armor</span></a>
+<a href="units.html#tank"><img src="media/units/3.webp" alt="" loading="lazy"><span>Tank</span></a>
+<a href="units.html#artillery"><img src="media/units/4.webp" alt="" loading="lazy"><span>Artillery</span></a>
+<a href="units.html#colossus"><img src="media/units/5.webp" alt="" loading="lazy"><span>Colossus</span></a>
+<a href="units.html#bastion"><img src="media/units/10.webp" alt="" loading="lazy"><span>Bastion</span></a>
+<a href="units.html#core"><img src="media/units/11.webp" alt="" loading="lazy"><span>Core</span></a>
+<a href="units.html#drone"><img src="media/units/18.webp" alt="" loading="lazy"><span>Drone</span></a>
+<a href="units.html#wasp"><img src="media/units/19.webp" alt="" loading="lazy"><span>Wasp</span></a>
+<a href="units.html#botworks"><img src="media/units/20.webp" alt="" loading="lazy"><span>Bot works</span></a>
+<a href="units.html#tankworks"><img src="media/units/21.webp" alt="" loading="lazy"><span>Tank works</span></a>
+<a href="units.html#airworks"><img src="media/units/22.webp" alt="" loading="lazy"><span>Air works</span></a>
+		</div>
+		<p><a class="download" href="units.html">All units and their numbers</a></p>
 	</section>
 
 	<section id="lanes">
@@ -169,8 +204,8 @@
 <li><b>Matches come to an end:</b> break both bastions on a lane, and the enemy line is broken. From then on</li>
 </ul>
 <p>  - a Colossus marches with every one of your waves on that lane,</p>
-<p>  - the enemy's waves are half as big,</p>
-<p>  - the enemy's bastions and Core take twice the damage,</p>
+<p>  - the enemy&#x27;s waves are half as big,</p>
+<p>  - the enemy&#x27;s bastions and Core take twice the damage,</p>
 <p>  - and the bastions at the enemy Core stay down once they fall.</p>
 <ul>
 <li>The game announces when a line breaks.</li>
@@ -189,7 +224,7 @@
 <p>  - <b>Brood:</b> Clutch repairs allies.</p>
 <p>  - Kiln and Paragon could do this before.</p>
 <ul>
-<li><b>Every commander can clear a wave without its ultimate:</b> Shrike's Lance is wider and its Pounce crushes groups, Barrow's Stampede tramples a way through a wave, and Brood's drones dive on their target.</li>
+<li><b>Every commander can clear a wave without its ultimate:</b> Shrike&#x27;s Lance is wider and its Pounce crushes groups, Barrow&#x27;s Stampede tramples a way through a wave, and Brood&#x27;s drones dive on their target.</li>
 </ul>
 <h4>Changed</h4>
 <ul>
@@ -200,7 +235,7 @@
 <details><summary>0.6.0 (31 December 2026)</summary>
 <h4>New</h4>
 <ul>
-<li><b>Play online without entering an address:</b> the game knows its server now. If you run your own, tick "Another server".</li>
+<li><b>Play online without entering an address:</b> the game knows its server now. If you run your own, tick &quot;Another server&quot;.</li>
 <li><b>Play now</b> joins the public match where most people wait, or opens one.</li>
 <li><b>A list of all public matches</b> with map, players and bots, also of those that are already running. Below it you see how many people are online, and your ping.</li>
 <li><b>Public or private:</b> choose it when you open a match, and change it in the lobby. Friends always get in with the code.</li>
@@ -211,7 +246,7 @@
 <li><b>Play at home</b> is one page now, for hosting and for joining in your own network.</li>
 <li>The main menu shows which page is open.</li>
 <li>If your version does not fit the server, the game tells you what to do.</li>
-<li>The website has moved to [deusferrum.dev](https://deusferrum.dev/).</li>
+<li>The website has moved to <a href="https://deusferrum.dev/">deusferrum.dev</a>.</li>
 </ul>
 </details>
 <details><summary>0.5.2 (30 December 2026)</summary>
@@ -243,13 +278,13 @@
 </ul>
 <h4>Fixed</h4>
 <ul>
-<li>After leaving a match you had hosted, "Fight" could hang at "One moment ...".</li>
+<li>After leaving a match you had hosted, &quot;Fight&quot; could hang at &quot;One moment ...&quot;.</li>
 </ul>
 </details>
 <details><summary>0.5.0 (30 December 2026)</summary>
 <h4>New</h4>
 <ul>
-<li><b>Play online:</b> create a room and give your friends the code, or let anybody join. This needs an internet server, whose address you enter under "Play online".</li>
+<li><b>Play online:</b> create a room and give your friends the code, or let anybody join. This needs an internet server, whose address you enter under &quot;Play online&quot;.</li>
 <li><b>Lost the connection?</b> The game goes back into the match on its own. Until then, a bot plays for you.</li>
 <li><b>A fountain behind each Core</b> heals its own team quickly and burns enemies. It replaces the healing around the Core.</li>
 <li><b>Return home (D):</b> stand still for 6 seconds, and your commander is back at the fountain. Moving, casting and damage interrupt it.</li>
@@ -264,8 +299,8 @@
 <li><b>Easier to catch up:</b> metal and experience are worth more to whoever is behind.</li>
 <li><b>Abilities do less damage to waves,</b> and as much as before to commanders.</li>
 <li><b>Abilities no longer hurt bastions, turrets and Cores.</b> Attacks still do, also when an ability makes them stronger.</li>
-<li><b>Your commander attacks only when told to:</b> with a right-click on an enemy or an attack move. "Attack without an order" in the settings brings the old behavior back.</li>
-<li><b>Tempest's Storm is weaker against single enemies:</b> nobody is struck more than once per second, and each strike does less.</li>
+<li><b>Your commander attacks only when told to:</b> with a right-click on an enemy or an attack move. &quot;Attack without an order&quot; in the settings brings the old behavior back.</li>
+<li><b>Tempest&#x27;s Storm is weaker against single enemies:</b> nobody is struck more than once per second, and each strike does less.</li>
 <li><b>Toll digs in visibly:</b> it lowers its body, spreads its legs and drives spades into the ground. You can see when it is ready to fire far.</li>
 <li><b>Commanders are closer to each other:</b></li>
 </ul>
@@ -330,7 +365,7 @@
 <h4>New</h4>
 <ul>
 <li>The dark look: ash, embers and ruined chapels instead of green meadows.</li>
-<li>Kiln's crest in the commander panel.</li>
+<li>Kiln&#x27;s crest in the commander panel.</li>
 </ul>
 </details>
 <details><summary>0.1.0 (30 December 2026)</summary>

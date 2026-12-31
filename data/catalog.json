@@ -1,0 +1,2203 @@
+{
+ "against_waves": 0.6,
+ "levels": [
+  {
+   "damage": 1.0,
+   "health": 1.0
+  },
+  {
+   "damage": 1.06,
+   "health": 1.07
+  },
+  {
+   "damage": 1.12,
+   "health": 1.14
+  },
+  {
+   "damage": 1.18,
+   "health": 1.21
+  },
+  {
+   "damage": 1.24,
+   "health": 1.28
+  },
+  {
+   "damage": 1.3,
+   "health": 1.35
+  },
+  {
+   "damage": 1.36,
+   "health": 1.42
+  },
+  {
+   "damage": 1.42,
+   "health": 1.49
+  },
+  {
+   "damage": 1.48,
+   "health": 1.56
+  },
+  {
+   "damage": 1.54,
+   "health": 1.63
+  },
+  {
+   "damage": 1.6,
+   "health": 1.7
+  },
+  {
+   "damage": 1.66,
+   "health": 1.77
+  }
+ ],
+ "max_ranks": [
+  4,
+  4,
+  4,
+  3
+ ],
+ "ranks": [
+  {
+   "cooldown": 1.0,
+   "power": 1.0
+  },
+  {
+   "cooldown": 0.92,
+   "power": 1.22
+  },
+  {
+   "cooldown": 0.84,
+   "power": 1.44
+  },
+  {
+   "cooldown": 0.76,
+   "power": 1.66
+  }
+ ],
+ "regeneration": 40.0,
+ "ultimate_levels": [
+  6,
+  11
+ ],
+ "units": [
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "line",
+      "cooldown": 4.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 300.0
+       },
+       {
+        "grows": false,
+        "name": "Burst radius",
+        "unit": "m",
+        "value": 4.5
+       },
+       {
+        "grows": true,
+        "name": "Burning ground, damage per second",
+        "unit": "",
+        "value": 140.0
+       },
+       {
+        "grows": false,
+        "name": "Burning ground lasts",
+        "unit": "s",
+        "value": 2.5
+       }
+      ],
+      "radius": 1.5,
+      "range": 30.0,
+      "name": "Slag Shot",
+      "text": "Molten shot along a line. Goes through light units, bursts on heavy ones and leaves burning ground."
+     },
+     {
+      "aim": "around",
+      "cooldown": 12.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Shield",
+        "unit": "",
+        "value": 2200.0
+       },
+       {
+        "grows": false,
+        "name": "Lasts",
+        "unit": "s",
+        "value": 5.0
+       },
+       {
+        "grows": false,
+        "name": "Allies move faster",
+        "unit": "%",
+        "value": 25.0
+       },
+       {
+        "grows": false,
+        "name": "Allies fire faster",
+        "unit": "%",
+        "value": 50.0
+       }
+      ],
+      "radius": 15.0,
+      "range": 0.0,
+      "name": "Stoke",
+      "text": "Shields Kiln. Allies around it move and fire faster for 5 seconds."
+     },
+     {
+      "aim": "dash",
+      "cooldown": 7.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 220.0
+       }
+      ],
+      "radius": 2.6,
+      "range": 14.0,
+      "name": "Piston Dash",
+      "text": "Charges forward and throws enemies out of the way."
+     },
+     {
+      "aim": "area",
+      "cooldown": 40.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 1580.0
+       },
+       {
+        "grows": false,
+        "name": "Erupts after",
+        "unit": "s",
+        "value": 0.9
+       },
+       {
+        "grows": true,
+        "name": "Lava, damage per second",
+        "unit": "",
+        "value": 140.0
+       },
+       {
+        "grows": false,
+        "name": "Lava lasts",
+        "unit": "s",
+        "value": 4.0
+       }
+      ],
+      "radius": 10.0,
+      "range": 38.0,
+      "name": "Eruption",
+      "text": "After a short warning the ground erupts and leaves a lake of lava."
+     }
+    ],
+    "attack": [],
+    "passive": {
+     "name": "Heat",
+     "text": "Attacks and abilities heat Kiln up. At full heat it melts down: for 6 seconds its attacks are twice as fast and explode.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "Heat from every attack",
+       "unit": "%",
+       "value": 6.0
+      },
+      {
+       "grows": false,
+       "name": "Meltdown lasts",
+       "unit": "s",
+       "value": 6.0
+      },
+      {
+       "grows": false,
+       "name": "Meltdown: faster attacks",
+       "unit": "%",
+       "value": 100.0
+      },
+      {
+       "grows": false,
+       "name": "Meltdown: burst radius",
+       "unit": "m",
+       "value": 4.0
+      },
+      {
+       "grows": false,
+       "name": "Meltdown: burst damage",
+       "unit": "%",
+       "value": 60.0
+      },
+      {
+       "grows": false,
+       "name": "Cools down after",
+       "unit": "s",
+       "value": 4.0
+      }
+     ]
+    },
+    "title": "the Walking Foundry"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 7900.0,
+   "height": 4.2,
+   "hits_air": true,
+   "id": "Kiln",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 20.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.4,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 7.8,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 195.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 21.0,
+    "reload": 0.55,
+    "shot_speed": 48.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Kiln",
+   "text": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
+   "color": "#ff851f",
+   "belief": "The god can be recast, if enough is melted down.",
+   "tips": [
+    "Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
+    "Save Stoke for the moment your wave arrives: it speeds up everyone around you, not only you.",
+    "Slag Shot passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
+   ],
+   "number": 0
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 370.0,
+   "height": 0.85,
+   "hits_air": true,
+   "id": "Bot",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.0,
+   "metal": 5.0,
+   "radar": 0.0,
+   "radius": 0.45,
+   "seconds": 1.0,
+   "sight": 35.0,
+   "speed": 8.0,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 24.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 19.0,
+    "reload": 0.4,
+    "shot_speed": 55.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 2.0,
+   "name": "Bot",
+   "text": "Fast and cheap. Good in masses, bad against tanks.",
+   "source": "In every wave, and more from the Bot works",
+   "number": 1
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 550.0,
+   "height": 1.25,
+   "hits_air": true,
+   "id": "AntiArmor",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.8,
+   "metal": 25.0,
+   "radar": 0.0,
+   "radius": 0.6,
+   "seconds": 3.0,
+   "sight": 35.0,
+   "speed": 5.5,
+   "weapon": {
+    "against_light": 0.4,
+    "damage": 240.0,
+    "flight": "rocket",
+    "min_range": 0.0,
+    "range": 27.0,
+    "reload": 2.8,
+    "shot_speed": 26.0,
+    "splash": 1.5
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 10.0,
+   "name": "Anti-armor",
+   "text": "Rockets against tanks, giants and commanders. Weak against bots.",
+   "source": "In every wave, and more from the Bot works",
+   "number": 2
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1800.0,
+   "height": 1.25,
+   "hits_air": false,
+   "id": "Tank",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 6.0,
+   "metal": 40.0,
+   "radar": 0.0,
+   "radius": 1.0,
+   "seconds": 4.0,
+   "sight": 35.0,
+   "speed": 5.5,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 100.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 22.0,
+    "reload": 1.2,
+    "shot_speed": 42.0,
+    "splash": 2.2
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 16.0,
+   "name": "Tank",
+   "text": "Holds the front line. Good against bots and turrets.",
+   "source": "From the Tank works",
+   "number": 3
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 600.0,
+   "height": 1.5,
+   "hits_air": false,
+   "id": "Artillery",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 6.0,
+   "metal": 75.0,
+   "radar": 0.0,
+   "radius": 1.1,
+   "seconds": 7.0,
+   "sight": 35.0,
+   "speed": 4.0,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 120.0,
+    "flight": "arc",
+    "min_range": 14.0,
+    "range": 52.0,
+    "reload": 5.0,
+    "shot_speed": 22.0,
+    "splash": 3.6
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 30.0,
+   "name": "Artillery",
+   "text": "Shells targets far away, but not close ones.",
+   "source": "From the Tank works",
+   "number": 4
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 30000.0,
+   "height": 5.3,
+   "hits_air": false,
+   "id": "Colossus",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 120.0,
+   "metal": 2500.0,
+   "radar": 0.0,
+   "radius": 2.5,
+   "seconds": 120.0,
+   "sight": 35.0,
+   "speed": 3.0,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 450.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 28.0,
+    "reload": 0.9,
+    "shot_speed": 0.0,
+    "splash": 2.6
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 1000.0,
+   "name": "Colossus",
+   "text": "Walking siege machine. Its beams hit at once, but not aircraft.",
+   "source": "Now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper",
+   "number": 5
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 900.0,
+   "height": 6.0,
+   "hits_air": true,
+   "id": "RadarTower",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 60.0,
+   "radar": 130.0,
+   "radius": 1.5,
+   "seconds": 6.0,
+   "sight": 40.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 24.0,
+   "name": "Radar tower",
+   "text": "Shows enemies far away as blips.",
+   "is_retired": true,
+   "source": "Factories mode",
+   "number": 6
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 3500.0,
+   "height": 2.6,
+   "hits_air": true,
+   "id": "Turret",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 100.0,
+   "radar": 0.0,
+   "radius": 1.3,
+   "seconds": 8.0,
+   "sight": 35.0,
+   "speed": 0.0,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 130.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 30.0,
+    "reload": 0.8,
+    "shot_speed": 60.0,
+    "splash": 1.8
+   },
+   "withstands_abilities": true,
+   "works": null,
+   "wreck": 40.0,
+   "name": "Turret",
+   "text": "Defends the area around it.",
+   "is_retired": true,
+   "source": "Factories mode",
+   "number": 7
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Repair radius",
+     "unit": "m",
+     "value": 14.0
+    },
+    {
+     "grows": false,
+     "name": "Health per second for each ally",
+     "unit": "",
+     "value": 70.0
+    }
+   ],
+   "flies": false,
+   "health": 1800.0,
+   "height": 1.2,
+   "hits_air": true,
+   "id": "RepairPad",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 120.0,
+   "radar": 0.0,
+   "radius": 1.5,
+   "seconds": 8.0,
+   "sight": 25.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 48.0,
+   "name": "Repair pad",
+   "text": "Repairs allies around it.",
+   "is_retired": true,
+   "source": "Factories mode",
+   "number": 8
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 5000.0,
+   "height": 3.2,
+   "hits_air": true,
+   "id": "Factory",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 200.0,
+   "radar": 0.0,
+   "radius": 2.5,
+   "seconds": 15.0,
+   "sight": 35.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 80.0,
+   "name": "Factory",
+   "text": "Produces units. Has to be near your Core.",
+   "is_retired": true,
+   "source": "Factories mode",
+   "number": 9
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Extra damage to commanders",
+     "unit": "%",
+     "value": 35.0
+    },
+    {
+     "grows": false,
+     "name": "More with every further shot at a commander",
+     "unit": "%",
+     "value": 50.0
+    },
+    {
+     "grows": false,
+     "name": "More at most",
+     "unit": "%",
+     "value": 150.0
+    },
+    {
+     "grows": false,
+     "name": "Extra damage taken once its line is broken",
+     "unit": "%",
+     "value": 100.0
+    }
+   ],
+   "flies": false,
+   "health": 16000.0,
+   "height": 10.0,
+   "hits_air": true,
+   "id": "Bastion",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": null,
+   "radar": 0.0,
+   "radius": 2.0,
+   "seconds": null,
+   "sight": 40.0,
+   "speed": 0.0,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 480.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 30.0,
+    "reload": 1.1,
+    "shot_speed": 36.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": true,
+   "works": null,
+   "wreck": 0.0,
+   "name": "Bastion",
+   "text": "Guards the lane. Its shots never miss, and hurt commanders more with every hit. Abilities do nothing to it.",
+   "source": "Along every lane, and next to each Core",
+   "number": 10
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 40000.0,
+   "height": 8.0,
+   "hits_air": true,
+   "id": "Core",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 100000.0,
+   "metal": null,
+   "radar": 0.0,
+   "radius": 7.0,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": true,
+   "works": null,
+   "wreck": 0.0,
+   "name": "Core",
+   "text": "Lose it, and you lose the match. In Lanes, nobody can hurt it while one of its two bastions stands.",
+   "source": "One for each team",
+   "number": 11
+  },
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "line",
+      "cooldown": 9.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 340.0
+       }
+      ],
+      "radius": 1.2,
+      "range": 24.0,
+      "name": "Hook",
+      "text": "A claw on a chain. Pulls the first enemy it meets to Barrow, except giants and buildings."
+     },
+     {
+      "aim": "around",
+      "cooldown": 14.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Repair",
+        "unit": "",
+        "value": 535.0
+       },
+       {
+        "grows": true,
+        "name": "More repair for each metal",
+        "unit": "",
+        "value": 11.0
+       },
+       {
+        "grows": false,
+        "name": "Metal at most",
+        "unit": "",
+        "value": 250.0
+       },
+       {
+        "grows": false,
+        "name": "Allies take less damage",
+        "unit": "%",
+        "value": 30.0
+       },
+       {
+        "grows": true,
+        "name": "For",
+        "unit": "s",
+        "value": 5.0
+       }
+      ],
+      "radius": 12.0,
+      "range": 0.0,
+      "name": "Devour",
+      "text": "Swallows all wrecks around Barrow and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds."
+     },
+     {
+      "aim": "around",
+      "cooldown": 11.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Lasts",
+        "unit": "s",
+        "value": 3.0
+       },
+       {
+        "grows": false,
+        "name": "Faster",
+        "unit": "%",
+        "value": 75.0
+       },
+       {
+        "grows": true,
+        "name": "Trample damage",
+        "unit": "",
+        "value": 205.0
+       },
+       {
+        "grows": false,
+        "name": "Tramples every",
+        "unit": "s",
+        "value": 0.3
+       }
+      ],
+      "radius": 4.6,
+      "range": 0.0,
+      "name": "Stampede",
+      "text": "Runs much faster for 3 seconds and tramples everyone in its way, right through a wave."
+     },
+     {
+      "aim": "area",
+      "cooldown": 45.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage, empty hopper",
+        "unit": "",
+        "value": 750.0
+       },
+       {
+        "grows": true,
+        "name": "Damage, full hopper",
+        "unit": "",
+        "value": 3200.0
+       },
+       {
+        "grows": false,
+        "name": "Lands after",
+        "unit": "s",
+        "value": 0.9
+       }
+      ],
+      "radius": 9.0,
+      "range": 34.0,
+      "name": "Avalanche",
+      "text": "Hurls the whole load. An empty hopper does little damage, a full one more than four times as much."
+     }
+    ],
+    "attack": [
+     {
+      "grows": false,
+      "name": "Burst radius",
+      "unit": "m",
+      "value": 2.8
+     },
+     {
+      "grows": false,
+      "name": "Burst damage",
+      "unit": "%",
+      "value": 50.0
+     }
+    ],
+    "passive": {
+     "name": "Hopper",
+     "text": "Reclaimed wrecks fill Barrow's hopper. The fuller it is, the less damage Barrow takes and the harder its attacks hit.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "Metal for a full hopper",
+       "unit": "",
+       "value": 142.8571
+      },
+      {
+       "grows": false,
+       "name": "Full: less damage taken",
+       "unit": "%",
+       "value": 20.0
+      },
+      {
+       "grows": false,
+       "name": "Full: stronger attacks",
+       "unit": "%",
+       "value": 60.0
+      },
+      {
+       "grows": false,
+       "name": "Reclaims within",
+       "unit": "m",
+       "value": 15.0
+      }
+     ]
+    },
+    "title": "the Wreck Eater"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 10400.0,
+   "height": 3.6,
+   "hits_air": true,
+   "id": "Barrow",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 26.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.5,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 7.2,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 240.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 17.0,
+    "reload": 0.9,
+    "shot_speed": 40.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Barrow",
+   "text": "Lives off wrecks. Weak when empty, hard to stop when full.",
+   "color": "#e0b875",
+   "belief": "The god is in every wreck, so every wreck must be eaten.",
+   "tips": [
+    "Win the wrecks first. An empty hopper means weak attacks and thin armor.",
+    "Hook pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
+    "Avalanche empties the hopper. Use it to end a fight, not to open one."
+   ],
+   "number": 12
+  },
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "line",
+      "cooldown": 5.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 485.0
+       },
+       {
+        "grows": false,
+        "name": "More to giants and commanders",
+        "unit": "%",
+        "value": 40.0
+       }
+      ],
+      "radius": 1.8,
+      "range": 38.0,
+      "name": "Lance",
+      "text": "A wide lance that goes through a whole wave. Hurts giants and commanders most."
+     },
+     {
+      "aim": "around",
+      "cooldown": 14.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Hidden for",
+        "unit": "s",
+        "value": 6.0
+       },
+       {
+        "grows": false,
+        "name": "Hidden: faster",
+        "unit": "%",
+        "value": 30.0
+       },
+       {
+        "grows": false,
+        "name": "Seen by enemies within",
+        "unit": "m",
+        "value": 8.0
+       },
+       {
+        "grows": false,
+        "name": "Allies within",
+        "unit": "m",
+        "value": 14.0
+       },
+       {
+        "grows": false,
+        "name": "Allies charge: faster",
+        "unit": "%",
+        "value": 60.0
+       },
+       {
+        "grows": false,
+        "name": "Charge lasts",
+        "unit": "s",
+        "value": 2.0
+       },
+       {
+        "grows": false,
+        "name": "Allies move faster",
+        "unit": "%",
+        "value": 25.0
+       },
+       {
+        "grows": false,
+        "name": "Allies fire faster",
+        "unit": "%",
+        "value": 50.0
+       },
+       {
+        "grows": true,
+        "name": "For",
+        "unit": "s",
+        "value": 4.0
+       }
+      ],
+      "radius": null,
+      "range": 0.0,
+      "name": "Call of the Hunt",
+      "text": "Allies nearby charge: faster, and quicker with their weapons. Shrike itself vanishes for 6 seconds, until it attacks, uses an ability or gets hurt. Enemies very close see it anyway."
+     },
+     {
+      "aim": "leap",
+      "cooldown": 11.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Landing damage",
+        "unit": "",
+        "value": 485.0
+       },
+       {
+        "grows": false,
+        "name": "Patience back",
+        "unit": "%",
+        "value": 50.0
+       }
+      ],
+      "radius": 6.0,
+      "range": 20.0,
+      "name": "Pounce",
+      "text": "Leaps to a place, also over cliffs, and crushes a group of units where it lands. Half of its patience comes back."
+     },
+     {
+      "aim": "area",
+      "cooldown": 42.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 1340.0
+       },
+       {
+        "grows": false,
+        "name": "Plus, of the health already lost",
+        "unit": "%",
+        "value": 35.0
+       },
+       {
+        "grows": false,
+        "name": "Strikes after",
+        "unit": "s",
+        "value": 0.9
+       },
+       {
+        "grows": false,
+        "name": "Escape beyond",
+        "unit": "m",
+        "value": 45.0
+       }
+      ],
+      "radius": 5.0,
+      "range": 32.0,
+      "name": "Verdict",
+      "text": "Marks the greatest enemy in the circle and executes it a moment later. The more health it has lost, the more this hurts. Cover saves the victim."
+     }
+    ],
+    "attack": [],
+    "passive": {
+     "name": "Patience",
+     "text": "The longer Shrike holds back, the harder its next attack or lance hits, up to three times as hard, and the faster it recovers. Grows faster while cloaked.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "Full after",
+       "unit": "s",
+       "value": 5.0
+      },
+      {
+       "grows": false,
+       "name": "Full after, cloaked",
+       "unit": "s",
+       "value": 2.5
+      },
+      {
+       "grows": false,
+       "name": "Full: stronger attack or Lance",
+       "unit": "%",
+       "value": 200.0
+      },
+      {
+       "grows": false,
+       "name": "Full: health per second",
+       "unit": "",
+       "value": 175.0
+      }
+     ]
+    },
+    "title": "the Impaler"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 11300.0,
+   "height": 4.0,
+   "hits_air": true,
+   "id": "Shrike",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 14.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.3,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 8.6,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 450.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 25.0,
+    "reload": 1.25,
+    "shot_speed": 85.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Shrike",
+   "text": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
+   "color": "#db545c",
+   "belief": "The god was murdered, and the guilty are still walking.",
+   "tips": [
+    "Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
+    "Patience grows faster while Call of the Hunt hides you. Lance right after it hits hardest.",
+    "Verdict hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
+   ],
+   "number": 13
+  },
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "line",
+      "cooldown": 7.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 260.0
+       },
+       {
+        "grows": false,
+        "name": "Victims take more damage",
+        "unit": "%",
+        "value": 35.0
+       },
+       {
+        "grows": false,
+        "name": "For",
+        "unit": "s",
+        "value": 5.0
+       }
+      ],
+      "radius": 1.6,
+      "range": 32.0,
+      "name": "Decree",
+      "text": "Goes through everyone in a line. Enemies it hits take a third more damage from everything for 5 seconds."
+     },
+     {
+      "aim": "around",
+      "cooldown": 15.0,
+      "facts": [
+       {
+        "grows": false,
+        "name": "Allies take less damage",
+        "unit": "%",
+        "value": 55.0
+       },
+       {
+        "grows": true,
+        "name": "Lasts",
+        "unit": "s",
+        "value": 4.0
+       }
+      ],
+      "radius": 15.0,
+      "range": 0.0,
+      "name": "Shield Wall",
+      "text": "Allies around Paragon take less than half the damage for 4 seconds."
+     },
+     {
+      "aim": "dash",
+      "cooldown": 10.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 175.0
+       },
+       {
+        "grows": false,
+        "name": "Allies move faster",
+        "unit": "%",
+        "value": 60.0
+       },
+       {
+        "grows": true,
+        "name": "For",
+        "unit": "s",
+        "value": 3.5
+       },
+       {
+        "grows": false,
+        "name": "Allies within",
+        "unit": "m",
+        "value": 16.0
+       }
+      ],
+      "radius": 3.0,
+      "range": 13.0,
+      "name": "Advance",
+      "text": "Charges ahead. Allies around it run much faster for a moment."
+     },
+     {
+      "aim": "area",
+      "cooldown": 75.0,
+      "facts": [
+       {
+        "grows": false,
+        "name": "Fell within the last",
+        "unit": "s",
+        "value": 25.0
+       },
+       {
+        "grows": true,
+        "name": "Wrecks worth at most, in metal",
+        "unit": "",
+        "value": 130.0
+       },
+       {
+        "grows": false,
+        "name": "Health of the risen",
+        "unit": "%",
+        "value": 60.0
+       },
+       {
+        "grows": false,
+        "name": "Rise after",
+        "unit": "s",
+        "value": 1.0
+       }
+      ],
+      "radius": 12.0,
+      "range": 26.0,
+      "name": "Miracle",
+      "text": "Units of your team that fell here in the last 25 seconds come back. Their wrecks are used up."
+     }
+    ],
+    "attack": [],
+    "passive": {
+     "name": "Devotion",
+     "text": "The more allied units follow Paragon, the harder it hits and the less damage it takes. All allies around it take less damage.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "Allies for full devotion",
+       "unit": "",
+       "value": 18.0
+      },
+      {
+       "grows": false,
+       "name": "Within",
+       "unit": "m",
+       "value": 16.0
+      },
+      {
+       "grows": false,
+       "name": "Full: stronger attacks and Decree",
+       "unit": "%",
+       "value": 50.0
+      },
+      {
+       "grows": false,
+       "name": "Full: less damage taken",
+       "unit": "%",
+       "value": 22.0
+      },
+      {
+       "grows": false,
+       "name": "Allies take less damage",
+       "unit": "%",
+       "value": 15.0
+      }
+     ]
+    },
+    "title": "the Standard Bearer"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 8700.0,
+   "height": 4.3,
+   "hits_air": true,
+   "id": "Paragon",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 22.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.4,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 7.6,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 225.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 20.0,
+    "reload": 0.8,
+    "shot_speed": 55.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Paragon",
+   "text": "As strong as the army around it. Protects it, and brings back the fallen.",
+   "color": "#f2cc6b",
+   "belief": "The god never died; doubting it is the crime.",
+   "tips": [
+    "Walk with your wave. Alone you are weak, among many allies you hit much harder.",
+    "Decree first, then attack: everything your army does hurts the branded more.",
+    "Miracle brings back the most valuable units first. Tanks that just fell are worth waiting for."
+   ],
+   "number": 14
+  },
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "line",
+      "cooldown": 9.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage of each strike",
+        "unit": "",
+        "value": 135.0
+       },
+       {
+        "grows": false,
+        "name": "Strikes every",
+        "unit": "s",
+        "value": 0.2
+       },
+       {
+        "grows": false,
+        "name": "Enemies at once",
+        "unit": "",
+        "value": 7.0
+       },
+       {
+        "grows": false,
+        "name": "Flies at",
+        "unit": "m/s",
+        "value": 11.0
+       }
+      ],
+      "radius": 6.0,
+      "range": 30.0,
+      "name": "Ball Lightning",
+      "text": "A slow ball that strikes everyone it passes."
+     },
+     {
+      "aim": "around",
+      "cooldown": 13.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 300.0
+       },
+       {
+        "grows": true,
+        "name": "Shield",
+        "unit": "",
+        "value": 2900.0
+       },
+       {
+        "grows": false,
+        "name": "Shield lasts",
+        "unit": "s",
+        "value": 4.0
+       },
+       {
+        "grows": false,
+        "name": "Enemies move slower",
+        "unit": "%",
+        "value": 50.0
+       },
+       {
+        "grows": false,
+        "name": "For",
+        "unit": "s",
+        "value": 3.0
+       },
+       {
+        "grows": false,
+        "name": "Allies move faster",
+        "unit": "%",
+        "value": 25.0
+       },
+       {
+        "grows": false,
+        "name": "Allies fire faster",
+        "unit": "%",
+        "value": 50.0
+       },
+       {
+        "grows": true,
+        "name": "For",
+        "unit": "s",
+        "value": 4.0
+       }
+      ],
+      "radius": 11.0,
+      "range": 0.0,
+      "name": "Static Field",
+      "text": "Charges allies nearby: they move and fire faster for 4 seconds. Shields Tempest, hurts enemies around it and slows them."
+     },
+     {
+      "aim": "leap",
+      "cooldown": 9.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Discharge damage",
+        "unit": "",
+        "value": 300.0
+       },
+       {
+        "grows": false,
+        "name": "Charge gained",
+        "unit": "%",
+        "value": 50.0
+       }
+      ],
+      "radius": 5.0,
+      "range": 16.0,
+      "name": "Flicker",
+      "text": "Is somewhere else at once, also across cliffs. Leaves a discharge behind and gains half a charge."
+     },
+     {
+      "aim": "area",
+      "cooldown": 48.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage of each strike",
+        "unit": "",
+        "value": 410.0
+       },
+       {
+        "grows": false,
+        "name": "Lasts",
+        "unit": "s",
+        "value": 6.0
+       },
+       {
+        "grows": false,
+        "name": "Strikes per second",
+        "unit": "",
+        "value": 6.0
+       },
+       {
+        "grows": false,
+        "name": "Same enemy at most every",
+        "unit": "s",
+        "value": 1.0
+       },
+       {
+        "grows": false,
+        "name": "Enemies move slower",
+        "unit": "%",
+        "value": 50.0
+       }
+      ],
+      "radius": 12.0,
+      "range": 34.0,
+      "name": "Storm",
+      "text": "For 6 seconds, lightning strikes again and again within an area and slows everyone in it. Nobody is struck more than once per second, so it is worth most against a crowd."
+     }
+    ],
+    "attack": [],
+    "passive": {
+     "name": "Current",
+     "text": "Moving charges Tempest. The fuller its charge, the more enemies its next attack jumps to, up to seven. A lone enemy gets it all.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "Full after a way of",
+       "unit": "m",
+       "value": 30.0
+      },
+      {
+       "grows": false,
+       "name": "Full: jumps to more enemies",
+       "unit": "",
+       "value": 7.0
+      },
+      {
+       "grows": false,
+       "name": "Each within",
+       "unit": "m",
+       "value": 9.0
+      },
+      {
+       "grows": false,
+       "name": "Lone enemy: more damage for each unused jump",
+       "unit": "%",
+       "value": 18.0
+      }
+     ]
+    },
+    "title": "the Caged Storm"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 13600.0,
+   "height": 4.2,
+   "hits_air": true,
+   "id": "Tempest",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 16.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.3,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 8.2,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 385.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 20.0,
+    "reload": 0.75,
+    "shot_speed": 90.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Tempest",
+   "text": "Throws lightning into crowds. Has to keep moving to stay charged.",
+   "color": "#73adff",
+   "belief": "There never was a god, only the storm it was built to hold.",
+   "tips": [
+    "Step between attacks. Every meter charges the next one.",
+    "Ball Lightning is slow: throw it so that it travels along the wave, not across it.",
+    "Flicker leaves a discharge where you were. Let them come close first."
+   ],
+   "number": 15
+  },
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "area",
+      "cooldown": 6.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 740.0
+       },
+       {
+        "grows": false,
+        "name": "Lands after",
+        "unit": "s",
+        "value": 1.0
+       }
+      ],
+      "radius": 6.0,
+      "range": 44.0,
+      "name": "Knell",
+      "text": "A heavy shell with a long way to fall. Hits harder when dug in."
+     },
+     {
+      "aim": "around",
+      "cooldown": 12.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 280.0
+       },
+       {
+        "grows": false,
+        "name": "Enemies move slower",
+        "unit": "%",
+        "value": 50.0
+       },
+       {
+        "grows": false,
+        "name": "For",
+        "unit": "s",
+        "value": 2.0
+       },
+       {
+        "grows": false,
+        "name": "Allies take less damage",
+        "unit": "%",
+        "value": 30.0
+       },
+       {
+        "grows": true,
+        "name": "For",
+        "unit": "s",
+        "value": 5.0
+       }
+      ],
+      "radius": 13.0,
+      "range": 0.0,
+      "name": "Peal",
+      "text": "Rings its bell: throws enemies back and slows them. Allies who hear it stand firm: a third less damage for 5 seconds."
+     },
+     {
+      "aim": "dash",
+      "cooldown": 11.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 250.0
+       }
+      ],
+      "radius": 2.6,
+      "range": 18.0,
+      "name": "Haul",
+      "text": "Throws its anchor and drags itself there. It stands firm at once."
+     },
+     {
+      "aim": "area",
+      "cooldown": 55.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage of each shell",
+        "unit": "",
+        "value": 920.0
+       },
+       {
+        "grows": false,
+        "name": "Shell radius",
+        "unit": "m",
+        "value": 5.5
+       },
+       {
+        "grows": false,
+        "name": "A shell every",
+        "unit": "s",
+        "value": 0.4
+       },
+       {
+        "grows": false,
+        "name": "Lasts",
+        "unit": "s",
+        "value": 5.0
+       }
+      ],
+      "radius": 13.0,
+      "range": 75.0,
+      "name": "Last Hour",
+      "text": "Shells rain on an area for 5 seconds, from very far away."
+     }
+    ],
+    "attack": [
+     {
+      "grows": false,
+      "name": "Burst radius",
+      "unit": "m",
+      "value": 3.6
+     },
+     {
+      "grows": false,
+      "name": "Burst damage",
+      "unit": "%",
+      "value": 60.0
+     },
+     {
+      "grows": false,
+      "name": "More against buildings",
+      "unit": "%",
+      "value": 150.0
+     }
+    ],
+    "passive": {
+     "name": "Footing",
+     "text": "When Toll stands still, it digs in within 2 seconds: it reaches much further and hits harder. Its attacks are strongest against buildings.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "Dug in after",
+       "unit": "s",
+       "value": 1.8
+      },
+      {
+       "grows": false,
+       "name": "Dug in: longer range",
+       "unit": "%",
+       "value": 60.0
+      },
+      {
+       "grows": false,
+       "name": "Dug in: stronger attacks and Knell",
+       "unit": "%",
+       "value": 30.0
+      }
+     ]
+    },
+    "title": "the Siege Bell"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 10300.0,
+   "height": 4.6,
+   "hits_air": true,
+   "id": "Toll",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 34.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.7,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 6.2,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 340.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 20.0,
+    "reload": 1.7,
+    "shot_speed": 42.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Toll",
+   "text": "Digs in and outranges everything. Slow, and helpless on the move.",
+   "color": "#adbdcc",
+   "belief": "The god sleeps, and has to be woken, whatever breaks.",
+   "tips": [
+    "Choose your place before the fight. Dug in, you outrange bastions.",
+    "Haul digs you in at once. It is a way in as much as a way out.",
+    "Peal throws back whoever got too close. Keep it for that."
+   ],
+   "number": 16
+  },
+  {
+   "commander": {
+    "abilities": [
+     {
+      "aim": "area",
+      "cooldown": 6.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Dive damage",
+        "unit": "",
+        "value": 140.0
+       },
+       {
+        "grows": false,
+        "name": "Dives after",
+        "unit": "s",
+        "value": 0.8
+       },
+       {
+        "grows": true,
+        "name": "Fire rate of the drones",
+        "unit": "%",
+        "value": 100.0
+       },
+       {
+        "grows": false,
+        "name": "Drones move faster",
+        "unit": "%",
+        "value": 60.0
+       },
+       {
+        "grows": false,
+        "name": "For",
+        "unit": "s",
+        "value": 3.0
+       },
+       {
+        "grows": false,
+        "name": "Back after",
+        "unit": "s",
+        "value": 7.0
+       }
+      ],
+      "radius": 6.0,
+      "range": 40.0,
+      "name": "Swarm",
+      "text": "Sends all drones to a place. They dive on everyone there first, and return after a while."
+     },
+     {
+      "aim": "around",
+      "cooldown": 14.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "New drones",
+        "unit": "drones",
+        "value": 5.0
+       },
+       {
+        "grows": true,
+        "name": "At most in all",
+        "unit": "drones",
+        "value": 14.0
+       },
+       {
+        "grows": false,
+        "name": "Allies: health repaired per second",
+        "unit": "%",
+        "value": 3.0
+       },
+       {
+        "grows": false,
+        "name": "Commanders: health repaired per second",
+        "unit": "%",
+        "value": 1.0
+       },
+       {
+        "grows": true,
+        "name": "Repairs for",
+        "unit": "s",
+        "value": 5.0
+       }
+      ],
+      "radius": 14.0,
+      "range": 0.0,
+      "name": "Clutch",
+      "text": "Five more drones at once, up to fourteen in all. Allies nearby are repaired for 5 seconds."
+     },
+     {
+      "aim": "leap",
+      "cooldown": 10.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Landing damage",
+        "unit": "",
+        "value": 200.0
+       }
+      ],
+      "radius": 3.5,
+      "range": 15.0,
+      "name": "Skitter",
+      "text": "Jumps to a place, also over cliffs, and calls its drones along."
+     },
+     {
+      "aim": "area",
+      "cooldown": 50.0,
+      "facts": [
+       {
+        "grows": false,
+        "name": "Lasts",
+        "unit": "s",
+        "value": 9.0
+       },
+       {
+        "grows": true,
+        "name": "Drones made, about",
+        "unit": "drones",
+        "value": 15.0
+       },
+       {
+        "grows": false,
+        "name": "Health lost per second by those too many",
+        "unit": "%",
+        "value": 12.0
+       }
+      ],
+      "radius": null,
+      "range": 28.0,
+      "name": "Hive",
+      "text": "For 9 seconds a hive makes one drone after the other, beyond the usual limit. Those too many soon fall apart."
+     }
+    ],
+    "attack": [],
+    "passive": {
+     "name": "Drones",
+     "text": "Brood builds a drone every few seconds, up to eight. They follow it, repair it and die with it.",
+     "facts": [
+      {
+       "grows": false,
+       "name": "A drone every",
+       "unit": "s",
+       "value": 3.5
+      },
+      {
+       "grows": false,
+       "name": "On its own up to",
+       "unit": "drones",
+       "value": 8.0
+      },
+      {
+       "grows": false,
+       "name": "At most",
+       "unit": "drones",
+       "value": 14.0
+      },
+      {
+       "grows": false,
+       "name": "Full swarm: health per second",
+       "unit": "",
+       "value": 95.0
+      }
+     ]
+    },
+    "title": "the Machine Mother"
+   },
+   "facts": [],
+   "flies": false,
+   "health": 7200.0,
+   "height": 3.4,
+   "hits_air": true,
+   "id": "Brood",
+   "is_commander": true,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 20.0,
+   "metal": null,
+   "radar": 70.0,
+   "radius": 1.5,
+   "seconds": null,
+   "sight": 45.0,
+   "speed": 7.4,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 175.0,
+    "flight": "homing",
+    "min_range": 0.0,
+    "range": 18.0,
+    "reload": 0.8,
+    "shot_speed": 50.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 150.0,
+   "name": "Brood",
+   "text": "Never fights alone. Builds drones and sends them ahead.",
+   "color": "#eda82e",
+   "belief": "The god will be born again, and every drone may be the one.",
+   "tips": [
+    "Count your drones before you fight. Without them you are almost harmless.",
+    "Living drones repair you, wherever they are. The more of them, the faster.",
+    "Hive makes more drones than you can keep. Send them out with Swarm before they fall apart."
+   ],
+   "number": 17
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 400.0,
+   "height": 0.7,
+   "hits_air": true,
+   "id": "Drone",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 0.7,
+   "metal": null,
+   "radar": 0.0,
+   "radius": 0.4,
+   "seconds": null,
+   "sight": 35.0,
+   "speed": 11.0,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 24.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 12.0,
+    "reload": 0.35,
+    "shot_speed": 55.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 0.0,
+   "name": "Drone",
+   "text": "Follows Brood, repairs her and dies with her. Fast, but it does not reach far.",
+   "source": "Built by Brood",
+   "number": 18
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": true,
+   "health": 650.0,
+   "height": 1.2,
+   "hits_air": true,
+   "id": "Wasp",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 2.0,
+   "metal": 30.0,
+   "radar": 0.0,
+   "radius": 0.9,
+   "seconds": 4.0,
+   "sight": 35.0,
+   "speed": 8.5,
+   "weapon": {
+    "against_light": 0.7,
+    "damage": 130.0,
+    "flight": "rocket",
+    "min_range": 0.0,
+    "range": 19.0,
+    "reload": 1.5,
+    "shot_speed": 34.0,
+    "splash": 1.8
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 12.0,
+   "name": "Wasp",
+   "text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
+   "source": "From the Air works",
+   "number": 19
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1600.0,
+   "height": 4.6,
+   "hits_air": true,
+   "id": "BotWorks",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 120.0,
+   "radar": 0.0,
+   "radius": 2.2,
+   "seconds": 10.0,
+   "sight": 25.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": false,
+   "works": {
+    "crews": [
+     [
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "AntiArmor"
+     ],
+     [
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "AntiArmor"
+     ],
+     [
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "AntiArmor"
+     ]
+    ],
+    "prices": [
+     120.0,
+     204.0,
+     288.0,
+     372.0,
+     456.0,
+     540.0
+    ]
+   },
+   "wreck": 48.0,
+   "name": "Bot works",
+   "text": "Every level adds 6 bots and 1 anti-armor to every wave.",
+   "source": "In your base from the start",
+   "number": 20
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1600.0,
+   "height": 4.6,
+   "hits_air": true,
+   "id": "TankWorks",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 150.0,
+   "radar": 0.0,
+   "radius": 2.2,
+   "seconds": 12.0,
+   "sight": 25.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": false,
+   "works": {
+    "crews": [
+     [
+      "Tank",
+      "Tank"
+     ],
+     [
+      "Tank",
+      "Tank"
+     ],
+     [
+      "Tank",
+      "Tank",
+      "Artillery"
+     ]
+    ],
+    "prices": [
+     150.0,
+     255.0,
+     360.0,
+     465.0,
+     570.0,
+     675.0
+    ]
+   },
+   "wreck": 60.0,
+   "name": "Tank works",
+   "text": "Every level adds 2 tanks to every wave, and artillery to every third.",
+   "source": "In your base from the start",
+   "number": 21
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1600.0,
+   "height": 4.6,
+   "hits_air": true,
+   "id": "AirWorks",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": false,
+   "mass": 1000.0,
+   "metal": 150.0,
+   "radar": 0.0,
+   "radius": 2.2,
+   "seconds": 12.0,
+   "sight": 25.0,
+   "speed": 0.0,
+   "weapon": null,
+   "withstands_abilities": false,
+   "works": {
+    "crews": [
+     [
+      "Wasp",
+      "Wasp",
+      "Wasp"
+     ],
+     [
+      "Wasp",
+      "Wasp",
+      "Wasp"
+     ],
+     [
+      "Wasp",
+      "Wasp",
+      "Wasp"
+     ]
+    ],
+    "prices": [
+     150.0,
+     255.0,
+     360.0,
+     465.0,
+     570.0,
+     675.0
+    ]
+   },
+   "wreck": 60.0,
+   "name": "Air works",
+   "text": "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them.",
+   "source": "In your base from the start",
+   "number": 22
+  }
+ ],
+ "version": "0.7.2"
+}
