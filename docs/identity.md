@@ -75,8 +75,8 @@ The map is what the fire left behind. Every part of it also tells the player som
 
 | Place | Look | Meaning |
 |---|---|---|
-| Open ground | The crust: matt plates of cold slag, still warm below in a few places | Free to walk; the gaps are only decoration |
-| Roads | Trodden bone dust | The way between the Cores |
+| Open ground | The crust: matt plates of cold slag, broken, with soot, ash and shell holes, still warm below in a few places | Free to walk; gaps, cracks and holes are only decoration |
+| Roads | Trodden bone dust with ruts | The way between the Cores |
 | Sanctuary | A hearth: riveted iron around a crucible, in which the melt burns in the color of the team, with smokestacks and a broken halo | Heals its own and burns enemies, up to the ring of brass |
 | Melt | Liquid metal that flows slowly, brightest at the shore, below the broken edge of the crust | Stops units, not shots |
 | Thickets | Tangles of torn pipes, girders and cable | Stop units and shots |
@@ -110,6 +110,8 @@ Common engines were cast in great numbers, so they carry no relic. They are iron
 | Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
 
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
+
+The sun is low and weak, and smoke drifts across it. The fires in towers and works light up the ground and the units around them, in the same warm color for both teams. This light does not show the range of a tower. Only the ground and the rocks are dark: units keep their bright team colors.
 
 Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
 

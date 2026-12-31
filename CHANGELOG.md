@@ -19,6 +19,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Commanders are balanced by their income:** each commander now collects metal from wrecks at its own distance: Paragon and Brood within 19 m, Kiln and Barrow 15 m, Tempest 14 m, Toll 12 m, Shrike 10 m. In 1,176 duels between bots, each commander won between 43% and 54%. Before, it was between 28% and 72%. In teams of three, Toll is still too strong.
 - **You see how far you collect metal:** a circle appears around your commander when a wreck is close. When you choose a commander, a bar compares the distance.
 - **Barrow swallows less metal with Devour (W):** at most 50, not 250.
+- **A darker battlefield:** the sun is lower and weaker, shadows are longer, and smoke drifts over the map. The ground has cracks, soot, ash and shell holes. They are only decoration.
+- **Towers and works give light:** their fires light up the ground and the units around them.
 - **Units do less damage to commanders late in a match:** upgraded works no longer make units stronger against commanders. With each level, a commander takes 4% less damage from units.
 - **Toll finds the way out of its base:** before, it stopped behind its own Core if you sent it straight along the lane.
 - **Attacks follow a fair rhythm:** the windup is now a part of the time between two attacks. If you move during the windup, you lose no time. If the windup is complete, the shot leaves, also when the target steps back a little.

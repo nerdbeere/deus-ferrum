@@ -104,9 +104,9 @@ void vertex() {
 	shine = polish;
 	// Little light gets under them, and dust lies on their feet.
 	albedo *= mix(0.45, 1.0, smoothstep(0.0, 0.55, local.y));
-	// The melt lights up whoever stands at its shore, mostly from below.
+	// The melt and the towers light up whoever stands close to them, mostly from below.
 	vec2 at = MODEL_MATRIX[3].xz;
-	glow += (albedo * 1.6 + 0.02) * MELT_LIGHT * land_at(at).a * melt_flicker(at) * (1.2 - 0.6 * NORMAL.y);
+	glow += (albedo * 1.6 + 0.02) * fire_light(at) * (1.2 - 0.6 * NORMAL.y);
 }
 
 // Never use `discard` here: with it, the graphics card cannot leave out what is behind other

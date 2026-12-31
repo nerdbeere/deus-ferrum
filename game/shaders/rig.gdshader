@@ -225,9 +225,9 @@ void vertex() {
 	get_paint(int(paint), team_colors[team], heat, flash, local.y, base, light, metal);
 	albedo = base;
 	shine = metal;
-	// The melt lights up whoever stands at its shore, mostly from below.
+	// The melt and the towers light up whoever stands close to them, mostly from below.
 	vec2 at = MODEL_MATRIX[3].xz;
-	glow = light + (base * 1.6 + 0.02) * MELT_LIGHT * land_at(at).a * melt_flicker(at) * (1.2 - 0.6 * NORMAL.y);
+	glow = light + (base * 1.6 + 0.02) * fire_light(at) * (1.2 - 0.6 * NORMAL.y);
 }
 
 void fragment() {

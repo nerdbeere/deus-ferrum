@@ -34,7 +34,7 @@ uniform bool draws_shadows = false;
 varying vec3 world;
 
 /// Where a shadow falls for each meter of height; the sun of match.tscn.
-const vec2 SUN = vec2(0.637, -0.910);
+const vec2 SUN = vec2(0.789, -1.127);
 
 void vertex() {
 	world = VERTEX;
@@ -191,6 +191,28 @@ vec3 pave_core(vec3 ground, vec2 p, float pixel, inout float metal) {
 	return ground;
 }
 
+/// An old shell hole: a bowl of soot with a raised rim, on which the sun falls from one side.
+/// Each cell has one at most, and it never reaches the border of its cell.
+vec3 crater(vec3 ground, vec2 p, float uneven) {
+	const float CELL = 21.0;
+	vec2 cell = floor(p / CELL);
+	vec2 dice = scatter(cell);
+	vec2 more = scatter(cell + 57.0);
+	if (more.x > 0.55) {
+		return ground;
+	}
+	float radius = mix(1.1, 3.6, more.y * more.y);
+	vec2 q = p - (cell + 0.5 + (dice - 0.5) * 0.45) * CELL;
+	float r = length(q) / radius + (uneven - 0.5) * 0.9;
+	float side = dot(q / max(length(q), 0.01), normalize(SUN));
+	float bowl = 1.0 - smoothstep(0.78, 0.98, r);
+	float rim = smoothstep(0.88, 1.0, r) * (1.0 - smoothstep(1.06, 1.34, r));
+	ground *= mix(1.0, 0.44 + 0.34 * side * smoothstep(0.1, 0.8, r), bowl);
+	ground *= 1.0 - 0.62 * side * rim;
+	// Soot that it threw out.
+	return ground * mix(0.66, 1.0, smoothstep(1.0, 2.3, r));
+}
+
 /// Matt plates of cold slag. Only here and there is it still warm below; `glow` tells.
 vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	float road = land.r;
@@ -213,12 +235,29 @@ vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	// From far away the gaps get fainter instead of wider.
 	float thin = 0.15 / (0.07 + max(pixel, 0.08));
 	color = mix(color, vec3(0.007, 0.005, 0.006), joint * open * thin * 0.92);
+	// Some plates are broken: thin cracks, as long as they are not smaller than a pixel.
+	float shards = texture(plates, (p + (fine.gb - 0.5) * 2.2) / (plates_scale.x * 0.29) + 0.31).r * plates_scale.y;
+	float broken = smoothstep(0.46, 0.62, texture(clouds, p / 47.0 + 0.6).b) * open;
+	color *= 1.0 - 0.62 * broken * (1.0 - smoothstep(0.08, 0.17 + pixel, shards)) * (1.0 - smoothstep(0.10, 0.30, pixel));
 
 	// Bone dust on the roads.
 	float d = road + (fine.r - 0.5) * 2.2 + (texture(clouds, p / 5.0).a - 0.5) * 0.9;
-	vec3 dust = vec3(0.128, 0.098, 0.079) * (0.86 + 0.28 * fine.g);
+	vec3 dust = vec3(0.100, 0.078, 0.066) * (0.72 + 0.56 * fine.g);
+	// Ruts of ten thousand tracks.
+	float rut = abs(road - 1.7 + (fine.b - 0.5) * 1.1);
+	dust *= 1.0 - 0.40 * (1.0 - smoothstep(0.15, 0.55, rut)) * smoothstep(0.40, 0.62, texture(clouds, p / 31.0).b);
 	color = mix(color, color * 0.72, 1.0 - smoothstep(3.9, 5.0, d));
 	color = mix(color, dust, 1.0 - smoothstep(3.45, 3.80, d));
+
+	// Soot and ash lie over all of it, and shells have fallen everywhere.
+	vec4 stain = texture(clouds, p / 58.0 + 0.23);
+	vec4 grain = texture(clouds, p / 6.1);
+	color *= mix(1.0, 0.50, smoothstep(0.50, 0.66, stain.r + (grain.g - 0.5) * 0.16));
+	// It gathers in flakes along the gaps, where the wind leaves it.
+	float ash = smoothstep(0.60, 0.68, stain.g + (grain.r - 0.5) * 0.75 - 0.05 * min(border, 2.0)) * (1.0 - joint);
+	color = mix(color, vec3(0.074, 0.071, 0.075), ash * 0.40);
+	color *= 0.70 + 0.60 * grain.b;
+	color = crater(color, p, fine.r * 0.6 + grain.a * 0.4);
 
 	float calm = smoothstep(5.5, 10.0, road) * smoothstep(-1.5, -5.0, land.b) * smoothstep(0.0, -2.0, land.g);
 	for (int i = 0; i < 2; i++) {
@@ -301,6 +340,9 @@ void fragment() {
 			shadow = max(shadow, smoothstep(2.0, 4.5, land_at(p - SUN * 7.4).g));
 			color *= mix(1.0, 0.42, shadow);
 		}
+		// Smoke drifts across the sun.
+		float smoke = texture(clouds, p / 260.0 + TIME * vec2(0.0024, 0.0009)).r * 0.7 + texture(clouds, p / 97.0 + TIME * vec2(0.0041, -0.0012)).g * 0.3;
+		color *= mix(1.0, 0.50, smoothstep(0.42, 0.60, smoke));
 		// Little light gets into the corner between rock and ground.
 		color *= mix(1.0, 0.40, smoothstep(-1.3, 0.7, land.g));
 		if (core_radius > 0.0) {
@@ -317,6 +359,7 @@ void fragment() {
 		gloss = mix(0.15, 0.45, metal);
 		// The light of the melt.
 		shine += color * MELT_LIGHT * land.a * melt_flicker(p) * 3.4;
+		shine += (color * 6.5 + 0.012) * lamp_light(p);
 	}
 	if (is_melt > 0.0) {
 		vec3 liquid;

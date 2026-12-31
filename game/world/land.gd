@@ -4,6 +4,7 @@ class_name Land
 var area: Vector4
 var size: Vector2
 var texture: ImageTexture
+var lamps: Lamps
 
 var _data: PackedFloat32Array
 var _columns: int
@@ -27,12 +28,14 @@ func _init(sim: GameSim) -> void:
 	# Not every graphics card can smooth full floats.
 	image.convert(Image.FORMAT_RGBAH)
 	texture = ImageTexture.create_from_image(image)
+	lamps = Lamps.new(size)
 
 
 ## For shaders that include `land.gdshaderinc`.
 func share(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("land_map", texture)
 	material.set_shader_parameter("land_area", area)
+	material.set_shader_parameter("lamp_map", lamps.texture)
 
 
 ## The same for all maps, so they are made only once.

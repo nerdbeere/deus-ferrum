@@ -201,6 +201,7 @@ func _process(delta: float) -> void:
 func _after_tick() -> void:
 	_scenery.update_cores(sim)
 	_scenery.update_sleeper(sim)
+	_scenery.land.lamps.update(sim)
 	_fog_image.set_data(_fog_image.get_width(), _fog_image.get_height(), false, Image.FORMAT_RG8, sim.fog_data())
 	_fog_texture.update(_fog_image)
 

@@ -852,6 +852,20 @@ impl GameSim {
         self.mode() == Mode::Lanes
     }
 
+    /// Known buildings with a fire in them: place on the map and kind. The buffers would not do,
+    /// because they are empty when the view shows only icons.
+    #[func]
+    fn fires(&self) -> PackedVector3Array {
+        let burns = |unit: &&snapshot::UnitState| {
+            let is_lit = unit.built >= 1.0 && !(unit.kind.is_works() && unit.tier == 0);
+            is_lit && (unit.kind == Kind::Bastion || unit.kind.structure().is_some())
+        };
+        let units = self.snapshot.units.iter().filter(burns);
+        units
+            .map(|unit| Vector3::new(unit.position.x, unit.position.z, unit.kind as u8 as f32))
+            .collect()
+    }
+
     /// Level of the own works of a kind.
     #[func]
     fn works(&self, kind: i64) -> i64 {

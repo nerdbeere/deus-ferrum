@@ -3,8 +3,8 @@ class_name SlagGlass
 ## blades stand close together and lean away from the break.
 
 const STEP := 2.9
-const DARK := Color(0.112, 0.103, 0.122)
-const LIGHT := Color(0.205, 0.190, 0.218)
+const DARK := Color(0.092, 0.085, 0.100)
+const LIGHT := Color(0.180, 0.166, 0.190)
 
 
 ## `clearings` stay free, for what stands between the blades.
