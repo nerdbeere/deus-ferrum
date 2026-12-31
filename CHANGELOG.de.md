@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.11.0 (31. Dezember 2026)
+
 ### Neu
 
 - **Eine Liste der Abschüsse:** Oben rechts siehst du, wer welchen Kommandanten oder welche Bastion vernichtet hat. Du siehst auch die Fähigkeit und die Spieler, die geholfen haben.

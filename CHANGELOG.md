@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.11.0 (31 December 2026)
+
 ### New
 
 - **A kill feed:** the top right of the screen shows who destroyed which commander or bastion. You see the ability that did it and the players who helped.
