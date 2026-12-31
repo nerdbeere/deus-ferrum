@@ -14,7 +14,8 @@ use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
     ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS,
     Command, DT, EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode,
-    RECALL_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, UnitId, VISION_CELL, building_distance,
+    RECALL_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, UnitId, VISION_CELL, Victim,
+    building_distance,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -58,6 +59,24 @@ impl GameSim {
 
     fn mode(&self) -> Mode {
         self.running.start.setup.mode
+    }
+
+    /// Who a player is, for the interface.
+    fn person(&self, player: u8) -> VarDictionary {
+        let start = &self.running.start;
+        let seat = &start.setup.seats[player as usize];
+        let side = match seat.team == self.team() {
+            _ if player == start.you => OWN,
+            true => ALLY,
+            false => ENEMY,
+        };
+        vdict! {
+            "side": side as i64,
+            "kind": "commander",
+            "commander": seat.commander as i64,
+            "name": start.names[player as usize].as_str(),
+            "is_bot": seat.bot.is_some(),
+        }
     }
 
     fn upgrade_price(&self, unit: &UnitState) -> f32 {
@@ -888,12 +907,50 @@ impl GameSim {
         rows.collect()
     }
 
-    /// How many commanders the player has destroyed, updated once per second.
     #[func]
-    fn kills(&self) -> i64 {
-        let you = self.running.start.you as usize;
-        let stats = self.snapshot.stats.get(you);
-        stats.map_or(0, |stats| stats.tally.kills as i64)
+    fn kill_count(&self) -> i64 {
+        self.snapshot.kills.len() as i64
+    }
+
+    /// Commanders and bastions that fell, without the first `from`. `slayer` and `victim`
+    /// are players, see `person`, or have only a `side` and a `kind`.
+    #[func]
+    fn kills(&self, from: i64) -> Array<VarDictionary> {
+        let thing = |team: u8, kind: &str| {
+            let side = (team != self.team()) as i64;
+            vdict! { "side": side, "kind": kind }
+        };
+        let seats = &self.running.start.setup.seats;
+        let kills = self.snapshot.kills.iter().skip(from as usize);
+        let kills = kills.map(|kill| {
+            let (victim, team) = match kill.victim {
+                Victim::Commander(player) => (self.person(player), seats[player as usize].team),
+                Victim::Bastion(team) => (thing(team, "bastion"), team),
+            };
+            let (slayer, part) = match kill.slayer {
+                Slayer::Player { player, part } => (self.person(player), part as i64),
+                Slayer::Bastion => (thing(1 - team, "bastion"), -1),
+                Slayer::Army => (thing(1 - team, "army"), -1),
+                Slayer::Sanctuary => (thing(1 - team, "sanctuary"), -1),
+            };
+            let helpers: Array<VarDictionary> = kill
+                .helpers
+                .iter()
+                .map(|&player| self.person(player))
+                .collect();
+            vdict! {
+                "victim": victim,
+                "slayer": slayer,
+                "part": part,
+                "helpers": helpers,
+                "combo": kill.combo as i64,
+                "streak": kill.streak as i64,
+                "ended": kill.ended as i64,
+                "is_first": kill.is_first,
+                "is_last": kill.is_last,
+            }
+        });
+        kills.collect()
     }
 
     // Levels of the commander. They only change in Lanes matches.

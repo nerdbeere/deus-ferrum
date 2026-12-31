@@ -131,7 +131,7 @@ func _ready() -> void:
 	_bastions = [sim.bastions(0), sim.bastions(1)]
 	_guarded = [sim.is_core_guarded(0), sim.is_core_guarded(1)]
 	_broken = [sim.is_broken(0), sim.is_broken(1)]
-	_kills = sim.kills()
+	_kills = sim.kill_count()
 	_ultimate_wait = sim.cooldown(ULTIMATE)
 	if sim.mission() >= 0:
 		Sounds.play("horn")
@@ -199,7 +199,6 @@ func _after_tick() -> void:
 			_hud.announce("Your commander has risen", "", "triumph")
 			_speak("rise", 0.5)
 		else:
-			_hud.announce("Your commander has fallen", tr("They will rise in %d") % ceili(sim.respawn_seconds()), "toll", Style.EMBER)
 			_speak("fall")
 	_commander_was_alive = is_alive
 	Sounds.hear(sim.heard(), _camera.focus, sim.unit_position(sim.commander(), 1.0) if is_alive else Vector3.INF)
@@ -318,10 +317,12 @@ func _report_changes() -> void:
 	if sim.cooldown(ULTIMATE) > _ultimate_wait:
 		_speak("ultimate")
 	_ultimate_wait = sim.cooldown(ULTIMATE)
-	if sim.kills() > _kills:
-		Sounds.play("kill")
-		_speak("kill", 0.4)
-	_kills = sim.kills()
+	if sim.kill_count() > _kills:
+		for kill in sim.kills(_kills):
+			_hud.report_kill(sim, kill)
+			if kill.slayer.side == GameSim.OWN and kill.slayer.kind == "commander" and kill.victim.kind == "commander":
+				_speak("kill", 0.4)
+		_kills = sim.kill_count()
 
 	if sim.commander_level() > _level:
 		_level = sim.commander_level()

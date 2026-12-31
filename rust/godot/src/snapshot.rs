@@ -4,7 +4,7 @@ use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{EffectView, Known, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, MissionView, SLEEPER_RADIUS, SleeperView,
+    DT, EffectKind, Ground, Kill, Kind, Look, MAX_WARMTH, MissionView, SLEEPER_RADIUS, SleeperView,
     UnitId, VISION_CELL, ZoneKind, climb, max_tier,
 };
 use std::collections::{HashSet, VecDeque};
@@ -140,6 +140,7 @@ pub struct Snapshot {
     /// Bastions that shoot at our commander, and how hot the hottest is, from 0 to 1.
     pub hunters: u8,
     pub stats: Vec<StatsView>,
+    pub kills: Arc<Vec<Kill>>,
     pub sleeper: Option<SleeperView>,
     pub mission: MissionView,
     pub dread: f32,
@@ -561,6 +562,7 @@ impl SnapshotMaker {
             guard_return: swap(known.now.guard_return, team == 1),
             is_broken: swap(known.now.is_broken, team == 1),
             stats: known.stats.clone(),
+            kills: known.kills.clone(),
             sleeper: known.now.sleeper,
             mission: known.now.mission.unwrap_or_default(),
             hunters: known

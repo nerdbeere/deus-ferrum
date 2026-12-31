@@ -1,5 +1,6 @@
 //! What everyone did in a match, and with which ability: to see how strong things are.
 
+use crate::kills::Slayer;
 use crate::kinds::Kind;
 use crate::world::{TICK_RATE, World};
 use serde::{Deserialize, Serialize};
@@ -11,28 +12,34 @@ pub const DRONES: u8 = 5;
 pub const ARMY: u8 = 6;
 pub const PARTS: usize = 7;
 
-/// Whoever hurt a commander within this time helped to kill it.
 /// Metal for a kill.
 const BOUNTY: f32 = 100.0;
 const BOUNTY_PER_LEVEL: f32 = 20.0;
 const ASSIST_SHARE: f32 = 0.6;
-const ASSIST_TICKS: u32 = 10 * TICK_RATE;
+/// Whoever hurt a commander within this time helped to kill it.
+pub(crate) const ASSIST_TICKS: u32 = 10 * TICK_RATE;
 
 /// Who did damage, and with what.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Cause {
     pub player: u8,
     pub part: u8,
+    pub is_bastion: bool,
 }
 
 impl Cause {
     pub const NOBODY: Cause = Cause {
         player: u8::MAX,
         part: ARMY,
+        is_bastion: false,
     };
 
     pub fn ability(player: u8, slot: u8) -> Self {
-        Self { player, part: slot }
+        Self {
+            player,
+            part: slot,
+            is_bastion: false,
+        }
     }
 
     pub fn is_ability(self) -> bool {
@@ -102,8 +109,8 @@ impl World {
             if cause.is_commander() {
                 let now = self.tick;
                 let hurt_by = &mut self.players[body.owner as usize].hurt_by;
-                hurt_by.retain(|&(by, _)| by != cause.player);
-                hurt_by.push((cause.player, now));
+                hurt_by.retain(|(by, _)| by.player != cause.player);
+                hurt_by.push((cause, now));
             }
         } else if !body.kind.is_mobile() {
             tally.to_buildings += amount;
@@ -112,19 +119,21 @@ impl World {
 
     pub(crate) fn record_death(&mut self, cause: Cause, victim: usize) {
         let body = self.bodies[victim];
+        if body.kind == Kind::Bastion {
+            self.record_breach(cause, body.team);
+        }
         if body.kind.is_commander() {
+            self.record_kill(cause, body.owner);
             let victim = &mut self.players[body.owner as usize];
             victim.tally.deaths += 1;
-            let mut helpers = std::mem::take(&mut victim.hurt_by);
-            helpers.retain(|&(_, tick)| tick + ASSIST_TICKS >= self.tick);
-            // The last one to hurt it gets the kill, also if a bastion finished it.
             let level = victim.progress.level as f32;
-            let killer = helpers.pop();
-            if let Some((player, _)) = killer {
+            let kill = &self.kills[self.kills.len() - 1];
+            let (slayer, helpers) = (kill.slayer, kill.helpers.clone());
+            if let Slayer::Player { player, .. } = slayer {
                 self.players[player as usize].tally.kills += 1;
                 self.earn_bounty(player as usize, level, 1.0);
             }
-            for (player, _) in helpers {
+            for player in helpers {
                 self.players[player as usize].tally.assists += 1;
                 self.earn_bounty(player as usize, level, ASSIST_SHARE);
             }

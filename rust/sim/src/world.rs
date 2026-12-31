@@ -9,6 +9,7 @@ use crate::fountain::FOUNTAIN_RADIUS;
 use crate::game::Rules;
 use crate::grid::Grid;
 use crate::hero::{Slag, Zone};
+use crate::kills::Kill;
 use crate::kinds::Kind;
 use crate::map::{Map, size_class};
 use crate::movement::{Contact, Decision, Room, path_margin};
@@ -187,6 +188,7 @@ pub struct World {
     pub(crate) is_lanes: bool,
     pub(crate) sleeper: Option<Sleeper>,
     pub(crate) winner: Option<u8>,
+    pub(crate) kills: Vec<Kill>,
     /// Whether each team's Core cannot be hurt right now.
     pub(crate) is_core_guarded: [bool; TEAMS],
     /// Teams that have lost all bastions on a lane.
@@ -263,6 +265,7 @@ impl World {
             is_lanes: false,
             sleeper: None,
             winner: None,
+            kills: Vec::new(),
             is_core_guarded: [false; TEAMS],
             is_broken: [false; TEAMS],
             steel: [1.0; TEAMS],

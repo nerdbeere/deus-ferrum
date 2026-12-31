@@ -106,6 +106,7 @@ var _minimap: Minimap
 var _dread := ColorRect.new()
 var _dread_share := 0.0
 var _announcer := Announcer.new()
+var _kill_feed := KillFeed.new()
 var _voice := SaintVoice.create(24)
 ## Only in the campaign.
 var _director: Director
@@ -158,6 +159,9 @@ func build(sim: GameSim, is_host: bool) -> void:
 	add_child(_announcer)
 	_announcer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_announcer.offset_top = 124
+	add_child(_kill_feed)
+	_kill_feed.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	_kill_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_message = _label(20)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_message)
@@ -382,6 +386,14 @@ func show_names(names: Array, camera: Camera3D) -> void:
 ## News for the player, with a sound.
 func announce(title: String, text: String, sound: String, color := Style.BONE) -> void:
 	_announcer.announce(title, text, sound, color)
+
+
+## A commander or a bastion fell.
+func report_kill(sim: GameSim, kill: Dictionary) -> void:
+	_kill_feed.add(kill)
+	# The match itself says what the loss of a bastion means.
+	if kill.victim.kind == "commander" and sim.result() == 0:
+		_announcer.announce_kill(_kill_feed.describe(kill, ceili(sim.respawn_seconds())))
 
 
 ## A line of the player's own commander. In the campaign, the story has its own lines for

@@ -904,6 +904,7 @@ impl World {
                 Kind::Drone => DRONES,
                 _ => ARMY,
             },
+            is_bastion,
         };
         self.combat.effects.push(Effect {
             kind: EffectKind::Muzzle,

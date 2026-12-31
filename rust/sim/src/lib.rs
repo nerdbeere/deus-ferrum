@@ -15,6 +15,7 @@ mod fountain;
 mod game;
 mod grid;
 mod hero;
+mod kills;
 mod kinds;
 mod map;
 pub mod maps;
@@ -51,6 +52,7 @@ pub use hero::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind,
     building_distance,
 };
+pub use kills::{Kill, Slayer, Victim};
 pub use kinds::*;
 pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;

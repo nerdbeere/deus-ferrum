@@ -174,10 +174,10 @@ static func _curve(value: float) -> float:
 
 
 ## A sound of the interface.
-static func play(name: String) -> void:
+static func play(name: String, pitch := 1.0) -> void:
 	if _self:
 		var playback: AudioStreamPlaybackPolyphonic = _self._interface.get_stream_playback()
-		playback.play_stream(_find(name))
+		playback.play_stream(_find(name), 0.0, 0.0, pitch)
 
 
 ## A line of a saint. Only one speaks at a time, so this ends the line before it.

@@ -283,6 +283,7 @@ mod tests {
             fresh.apply(update.clone());
             known.apply(unpacker.unpack(&packer.pack(update).unwrap()).unwrap());
             assert_eq!(sorted(&known), sorted(&fresh), "round {round}");
+            assert_eq!(known.kills, fresh.kills, "round {round}");
         }
     }
 

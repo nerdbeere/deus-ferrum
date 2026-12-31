@@ -523,6 +523,29 @@ def kill():
     return room(mix((thump(0.7, 150, 38, 0.15), 0, 1), (bell(1.8, 220, 0.5), 0, 0.7), (bell(1.8, 330, 0.45), 0.1, 0.5), (even(scrap(0.3, 8, 250, 1200, 0.05)), 0.03, 0.4)), 1.6, 0.28)
 
 
+def ally_kill():
+    """An enemy commander fell, and it was an ally: the same bells, further away."""
+    return room(mix((thump(0.5, 130, 40, 0.12), 0, 0.7), (bell(1.4, 220, 0.4), 0, 0.7), (bell(1.4, 330, 0.35), 0.1, 0.45)), 1.5, 0.45, 2600)
+
+
+def ally_fall():
+    """An ally fell: two bells go down."""
+    return room(mix((thump(0.6, 110, 32, 0.16), 0, 0.8), (bell(1.8, 196, 0.45), 0, 0.7), (bell(2.0, 147, 0.5), 0.16, 0.7)), 1.7, 0.42, 2200)
+
+
+def spree():
+    """More than one kill, or a streak: a hammer, then bright bells over a fire."""
+    fire = even(whoosh(1.1, 150, 4200, 0.35))
+    bells = [(bell(2.4, f, 0.7), 0.09 * i, 0.75) for i, f in enumerate((220, 330, 440, 660))]
+    return room(drive(mix((thump(0.9, 170, 34, 0.2, 3), 0, 1.1), (fire, 0.02, 0.4), (even(scrap(0.4, 14, 250, 1500, 0.05)), 0.02, 0.4), *bells), 1.3), 2.0, 0.3)
+
+
+def doom():
+    """The enemy did that: the same hammer, and the bells go down into the dark."""
+    bells = [(bell(2.6, f, 0.8), 0.13 * i, 0.8) for i, f in enumerate((196, 156, 131, 98))]
+    return room(drive(mix((thump(1.0, 130, 28, 0.24, 3), 0, 1.1), (even(band(noise(1.2), 40, 420)) * swell(1.2, 0.2, 0.8), 0, 0.5), *bells), 1.4), 2.4, 0.34, 2200)
+
+
 def level_up():
     fire = even(whoosh(1.0, 200, 5000, 0.6))
     return room(mix((fire, 0, 0.3), *[(bell(1.4, f, 0.35), 0.1 * i, 0.6) for i, f in enumerate((294, 440, 587, 880))]), 1.4, 0.3)
@@ -661,6 +684,7 @@ SOUNDS = {
     "brood_1": (brood_1, 0.7), "brood_2": (brood_2, 0.75), "brood_3": (brood_3, 0.75), "brood_4": (brood_4, 0.8),
     "stoke": (kiln_2, 0.75), "eruption": (eruption, 0.95), "meltdown": (meltdown, 0.8), "reclaim": (reclaim, 0.4),
     "home": (home, 0.7), "hurt": (hurt, 0.75), "heartbeat": (heartbeat, 0.6), "kill": (kill, 0.85),
+    "ally_kill": (ally_kill, 0.6), "ally_fall": (ally_fall, 0.65), "spree": (spree, 0.85), "doom": (doom, 0.85),
     "level_up": (level_up, 0.6), "cooled": (cooled, 0.25),
     "hover": (hover, 0.18), "click": (click, 0.45), "order": (order, 0.3), "deny": (deny, 0.4),
     "ready": (ready, 0.45), "place": (place, 0.7),

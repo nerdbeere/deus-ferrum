@@ -45,6 +45,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 - **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
 - **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
+- **Kills:** everyone sees each kill in the feed and as an announcement. The last player who hurt the victim in the previous 10 s gets the kill, also if a bastion finished it. The others are helpers. A kill within 12 s after the previous one continues a combo. A streak lasts until the own death. Code: `rust/sim/src/kills.rs`.
 - **Catching up:** metal and experience are worth more to whoever is behind. For metal, this bonus is small, because a lead must count.
 - **A broken line:** whoever loses both bastions on a lane is in danger. A Colossus joins every enemy wave there, the own waves shrink, and bastions and Core break faster and do not return. So an attack that gets through can finish the match.
 - **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out.

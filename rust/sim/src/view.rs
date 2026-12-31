@@ -5,6 +5,7 @@ use crate::combat::{EffectKind, Look};
 use crate::fountain::RECALL_SECONDS;
 use crate::game::Match;
 use crate::hero::ZoneKind;
+use crate::kills::Kill;
 use crate::kinds::Kind;
 use crate::mission::MissionView;
 use crate::progress::Progress;
@@ -15,6 +16,7 @@ use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 use std::f32::consts::PI;
+use std::sync::Arc;
 
 /// Centimeters.
 #[derive(Clone, Copy, PartialEq, Default, Debug, Serialize, Deserialize)]
@@ -344,6 +346,8 @@ pub struct TeamUpdate {
     pub is_broken: [bool; 2],
     pub sleeper: Option<SleeperView>,
     pub mission: Option<MissionView>,
+    /// Since the last update.
+    pub kills: Vec<Kill>,
 }
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -439,6 +443,8 @@ pub struct Observer {
     known: Vec<Option<(u32, UnitView)>>,
     visible: Vec<UnitId>,
     fog: Vec<u8>,
+    /// How many were sent.
+    kills: usize,
 }
 
 const WRECK_INTERVAL: u32 = 6;
@@ -452,6 +458,7 @@ impl Observer {
             known: Vec::new(),
             visible: Vec::new(),
             fog: Vec::new(),
+            kills: 0,
         }
     }
 
@@ -470,8 +477,10 @@ impl Observer {
             is_broken: [0, 1].map(|team| world.is_broken(team)),
             sleeper: world.sleeper(),
             mission: game.mission(),
+            kills: world.kills()[self.kills..].to_vec(),
             ..TeamUpdate::default()
         };
+        self.kills = world.kills().len();
 
         let mut visible = Vec::with_capacity(self.visible.len());
         for (i, &id) in world.ids().iter().enumerate() {
@@ -635,6 +644,8 @@ pub struct Known {
     by_id: Vec<u32>,
     pub wrecks: Vec<WreckView>,
     pub stats: Vec<StatsView>,
+    /// All of the match.
+    pub kills: Arc<Vec<Kill>>,
     pub fog: Vec<u8>,
     /// The latest update, without the parts above.
     pub now: TeamUpdate,
@@ -675,6 +686,12 @@ impl Known {
         }
         if let Some(stats) = update.stats.take() {
             self.stats = stats;
+        }
+        // After a new beginning, the server sends the old ones again.
+        for kill in update.kills.drain(..) {
+            if kill.number as usize == self.kills.len() {
+                Arc::make_mut(&mut self.kills).push(kill);
+            }
         }
         if let Some(fog) = update.fog.take() {
             self.fog = fog;

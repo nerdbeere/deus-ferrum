@@ -212,11 +212,89 @@ msgstr "Zerstört den feindlichen Kern. Schützt den eigenen."
 msgid "Your commander has risen"
 msgstr "Dein Kommandant ist auferstanden"
 
-msgid "Your commander has fallen"
-msgstr "Dein Kommandant ist gefallen"
+msgid "Double kill"
+msgstr "Doppelter Tod"
 
-msgid "They will rise in %d"
-msgstr "Auferstehung in %d"
+msgid "Triple kill"
+msgstr "Dreifacher Tod"
+
+msgid "Fourfold kill"
+msgstr "Vierfacher Tod"
+
+msgid "Fivefold kill"
+msgstr "Fünffacher Tod"
+
+msgid "You are on the hunt"
+msgstr "Du bist auf der Jagd"
+
+msgid "%s is on the hunt"
+msgstr "%s ist auf der Jagd"
+
+msgid "You burn through them all"
+msgstr "Du brennst alle nieder"
+
+msgid "%s burns through them all"
+msgstr "%s brennt alle nieder"
+
+msgid "Nobody stops you"
+msgstr "Niemand hält dich auf"
+
+msgid "Nobody stops %s"
+msgstr "Niemand hält %s auf"
+
+msgid "All kneel before you"
+msgstr "Alle knien vor dir"
+
+msgid "All kneel before %s"
+msgstr "Alle knien vor %s"
+
+msgid "A bastion has slain you"
+msgstr "Eine Bastion hat dich vernichtet"
+
+msgid "A bastion has slain %s"
+msgstr "Eine Bastion hat %s vernichtet"
+
+msgid "The army has slain you"
+msgstr "Die Armee hat dich vernichtet"
+
+msgid "The army has slain %s"
+msgstr "Die Armee hat %s vernichtet"
+
+msgid "The sanctuary has burned you"
+msgstr "Das Heiligtum hat dich verbrannt"
+
+msgid "The sanctuary has burned %s"
+msgstr "Das Heiligtum hat %s verbrannt"
+
+msgid "%s has slain you"
+msgstr "%s hat dich vernichtet"
+
+msgid "You have slain %s"
+msgstr "Du hast %s vernichtet"
+
+msgid "%s has slain %s"
+msgstr "%s hat %s vernichtet"
+
+msgid "You will rise in %d"
+msgstr "Du erhebst dich in %d"
+
+msgid "All enemies have fallen"
+msgstr "Alle Feinde sind gefallen"
+
+msgid "All of us have fallen"
+msgstr "Wir sind alle gefallen"
+
+msgid "The hunt of %s is over"
+msgstr "Die Jagd von %s ist vorbei"
+
+msgid "The first saint has fallen"
+msgstr "Der erste Heilige ist gefallen"
+
+msgid "Bastion"
+msgstr "Bastion"
+
+msgid "Sanctuary"
+msgstr "Heiligtum"
 
 msgid "An enemy bastion falls"
 msgstr "Eine feindliche Bastion fällt"

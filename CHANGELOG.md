@@ -6,6 +6,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### New
 
+- **A kill feed:** the top right of the screen shows who destroyed which commander or bastion. You see the ability that did it and the players who helped.
+- **Kill announcements:** when a commander falls, the crests of both commanders appear in the middle. Double kills, streaks, the end of a streak and the fall of a whole team have their own texts and sounds. When you fall, you see who did it.
 - **New models for all units:** they are dark iron now, with plates in the color of the team. You can recognize each one by its shape: the hood of a bot, the rocket rack of the anti-armor, the horns of a tank. The Colossus is a cathedral that walks on legs with knees. Tracks run, wings beat, and guns recoil.
 - **The artillery fires rockets:** each shot is a salvo of five that fly in an arc and leave smoke. Range, damage and speed are the same as before.
 - **New shots and explosions:** rockets have a flame and a trail of smoke. Tanks and bots fire lines of light. Muzzles flash, hits throw sparks, and smoke rises from explosions and wrecks.
@@ -13,6 +15,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### Changed
 
+- **Your army gives you kills:** if your own units or turrets destroy a commander, you get the kill. The units of a wave still give no kill.
 - **Bots play Barrow, Paragon and Kiln better:** Barrow learns Devour first, and Paragon and Kiln stay longer on the lane. Kiln also looks for fights only if it is sure to win them.
 - **Large battles need less from your graphics card:** the game now draws only the units in the picture. In a battle with 5,000 units, the graphics card needed about a quarter to almost half less time for each frame in our test.
 - **The server can run more matches at once:** when players steer their commanders with the mouse button held, a match needs about half the computing time.

@@ -6,6 +6,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Neu
 
+- **Eine Liste der Abschüsse:** Oben rechts siehst du, wer welchen Kommandanten oder welche Bastion vernichtet hat. Du siehst auch die Fähigkeit und die Spieler, die geholfen haben.
+- **Ansagen für Abschüsse:** Wenn ein Kommandant fällt, erscheinen die Wappen beider Kommandanten in der Mitte. Mehrere Abschüsse kurz nacheinander, Serien, das Ende einer Serie und der Fall eines ganzen Teams haben eigene Texte und Klänge. Wenn du fällst, siehst du, wer es war.
 - **Neue Modelle für alle Einheiten:** sie sind jetzt aus dunklem Eisen, mit Platten in der Farbe des Teams. Du erkennst jede an ihrer Form: den Bot an der Kapuze, die Panzerabwehr am Raketengestell, den Panzer an den Hörnern. Der Koloss ist eine Kathedrale, die auf Beinen mit Knien geht. Ketten laufen, Flügel schlagen, und Kanonen stoßen zurück.
 - **Die Artillerie feuert Raketen:** jeder Schuss ist eine Salve aus fünf Raketen, die im Bogen fliegen und Rauch hinterlassen. Reichweite, Schaden und Tempo sind wie bisher.
 - **Neue Schüsse und Explosionen:** Raketen haben eine Flamme und eine Rauchspur. Panzer und Bots schießen Linien aus Licht. Mündungen blitzen, Treffer sprühen Funken, und aus Explosionen und Wracks steigt Rauch auf.
@@ -13,6 +15,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Geändert
 
+- **Deine Armee bringt dir Abschüsse:** Wenn deine eigenen Einheiten oder Geschütztürme einen Kommandanten vernichten, zählt der Abschuss für dich. Einheiten einer Welle bringen weiter keinen Abschuss.
 - **Bots spielen Barrow, Paragon und Kiln besser:** Barrow lernt Verschlingen zuerst, und Paragon und Kiln bleiben länger auf der Lane. Kiln sucht außerdem nur Kämpfe, die er sicher gewinnt.
 - **Große Schlachten fordern deine Grafikkarte weniger:** das Spiel zeichnet jetzt nur die Einheiten im Bild. In einer Schlacht mit 5.000 Einheiten brauchte die Grafikkarte in unserem Test für jedes Bild etwa ein Viertel bis fast die Hälfte weniger Zeit.
 - **Der Server schafft mehr Matches gleichzeitig:** wenn Spieler ihren Kommandanten mit gehaltener Maustaste steuern, braucht ein Match etwa die halbe Rechenzeit.

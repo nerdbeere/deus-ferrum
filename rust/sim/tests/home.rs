@@ -4,7 +4,7 @@ use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::{Known, Observer};
 use hb_sim::{
     ATTACK, Ability, Command, DT, FOUNTAIN_RADIUS, Kind, MapId, Match, Mode, RECALL_SECONDS, Seat,
-    Setup, UnitId,
+    Setup, UnitId, Victim,
 };
 
 /// Without bastions, which would interfere.
@@ -291,6 +291,8 @@ fn statistics_tell_who_did_what() {
     }
     assert_eq!(known.stats.len(), 2);
     assert_eq!(known.stats[0].tally.kills, 1);
+    assert_eq!(known.kills.as_slice(), game.world.kills());
+    assert_eq!(known.kills[0].victim, Victim::Commander(1));
 }
 
 #[test]
