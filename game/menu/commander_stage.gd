@@ -69,7 +69,7 @@ func _ready() -> void:
 	camera.fov = 32.0
 	_view.add_child(camera)
 	camera.position = Vector3(0, 6.6, 22.0)
-	camera.look_at(Vector3(0, HEIGHT + 0.1, 0))
+	camera.look_at(Vector3(0, HEIGHT - 0.3, 0))
 
 
 func _add_light(degrees: Vector3, color: Color, energy: float, has_shadow: bool) -> void:
