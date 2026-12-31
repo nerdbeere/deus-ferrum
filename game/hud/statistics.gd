@@ -44,7 +44,7 @@ func _draw() -> void:
 	draw_style_box(Style.panel(8), Rect2(Vector2.ZERO, size))
 	var x := 14.0
 	for i in _shown:
-		_text(COLUMNS[i][0], x, 30.0, COLUMNS[i][1], Style.BRASS.lightened(0.2), 13)
+		_text(tr(COLUMNS[i][0]), x, 30.0, COLUMNS[i][1], Style.BRASS.lightened(0.2), 13)
 		x += COLUMNS[i][1]
 	var most := 1.0
 	for row: Dictionary in _rows:
@@ -57,7 +57,7 @@ func _draw() -> void:
 			y += 12.0
 		_draw_row(row, y, most)
 		y += ROW
-	_text("Every finished match is saved in matches.csv.", 14.0, size.y - 12.0, size.x - 28.0, Color(Style.BONE, 0.6), 13)
+	_text(tr("Every finished match is saved in matches.csv."), 14.0, size.y - 12.0, size.x - 28.0, Color(Style.BONE, 0.6), 13)
 
 
 func _draw_row(row: Dictionary, y: float, most: float) -> void:
@@ -69,7 +69,7 @@ func _draw_row(row: Dictionary, y: float, most: float) -> void:
 	for part in damage:
 		total += part
 	var cells := [
-		"", "%s (bot)" % Commanders.of(row.commander).name if row.is_bot else row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), str(row.sleepers), short(row.reclaimed), str(row.works),
+		"", tr("%s (bot)") % Commanders.of(row.commander).name if row.is_bot else row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), str(row.sleepers), short(row.reclaimed), str(row.works),
 	]
 	for part in damage:
 		cells.append(short(part) if part > 0.0 else "-")
@@ -92,7 +92,7 @@ func _text(text: String, x: float, y: float, width: float, color: Color, font_si
 static func short(value: float) -> String:
 	if value < 1000.0:
 		return str(roundi(value))
-	return "%.1fk" % (value / 1000.0) if value < 9950.0 else "%dk" % roundi(value / 1000.0)
+	return Language.decimal(value / 1000.0) + "k" if value < 9950.0 else "%dk" % roundi(value / 1000.0)
 
 
 ## One line per player.

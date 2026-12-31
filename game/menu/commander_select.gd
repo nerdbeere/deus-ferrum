@@ -138,13 +138,12 @@ func show_teams(slots: Array) -> void:
 				continue
 			var crest := CommanderCard.crest(slot.commander, 36)
 			crest.mouse_filter = Control.MOUSE_FILTER_STOP
-			crest.tooltip_text = "%s: %s" % [slot.name, Commanders.of(slot.commander).title]
+			crest.tooltip_text = "%s: %s" % [slot.name, tr(Commanders.of(slot.commander).title)]
 			var column := VBoxContainer.new()
 			column.add_theme_constant_override("separation", 0)
 			column.add_child(crest)
-			var name := Style.label(slot.name, 13, Style.WHITE_HEAT if slot.is_me else Style.DIM)
+			var name := Style.name(slot.name, 13, Style.WHITE_HEAT if slot.is_me else Style.DIM)
 			name.custom_minimum_size = Vector2(62, 0)
-			name.clip_text = true
 			name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			column.add_child(name)
 			_teams.add_child(column)
@@ -181,7 +180,7 @@ func _show(kind: int) -> void:
 	var commander := Commanders.of(kind)
 	_stage.display(kind)
 	_name.text = commander.title
-	_role.text = "%s   ·   %s" % [commander.role, DIFFICULTIES[commander.difficulty]]
+	_role.text = "%s   ·   %s" % [tr(commander.role), tr(DIFFICULTIES[commander.difficulty])]
 	_summary.text = commander.summary
 	for child in _details.get_children():
 		_details.remove_child(child)
@@ -230,7 +229,7 @@ func _add_ability(ability: Dictionary, action: String, marks: Array[String], siz
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 0)
 	row.add_child(column)
-	var lines: PackedStringArray = String(ability.tip).split("\n")
+	var lines := tr(ability.tip).split("\n")
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	column.add_child(head)

@@ -3,10 +3,15 @@ class_name Settings
 
 const FILE := "user://settings.cfg"
 const DEFAULTS := {
+	## Empty until the player has chosen one, see `NamePrompt`.
 	"player/name": "",
 	"online/own_server": "",
 	## A name from `Commanders`.
 	"player/commander": "Kiln",
+	## A key from `Language.NAMES`, or empty for the one of the system.
+	"display/language": "",
+	## Whether the narrator speaks at every start.
+	"display/story": true,
 	"display/fullscreen": true,
 	"display/vsync": false,
 	"display/max_fps": 0,
@@ -74,6 +79,8 @@ static func write(name: String, value: Variant) -> void:
 
 ## Use everything that is not read anew each time.
 static func apply() -> void:
+	if Language.apply():
+		_labels.clear()
 	var window: Window = (Engine.get_main_loop() as SceneTree).root
 	# Tests run in a window, whatever the player chose. The editor may show the game in a tab.
 	# The finished game already starts in fullscreen, see `project.godot`.
@@ -125,7 +132,7 @@ static func key_label(action: String) -> String:
 		var key := _keys[action] as Key
 		if DisplayServer.get_name() != "headless":
 			key = DisplayServer.keyboard_get_label_from_physical(key)
-		_labels[action] = OS.get_keycode_string(key)
+		_labels[action] = TranslationServer.translate(OS.get_keycode_string(key))
 	return _labels[action]
 
 
@@ -153,8 +160,6 @@ static func _load() -> void:
 	for name: String in DEFAULTS:
 		var value: Variant = file.get_value(name.get_slice("/", 0), name.get_slice("/", 1), DEFAULTS[name])
 		_values[name] = value if typeof(value) == typeof(DEFAULTS[name]) else DEFAULTS[name]
-	if _values["player/name"] == "":
-		_values["player/name"] = OS.get_environment("USERNAME" if OS.get_name() == "Windows" else "USER").capitalize()
 	for action: String in KEYS:
 		_keys[action] = file.get_value("keys", action, KEYS[action][1])
 

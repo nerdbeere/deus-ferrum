@@ -5,9 +5,9 @@ numbers from the simulation, names and texts from its interface.
 import json
 import re
 import subprocess
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import po
+from po import ROOT
 
 
 def camel(constant):
@@ -18,7 +18,7 @@ def camel(constant):
 def split_tip(tip):
     """Tooltips are a name and a text, broken into lines for the game."""
     name, _, text = tip.replace("\\n", "\n").partition("\n")
-    return re.sub(r" \((passive|ultimate)\)$", "", name), " ".join(text.split())
+    return re.sub(r" \((passive|ultimate|passiv|ultimativ)\)$", "", name), " ".join(text.split())
 
 
 def from_simulation():
@@ -50,6 +50,41 @@ def add_unit_texts(units):
         units[camel(constant)]["name"], units[camel(constant)]["text"] = split_tip(tip)
 
 
+def texts_of(units):
+    """Everything in English that comes from the game. Names of commanders stay as they are."""
+    for unit in units:
+        commander = unit["commander"]
+        yield from [unit.get("text"), None if commander else unit.get("name")]
+        yield from (fact["name"] for fact in unit["facts"])
+        if commander:
+            yield commander["title"]
+            yield from (fact["name"] for fact in commander["attack"])
+            for part in [commander["passive"], *commander["abilities"]]:
+                yield from [part["name"], part["text"]]
+                yield from (fact["name"] for fact in part["facts"])
+
+
+def translations(units):
+    """For every other language, what the texts above are called there. They are published
+    with the numbers, because the texts of the game change as well."""
+    result = {}
+    for language in po.LANGUAGES:
+        if language == "en":
+            continue
+        known = {english: texts[0] for english, texts in po.read(ROOT / f"site/{language}.po").items()}
+        for english, (text, *_) in po.read(ROOT / f"game/locale/{language}.po").items():
+            # The website shows "Kiln, the Walking Foundry" without the name.
+            if re.match(r"\w+, the ", english):
+                known[english.partition(", ")[2]] = text.partition(", ")[2]
+            known.update(zip(split_tip(english), split_tip(text)))
+            known[english] = text
+        texts = po.Texts(language, known)
+        result[language] = {text: texts(text) for text in texts_of(units) if text}
+        if texts.missing:
+            raise SystemExit(f"No {po.LANGUAGES[language]} in site/{language}.po or the game for:\n" + "\n".join(texts.missing))
+    return result
+
+
 def from_game():
     """From the files of this folder."""
     catalog = from_simulation()
@@ -70,6 +105,8 @@ def from_website(version):
 def load(version, is_published):
     """With the texts that only the website has. Fails if one is missing."""
     catalog = is_published and from_website(version) or from_game()
+    if "translations" not in catalog:
+        catalog["translations"] = translations(catalog["units"])
     texts = json.loads((ROOT / "site/texts.json").read_text())
     for number, unit in enumerate(catalog["units"]):
         name = unit["id"]
@@ -78,9 +115,6 @@ def load(version, is_published):
             raise SystemExit(f"site/texts.json says nothing about {name}.")
         unit.update(extra)
         unit["number"] = number
-        if unit["commander"]:
-            names = dict(zip("QWER", (ability["name"] for ability in unit["commander"]["abilities"])))
-            unit["tips"] = [tip.format(**names) for tip in extra["tips"]]
         if not unit.get("name") or not unit.get("text"):
             raise SystemExit(f"{name} has no name or text, neither in the game nor in site/texts.json.")
     return catalog

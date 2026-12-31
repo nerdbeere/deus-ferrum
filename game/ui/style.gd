@@ -101,6 +101,14 @@ static func label(text: String, size: int, color := BONE) -> Label:
 	return result
 
 
+## A name that somebody has given to themselves: never translated.
+static func name(text: String, size: int, color := BONE) -> Label:
+	var result := label(text, size, color)
+	result.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	result.clip_text = true
+	return result
+
+
 static func title(text: String, size: int, color := BONE) -> Label:
 	var result := label(text, size, color)
 	result.add_theme_font_override("font", TITLE_FONT)
@@ -144,6 +152,7 @@ static func entry(text: String, size: int, action: Callable) -> Button:
 
 ## Text in capitals above a group of things.
 static func heading(text: String) -> Label:
-	var result := label(text.to_upper(), 13, BRASS)
+	var result := label(text, 13, BRASS)
+	result.uppercase = true
 	result.add_theme_font_override("font", BOLD_FONT)
 	return result

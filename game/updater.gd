@@ -129,7 +129,7 @@ func _update(address: String) -> void:
 	if not is_newer(version, current_version()):
 		return
 	if not _can_replace_app():
-		_fail("Version %s is out. Move the game to your Applications folder, then it updates itself." % version)
+		_fail(tr("Version %s is out. Move the game to your Applications folder, then it updates itself.") % version)
 		return
 	var file: Dictionary = manifest.files[_platform()]
 	_size = int(file.size)
@@ -138,7 +138,7 @@ func _update(address: String) -> void:
 	var path := FOLDER.path_join("new.zip")
 	await _download(file.url, path)
 	if FileAccess.get_sha256(path) != file.sha256:
-		_fail("The download of version %s failed. The next start tries again." % version)
+		_fail(tr("The download of version %s failed. The next start tries again.") % version)
 		return
 	# Unpacking takes a moment, so not on the main thread.
 	var task := WorkerThreadPool.add_task(_unpack.bind(ProjectSettings.globalize_path(path)))
@@ -146,7 +146,7 @@ func _update(address: String) -> void:
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
 	if _new_app.is_empty():
-		_fail("Version %s could not be unpacked." % version)
+		_fail(tr("Version %s could not be unpacked.") % version)
 		return
 	state = State.READY
 	changed.emit()

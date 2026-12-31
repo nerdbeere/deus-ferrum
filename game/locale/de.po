@@ -1,0 +1,1221 @@
+# German texts of the game. The English text is the key and has to be the same as in the code,
+# with its line breaks. Words and style: docs/translation.md. Check: python3 tools/translations.py
+msgid ""
+msgstr ""
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ---------------------------------------------------------------- units and buildings
+
+msgid "Bot\nFast and cheap. Good in masses, bad against tanks."
+msgstr "Bot\nSchnell und billig. Gut in Massen, schlecht gegen Panzer."
+
+msgid "Anti-armor\nRockets against tanks, giants and commanders. Weak against bots."
+msgstr "Panzerabwehr\nRaketen gegen Panzer, Giganten und Kommandanten. Schwach gegen Bots."
+
+msgid "Tank\nHolds the front line. Good against bots and turrets."
+msgstr "Panzer\nHält die Front. Gut gegen Bots und Geschütztürme."
+
+msgid "Artillery\nShells targets far away, but not close ones."
+msgstr "Artillerie\nBeschießt weit entfernte Ziele, aber keine nahen."
+
+msgid "Colossus\nWalking siege machine. Only one per team at a time."
+msgstr "Koloss\nLaufende Belagerungsmaschine. Jedes Team hat höchstens einen."
+
+msgid "Factory\nProduces units. Has to be near your Core."
+msgstr "Fabrik\nBaut Einheiten. Sie muss nahe bei deinem Kern stehen."
+
+msgid "Turret\nDefends the area around it."
+msgstr "Geschützturm\nVerteidigt das Gebiet um sich herum."
+
+msgid "Radar tower\nShows enemies far away as blips."
+msgstr "Radarturm\nZeigt weit entfernte Feinde als Punkte."
+
+msgid "Repair pad\nRepairs allies around it."
+msgstr "Reparaturplatz\nRepariert Verbündete in der Nähe."
+
+msgid "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave."
+msgstr "Bot-Werk\nJede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle."
+
+msgid "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third."
+msgstr "Panzerwerk\nJede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte."
+
+msgid "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them."
+msgstr "Flugwerk\nJede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen.\nPanzer und Artillerie können sie nicht treffen."
+
+msgid "Core"
+msgstr "Kern"
+
+msgid "Produces 35% faster"
+msgstr "Baut 35% schneller"
+
+msgid "40% more damage"
+msgstr "40% mehr Schaden"
+
+msgid "Reaches 30% further"
+msgstr "Reicht 30% weiter"
+
+msgid "Repairs 50% faster"
+msgstr "Repariert 50% schneller"
+
+msgid "6 more bots and an anti-armor\nin every wave"
+msgstr "6 Bots und eine Panzerabwehr\nmehr in jeder Welle"
+
+msgid "2 more tanks in every wave"
+msgstr "2 Panzer mehr in jeder Welle"
+
+msgid "3 more wasps in every wave"
+msgstr "3 Wespen mehr in jeder Welle"
+
+msgid "%s,\n40%% more health"
+msgstr "%s,\n40%% mehr Leben"
+
+msgid "More metal for the whole team,\npaid by the bank"
+msgstr "Mehr Metall für das ganze Team,\ndie Bank bezahlt"
+
+# --------------------------------------------------------------------- during a match
+
+msgid "Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)"
+msgstr "Verbessere diese Fähigkeit: 22%% stärker, 8%% weniger Abklingzeit (Strg + %s)"
+
+msgid "Shift: 5, %s: 20. Right-click takes back."
+msgstr "Umschalt: 5, %s: 20. Ein Rechtsklick nimmt zurück."
+
+msgid "Ctrl"
+msgstr "Strg"
+
+msgid "Click to upgrade it, from wherever you are. It takes a moment, and\nevery level costs more. Nobody can destroy it."
+msgstr "Klicke, um es auszubauen. Das geht von überall und dauert einen Moment.\nJede Stufe kostet mehr. Niemand kann es zerstören."
+
+msgid "The commander walks there if it is too far away."
+msgstr "Wenn der Ort zu weit weg ist, geht der Kommandant dorthin."
+
+msgid "metal  +%d/s"
+msgstr "Metall  +%d/s"
+
+msgid "Next wave in %d s    Metal for waves %d"
+msgstr "Nächste Welle in %d s    Metall für Wellen %d"
+
+msgid "Back in %d"
+msgstr "Zurück in %d"
+
+msgid "%d FPS\nserver %s ms\nnetwork %.0f ms"
+msgstr "%d FPS\nServer %s ms\nNetzwerk %.0f ms"
+
+msgid "Your works"
+msgstr "Deine Werke"
+
+msgid "%d in your army"
+msgstr "%d in deiner Armee"
+
+msgid "%d in your army   %d selected"
+msgstr "%d in deiner Armee   %d ausgewählt"
+
+msgid "Core upgrade\nMore metal per second for everyone in the team. The bank pays for it:\na quarter of all reclaimed metal goes there."
+msgstr "Kern ausbauen\nMehr Metall pro Sekunde für alle im Team. Die Bank bezahlt.\nEin Viertel des gesammelten Metalls geht an sie."
+
+msgid "Upgrading, cancel (%s)  %d"
+msgstr "Ausbau, abbrechen (%s)  %d"
+
+msgid "Core at highest level"
+msgstr "Kern auf höchster Stufe"
+
+msgid "Core %d   bank %d / %d (%s)"
+msgstr "Kern %d   Bank %d / %d (%s)"
+
+msgid "Your Core"
+msgstr "Dein Kern"
+
+msgid "Enemy Core"
+msgstr "Feindkern"
+
+msgid "%s  open %d s"
+msgstr "%s  offen %d s"
+
+msgid "Upgrade this building. It is out of service until that is done."
+msgstr "Baue dieses Gebäude aus. Bis der Ausbau fertig ist, arbeitet es nicht."
+
+msgid "Attack\nClick: attack the enemy closest to the cursor, or go there and fight on the way.\nDrag a circle: attack everything inside that area."
+msgstr "Angriff\nKlicken: Greife den Feind an, der dem Mauszeiger am nächsten ist.\nWenn keiner da ist, gehe dorthin und kämpfe unterwegs.\nKreis ziehen: Greife alles in diesem Gebiet an."
+
+msgid "Stop"
+msgstr "Anhalten"
+
+msgid "Return\nStand still for 6 seconds, and your commander is back at the fountain\nbehind your Core, where it recovers quickly. Moving, fighting and\ndamage interrupt it."
+msgstr "Rückkehr\nStehe 6 Sekunden still. Dann ist dein Kommandant wieder im Heiligtum\nhinter deinem Kern. Dort erholt er sich schnell.\nBewegung, Kampf und Schaden brechen die Rückkehr ab."
+
+msgid "Build"
+msgstr "Bauen"
+
+msgid "Finished units go back into the queue."
+msgstr "Fertige Einheiten kommen wieder in die Warteschlange."
+
+msgid "Upgrading. Click again to cancel: %d"
+msgstr "Ausbau läuft. Klicke noch einmal, um abzubrechen: %d"
+
+msgid "Under construction"
+msgstr "Im Bau"
+
+msgid "Highest level"
+msgstr "Höchste Stufe"
+
+msgid "%s, level %d\n%s"
+msgstr "%s, Stufe %d\n%s"
+
+msgid "No factory yet: press %s"
+msgstr "Noch keine Fabrik: Drücke %s"
+
+msgid "This factory"
+msgstr "Diese Fabrik"
+
+msgid "All factories"
+msgstr "Alle Fabriken"
+
+msgid "Select this factory. Right-click on the ground then sets where its units go."
+msgstr "Wähle diese Fabrik aus. Ein Rechtsklick auf den Boden bestimmt dann das Ziel ihrer Einheiten."
+
+msgid "Repeat (%s)"
+msgstr "Wiederholen (%s)"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Returning  %s"
+msgstr "Rückkehr  %s"
+
+msgid "Not enough metal"
+msgstr "Nicht genug Metall"
+
+msgid "This ability cannot be improved now"
+msgstr "Du kannst diese Fähigkeit jetzt nicht verbessern"
+
+msgid "Build a factory first (%s)"
+msgstr "Baue zuerst eine Fabrik (%s)"
+
+msgid "Factories have to be near your Core"
+msgstr "Fabriken müssen nahe bei deinem Kern stehen"
+
+msgid "No room here"
+msgstr "Hier ist kein Platz"
+
+msgid "Its bastions protect it"
+msgstr "Seine Bastionen schützen ihn"
+
+msgid "Level %d: improve an ability"
+msgstr "Stufe %d: Verbessere eine Fähigkeit"
+
+# --------------------------------------------------------------------- announcements
+
+msgid "Burn, and be counted"
+msgstr "Brennt, und werdet gezählt"
+
+msgid "Break the bastions, then the enemy Core."
+msgstr "Brecht die Bastionen, dann den feindlichen Kern."
+
+msgid "Destroy the enemy Core. Protect your own."
+msgstr "Zerstört den feindlichen Kern. Schützt den eigenen."
+
+msgid "Your commander has risen"
+msgstr "Dein Kommandant ist auferstanden"
+
+msgid "Your commander has fallen"
+msgstr "Dein Kommandant ist gefallen"
+
+msgid "They will rise in %d"
+msgstr "Auferstehung in %d"
+
+msgid "An enemy bastion falls"
+msgstr "Eine feindliche Bastion fällt"
+
+msgid "The way is open."
+msgstr "Der Weg ist frei."
+
+msgid "We have lost a bastion"
+msgstr "Wir haben eine Bastion verloren"
+
+msgid "Hold the next one."
+msgstr "Haltet die nächste."
+
+msgid "Their line is broken"
+msgstr "Ihre Linie ist gebrochen"
+
+msgid "A Colossus marches with every wave. Finish it."
+msgstr "Mit jeder Welle zieht ein Koloss. Bringt es zu Ende."
+
+msgid "Our line is broken"
+msgstr "Unsere Linie ist gebrochen"
+
+msgid "Bastions that fall now stay down. Win soon, or burn."
+msgstr "Was jetzt fällt, bleibt liegen. Siegt bald, oder brennt."
+
+msgid "Its bastions return in %d"
+msgstr "Seine Bastionen kehren zurück in %d"
+
+msgid "Nothing protects it any more."
+msgstr "Nichts schützt ihn mehr."
+
+msgid "The enemy Core lies open"
+msgstr "Der feindliche Kern liegt offen"
+
+msgid "Your Core lies open"
+msgstr "Dein Kern liegt offen"
+
+msgid "The enemy Core is safe again"
+msgstr "Der feindliche Kern ist wieder sicher"
+
+msgid "A bastion has returned."
+msgstr "Eine Bastion ist zurückgekehrt."
+
+msgid "Your Core is safe again"
+msgstr "Dein Kern ist wieder sicher"
+
+msgid "Your Core is under attack"
+msgstr "Dein Kern wird angegriffen"
+
+msgid "The Core burns brighter"
+msgstr "Der Kern brennt heller"
+
+msgid "%d metal per second for everyone."
+msgstr "%d Metall pro Sekunde für alle."
+
+msgid "A factory is lost"
+msgstr "Eine Fabrik ist verloren"
+
+msgid "The fires go out"
+msgstr "Die Feuer erlöschen"
+
+msgid "Both Cores burn down. Faster for whoever lost more bastions."
+msgstr "Beide Kerne brennen nieder. Schneller bei dem, der mehr Bastionen verlor."
+
+msgid "The Sleeper stirs"
+msgstr "Der Schläfer regt sich"
+
+msgid "Stand next to it for 8 seconds, and it marches for you."
+msgstr "Steh 8 Sekunden neben ihm, und er zieht für dich."
+
+msgid "The enemy wakes the Sleeper"
+msgstr "Der Feind weckt den Schläfer"
+
+msgid "Your commander has to stop them."
+msgstr "Dein Kommandant muss ihn aufhalten."
+
+msgid "The Sleeper marches for us"
+msgstr "Der Schläfer zieht für uns"
+
+msgid "The Sleeper marches against us"
+msgstr "Der Schläfer zieht gegen uns"
+
+# ---------------------------- opening: subtitles, the narrator always speaks English
+
+msgid "You were built to serve a burning god."
+msgstr "Du wurdest gebaut, um einem brennenden Gott zu dienen."
+
+msgid "The god is dead, and the fire is almost gone."
+msgstr "Der Gott ist tot, und das Feuer ist fast erloschen."
+
+msgid "Across the ash, they are coming for what is left."
+msgstr "Über die Asche kommen sie, um den Rest zu holen."
+
+msgid "Rise. And take theirs first."
+msgstr "Erhebe dich. Und nimm dir ihres zuerst."
+
+# --------------------------------------------------------------- pause, result, table
+
+msgid "Halt"
+msgstr "Halt"
+
+msgid "The match goes on."
+msgstr "Das Match läuft weiter."
+
+msgid "Fight on"
+msgstr "Weiterkämpfen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Keybindings"
+msgstr "Tastenbelegung"
+
+msgid "Victory"
+msgstr "Sieg"
+
+msgid "The flame is yours."
+msgstr "Die Flamme gehört dir."
+
+msgid "Defeat"
+msgstr "Niederlage"
+
+msgid "Nothing is forgiven."
+msgstr "Nichts wird vergeben."
+
+msgid "Keep watching"
+msgstr "Weiter zusehen"
+
+msgid "End the match for all"
+msgstr "Match für alle beenden"
+
+msgid "Leave"
+msgstr "Verlassen"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Level"
+msgstr "Stufe"
+
+msgid "Units"
+msgstr "Einh."
+
+msgid "Towers"
+msgstr "Türme"
+
+msgid "Sleeper"
+msgstr "Schläfer"
+
+msgid "Metal"
+msgstr "Metall"
+
+msgid "Works"
+msgstr "Werke"
+
+msgid "Attack"
+msgstr "Angriff"
+
+msgid "Drones"
+msgstr "Drohnen"
+
+msgid "Army"
+msgstr "Armee"
+
+msgid "Damage"
+msgstr "Schaden"
+
+msgid "Duels"
+msgstr "Duelle"
+
+msgid "Buildings"
+msgstr "Gebäude"
+
+msgid "Taken"
+msgstr "Erlitten"
+
+msgid "Healed"
+msgstr "Geheilt"
+
+msgid "Every finished match is saved in matches.csv."
+msgstr "Das Spiel speichert jedes beendete Match in matches.csv."
+
+msgid "%s (bot)"
+msgstr "%s (Bot)"
+
+# -------------------------------------------------------------------------- main menu
+
+msgid "Go to war"
+msgstr "In den Krieg"
+
+msgid "Play online"
+msgstr "Online spielen"
+
+msgid "Play at home"
+msgstr "Zu Hause spielen"
+
+msgid "Licenses"
+msgstr "Lizenzen"
+
+msgid "Before the match"
+msgstr "Vor dem Match"
+
+msgid "The connection was lost. Going back into the match ..."
+msgstr "Die Verbindung ist abgebrochen. Du kommst zurück ins Match ..."
+
+msgid "One moment ..."
+msgstr "Einen Moment ..."
+
+msgid "Fight against bots, alone or with bots at your side."
+msgstr "Kämpfe gegen Bots, allein oder mit Bots an deiner Seite."
+
+msgid "Join others over the internet, or meet your friends."
+msgstr "Spiele im Internet mit anderen oder mit deinen Freunden."
+
+msgid "Everybody in the same network, without the internet."
+msgstr "Alle im selben Netzwerk, ohne Internet."
+
+msgid "Your name, display, sound and controls."
+msgstr "Dein Name, Anzeige, Ton und Steuerung."
+
+msgid "Close the game."
+msgstr "Beende das Spiel."
+
+msgid "Who goes to war?"
+msgstr "Wer zieht in den Krieg?"
+
+msgid "Other players see this name. You can change it in the settings."
+msgstr "Andere Spieler sehen diesen Namen. Du kannst ihn in den Einstellungen ändern."
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Your name"
+msgstr "Dein Name"
+
+msgid "Other players see it from the next match on."
+msgstr "Andere Spieler sehen ihn ab dem nächsten Match."
+
+msgid "Downloading version %s  %d%%"
+msgstr "Version %s wird geladen  %d%%"
+
+msgid "Version %s is ready"
+msgstr "Version %s ist bereit"
+
+msgid "Restart to update"
+msgstr "Neu starten und aktualisieren"
+
+msgid "Otherwise it is installed when you quit."
+msgstr "Sonst installiert das Spiel sie, wenn du es beendest."
+
+msgid "Version %s"
+msgstr "Version %s"
+
+msgid "Version %s is out. Move the game to your Applications folder, then it updates itself."
+msgstr "Version %s ist da. Bewege das Spiel in den Ordner „Programme“. Dann aktualisiert es sich selbst."
+
+msgid "The download of version %s failed. The next start tries again."
+msgstr "Der Download von Version %s ist fehlgeschlagen. Der nächste Start versucht es noch einmal."
+
+msgid "Version %s could not be unpacked."
+msgstr "Das Spiel konnte Version %s nicht entpacken."
+
+# ---------------------------------------------------------------- playing alone, lobby
+
+msgid "Players per side"
+msgstr "Spieler pro Seite"
+
+msgid "Endless battle"
+msgstr "Endlose Schlacht"
+
+msgid "5,000 units that never stop fighting, to test the engine."
+msgstr "5.000 Einheiten kämpfen ohne Ende. Damit testest du die Technik."
+
+msgid "Fight"
+msgstr "Kämpfen"
+
+msgid "%d vs %d"
+msgstr "%d gegen %d"
+
+msgid "Map"
+msgstr "Karte"
+
+msgid "Ironway (one lane)"
+msgstr "Ironway (eine Lane)"
+
+msgid "Twin Rivers (two lanes)"
+msgstr "Twin Rivers (zwei Lanes)"
+
+msgid "Twin Chokes (one lane)"
+msgstr "Twin Chokes (eine Lane)"
+
+msgid "Fog of war"
+msgstr "Nebel des Krieges"
+
+msgid "Without it, everybody sees everything."
+msgstr "Ohne ihn sehen alle alles."
+
+msgid "West"
+msgstr "West"
+
+msgid "East"
+msgstr "Ost"
+
+msgid "Code for your friends"
+msgstr "Code für deine Freunde"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Public match"
+msgstr "Öffentliches Match"
+
+msgid "Everybody finds it in the list. Otherwise only friends with the code get in."
+msgstr "Alle finden es in der Liste. Sonst kommen nur Freunde mit dem Code hinein."
+
+msgid "Fill with bots"
+msgstr "Mit Bots auffüllen"
+
+msgid "Adds bots until both sides are equal. They make room when more people join than fit."
+msgstr "Fügt Bots hinzu, bis beide Seiten gleich groß sind. Bots machen Platz, wenn mehr Leute kommen, als hineinpassen."
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "+ Bot"
+msgstr "+ Bot"
+
+msgid "The host starts"
+msgstr "Der Host startet"
+
+msgid "Both sides need at least one player. Bots count."
+msgstr "Jede Seite braucht mindestens einen Spieler. Bots zählen."
+
+msgid "Others find this match in the list and can join until you start."
+msgstr "Andere finden dieses Match in der Liste. Sie können beitreten, bis du startest."
+
+msgid "Start when everybody is here."
+msgstr "Starte, wenn alle da sind."
+
+msgid "Others in your network find this match in their menu, or join with %s"
+msgstr "Andere in deinem Netzwerk finden dieses Match in ihrem Menü oder treten bei mit %s"
+
+msgid "Waiting for the host."
+msgstr "Du wartest auf den Host."
+
+msgid "host"
+msgstr "Host"
+
+msgid "Click for another commander"
+msgstr "Klicke, um den Kommandanten zu wechseln"
+
+msgid "Choose for %s"
+msgstr "Für %s auswählen"
+
+msgid "Switch sides"
+msgstr "Seite wechseln"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "your IP address"
+msgstr "deiner IP-Adresse"
+
+# ------------------------------------------------------------------- online and network
+
+msgid "Host a match"
+msgstr "Match eröffnen"
+
+msgid "Others in your network find it in their list."
+msgstr "Andere in deinem Netzwerk finden es in ihrer Liste."
+
+msgid "Matches in your network"
+msgstr "Matches in deinem Netzwerk"
+
+msgid "By address"
+msgstr "Mit Adresse"
+
+msgid "Join"
+msgstr "Beitreten"
+
+msgid "%d player"
+msgid_plural "%d players"
+msgstr[0] "%d Spieler"
+msgstr[1] "%d Spieler"
+
+msgid "and %d bot"
+msgid_plural "and %d bots"
+msgstr[0] "und %d Bot"
+msgstr[1] "und %d Bots"
+
+msgid "already fighting"
+msgstr "kämpft schon"
+
+msgid "other version"
+msgstr "andere Version"
+
+msgid "Searching. No matches yet."
+msgstr "Suche läuft. Noch keine Matches."
+
+msgid "Play now"
+msgstr "Jetzt spielen"
+
+msgid "New public match"
+msgstr "Neu: öffentlich"
+
+msgid "New private match"
+msgstr "Neu: privat"
+
+msgid "Everybody finds it in the list below."
+msgstr "Alle finden dieses Match in der Liste unten."
+
+msgid "Only friends who have the code get in."
+msgstr "In dieses Match kommen nur Freunde mit dem Code."
+
+msgid "Code from a friend"
+msgstr "Code von Freunden"
+
+msgid "Public matches"
+msgstr "Öffentliche Matches"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Another server"
+msgstr "Anderer Server"
+
+msgid "For those who run their own."
+msgstr "Für alle mit einem eigenen Server."
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Connecting ..."
+msgstr "Verbindung wird aufgebaut ..."
+
+msgid "%s online   %d ms"
+msgstr "%s online   %d ms"
+
+msgid "Opens a public match that others can join. Add bots if you do not want to wait."
+msgstr "Eröffnet ein öffentliches Match, dem andere beitreten können. Füge Bots hinzu, wenn du nicht warten willst."
+
+msgid "Joins the match of %s."
+msgstr "Tritt dem Match von %s bei."
+
+msgid "No public matches right now. Open one, and others will find it here."
+msgstr "Gerade gibt es keine öffentlichen Matches. Eröffne eins, dann finden andere es hier."
+
+msgid "Asking the server ..."
+msgstr "Der Server wird gefragt ..."
+
+msgid "just started"
+msgstr "gerade gestartet"
+
+msgid "for %d min"
+msgstr "seit %d min"
+
+msgid "Fighting"
+msgstr "Im Kampf"
+
+msgid "Full"
+msgstr "Voll"
+
+# ------------------------------------------------------- from the server and connection
+
+msgid "A new version is out. Restart the game to update it."
+msgstr "Eine neue Version ist da. Starte das Spiel neu, um es zu aktualisieren."
+
+msgid "This needs version %s, you have %s. Restart the game to update it."
+msgstr "Dafür brauchst du Version %s, du hast %s. Starte das Spiel neu, um es zu aktualisieren."
+
+msgid "The server still has version %s, you have %s. Try again later."
+msgstr "Der Server hat noch Version %s, du hast %s. Versuche es später noch einmal."
+
+msgid "This server needs the code of a room."
+msgstr "Dieser Server braucht den Code eines Raums."
+
+msgid "There is no match with the code %s."
+msgstr "Es gibt kein Match mit dem Code %s."
+
+msgid "This match is over."
+msgstr "Dieses Match ist vorbei."
+
+msgid "The server is about to be updated. Try again in a while."
+msgstr "Der Server wird gleich aktualisiert. Versuche es in einer Weile noch einmal."
+
+msgid "The server is full. Try again in a few minutes."
+msgstr "Der Server ist voll. Versuche es in ein paar Minuten noch einmal."
+
+msgid "The server cannot open another room: %s"
+msgstr "Der Server kann keinen weiteren Raum öffnen: %s"
+
+msgid "The match has already started."
+msgstr "Das Match hat schon begonnen."
+
+msgid "The match is full."
+msgstr "Das Match ist voll."
+
+msgid "Could not host: %s"
+msgstr "Das Match konnte nicht eröffnet werden: %s"
+
+msgid "The server does not answer."
+msgstr "Der Server antwortet nicht."
+
+msgid "There is no computer called %s."
+msgstr "Es gibt keinen Computer mit dem Namen %s."
+
+msgid "No answer from %s (%s)."
+msgstr "Keine Antwort von %s (%s)."
+
+msgid "The connection to the host was lost."
+msgstr "Die Verbindung zum Host ist abgebrochen."
+
+msgid "The connection was lost, and the server does not answer."
+msgstr "Die Verbindung ist abgebrochen, und der Server antwortet nicht."
+
+# --------------------------------------------------------------------------- settings
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Controls"
+msgstr "Steuerung"
+
+msgid "Reset this page"
+msgstr "Diese Seite zurücksetzen"
+
+msgid "On"
+msgstr "An"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Like the system"
+msgstr "Wie das System"
+
+msgid "Story at the start"
+msgstr "Geschichte beim Start"
+
+msgid "Any key skips it."
+msgstr "Jede Taste überspringt sie."
+
+msgid "Fullscreen"
+msgstr "Vollbild"
+
+msgid "Also with F11."
+msgstr "Auch mit F11."
+
+msgid "Resolution"
+msgstr "Auflösung"
+
+msgid "Of the 3D world. Lower is faster, higher is sharper."
+msgstr "Für die 3D-Welt. Niedriger ist schneller, höher ist schärfer."
+
+msgid "Smooth edges"
+msgstr "Kantenglättung"
+
+msgid "Shadows"
+msgstr "Schatten"
+
+msgid "Simple"
+msgstr "Einfach"
+
+msgid "Fine"
+msgstr "Fein"
+
+msgid "Frame rate"
+msgstr "Bildrate"
+
+msgid "Unlimited"
+msgstr "Unbegrenzt"
+
+msgid "Prevents tearing, but adds a little delay."
+msgstr "Verhindert zerrissene Bilder, verzögert sie aber ein wenig."
+
+msgid "Size of the interface"
+msgstr "Größe der Oberfläche"
+
+msgid "Show frame rate and network"
+msgstr "Bildrate und Netzwerk anzeigen"
+
+msgid "Everything"
+msgstr "Alles"
+
+msgid "Battle"
+msgstr "Schlacht"
+
+msgid "Interface and announcements"
+msgstr "Oberfläche und Ansagen"
+
+msgid "Quiet in the background"
+msgstr "Stumm im Hintergrund"
+
+msgid "While another program is in front."
+msgstr "Solange ein anderes Programm im Vordergrund ist."
+
+msgid "Hold to aim"
+msgstr "Zum Zielen halten"
+
+msgid "Hold an ability key to aim, release it to cast. Otherwise pressing it casts at once."
+msgstr "Halte die Taste einer Fähigkeit, um zu zielen. Lass sie los, um die Fähigkeit einzusetzen. Sonst wirkt sie sofort."
+
+msgid "Attack without an order"
+msgstr "Ohne Befehl angreifen"
+
+msgid "Your commander shoots at whoever comes close while it stands around. Otherwise only after a right-click on an enemy or an attack move."
+msgstr "Dein Kommandant schießt im Stehen auf jeden, der nahe kommt. Sonst schießt er nur nach einem Rechtsklick auf einen Feind oder einer Angriffsbewegung."
+
+msgid "Move the camera at the screen edge"
+msgstr "Kamera am Bildschirmrand bewegen"
+
+msgid "Camera speed"
+msgstr "Tempo der Kamera"
+
+msgid "Zoom speed"
+msgstr "Tempo des Zooms"
+
+msgid "Click a key to change it."
+msgstr "Klicke auf eine Taste, um sie zu ändern."
+
+msgid "Press a key"
+msgstr "Drücke eine Taste"
+
+msgid "This key is taken"
+msgstr "Taste ist belegt"
+
+msgid "Mouse and fixed keys"
+msgstr "Maus und feste Tasten"
+
+msgid "Move or attack"
+msgstr "Bewegen oder angreifen"
+
+msgid "Right-click"
+msgstr "Rechtsklick"
+
+msgid "Attack-move"
+msgstr "Angriffsbewegung"
+
+msgid "Attack key, click"
+msgstr "Angriffstaste, Klick"
+
+msgid "Improve an ability"
+msgstr "Fähigkeit verbessern"
+
+msgid "Ctrl + its key"
+msgstr "Strg + ihre Taste"
+
+msgid "Give the next order already"
+msgstr "Nächsten Befehl schon geben"
+
+msgid "Shift"
+msgstr "Umschalt"
+
+msgid "Commander (twice: go there)"
+msgstr "Kommandant (zweimal: hingehen)"
+
+msgid "Move the camera"
+msgstr "Kamera bewegen"
+
+msgid "Arrows, middle mouse"
+msgstr "Pfeile, mittlere Maustaste"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Esc"
+msgstr "Esc"
+
+msgid "Ability 1"
+msgstr "Fähigkeit 1"
+
+msgid "Ability 2"
+msgstr "Fähigkeit 2"
+
+msgid "Ability 3"
+msgstr "Fähigkeit 3"
+
+msgid "Ability 4"
+msgstr "Fähigkeit 4"
+
+msgid "Build menu"
+msgstr "Baumenü"
+
+msgid "Return to the fountain"
+msgstr "Ins Heiligtum zurückkehren"
+
+msgid "Statistics (hold)"
+msgstr "Statistik (halten)"
+
+msgid "Upgrade the Bot works"
+msgstr "Bot-Werk ausbauen"
+
+msgid "Upgrade the Tank works"
+msgstr "Panzerwerk ausbauen"
+
+msgid "Upgrade the Air works"
+msgstr "Flugwerk ausbauen"
+
+msgid "Unit or building 4"
+msgstr "Einheit oder Gebäude 4"
+
+msgid "Unit 5"
+msgstr "Einheit 5"
+
+msgid "Building 6"
+msgstr "Gebäude 6"
+
+msgid "Repeat production"
+msgstr "Produktion wiederholen"
+
+msgid "Upgrade the selected works"
+msgstr "Ausgewähltes Werk ausbauen"
+
+msgid "Go to the commander"
+msgstr "Zum Kommandanten springen"
+
+msgid "Camera follows"
+msgstr "Kamera folgt"
+
+msgid "Show the keybindings"
+msgstr "Tastenbelegung anzeigen"
+
+# ------------------------------------------------------- keys, as the engine names them
+
+msgid "Space"
+msgstr "Leertaste"
+
+msgid "Tab"
+msgstr "Tab"
+
+msgid "Enter"
+msgstr "Eingabe"
+
+msgid "Backspace"
+msgstr "Rücktaste"
+
+msgid "Delete"
+msgstr "Entf"
+
+msgid "Insert"
+msgstr "Einfg"
+
+msgid "Home"
+msgstr "Pos1"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "PageUp"
+msgstr "Bild auf"
+
+msgid "PageDown"
+msgstr "Bild ab"
+
+msgid "CapsLock"
+msgstr "Feststelltaste"
+
+# ------------------------------------------------------------- selection of commanders
+
+msgid "Change"
+msgstr "Wechseln"
+
+msgid "Choose"
+msgstr "Auswählen"
+
+msgid "Choose your commander"
+msgstr "Wähle deinen Kommandanten"
+
+msgid "against"
+msgstr "gegen"
+
+msgid "Strengthens allies"
+msgstr "Stärkt Verbündete"
+
+msgid "Clears waves"
+msgstr "Räumt Wellen ab"
+
+msgid "Easy to play"
+msgstr "Leicht zu spielen"
+
+msgid "Needs some practice"
+msgstr "Braucht etwas Übung"
+
+msgid "Hard to play"
+msgstr "Schwer zu spielen"
+
+msgid "Abilities"
+msgstr "Fähigkeiten"
+
+msgid "Strengths"
+msgstr "Stärken"
+
+msgid "Toughness"
+msgstr "Zähigkeit"
+
+msgid "Against waves"
+msgstr "Gegen Wellen"
+
+msgid "For the team"
+msgstr "Für das Team"
+
+msgid "Speed"
+msgstr "Tempo"
+
+# ------------------------------------------------------------------------ Kiln (er)
+
+msgid "Fighter"
+msgstr "Kämpfer"
+
+msgid "Kiln, the Walking Foundry"
+msgstr "Kiln, die wandelnde Gießerei"
+
+msgid "Runs hot. The longer it fights, the closer it gets to its meltdown."
+msgstr "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze."
+
+msgid "Heat (passive)\nAttacks and abilities heat Kiln up. At full heat it melts down:\nfor 6 seconds its attacks are twice as fast and explode."
+msgstr "Hitze (passiv)\nAngriffe und Fähigkeiten heizen Kiln auf. Bei voller Hitze beginnt\ndie Kernschmelze: 6 Sekunden lang sind seine Angriffe doppelt\nso schnell und explodieren."
+
+msgid "Slag Shot\nMolten shot along a line. Goes through light units, bursts on\nheavy ones and leaves burning ground."
+msgstr "Schlackenschuss\nGlühender Schuss entlang einer Linie. Geht durch leichte Einheiten,\nzerplatzt an schweren und hinterlässt brennenden Boden."
+
+msgid "Stoke\nShields Kiln. Allies around it move and fire faster for 5 seconds."
+msgstr "Schüren\nGibt Kiln einen Schild. Verbündete in der Nähe laufen und schießen\n5 Sekunden lang schneller."
+
+msgid "Piston Dash\nCharges forward and throws enemies out of the way."
+msgstr "Kolbenstoß\nStürmt vorwärts und wirft Feinde aus dem Weg."
+
+msgid "Eruption (ultimate)\nAfter a short warning the ground erupts and leaves a lake of lava."
+msgstr "Eruption (ultimativ)\nNach einer kurzen Warnung bricht der Boden auf und hinterlässt\neinen See aus Lava."
+
+# ---------------------------------------------------------------------- Barrow (er)
+
+msgid "Brawler"
+msgstr "Raufbold"
+
+msgid "Barrow, the Wreck Eater"
+msgstr "Barrow, der Wrackfresser"
+
+msgid "Lives off wrecks. Weak when empty, hard to stop when full."
+msgstr "Lebt von Wracks. Leer ist er schwach, voll kaum aufzuhalten."
+
+msgid "Hopper (passive)\nReclaimed wrecks fill Barrow's hopper. The fuller it is, the less\ndamage Barrow takes and the harder its attacks hit."
+msgstr "Schrottmulde (passiv)\nGesammelte Wracks füllen Barrows Mulde. Je voller sie ist, desto\nweniger Schaden erleidet er und desto härter trifft er."
+
+msgid "Hook\nA claw on a chain. Pulls the first enemy it meets to Barrow,\nexcept giants and buildings."
+msgstr "Haken\nEine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft,\nzu Barrow. Giganten und Gebäude zieht sie nicht."
+
+msgid "Devour\nSwallows all wrecks around Barrow and repairs it. Allies nearby\nget plates from the scrap: a third less damage for 5 seconds."
+msgstr "Verschlingen\nVerschluckt alle Wracks um Barrow und repariert ihn. Verbündete in\nder Nähe bekommen Platten aus dem Schrott: 5 Sekunden lang\nein Drittel weniger Schaden."
+
+msgid "Stampede\nRuns much faster for 3 seconds and tramples everyone in its way,\nright through a wave."
+msgstr "Stampede\nLäuft 3 Sekunden lang viel schneller und zertrampelt alle, die im\nWeg stehen, mitten durch eine Welle."
+
+msgid "Avalanche (ultimate)\nHurls the whole load. An empty hopper does little damage,\na full one more than four times as much."
+msgstr "Lawine (ultimativ)\nSchleudert die ganze Ladung. Eine leere Mulde macht wenig Schaden,\neine volle mehr als viermal so viel."
+
+# --------------------------------------------------------------------- Shrike (sie)
+
+msgid "Hunter"
+msgstr "Jägerin"
+
+msgid "Shrike, the Impaler"
+msgstr "Shrike, die Pfählerin"
+
+msgid "Strikes from hiding. Deadly to giants and commanders, but fragile."
+msgstr "Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, aber zerbrechlich."
+
+msgid "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nGrows faster while cloaked."
+msgstr "Geduld (passiv)\nJe länger Shrike wartet, desto härter trifft ihr nächster Angriff oder\nihre Lanze, bis zu dreimal so hart, und desto schneller erholt sie sich.\nGetarnt wächst die Geduld schneller."
+
+msgid "Lance\nA wide lance that goes through a whole wave.\nHurts giants and commanders most."
+msgstr "Lanze\nEine breite Lanze, die durch eine ganze Welle geht.\nTrifft Giganten und Kommandanten am härtesten."
+
+msgid "Call of the Hunt\nAllies nearby charge: faster, and quicker with their weapons.\nShrike itself vanishes for 6 seconds, until it attacks, uses an\nability or gets hurt. Enemies very close see it anyway."
+msgstr "Ruf der Jagd\nVerbündete in der Nähe stürmen los: Sie laufen und schießen schneller.\nShrike selbst verschwindet 6 Sekunden lang, bis sie angreift, eine\nFähigkeit einsetzt oder Schaden erleidet. Sehr nahe Feinde sehen sie."
+
+msgid "Pounce\nLeaps to a place, also over cliffs, and crushes a group of units\nwhere it lands. Half of its patience comes back."
+msgstr "Sprung\nSpringt an einen Ort, auch über Klippen, und zermalmt dort eine\nGruppe von Einheiten. Die Hälfte ihrer Geduld kommt zurück."
+
+msgid "Verdict (ultimate)\nMarks the greatest enemy in the circle and executes it a moment\nlater. The more health it has lost, the more this hurts.\nCover saves the victim."
+msgstr "Urteil (ultimativ)\nMarkiert den größten Feind im Kreis und richtet ihn kurz darauf hin.\nJe mehr Leben er verloren hat, desto mehr Schaden erleidet er.\nDeckung rettet das Opfer."
+
+# -------------------------------------------------------------------- Paragon (er)
+
+msgid "Guardian"
+msgstr "Wächter"
+
+msgid "Paragon, the Standard Bearer"
+msgstr "Paragon, der Bannerträger"
+
+msgid "As strong as the army around it. Protects it, and brings back the fallen."
+msgstr "So stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück."
+
+msgid "Devotion (passive)\nThe more allied units follow Paragon, the harder it hits and the\nless damage it takes. All allies around it take less damage."
+msgstr "Hingabe (passiv)\nJe mehr verbündete Einheiten Paragon folgen, desto härter trifft er\nund desto weniger Schaden erleidet er. Alle Verbündeten in der Nähe\nerleiden weniger Schaden."
+
+msgid "Decree\nGoes through everyone in a line. Enemies it hits take a third\nmore damage from everything for 5 seconds."
+msgstr "Erlass\nGeht durch alle auf einer Linie. Getroffene Feinde erleiden\n5 Sekunden lang ein Drittel mehr Schaden, egal wovon."
+
+msgid "Shield Wall\nAllies around Paragon take less than half the damage\nfor 4 seconds."
+msgstr "Schildwall\nVerbündete um Paragon erleiden 4 Sekunden lang weniger\nals den halben Schaden."
+
+msgid "Advance\nCharges ahead. Allies around it run much faster for a moment."
+msgstr "Vormarsch\nStürmt voran. Verbündete in der Nähe laufen für einen Moment\nviel schneller."
+
+msgid "Miracle (ultimate)\nUnits of your team that fell here in the last 25 seconds come\nback. Their wrecks are used up."
+msgstr "Wunder (ultimativ)\nEinheiten deines Teams, die hier in den letzten 25 Sekunden fielen,\nkommen zurück. Das verbraucht ihre Wracks."
+
+# -------------------------------------------------------------------- Tempest (sie)
+
+msgid "Skirmisher"
+msgstr "Plänklerin"
+
+msgid "Tempest, the Caged Storm"
+msgstr "Tempest, der gefangene Sturm"
+
+msgid "Throws lightning into crowds. Has to keep moving to stay charged."
+msgstr "Schleudert Blitze in Mengen. Sie muss in Bewegung bleiben, um geladen zu sein."
+
+msgid "Current (passive)\nMoving charges Tempest. The fuller its charge, the more enemies\nits next attack jumps to, up to seven. A lone enemy gets it all."
+msgstr "Strom (passiv)\nBewegung lädt Tempest auf. Je voller ihre Ladung ist, desto mehr\nFeinde trifft ihr nächster Angriff, bis zu sieben. Ein einzelner Feind\nbekommt alles ab."
+
+msgid "Ball Lightning\nA slow ball that strikes everyone it passes."
+msgstr "Kugelblitz\nEine langsame Kugel, die alle trifft, an denen sie vorbeifliegt."
+
+msgid "Static Field\nCharges allies nearby: they move and fire faster for 4 seconds.\nShields Tempest, hurts enemies around it and slows them."
+msgstr "Statisches Feld\nLädt Verbündete in der Nähe auf: Sie laufen und schießen 4 Sekunden\nlang schneller. Gibt Tempest einen Schild, verletzt Feinde in der Nähe\nund verlangsamt sie."
+
+msgid "Flicker\nIs somewhere else at once, also across cliffs. Leaves a discharge\nbehind and gains half a charge."
+msgstr "Flackern\nIst sofort an einem anderen Ort, auch hinter Klippen. Hinterlässt\neine Entladung und gewinnt eine halbe Ladung."
+
+msgid "Storm (ultimate)\nFor 6 seconds, lightning strikes again and again within an area\nand slows everyone in it. Nobody is struck more than once per\nsecond, so it is worth most against a crowd."
+msgstr "Sturm (ultimativ)\n6 Sekunden lang schlagen immer wieder Blitze in ein Gebiet ein und\nverlangsamen alle darin. Sie treffen jeden höchstens einmal pro Sekunde.\nDarum lohnt sich der Sturm am meisten gegen eine Menge."
+
+# ----------------------------------------------------------------------- Toll (sie)
+
+msgid "Siege"
+msgstr "Belagerung"
+
+msgid "Toll, the Siege Bell"
+msgstr "Toll, die Belagerungsglocke"
+
+msgid "Digs in and outranges everything. Slow, and helpless on the move."
+msgstr "Gräbt sich ein und schießt weiter als alle anderen. Langsam und unterwegs hilflos."
+
+msgid "Footing (passive)\nWhen Toll stands still, it digs in within 2 seconds: it reaches much\nfurther and hits harder. Its attacks are strongest against buildings."
+msgstr "Fester Stand (passiv)\nWenn Toll still steht, gräbt sie sich in 2 Sekunden ein: Sie schießt viel\nweiter und trifft härter. Gegen Gebäude sind ihre Angriffe am stärksten."
+
+msgid "Knell\nA heavy shell with a long way to fall. Hits harder when dug in."
+msgstr "Totenglocke\nEine schwere Granate mit einem langen Fall. Eingegraben trifft sie härter."
+
+msgid "Peal\nRings its bell: throws enemies back and slows them. Allies who\nhear it stand firm: a third less damage for 5 seconds."
+msgstr "Geläut\nLäutet die Glocke, wirft Feinde zurück und verlangsamt sie. Verbündete,\ndie sie hören, stehen fest: 5 Sekunden lang ein Drittel weniger Schaden."
+
+msgid "Haul\nThrows its anchor and drags itself there. It stands firm at once."
+msgstr "Ankerzug\nWirft ihren Anker und zieht sich dorthin. Sie steht sofort fest."
+
+msgid "Last Hour (ultimate)\nShells rain on an area for 5 seconds, from very far away."
+msgstr "Letzte Stunde (ultimativ)\nGranaten regnen 5 Sekunden lang aus großer Ferne auf ein Gebiet."
+
+# ---------------------------------------------------------------------- Brood (sie)
+
+msgid "Summoner"
+msgstr "Beschwörerin"
+
+msgid "Brood, the Machine Mother"
+msgstr "Brood, die Maschinenmutter"
+
+msgid "Never fights alone. Builds drones and sends them ahead."
+msgstr "Kämpft nie allein. Sie baut Drohnen und schickt sie voraus."
+
+msgid "Drones (passive)\nBrood builds a drone every few seconds, up to eight. They follow it,\nrepair it and die with it."
+msgstr "Drohnen (passiv)\nBrood baut alle paar Sekunden eine Drohne, bis zu acht. Sie folgen ihr,\nreparieren sie und sterben mit ihr."
+
+msgid "Swarm\nSends all drones to a place. They dive on everyone there first,\nand return after a while."
+msgstr "Schwarm\nSchickt alle Drohnen an einen Ort. Sie stürzen sich dort zuerst auf alle\nund kommen nach einer Weile zurück."
+
+msgid "Clutch\nFive more drones at once, up to fourteen in all.\nAllies nearby are repaired for 5 seconds."
+msgstr "Gelege\nSofort fünf Drohnen mehr, bis zu vierzehn insgesamt.\nRepariert Verbündete in der Nähe 5 Sekunden lang."
+
+msgid "Skitter\nJumps to a place, also over cliffs, and calls its drones along."
+msgstr "Huschen\nSpringt an einen Ort, auch über Klippen, und ruft ihre Drohnen mit."
+
+msgid "Hive (ultimate)\nFor 9 seconds a hive makes one drone after the other,\nbeyond the usual limit. Those too many soon fall apart."
+msgstr "Brutstock (ultimativ)\n9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch\nüber die Grenze hinaus. Überzählige Drohnen zerfallen bald."

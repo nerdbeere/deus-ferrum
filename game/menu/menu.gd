@@ -10,7 +10,6 @@ var updater: Updater
 var _home: Control
 var _entries: Dictionary[String, Button] = {}
 var _hint: Label
-var _name := LineEdit.new()
 ## The panel on the right side; only one is visible.
 var _pages: Dictionary[String, Control] = {}
 var _page := ""
@@ -51,8 +50,8 @@ func _ready() -> void:
 	_build_home()
 	_add_page("solo", "Go to war", _build_solo())
 	_online.session = session
-	_online.create.connect(func(server: String, is_open: bool) -> void: session.create_room(server, _name.text, is_open))
-	_online.join.connect(func(server: String, code: String) -> void: session.join_room(server, code, _name.text))
+	_online.create.connect(func(server: String, is_open: bool) -> void: session.create_room(server, Settings.read("player/name"), is_open))
+	_online.join.connect(func(server: String, code: String) -> void: session.join_room(server, code, Settings.read("player/name")))
 	_add_page("online", "Play online", _online)
 	_add_page("local", "Play at home", _build_local())
 	_add_page("settings", "Settings", SettingsPage.new())
@@ -65,6 +64,18 @@ func _ready() -> void:
 	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_add_corner()
 	add_child(_select)
+	if Settings.read("player/name") == "":
+		add_child(NamePrompt.new())
+
+
+## Texts that are put together do not follow a new language on their own.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_shown_lobby = {}
+		_shown_matches = []
+		_clear(_found)
+		_show_solo()
+		_show_update()
 
 
 func _process(delta: float) -> void:
@@ -95,10 +106,10 @@ func _process(delta: float) -> void:
 	if session.is_returning():
 		_message.text = "The connection was lost. Going back into the match ..."
 	else:
-		_message.text = "One moment ..." if is_waiting else session.error()
+		_message.text = "One moment ..." if is_waiting else Language.from_server(session.error())
 
 	if updater.state == Updater.State.DOWNLOADING:
-		_update_label.text = "Downloading version %s  %d%%" % [updater.version, roundi(updater.progress() * 100.0)]
+		_update_label.text = tr("Downloading version %s  %d%%") % [updater.version, roundi(updater.progress() * 100.0)]
 	_wait -= delta
 	if _page == "local" and _wait <= 0.0:
 		_wait = 0.25
@@ -162,24 +173,12 @@ func _build_home() -> void:
 	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
 	_add_entry("online", "Play online", "Join others over the internet, or meet your friends.", _open.bind("online"))
 	_add_entry("local", "Play at home", "Everybody in the same network, without the internet.", _open.bind("local"))
-	_add_entry("settings", "Settings", "Display, sound and controls.", _open.bind("settings"))
+	_add_entry("settings", "Settings", "Your name, display, sound and controls.", _open.bind("settings"))
 	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
 	_home.add_child(_gap(8))
 	_hint = Style.label("", 16, Color(Style.BONE, 0.65))
 	_hint.custom_minimum_size = Vector2(0, 26)
 	_home.add_child(_hint)
-
-	var rest := Control.new()
-	rest.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_home.add_child(rest)
-	var row := HBoxContainer.new()
-	_home.add_child(row)
-	row.add_child(Style.label("You fight as", 16, Color(Style.BONE, 0.65)))
-	_name.max_length = 20
-	_name.text = Settings.read("player/name")
-	_name.custom_minimum_size = Vector2(190, 0)
-	_name.text_changed.connect(func(text: String) -> void: Settings.write("player/name", text))
-	row.add_child(_name)
 
 
 func _add_entry(name: String, text: String, hint: String, action: Callable) -> void:
@@ -239,7 +238,7 @@ func _change_size(by: int) -> void:
 func _show_solo() -> void:
 	_solo_commander.display(Commanders.preferred())
 	_solo.display(_solo_choice, true)
-	_size_label.text = "%d vs %d" % [_solo_choice.size, _solo_choice.size]
+	_size_label.text = tr("%d vs %d") % [_solo_choice.size, _solo_choice.size]
 
 
 ## Choose a commander, and with "Fight" start right after.
@@ -254,24 +253,24 @@ func _select_solo(confirm: String) -> void:
 
 func _start_solo() -> void:
 	_quick_start = _solo_choice.duplicate()
-	session.host(_name.text, false, Session.MODE_LANES)
+	session.host(Settings.read("player/name"), false, Session.MODE_LANES)
 
 
 func _start_battle() -> void:
 	_quick_start = { "map": 2, "fog": true, "size": 1 }
-	session.host(_name.text, false, Session.MODE_BATTLE)
+	session.host(Settings.read("player/name"), false, Session.MODE_BATTLE)
 
 
 # ------------------------------------------------------------------ host and join
 
 
 func _host() -> void:
-	session.host(_name.text, true, Session.MODE_LANES)
+	session.host(Settings.read("player/name"), true, Session.MODE_LANES)
 
 
 func _join(address: String) -> void:
 	if not address.strip_edges().is_empty():
-		session.join(address, _name.text)
+		session.join(address, Settings.read("player/name"))
 
 
 func _build_local() -> Control:
@@ -304,11 +303,11 @@ func _update_found() -> void:
 	_shown_matches = matches
 	_clear(_found)
 	for found in matches:
-		var text := "%s   %d %s" % [found.host, found.players, "player" if found.players == 1 else "players"]
+		var text := "%s   %s" % [found.host, tr_n("%d player", "%d players", found.players) % found.players]
 		if found.is_playing:
-			text += "   already fighting"
+			text += "   " + tr("already fighting")
 		elif not found.fits:
-			text += "   other version"
+			text += "   " + tr("other version")
 		var button := Style.button(text, func() -> void: _join(found.address))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.disabled = found.is_playing or not found.fits
@@ -433,7 +432,7 @@ func _update_lobby() -> void:
 	elif is_host and lobby.code != "":
 		_lobby_hint.text = "Start when everybody is here."
 	elif is_host:
-		_lobby_hint.text = "Others in your network find this match in their menu, or join with %s" % _own_address()
+		_lobby_hint.text = tr("Others in your network find this match in their menu, or join with %s") % _own_address()
 	else:
 		_lobby_hint.text = "Waiting for the host."
 
@@ -459,15 +458,14 @@ func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
 	crest.tooltip_text = Commanders.of(slot.commander).title
 	row.add_child(crest)
 	if is_host and slot.is_bot:
-		crest.tooltip_text += "\nClick for another commander"
+		crest.tooltip_text = tr(crest.tooltip_text) + "\n" + tr("Click for another commander")
 		crest.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		crest.gui_input.connect(func(event: InputEvent) -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				_select.open(slot.commander, "Choose for %s" % slot.name, func(kind: int) -> void: session.set_commander(index, kind))
+				_select.open(slot.commander, tr("Choose for %s") % slot.name, func(kind: int) -> void: session.set_commander(index, kind))
 		)
-	var label := Style.label(slot.name, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
+	var label := Style.name(slot.name, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.clip_text = true
 	row.add_child(label)
 	if slot.is_host:
 		row.add_child(Style.label("host", 13, Style.BRASS))
@@ -497,7 +495,7 @@ func _own_address() -> String:
 	for address in IP.get_local_addresses():
 		if address.begins_with("192.168.") or address.begins_with("10.") or address.begins_with("172."):
 			return address + suffix
-	return "your IP address" + suffix
+	return tr("your IP address") + suffix
 
 
 # ---------------------------------------------------------- version and licenses
@@ -509,7 +507,7 @@ func _add_corner() -> void:
 	add_child(row)
 	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_update_label = Style.label("Version " + Updater.current_version(), 14, Color(Style.BONE, 0.6))
+	_update_label = Style.label("", 14, Color(Style.BONE, 0.6))
 	row.add_child(_update_label)
 	_update_button = Style.button("", func() -> void: updater.install(true))
 	_update_button.hide()
@@ -519,16 +517,19 @@ func _add_corner() -> void:
 	licenses.add_theme_font_size_override("font_size", 14)
 	row.add_child(licenses)
 	updater.changed.connect(_show_update)
+	_show_update()
 
 
 func _show_update() -> void:
 	_update_button.visible = updater.state == Updater.State.READY
 	if updater.state == Updater.State.READY:
-		_update_label.text = "Version %s is ready" % updater.version
+		_update_label.text = tr("Version %s is ready") % updater.version
 		_update_button.text = "Restart to update"
 		_update_button.tooltip_text = "Otherwise it is installed when you quit."
 	elif updater.state == Updater.State.FAILED:
 		_update_label.text = updater.problem
+	else:
+		_update_label.text = tr("Version %s") % Updater.current_version()
 
 
 func _build_licenses() -> Control:

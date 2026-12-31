@@ -1,6 +1,7 @@
-"""Makes all sounds and the music of the game: python3 tools/make_sounds.py [name ...]
+"""Makes the sounds of the game: python3 tools/make_sounds.py [name ...]
 
-Everything is computed here, so nobody else has rights to it. Needs numpy and ffmpeg.
+Everything is computed here, so nobody else has rights to it. Needs numpy and ffmpeg. The music
+and the narrator come from elsewhere, see docs/soundtrack.md.
 """
 
 import subprocess
@@ -244,114 +245,6 @@ def alarm():
     return room(mix(*[(bell(0.9, 370, 0.22), i * 0.24, 0.9 - 0.15 * i) for i in range(3)]), 1.2, 0.28)
 
 
-# --------------------------------------------------------------------------- music
-
-
-def organ(f, seconds, brightness):
-    """A pipe organ in a large, ruined hall."""
-    t = time(seconds)
-    out = np.zeros(len(t))
-    for detune in (-0.0016, 0.0013):
-        for k, loudness in [(0.5, 0.55), (1, 1), (2, 0.55), (3, 0.28), (4, 0.22), (6, 0.1), (8, 0.06)]:
-            if f * k < 5000:
-                out += loudness * brightness ** max(k - 1, 0) * np.sin(2 * np.pi * f * k * (1 + detune) * t + k * 1.7)
-    return out
-
-
-def choir(f, seconds):
-    """Many voices on a dark vowel."""
-    t = time(seconds)
-    out = np.zeros(len(t))
-    for voice in range(5):
-        wobble = 1 + 0.004 * np.sin(2 * np.pi * (4.6 + voice * 0.23) * t + voice * 2) + random.uniform(-0.004, 0.004)
-        phase = 2 * np.pi * np.cumsum(f * wobble) / RATE
-        for k in range(1, 16):
-            h = f * k
-            formant = np.exp(-(((h - 430) / 160) ** 2)) + 0.5 * np.exp(-(((h - 780) / 180) ** 2)) + 0.12 * np.exp(-(((h - 2500) / 400) ** 2))
-            out += (formant + 0.02) * np.sin(phase * k + voice * k)
-    return out
-
-
-def swell(signal, attack, release):
-    t = time(len(signal) / RATE)
-    end = len(signal) / RATE
-    return signal * np.sin(np.pi / 2 * np.minimum(t / attack, 1)) ** 2 * np.sin(np.pi / 2 * np.clip((end - t) / release, 0, 1)) ** 2
-
-
-NOTE = {name: 440 * 2 ** ((i - 9) / 12) for i, name in enumerate("C Db D Eb E F Gb G Ab A Bb B".split())}
-
-
-def pitch(name):
-    return NOTE[name[:-1]] * 2.0 ** (int(name[-1]) - 4)
-
-
-def loop(signal, seconds):
-    """Lay the tail over the beginning, so that it can repeat without a seam."""
-    n = int(seconds * RATE)
-    out = signal[:n].copy()
-    rest = signal[n : 2 * n]
-    out[: len(rest)] += rest
-    return out
-
-
-# Chords of 6 seconds: bass, organ, choir.
-HYMN = [
-    ("D2", "D3 A3 F4", "D4 A4"),
-    ("D2", "D3 A3 E4", "E4 A4"),
-    ("Bb1", "D3 Bb3 F4", "D4 F4"),
-    ("G1", "D3 G3 Bb3", "D4 G4"),
-    ("D2", "D3 A3 F4", "F4 A4"),
-    ("F2", "C3 A3 F4", "F4 C5"),
-    ("G1", "D3 Bb3 G4", "D4 Bb4"),
-    ("A1", "E3 A3 Db4", "E4 A4"),
-]
-
-
-def hymn():
-    """The menu: organ, choir and a distant hammer."""
-    beat = 6.0
-    parts = []
-    for i, (bass, chord, voices) in enumerate(HYMN):
-        at = i * beat
-        parts.append((swell(organ(pitch(bass), beat + 1.5, 0.5), 0.8, 1.4), at, 0.5))
-        for name in chord.split():
-            parts.append((swell(organ(pitch(name), beat + 1.2, 0.35), 1.0, 1.4), at, 0.16))
-        if i >= 2:
-            for name in voices.split():
-                parts.append((swell(choir(pitch(name), beat + 1.6), 1.8, 1.8), at, 0.07))
-        anvil = ring(1.6, [(233, 0.6, 0.12), (587, 1, 0.2), (932, 0.6, 0.15), (1489, 0.3, 0.08)])
-        parts.append((anvil, at + 3.0, 0.09))
-        if i % 4 == 0:
-            parts.append((bell(5, 73.4, 1.4), at, 0.5))
-    return stereo_loop(room(mix(*parts), 4.0, 0.42, 2600), beat * len(HYMN))
-
-
-def battle():
-    """In a match: low, restless, and out of the way."""
-    beat = 6.0
-    parts = []
-    for i, bass in enumerate(["D2", "D2", "Eb2", "D2", "D2", "C2", "Bb1", "A1"]):
-        at = i * beat
-        parts.append((swell(organ(pitch(bass), beat + 1.5, 0.25), 1.5, 1.8), at, 0.5))
-        if i % 2 == 1:
-            parts.append((swell(choir(pitch(bass) * 2, beat + 1.5), 2.2, 2.2), at, 0.05))
-        for k, loudness in [(0, 1), (0.75, 0.45), (3, 0.8), (4.5, 0.4)]:
-            drum = drive(sweep(0.9, 95, 38, 12) * decay(0.9, 0.12), 1.6)
-            parts.append((drum, at + k, 0.55 * loudness))
-        if i % 4 == 2:
-            parts.append((ring(1.6, [(233, 0.7, 0.14), (587, 1, 0.18), (932, 0.5, 0.12)]), at + 1.5, 0.05))
-    wind = band(noise(beat * 8), 120, 500) * (1 + 0.5 * np.sin(2 * np.pi * time(beat * 8) / 24))
-    parts.append((wind, 0, 0.12))
-    return stereo_loop(room(mix(*parts), 3.5, 0.4, 1800), beat * 8)
-
-
-def stereo_loop(signal, seconds):
-    """Different rooms for both ears make it wide."""
-    left = room(signal, 1.2, 0.3, 2500)
-    right = room(signal, 1.2, 0.3, 2500)
-    return np.stack([loop(left, seconds), loop(right, seconds)], axis=1)
-
-
 SOUNDS = {
     # name: (function, loudness of the peak)
     "gun": (gun, 0.5), "cannon": (cannon, 0.8), "rocket": (rocket, 0.6), "mortar": (mortar, 0.75),
@@ -363,24 +256,20 @@ SOUNDS = {
     "hover": (hover, 0.18), "click": (click, 0.45), "order": (order, 0.3), "deny": (deny, 0.4),
     "ready": (ready, 0.45), "place": (place, 0.7),
     "horn": (horn, 0.6), "toll": (toll, 0.8), "triumph": (triumph, 0.7), "alarm": (alarm, 0.65),
-    "hymn": (hymn, 0.7), "battle": (battle, 0.6),
 }
 
 
 def save(name, signal, peak):
-    is_music = signal.ndim == 2
-    if not is_music:
-        # Cut what nobody hears any more, and end softly.
-        loud = np.nonzero(np.abs(signal) > np.abs(signal).max() * 0.002)[0]
-        signal = signal[: loud[-1] + 1]
-        fade = min(len(signal), int(0.02 * RATE))
-        signal[-fade:] *= np.linspace(1, 0, fade)
+    # Cut what nobody hears any more, and end softly.
+    loud = np.nonzero(np.abs(signal) > np.abs(signal).max() * 0.002)[0]
+    signal = signal[: loud[-1] + 1]
+    fade = min(len(signal), int(0.02 * RATE))
+    signal[-fade:] *= np.linspace(1, 0, fade)
     signal = signal / np.abs(signal).max() * peak
     data = (signal * 32767).astype("<i2").tobytes()
-    command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "2" if is_music else "1", "-i", "-"]
-    command += ["-c:a", "libvorbis", "-q:a", "4", "-bitexact"] if is_music else ["-bitexact"]
-    path = OUT / f"{name}.{'ogg' if is_music else 'wav'}"
-    subprocess.run([*command, str(path)], input=data, check=True)
+    path = OUT / f"{name}.wav"
+    command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-bitexact", str(path)]
+    subprocess.run(command, input=data, check=True)
     rms = np.sqrt(np.mean(signal**2))
     print(f"{name:14} {len(signal) / RATE:5.1f} s  level {20 * np.log10(rms):6.1f} dB  {path.stat().st_size // 1000} KB")
 

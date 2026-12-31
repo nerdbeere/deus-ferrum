@@ -2,7 +2,7 @@ class_name SettingsPage
 extends VBoxContainer
 ## All settings, in tabs. Changes work at once.
 
-const TABS := ["Display", "Sound", "Controls", "Keybindings"]
+const TABS := ["General", "Sound", "Controls", "Keybindings"]
 const SECTIONS := ["display", "sound", "controls", "keys"]
 const KEYBINDINGS := 3
 ## What the mouse does, and keys that cannot be changed.
@@ -64,6 +64,9 @@ func open(tab: int) -> void:
 	_scroll.scroll_vertical = 0
 	match tab:
 		0:
+			_add_name()
+			_add_choice("display/language", "Language", [""] + Language.NAMES.keys(), ["Like the system"] + Language.NAMES.values())
+			_add_switch("display/story", "Story at the start", "Any key skips it.")
 			_add_switch("display/fullscreen", "Fullscreen", "Also with F11.")
 			_add_choice("display/render_scale", "Resolution", [0.5, 0.67, 0.8, 1.0, 1.5], ["50%", "67%", "80%", "100%", "150%"], "Of the 3D world. Lower is faster, higher is sharper.")
 			_add_choice("display/antialiasing", "Smooth edges", [0, 1, 2, 3], ["Off", "2x", "4x", "8x"])
@@ -124,6 +127,17 @@ func _add_row(text: String, control: Control, tip := "") -> void:
 	_rows.add_child(row)
 
 
+func _add_name() -> void:
+	var field := NamePrompt.field()
+	field.text = Settings.read("player/name")
+	field.text_changed.connect(func(text: String) -> void:
+		if text.strip_edges() != "":
+			Settings.write("player/name", text.strip_edges())
+	)
+	field.focus_exited.connect(func() -> void: field.text = Settings.read("player/name"))
+	_add_row("Your name", field, "Other players see it from the next match on.")
+
+
 func _add_switch(setting: String, text: String, tip := "") -> void:
 	var is_on: bool = Settings.read(setting)
 	var button := Style.button("On" if is_on else "Off", Callable())
@@ -140,7 +154,8 @@ func _add_choice(setting: String, text: String, values: Array, names: Array, tip
 	var options := OptionButton.new()
 	for i in values.size():
 		options.add_item(names[i])
-		if is_equal_approx(values[i], Settings.read(setting)):
+		var now: Variant = Settings.read(setting)
+		if values[i] == now if now is String else is_equal_approx(values[i], now):
 			options.select(i)
 	options.item_selected.connect(func(i: int) -> void:
 		Sounds.play("click")

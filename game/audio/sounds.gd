@@ -1,6 +1,7 @@
 class_name Sounds
 extends Node
-## Plays all sounds and the music. They are made by `tools/make_sounds.py`.
+## Plays all sounds and the music. `tools/make_sounds.py` makes the sounds; the music is
+## described in `docs/soundtrack.md`.
 
 const STREAMS := {
 	"gun": preload("res://game/audio/gun.wav"),

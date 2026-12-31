@@ -160,6 +160,29 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_menu.hide()
 	add_child(_statistics)
 	_statistics.hide()
+	_write_tooltips()
+
+
+## Texts that are put together do not follow a new language on their own.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_write_tooltips()
+		for bar in _core_bars:
+			bar.queue_redraw()
+
+
+func _write_tooltips() -> void:
+	for i in _learn.size():
+		_learn[i].tooltip_text = tr("Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)") % Settings.key_label("ability_%d" % (i + 1))
+	for kind in _items:
+		var more := ""
+		if kind in PRODUCTS:
+			more = tr("Shift: 5, %s: 20. Right-click takes back.") % ("Cmd" if OS.get_name() == "macOS" else tr("Ctrl"))
+		elif kind in WORKS:
+			more = tr("Click to upgrade it, from wherever you are. It takes a moment, and\nevery level costs more. Nobody can destroy it.")
+		elif kind != GameSim.FACTORY:
+			more = tr("The commander walks there if it is too far away.")
+		_items[kind].tooltip_text = (tr(TIPS[kind]) + "\n\n" + more).strip_edges()
 
 
 func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed: bool, placing: int, delta: float) -> void:
@@ -244,20 +267,20 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		return
 	_wait = 0.1
 	_metal.text = "%d" % sim.metal()
-	_income.text = "metal  +%d/s" % roundi(sim.income())
+	_income.text = tr("metal  +%d/s") % roundi(sim.income())
 	var seconds := int(sim.seconds())
 	@warning_ignore("integer_division")
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	if sim.next_wave() >= 0.0:
-		_wave.text = "Next wave in %d s    Metal for waves %d" % [ceili(sim.next_wave()), sim.bank()]
+		_wave.text = tr("Next wave in %d s    Metal for waves %d") % [ceili(sim.next_wave()), sim.bank()]
 	if _bank:
 		_update_bank(sim)
-	_title.text = _commander.title if is_alive else "Back in %d" % ceili(sim.respawn_seconds())
+	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())
 	_status.visible = Settings.read("display/show_stats")
-	_status.text = "%d FPS\nserver %.1f ms\nnetwork %.0f ms" % [
-		Engine.get_frames_per_second(), sim.step_milliseconds(), sim.delay_milliseconds(),
+	_status.text = tr("%d FPS\nserver %s ms\nnetwork %.0f ms") % [
+		Engine.get_frames_per_second(), Language.decimal(sim.step_milliseconds()), sim.delay_milliseconds(),
 	]
-	_army.text = "Your works" if _has_works else "%d in your army" % sim.army_size() if selection.size() < 2 else "%d in your army   %d selected" % [sim.army_size(), selection.size()]
+	_army.text = "Your works" if _has_works else tr("%d in your army") % sim.army_size() if selection.size() < 2 else tr("%d in your army   %d selected") % [sim.army_size(), selection.size()]
 
 
 ## A short hint for the player.
@@ -273,6 +296,7 @@ func show_names(names: Array, camera: Camera3D) -> void:
 		var label := _label(14)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.size = Vector2(160, 20)
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		add_child(label)
 		move_child(label, 0)
 		_names.append(label)
@@ -406,7 +430,6 @@ func _add_commander_panel() -> void:
 		_abilities.append(button)
 		var learn := Style.button("+", learn_clicked.emit.bind(i))
 		learn.focus_mode = Control.FOCUS_NONE
-		learn.tooltip_text = "Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)" % Settings.key_label("ability_%d" % (i + 1))
 		learn.add_theme_font_size_override("font_size", 18)
 		learn.add_theme_stylebox_override("normal", Style.box(Style.EMBER, Style.WHITE_HEAT, 1, 2))
 		learn.add_theme_stylebox_override("hover", Style.box(Style.WHITE_HEAT, Style.WHITE_HEAT, 1, 2))
@@ -481,13 +504,13 @@ func _press_bank(sim: GameSim) -> void:
 func _update_bank(sim: GameSim) -> void:
 	var cost := sim.upgrade_cost()
 	if sim.upgrade_seconds() > 0.0:
-		_bank.text = "Upgrading, cancel (%s)  %d" % [Settings.key_label("upgrade"), ceili(sim.upgrade_seconds())]
+		_bank.text = tr("Upgrading, cancel (%s)  %d") % [Settings.key_label("upgrade"), ceili(sim.upgrade_seconds())]
 		_bank.disabled = false
 	elif cost < 0.0:
 		_bank.text = "Core at highest level"
 		_bank.disabled = true
 	else:
-		_bank.text = "Core %d   bank %d / %d (%s)" % [sim.core_level(), sim.bank(), cost, Settings.key_label("upgrade")]
+		_bank.text = tr("Core %d   bank %d / %d (%s)") % [sim.core_level(), sim.bank(), cost, Settings.key_label("upgrade")]
 		_bank.disabled = sim.bank() < cost
 
 
@@ -499,12 +522,13 @@ func _draw_core(side: int) -> void:
 	# Both shrink towards the clock.
 	bar.draw_rect(Rect2(size.x - width if side == 0 else 0.0, 0, width, size.y), WorldView.TEAM_COLORS[side].darkened(0.15))
 	bar.draw_rect(Rect2(Vector2.ZERO, size), Style.BRASS, false, 1.0)
-	var text := "%s  %d%%" % [["Your Core", "Enemy Core"][side], ceili(_core_health[side] * 100.0)]
+	var core := tr(["Your Core", "Enemy Core"][side])
+	var text := "%s  %d%%" % [core, ceili(_core_health[side] * 100.0)]
 	if _core_open[side] == 0:
 		# Protected: a second, brighter frame.
 		bar.draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(Style.BONE, 0.75), false, 1.5)
 	elif _core_open[side] > 0:
-		text = "%s  open %d s" % [["Your Core", "Enemy Core"][side], _core_open[side]]
+		text = tr("%s  open %d s") % [core, _core_open[side]]
 	bar.draw_string(Style.BOLD_FONT, Vector2(0, size.y - 5), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14)
 
 
@@ -525,18 +549,13 @@ func _add_command_panel(sim: GameSim) -> void:
 	_product_row.visible = _has_factories
 	column.add_child(_product_row)
 	for i in PRODUCTS.size():
-		var button := _add_item(_product_row, PRODUCTS[i], i)
-		button.tooltip_text += "\n\nShift: 5, %s: 20. Right-click takes back." % ("Cmd" if OS.get_name() == "macOS" else "Ctrl")
+		_add_item(_product_row, PRODUCTS[i], i)
 	_structure_row = HBoxContainer.new()
 	column.add_child(_structure_row)
 	var structures := WORKS if _has_works else STRUCTURES if _has_factories else STRUCTURES.slice(1)
 	structures = structures.filter(func(kind: int) -> bool: return sim.is_allowed(kind))
 	for i in structures.size():
-		var button := _add_item(_structure_row, structures[i], i)
-		if structures[i] in WORKS:
-			button.tooltip_text += "\n\nClick to upgrade it, from wherever you are. It takes a moment, and\nevery level costs more. Nobody can destroy it."
-		elif structures[i] != GameSim.FACTORY:
-			button.tooltip_text += "\n\nThe commander walks there if it is too far away."
+		_add_item(_structure_row, structures[i], i)
 	_structure_row.visible = _has_works
 	_building_panel = HBoxContainer.new()
 	column.add_child(_building_panel)
@@ -577,8 +596,8 @@ func _add_command_panel(sim: GameSim) -> void:
 		row.add_child(_repeat)
 
 
-func _add_item(row: Container, kind: int, index: int) -> SkillButton:
-	var button := SkillButton.create_for(kind, "item_%d" % (index + 1), TIPS[kind], 48)
+func _add_item(row: Container, kind: int, index: int) -> void:
+	var button := SkillButton.create_for(kind, "item_%d" % (index + 1), "", 48)
 	button.accent = GREEN if kind in STRUCTURES or kind in WORKS else COOL
 	button.pressed.connect(func() -> void: item_clicked.emit(kind, _count()))
 	button.taken_back.connect(func() -> void:
@@ -587,7 +606,6 @@ func _add_item(row: Container, kind: int, index: int) -> SkillButton:
 	)
 	_items[kind] = button
 	row.add_child(button)
-	return button
 
 
 static func _count() -> int:
@@ -606,26 +624,28 @@ func _update_building(sim: GameSim, selection: PackedInt32Array) -> void:
 		return
 	var level: int = sim.core_level() if is_core else building.level
 	var price: float = sim.upgrade_cost() if is_core else building.price
-	var title := "Core" if is_core else String(TIPS[building.kind]).get_slice("\n", 0)
-	var effect: String = "More metal for the whole team,\npaid by the bank" if is_core else UPGRADES[building.kind] if building.kind in WORKS else "%s,\n40%% more health" % UPGRADES[building.kind]
+	var title := tr("Core") if is_core else tr(TIPS[building.kind]).get_slice("\n", 0)
+	var effect := tr("More metal for the whole team,\npaid by the bank") if is_core else tr(UPGRADES[building.kind])
+	if not is_core and building.kind not in WORKS:
+		effect = tr("%s,\n40%% more health") % effect
 	_upgrade.rank = 0 if is_core else level
 	_upgrade.max_rank = 0 if is_core or building.max_level > 3 else building.max_level
 	_upgrade.cooldown = 0.0
 	if is_core and sim.upgrade_seconds() > 0.0:
-		effect = "Upgrading. Click again to cancel: %d" % ceili(sim.upgrade_seconds())
+		effect = tr("Upgrading. Click again to cancel: %d") % ceili(sim.upgrade_seconds())
 	elif not is_core and building.built < 1.0:
 		_upgrade.cooldown = 1.0 - building.built
-		effect = "Under construction"
+		effect = tr("Under construction")
 	elif price < 0.0:
-		effect = "Highest level"
+		effect = tr("Highest level")
 	_upgrade.is_disabled = price < 0.0 or price > (sim.bank() if is_core else sim.metal())
 	_upgrade.caption = str(roundi(price)) if price >= 0.0 else ""
-	_building_text.text = "%s, level %d\n%s" % [title, level, effect]
+	_building_text.text = tr("%s, level %d\n%s") % [title, level, effect]
 
 
 ## One small button per factory: what it makes, how far, and how much is waiting.
 func _update_factories() -> void:
-	_factories_label.text = "No factory yet: press %s" % Settings.key_label("build") if _factories.is_empty() else ("This factory" if _selected >= 0 else "All factories")
+	_factories_label.text = tr("No factory yet: press %s") % Settings.key_label("build") if _factories.is_empty() else ("This factory" if _selected >= 0 else "All factories")
 	while _factory_row.get_child_count() < _factories.size():
 		var button := SkillButton.create_for(GameSim.FACTORY, "", "Select this factory. Right-click on the ground then sets where its units go.", 40)
 		var index := _factory_row.get_child_count()
@@ -654,7 +674,7 @@ func _update_factories() -> void:
 		if is_chosen:
 			are_repeating = are_repeating and factory.repeat
 	_repeat.set_pressed_no_signal(are_repeating)
-	_repeat.text = "Repeat (%s)" % Settings.key_label("repeat")
+	_repeat.text = tr("Repeat (%s)") % Settings.key_label("repeat")
 	for kind in PRODUCTS:
 		_items[kind].caption = str(waiting[kind]) if waiting.has(kind) else ""
 
@@ -764,7 +784,7 @@ func _draw_return() -> void:
 	var size := _return.size
 	_return.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.05, 0.9))
 	_return.draw_rect(Rect2(2, 2, (size.x - 4) * _return_share, size.y - 4), COOL)
-	var text := "Returning  %.1f" % _return_left
+	var text := tr("Returning  %s") % Language.decimal(_return_left)
 	_return.draw_string_outline(Style.BOLD_FONT, Vector2(0, size.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, 4, Style.SOOT)
 	_return.draw_string(Style.BOLD_FONT, Vector2(0, size.y - 4), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Style.WHITE_HEAT)
 

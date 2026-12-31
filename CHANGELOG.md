@@ -1,11 +1,15 @@
 # Changelog
 
-What changes for players. Each release on GitHub shows its part of this file, and so does the website. Collect the news for the next version under "Next".
+What changes for players. Each release on GitHub shows its part of this file, and so does the website. Collect the news for the next version under "Next", here and in `CHANGELOG.de.md`.
 
 ## Next
 
 ### New
 
+- **German:** the game and the website are now also available in German. Both start in the language of your system. You can change it in the game under "Settings", and on the website in the menu.
+- **Choose your name:** the game asks for your name at the first start. You can change it in the settings under "General".
+- **A story at the start:** a narrator leads you into the war. Any key skips the story. You can switch it off in the settings under "General".
+- **A new soundtrack:** the start, the menu and the match have new, epic music.
 - **More on the website:** a trailer, films and all numbers of every commander, and a [list of all units](https://deusferrum.dev/units.html).
 
 ## 0.7.2 (31 December 2026)

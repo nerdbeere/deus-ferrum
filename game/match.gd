@@ -172,7 +172,7 @@ func _after_tick() -> void:
 		if is_alive:
 			_hud.announce("Your commander has risen", "", "triumph")
 		else:
-			_hud.announce("Your commander has fallen", "It will rise in %d" % ceili(sim.respawn_seconds()), "toll", Style.EMBER)
+			_hud.announce("Your commander has fallen", tr("They will rise in %d") % ceili(sim.respawn_seconds()), "toll", Style.EMBER)
 	_commander_was_alive = is_alive
 	Sounds.hear(sim.heard(), _camera.focus)
 	_report_changes()
@@ -204,7 +204,7 @@ func _report_changes() -> void:
 			continue
 		if not is_guarded:
 			var left := ceili(sim.guard_return(side))
-			var text := "Its bastions return in %d" % left if left >= 0 else "Nothing protects it any more."
+			var text := tr("Its bastions return in %d") % left if left >= 0 else "Nothing protects it any more."
 			if side == 1:
 				_hud.announce("The enemy Core lies open", text, "triumph", Style.WHITE_HEAT)
 			else:
@@ -223,7 +223,7 @@ func _report_changes() -> void:
 	_core_health = health
 
 	if sim.core_level() > _core_level:
-		_hud.announce("The Core burns brighter", "%d metal per second for everyone." % roundi(sim.income()), "triumph", Style.WHITE_HEAT)
+		_hud.announce("The Core burns brighter", tr("%d metal per second for everyone.") % roundi(sim.income()), "triumph", Style.WHITE_HEAT)
 	_core_level = sim.core_level()
 
 	var factories := sim.factories().size()
@@ -263,7 +263,7 @@ func _report_changes() -> void:
 
 	if sim.commander_level() > _level:
 		_level = sim.commander_level()
-		_hud.say("Level %d: improve an ability" % _level, "triumph")
+		_hud.say(tr("Level %d: improve an ability") % _level, "triumph")
 	if sim.has_works():
 		var works := sim.works(GameSim.BOT_WORKS) + sim.works(GameSim.TANK_WORKS) + sim.works(GameSim.AIR_WORKS)
 		if works > _works:
@@ -467,7 +467,7 @@ func _use_item(kind: int, count: int) -> void:
 	elif _hud.is_build_menu_open():
 		_choose_structure(kind)
 	elif sim.factories().is_empty():
-		_hud.say("Build a factory first (%s)" % Settings.key_label("build"))
+		_hud.say(tr("Build a factory first (%s)") % Settings.key_label("build"))
 	else:
 		sim.produce(_selected_factory(), kind, count)
 

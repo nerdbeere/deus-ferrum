@@ -42,3 +42,6 @@ Then open the project in Godot. After changing Rust code, build again and restar
 - [Balance](docs/balance.md)
 - [Technical decisions](docs/technical.md)
 - [Identity](docs/identity.md)
+- [Lore](docs/lore.md)
+- [Soundtrack](docs/soundtrack.md)
+- [Translation](docs/translation.md)

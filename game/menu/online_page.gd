@@ -146,18 +146,18 @@ func _update() -> void:
 		color = Style.DIM
 		_status.text = "Connecting ..."
 	else:
-		_status.text = "%s online   %d ms" % [_count(answer.people, "player"), answer.ping]
+		_status.text = tr("%s online   %d ms") % [_people(answer.people), answer.ping]
 	_light.add_theme_stylebox_override("panel", Style.box(color, Color.TRANSPARENT, 0, 5))
 
 	var joinable := _rooms.filter(_can_join)
 	if joinable.is_empty():
 		_hint.text = "Opens a public match that others can join. Add bots if you do not want to wait."
 	else:
-		_hint.text = "Joins the match of %s." % joinable[0].host
+		_hint.text = tr("Joins the match of %s.") % joinable[0].host
 
 	# Rebuilding the list in the middle of a click would swallow it.
 	var pictures := MatchOptions.pictures().size()
-	var wanted := [_rooms, answer.is_known, answer.error, pictures, is_busy]
+	var wanted := [_rooms, answer.is_known, answer.error, pictures, is_busy, TranslationServer.get_locale()]
 	if wanted == _shown or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return
 	_shown = wanted
@@ -169,7 +169,7 @@ func _update() -> void:
 	if _rooms.is_empty():
 		var text := "No public matches right now. Open one, and others will find it here."
 		if answer.error != "":
-			text = answer.error
+			text = Language.from_server(answer.error)
 		elif not answer.is_known:
 			text = "Asking the server ..."
 		var label := Style.label(text, 17, Color(Style.BONE, 0.6))
@@ -203,9 +203,7 @@ func _entry(room: Dictionary, is_busy: bool) -> Control:
 	about.alignment = BoxContainer.ALIGNMENT_CENTER
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(about)
-	var name := Style.label(room.host, 20)
-	name.clip_text = true
-	about.add_child(name)
+	about.add_child(Style.name(room.host, 20))
 	about.add_child(Style.label(session.map_names()[room.map], 15, Color(Style.BONE, 0.6)))
 
 	var people := VBoxContainer.new()
@@ -213,14 +211,14 @@ func _entry(room: Dictionary, is_busy: bool) -> Control:
 	people.alignment = BoxContainer.ALIGNMENT_CENTER
 	people.custom_minimum_size = Vector2(100, 0)
 	row.add_child(people)
-	people.add_child(Style.label(_count(room.people, "player"), 17))
+	people.add_child(Style.label(_people(room.people), 17))
 	if room.bots > 0:
-		people.add_child(Style.label("and " + _count(room.bots, "bot"), 15, Color(Style.BONE, 0.6)))
+		people.add_child(Style.label(tr_n("and %d bot", "and %d bots", room.bots) % room.bots, 15, Color(Style.BONE, 0.6)))
 
 	var last: Control
 	if room.is_playing:
-		var minutes: String = "just started" if room.minutes == 0 else "for %d min" % room.minutes
-		last = Style.label("Fighting\n" + minutes, 15, Color(Style.BONE, 0.6))
+		var minutes: String = tr("just started") if room.minutes == 0 else tr("for %d min") % room.minutes
+		last = Style.label(tr("Fighting") + "\n" + minutes, 15, Color(Style.BONE, 0.6))
 	elif room.is_full:
 		last = Style.label("Full", 17, Color(Style.BONE, 0.6))
 	else:
@@ -250,5 +248,5 @@ static func _space() -> Control:
 	return space
 
 
-static func _count(number: int, what: String) -> String:
-	return "%d %s%s" % [number, what, "" if number == 1 else "s"]
+func _people(number: int) -> String:
+	return tr_n("%d player", "%d players", number) % number

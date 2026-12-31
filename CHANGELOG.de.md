@@ -1,0 +1,197 @@
+# Neuigkeiten
+
+Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit denselben Versionen und Punkten. Die deutsche Website zeigt sie. Neues kommt unter "Next", in beiden Dateien.
+
+## Next
+
+### Neu
+
+- **Deutsch:** das Spiel und die Website gibt es jetzt auch auf Deutsch. Beide beginnen in der Sprache deines Systems. Du kannst sie im Spiel unter „Einstellungen“ und auf der Website im Menü ändern.
+- **Wähle deinen Namen:** das Spiel fragt beim ersten Start nach deinem Namen. Du kannst ihn in den Einstellungen unter „Allgemein“ ändern.
+- **Eine Geschichte beim Start:** ein Erzähler führt dich in den Krieg, auf Englisch mit deutschen Untertiteln. Jede Taste überspringt die Geschichte. Du kannst sie in den Einstellungen unter „Allgemein“ ausschalten.
+- **Ein neuer Soundtrack:** Start, Menü und Match haben neue, epische Musik.
+- **Mehr auf der Website:** ein Trailer, Filme und alle Zahlen zu jedem Kommandanten und eine [Liste aller Einheiten](https://deusferrum.dev/de/units.html).
+
+## 0.7.2 (31. Dezember 2026)
+
+### Besser
+
+- **Updates unterbrechen keine Online-Matches mehr:** wenn eine neue Version erscheint, hat der Server sie nach wenigen Minuten. Laufende Matches gehen bis zum Ende. Nur neue Matches brauchen die neue Version.
+
+## 0.7.1 (31. Dezember 2026)
+
+### Neu
+
+- **Ein Heiligtum hinter jedem Kern:** aus dem kleinen Brunnen ist eine gepflasterte Landspitze über dem Teermeer geworden. Dort stehen ein verfallener Säulengang, Feuerschalen und ein Glutbecken in der Farbe des Teams.
+  - Es heilt bis zum Ring aus Messing, mehr als doppelt so weit wie vorher.
+  - Dein Kommandant startet dort und kehrt nach seinem Tod dorthin zurück.
+  - Wer es verlässt, ist einige Sekunden lang schneller.
+  - Dein Team sieht immer, wer darin ist.
+
+### Geändert
+
+- **Matches kommen zu einem Ende:** wenn du beide Bastionen einer Lane zerstörst, ist die feindliche Linie gebrochen. Von da an
+  - zieht mit jeder deiner Wellen auf dieser Lane ein Koloss,
+  - sind die Wellen des Feindes halb so groß,
+  - erleiden die Bastionen und der Kern des Feindes doppelten Schaden,
+  - und die Bastionen am feindlichen Kern bleiben zerstört, wenn sie fallen.
+- Das Spiel sagt an, wenn eine Linie bricht.
+
+## 0.7.0 (31. Dezember 2026)
+
+### Neu
+
+- **Eine richtige Auswahl der Kommandanten:** du siehst jeden in 3D, mit Rolle, Stärken und allen Fähigkeiten auf einen Blick. In einer Lobby siehst du auch, wer was spielt. Der Host wählt auf dieselbe Weise für Bots.
+- **Jeder Kommandant stärkt jetzt seine Lane und seine Mitspieler:**
+  - **Barrow:** „Verschlingen“ gibt Verbündeten Platten aus dem Schrott. Sie erleiden ein Drittel weniger Schaden.
+  - **Shrike:** aus der Tarnung ist der „Ruf der Jagd“ geworden. Verbündete stürmen los, während Shrike verschwindet.
+  - **Tempest:** „Statisches Feld“ lädt Verbündete auf. Sie laufen und schießen schneller.
+  - **Toll:** Verbündete, die „Geläut“ hören, stehen fest und erleiden ein Drittel weniger Schaden.
+  - **Brood:** „Gelege“ repariert Verbündete.
+  - Kiln und Paragon konnten das schon vorher.
+- **Jeder Kommandant kann eine Welle ohne seine ultimative Fähigkeit abräumen:** Shrikes „Lanze“ ist breiter, und ihr „Sprung“ zermalmt Gruppen. Barrows „Stampede“ trampelt einen Weg durch eine Welle. Broods Drohnen stürzen sich auf ihr Ziel.
+
+### Geändert
+
+- **Neue Balance** aus mehr als 2.000 simulierten Matches: Kiln und Brood sind schwächer, Shrike, Tempest, Toll und Barrow stärker.
+- **Bots spielen viel besser:** sie nehmen nur Duelle an, die sie gewinnen können. Sie weichen aus, halten Abstand und zielen voraus.
+
+## 0.6.0 (31. Dezember 2026)
+
+### Neu
+
+- **Online spielen ohne Adresse:** das Spiel kennt jetzt seinen Server. Wenn du einen eigenen betreibst, wähle „Anderer Server“.
+- **Jetzt spielen** bringt dich in das öffentliche Match, in dem die meisten Leute warten, oder eröffnet eins.
+- **Eine Liste aller öffentlichen Matches** mit Karte, Spielern und Bots, auch der laufenden. Darunter siehst du, wie viele Leute online sind, und deinen Ping.
+- **Öffentlich oder privat:** das wählst du, wenn du ein Match eröffnest. In der Lobby kannst du es ändern. Freunde kommen mit dem Code immer hinein.
+- **Mit Bots auffüllen:** ein Klick in der Lobby gleicht beide Seiten aus. Wenn ein Match voll ist, machen Bots Platz für Menschen.
+
+### Geändert
+
+- **Zu Hause spielen** ist jetzt eine einzige Seite. Dort eröffnest du Matches in deinem Netzwerk und trittst ihnen bei.
+- Das Hauptmenü zeigt, welche Seite offen ist.
+- Wenn deine Version nicht zum Server passt, sagt dir das Spiel, was du tun musst.
+- Die Website ist zu [deusferrum.dev](https://deusferrum.dev/) umgezogen.
+
+## 0.5.2 (30. Dezember 2026)
+
+### Geändert
+
+- **Wellen verhalten sich wie Vasallen in League of Legends:**
+  - Einheiten bleiben bei ihrem Ziel, bis es tot oder außer Reichweite ist. Sie wechseln nicht mehr zum nächsten Feind.
+  - Sie greifen zuerst Einheiten an, dann Gebäude. Kommandanten kommen zuletzt.
+  - **Wenn du einen feindlichen Kommandanten angreifst, wendet sich seine Welle** einige Sekunden lang gegen dich. Gezielte Fähigkeiten reizen keine Einheiten, nur Bastionen.
+- Auch dein Kommandant bleibt bei seinem Ziel, bis du ein anderes wählst.
+- **Balance für die neuen Regeln:** Barrow und Paragon sind etwas schwächer, Brood und ihre Drohnen etwas stärker.
+
+### Behoben
+
+- Ein Match konnte abstürzen, wenn eine Menge eine Einheit über den Rand der Karte schob.
+
+## 0.5.1 (30. Dezember 2026)
+
+### Geändert
+
+- **Der Schläfer sieht aus wie ein Gigant:** er kniet, mit gehörntem Schädel und den Fäusten auf dem Boden.
+- **Das Ergebnis zeigt die Statistik** von allen. Bots stehen dort mit dem Namen ihres Kommandanten. Spalten, die niemand braucht, fehlen.
+- Kommandanten bleiben unter starkem Beschuss erkennbar und blitzen nicht mehr ständig weiß auf.
+- Fallender Schrott und fallende Granaten kündigen sich mit einem wachsenden Schatten an. Er verdeckt nicht mehr, wer dort steht.
+- Die Liste der Tasten zeigt nur noch, was in Lanes etwas tut.
+- Am Rand der Sicht gibt es keine grünen Linien mehr auf dem Boden.
+
+### Behoben
+
+- Nachdem du ein eigenes Match verlassen hattest, konnte „Kämpfen“ bei „Einen Moment ...“ hängen bleiben.
+
+## 0.5.0 (30. Dezember 2026)
+
+### Neu
+
+- **Online spielen:** eröffne einen Raum und gib deinen Freunden den Code, oder lass alle hinein. Dafür brauchst du einen Internet-Server. Seine Adresse gibst du unter „Online spielen“ ein.
+- **Verbindung verloren?** Das Spiel kehrt von selbst ins Match zurück. Bis dahin spielt ein Bot für dich.
+- **Ein Brunnen hinter jedem Kern** heilt das eigene Team schnell und verbrennt Feinde. Er ersetzt die Heilung am Kern.
+- **Rückkehr nach Hause (D):** stehe 6 Sekunden still, dann ist dein Kommandant wieder am Brunnen. Bewegung, Fähigkeiten und Schaden brechen die Rückkehr ab.
+- **Statistik (Tab halten):** Abschüsse, Tode und Hilfen von allen, Schaden nach Fähigkeit, Angriffen und Armee, Heilung und mehr. Das Spiel speichert jedes beendete Match auch in `matches.csv`, neben den Einstellungen des Spiels.
+- **Der Schläfer:** abseits der Lanes liegt ein Gigant in einem Seitengang. Stehe ab Minute 3 dort 8 Sekunden neben ihm, ohne einen feindlichen Kommandanten in der Nähe. Dann zieht er für dein Team.
+- **Abschüsse lohnen sich:** Metall für dich und deine Helfer und größere Wellen. Starke Opfer sind mehr wert.
+
+### Geändert
+
+- **Vorerst nur Lanes.** „Fabriken“ ist nicht mehr im Menü.
+- **Kein Bauen mehr in Lanes.** Deine drei Werke stehen von Anfang an in deiner Basis. Baue sie von überall aus: mit ihren Knöpfen, ihren Tasten oder einem Klick auf ein Werk. Niemand kann sie zerstören. Geschütztürme, Reparaturplätze und Radartürme gibt es nicht mehr.
+- **Aufholen ist leichter:** Metall und Erfahrung sind für das Team mehr wert, das zurückliegt.
+- **Fähigkeiten machen weniger Schaden an Wellen** und so viel wie vorher an Kommandanten.
+- **Fähigkeiten schaden Bastionen, Geschütztürmen und Kernen nicht mehr.** Angriffe schon, auch wenn eine Fähigkeit sie verstärkt.
+- **Dein Kommandant greift nur auf Befehl an:** mit einem Rechtsklick auf einen Feind oder einer Angriffsbewegung. „Ohne Befehl angreifen“ in den Einstellungen bringt das alte Verhalten zurück.
+- **Tempests „Sturm“ ist gegen einzelne Feinde schwächer:** er trifft niemanden öfter als einmal pro Sekunde, und jeder Blitz macht weniger Schaden.
+- **Toll gräbt sich sichtbar ein:** sie senkt den Körper, spreizt die Beine und treibt Sporne in den Boden. Du siehst, wann sie bereit ist, weit zu schießen.
+- **Die Kommandanten sind ähnlicher stark:**
+  - **Shrike** ist zäher, trifft härter und erholt sich, während sie wartet.
+  - **Tempest** ist zäher und greift schneller an. Ihre volle Ladung zählt jetzt auch gegen einen einzelnen Feind, und „Statisches Feld“ gibt ihr einen Schild.
+  - **Brood** wird von ihren Drohnen repariert.
+  - **Kiln, Barrow und Paragon** sind etwas schwächer. Barrow sammelt Wracks nicht mehr schneller als andere.
+- Matches brauchen viel weniger Bandbreite.
+
+## 0.4.0 (30. Dezember 2026)
+
+### Neu
+
+- **Lanes: dein Kommandant steigt in Stufen auf**, bis Stufe 12. Jede Stufe macht ihn stärker und gibt einen Punkt für eine Fähigkeit. Klicke auf das + oder drücke Strg und die Taste der Fähigkeit.
+- **Lanes: baue Werke für bessere Wellen.** Bot-Werk, Panzerwerk und Flugwerk schicken ihre Einheiten in jede Welle. Dein Kommandant muss sie bauen. Sie gehen leicht kaputt, also behalte sie in deiner Basis. Baue auf einem Werk noch einmal, um es zu verbessern.
+- **Wespen:** die ersten Flugzeuge. Sie fliegen über Klippen, und Panzer und Artillerie können sie nicht treffen.
+- **Vier weitere Kommandanten**, insgesamt sieben:
+  - **Paragon, der Bannerträger,** ist so stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück.
+  - **Tempest, der gefangene Sturm,** schleudert Blitze in Mengen und muss in Bewegung bleiben, um geladen zu sein.
+  - **Toll, die Belagerungsglocke,** gräbt sich ein und schießt weiter als alle anderen. Unterwegs ist sie langsam und schwach.
+  - **Brood, die Maschinenmutter,** kämpft nie allein: sie baut Drohnen und schickt sie voraus.
+
+### Geändert
+
+- **Bastionen sind zu fürchten.** Sie blicken mit gehörntem Schädel auf dich herab und folgen den Regeln von League of Legends. Wenn du allein kommst, schießen sie auf dich, und sie treffen immer. Wenn du mit einer Welle kommst, schießen sie zuerst auf die Welle. Das gilt nicht, wenn du neben ihnen einen feindlichen Kommandanten verletzt. Jeder weitere Treffer ist härter. Eine rote Grenze zeigt ihre Reichweite.
+- **Die Angriffsbewegung wählt den Feind, der dem Mauszeiger am nächsten ist**, wenn dein Kommandant ihn erreichen kann. Sonst geht er dorthin und kämpft unterwegs.
+- Bots halten sich von Bastionen fern, wenn keine Welle die Schüsse abfängt.
+- **Shrike ist stärker:** mehr Leben, ein etwas schnellerer Angriff, und „Lanze“ und Tarnung sind früher bereit.
+- **Lanes: Matches kommen zu einem Ende.** Je länger es dauert, desto schwächer werden die Bastionen. Ab Minute 20 brennen die Kerne aus, schneller bei dem Team, das mehr Bastionen verloren hat.
+- Lanes: Kommandanten erholen sich zu Hause schnell. Die Türme am Kern kehren nicht zurück, solange Feinde dort stehen.
+- Kommandanten und Einheiten gehen um Gebäude herum und bleiben nicht mehr hängen.
+
+## 0.3.0 (30. Dezember 2026)
+
+### Neu
+
+- **Ein dritter Kommandant: Shrike, die Pfählerin.** Eine schnelle, zerbrechliche Jägerin für Giganten und Kommandanten. Je länger sie wartet, desto härter ist ihr nächster Treffer. Sie kann sich tarnen, über Klippen springen und verletzte Feinde hinrichten.
+- **Ein Vorspann:** beim Start des Spiels fängt das Emblem Feuer. Jede Taste überspringt ihn.
+
+## 0.2.0 (30. Dezember 2026)
+
+### Neu
+- **Ein zweiter Kommandant: Barrow, der Wrackfresser.** Er lebt von Wracks: leer ist er schwach, voll kaum aufzuhalten. Wähle ihn vor dem Match, auch für Bots.
+- **Ton und Musik.** Das Spiel ist nicht mehr stumm. Die Lautstärke stellst du in den Einstellungen ein.
+- **Neues Menü** mit Vorschau der Karten und direktem Start gegen Bots, bis 5 gegen 5.
+- **Einstellungen** für Anzeige, Ton, Steuerung und Tastenbelegung, auch während eines Matches. Du kannst jede Taste ändern.
+- **Minikarte:** ein Linksklick zeigt den Ort, ein Rechtsklick schickt deine Einheiten hin.
+- **Ansagen**, wenn ein Turm fällt, ein Kommandant stirbt oder ein Feind deinen Kern angreift.
+
+### Geändert
+- Das Spiel startet im Vollbild. F11 wechselt.
+- Die Oberfläche ist kleiner, und du kannst ihre Größe einstellen.
+- **Lanes:** der Kern ist unverwundbar, solange einer seiner zwei Türme steht. Nur diese zwei kehren zurück, 2 Minuten nach ihrem Fall.
+- Am Anfang liegen keine Wracks mehr auf der Karte.
+- Kapellen verdecken keine Einheiten mehr.
+
+## 0.1.1 (30. Dezember 2026)
+
+### Neu
+
+- Das dunkle Aussehen: Asche, Glut und verfallene Kapellen statt grüner Wiesen.
+- Kilns Wappen in der Anzeige des Kommandanten.
+
+## 0.1.0 (30. Dezember 2026)
+
+Die erste Playtest-Version.
+
+- Zwei Modi: Fabriken und Lanes.
+- Drei Karten, für 1 gegen 1 bis 5 gegen 5.
+- Der Kommandant Kiln, die wandelnde Gießerei.
+- Matches im LAN, mit Bots für freie Plätze.
+- Updates installieren sich selbst.

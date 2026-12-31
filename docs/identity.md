@@ -14,7 +14,7 @@ Latin for "God, Iron": two nouns side by side, like a creed. The god burned out,
 
 > God was a furnace. It went out. Everyone is fighting over what is still warm.
 
-The machines were built to serve a burning god. Since it died, each of its saints claims to carry the last true flame, and leads a host of engines against the others. Nobody is right. Nobody remembers who built them.
+The machines were built to serve a burning god. Since it died, each of its saints claims to carry the last true flame, and leads a host of engines against the others. Nobody is right. Nobody remembers who built them. More about what happened, the places and the saints: [lore.md](lore.md).
 
 What the rules mean in this world:
 
@@ -33,6 +33,8 @@ Menus and tooltips keep the plain word where it explains a rule: "Metal", not "H
 
 ### Saints
 
+These are the saints known so far. More can appear at any time, so the lore never gives their number.
+
 | Commander | Title | Belief |
 |---|---|---|
 | Kiln | The Walking Foundry | The god can be recast, if enough is melted down |
@@ -45,11 +47,11 @@ Menus and tooltips keep the plain word where it explains a rule: "Metal", not "H
 
 ## Tone
 
-Dark, solemn and a little mad. The machines mean every word they say; the joke, if there is one, is never theirs.
+Epic, dark and solemn. The machines mean every word they say. Everything is at stake, and there are no jokes.
 
-- Short sentences, like scripture or an order.
 - Faith, fire, iron, debt. No gore, no modern slang.
-- Example lines: "Burn, and be counted." / "Your saint has fallen. It will rise." / "Nothing is wasted. Nothing is forgiven."
+- Example announcements: "Burn, and be counted." / "Your saint has fallen. They will rise." / "Nothing is wasted. Nothing is forgiven."
+- How to write briefings and voice lines, and how each saint speaks: [AGENTS.md](../AGENTS.md).
 
 ## Colors
 
