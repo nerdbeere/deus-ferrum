@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.7.0 (31 December 2026)
+
 ### New
 
 - **A real selection of commanders:** see each one in 3D, with its role, its strengths and all abilities at a glance. In a lobby you also see who plays what, and the host chooses for bots the same way.
