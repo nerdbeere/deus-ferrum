@@ -107,6 +107,8 @@ var _dread := ColorRect.new()
 var _dread_share := 0.0
 var _announcer := Announcer.new()
 var _kill_feed := KillFeed.new()
+var _numbers := DamageNumbers.new()
+var _countdown := Countdown.new()
 var _voice := SaintVoice.create(24)
 ## Only in the campaign.
 var _director: Director
@@ -157,6 +159,10 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_add_command_panel(sim)
 	_add_minimap(sim)
 	add_child(_announcer)
+	add_child(_numbers)
+	# Below all panels.
+	move_child(_numbers, 0)
+	add_child(_countdown)
 	_announcer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_announcer.offset_top = 124
 	add_child(_kill_feed)
@@ -200,7 +206,7 @@ func _notification(what: int) -> void:
 
 func _write_tooltips() -> void:
 	if _commander:
-		_passive_name = tr(_commander.passive.tip).get_slice("\n", 0).get_slice(" (", 0)
+		_passive_name = tr(_commander.get("charge", _commander.passive.tip)).get_slice("\n", 0).get_slice(" (", 0)
 	for i in _learn.size():
 		var tip := tr("Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)")
 		if _abilities[i].is_locked:
@@ -384,6 +390,16 @@ func show_names(names: Array, camera: Camera3D) -> void:
 
 
 ## News for the player, with a sound.
+## What moves with each picture: the numbers of the damage, and the countdown.
+func show_moment(countdown: float, camera: Camera3D, delta: float) -> void:
+	_numbers.update(camera, delta)
+	_countdown.update(countdown)
+
+
+func show_hits(hits: PackedFloat32Array) -> void:
+	_numbers.add(hits)
+
+
 func announce(title: String, text: String, sound: String, color := Style.BONE) -> void:
 	_announcer.announce(title, text, sound, color)
 

@@ -1,14 +1,21 @@
 class_name CommanderSelect
 extends Control
-## The selection of a commander: all of them on the left, the chosen one in the middle, and
-## what it can do on the right. In a lobby, also who plays what.
+## Everybody chooses a commander after the host has started: all commanders are on the left, the
+## chosen one is in the middle, and what it can do is on the right. The sides are below. The match
+## begins when everybody has locked in, or when the time is over.
 
 const MARKS := { "helps": ["Strengthens allies", Color(0.45, 0.80, 0.52)], "clears": ["Clears waves", Color(1.0, 0.62, 0.25)] }
 const DIFFICULTIES := ["", "Easy to play", "Needs some practice", "Hard to play"]
 
 var _cards: Dictionary[int, Button] = {}
+var session: Session
+
 var _kind := -1
-var _action := Callable()
+## The place of the player among the slots.
+var _place := -1
+var _is_locked := false
+var _shown := {}
+var _seconds := -1
 var _stage := CommanderStage.new()
 var _voice := SaintVoice.create(23)
 var _name := Style.title("", 54, Style.WHITE_HEAT)
@@ -16,6 +23,10 @@ var _role := Style.label("", 18, Style.BRASS.lightened(0.25))
 var _summary := Style.label("", 19)
 var _details := VBoxContainer.new()
 var _confirm: Button
+var _leave: Button
+## Who is still choosing, and how long they may.
+var _waiting := Style.label("", 18, Style.DIM)
+var _time := Style.title("", 44, Style.WHITE_HEAT)
 var _teams := HBoxContainer.new()
 
 
@@ -39,7 +50,17 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
-	column.add_child(Style.title("Choose your commander", 40))
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var title := Style.title("Choose your commander", 40)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	_waiting.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_waiting)
+	_time.custom_minimum_size = Vector2(76, 0)
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_time.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	head.add_child(_time)
 
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -67,15 +88,17 @@ func _ready() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 14)
 	column.add_child(bottom)
-	var leave := Style.button("Back", hide)
-	leave.custom_minimum_size = Vector2(130, 52)
-	bottom.add_child(leave)
+	_leave = Style.button("", _go_back)
+	_leave.custom_minimum_size = Vector2(130, 60)
+	_leave.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(_leave)
 	_teams.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_teams.alignment = BoxContainer.ALIGNMENT_CENTER
-	_teams.add_theme_constant_override("separation", 10)
+	_teams.add_theme_constant_override("separation", 12)
 	bottom.add_child(_teams)
 	_confirm = Style.button("", _finish)
-	_confirm.custom_minimum_size = Vector2(280, 52)
+	_confirm.custom_minimum_size = Vector2(280, 60)
+	_confirm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_confirm.add_theme_font_override("font", Style.TITLE_FONT)
 	_confirm.add_theme_font_size_override("font_size", 30)
 	_confirm.add_theme_stylebox_override("normal", Style.box(Style.DRIED_BLOOD, Style.EMBER, 2, 3))
@@ -89,7 +112,7 @@ func _build_list() -> Control:
 	list.add_theme_constant_override("separation", 7)
 	for kind: int in Commanders.LIST:
 		var commander := Commanders.of(kind)
-		var card := MatchOptions.card(_show.bind(kind))
+		var card := MatchOptions.card(_choose.bind(kind))
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card.custom_minimum_size = Vector2(0, 66)
 		# A second click takes it.
@@ -103,7 +126,7 @@ func _build_list() -> Control:
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 14)
 		MatchOptions.inside(card).add_child(row)
-		row.add_child(CommanderCard.crest(kind, 40))
+		row.add_child(Commanders.picture(kind, 40))
 		var texts := VBoxContainer.new()
 		texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -115,46 +138,128 @@ func _build_list() -> Control:
 	return list
 
 
-## `action` gets the chosen commander.
-func open(kind: int, confirm: String, action: Callable) -> void:
-	_action = action
-	_confirm.text = confirm
+## Call this every frame while everybody chooses.
+func follow(lobby: Dictionary) -> void:
+	_show_time()
+	if visible and lobby == _shown:
+		return
+	_shown = lobby
+	for i: int in lobby.slots.size():
+		if lobby.slots[i].is_me:
+			_place = i
+	var mine: Dictionary = lobby.slots[_place]
+	_is_locked = mine.is_locked
+	if not visible:
+		_open()
+		if mine.commander != Commanders.preferred():
+			session.set_commander(_place, Commanders.preferred())
+	_show_teams(lobby)
+	var people: Array = lobby.slots.filter(func(slot: Dictionary) -> bool: return not slot.is_bot)
+	var left := people.filter(func(slot: Dictionary) -> bool: return not slot.is_locked).size()
+	_waiting.visible = people.size() > 1
+	_waiting.text = tr_n("%d player still chooses", "%d players still choose", left) % left
+	_confirm.text = "Fight" if people.size() == 1 else ("Ready" if _is_locked else "Lock in")
+	_confirm.disabled = _is_locked
+	_leave.text = "Back" if lobby.is_host else "Leave"
+	for kind in _cards:
+		_cards[kind].disabled = _is_locked and kind != _kind
+
+
+func _open() -> void:
 	_kind = -1
-	_show(kind)
+	_seconds = -1
+	_show(Commanders.preferred())
 	show()
 	move_to_front()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
 
 
-## Everyone in the lobby with their commander. Empty when playing alone.
-func show_teams(slots: Array) -> void:
+func _show_time() -> void:
+	var seconds := ceili(session.choice_seconds())
+	if seconds == _seconds:
+		return
+	_seconds = seconds
+	_time.visible = seconds >= 0
+	_time.text = str(seconds)
+	var is_late := seconds <= 10
+	_time.add_theme_color_override("font_color", Style.EMBER if is_late else Style.WHITE_HEAT)
+	if is_late and seconds > 0 and not _is_locked:
+		Sounds.play("count")
+
+
+## The host takes everybody back to the lobby. Who plays alone goes back to the menu.
+func _go_back() -> void:
+	var lobby := session.lobby()
+	if lobby.get("is_host", false) and not lobby.is_alone:
+		session.back_to_lobby()
+	else:
+		session.leave()
+
+
+## Everyone with their commander. The own side comes first.
+func _show_teams(lobby: Dictionary) -> void:
 	for child in _teams.get_children():
 		_teams.remove_child(child)
 		child.queue_free()
-	for team in 2:
-		if team == 1 and not slots.is_empty():
+	var own: int = lobby.slots[_place].team
+	for team: int in [own, 1 - own]:
+		if team != own:
 			_teams.add_child(Style.title("against", 24, Style.DIM))
-		for slot: Dictionary in slots:
-			if slot.team != team:
-				continue
-			var crest := CommanderCard.crest(slot.commander, 36)
-			crest.mouse_filter = Control.MOUSE_FILTER_STOP
-			crest.tooltip_text = "%s: %s" % [slot.name, tr(Commanders.of(slot.commander).title)]
-			var column := VBoxContainer.new()
-			column.add_theme_constant_override("separation", 0)
-			column.add_child(crest)
-			var name := Style.name(slot.name, 13, Style.WHITE_HEAT if slot.is_me else Style.DIM)
-			name.custom_minimum_size = Vector2(62, 0)
-			name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			column.add_child(name)
-			_teams.add_child(column)
+		for i: int in lobby.slots.size():
+			if lobby.slots[i].team == team:
+				_teams.add_child(_fighter(i, lobby.slots[i], team == own, lobby.is_host))
+
+
+func _fighter(index: int, slot: Dictionary, is_own: bool, is_host: bool) -> Control:
+	var plate := PanelContainer.new()
+	var color := LobbyPage.side_color(is_own)
+	# The border says whether the choice is final.
+	var is_final: bool = slot.is_locked or slot.is_bot
+	var box := Style.box(Color(color.darkened(0.75), 0.8), Color(color, 1.0 if is_final else 0.3), 2 if is_final else 1, 6)
+	box.corner_detail = 1
+	box.set_content_margin_all(5)
+	plate.add_theme_stylebox_override("panel", box)
+	plate.tooltip_text = "%s: %s" % [slot.name, tr(Commanders.of(slot.commander).title)]
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 0)
+	plate.add_child(column)
+	var crest := Commanders.picture(slot.commander, 34)
+	crest.modulate.a = 1.0 if is_final else 0.55
+	column.add_child(crest)
+	var name := Style.name(slot.name, 13, Style.WHITE_HEAT if slot.is_me else Style.BONE)
+	name.custom_minimum_size = Vector2(62, 0)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(name)
+	if slot.is_bot and is_host:
+		plate.tooltip_text += "\n" + tr("Click for another commander")
+		plate.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		plate.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				var kinds := Commanders.LIST.keys()
+				session.set_commander(index, kinds[(kinds.find(slot.commander) + 1) % kinds.size()])
+				Sounds.play("click")
+		)
+	return plate
+
+
+## Everybody sees what the player thinks about.
+func _choose(kind: int) -> void:
+	if _is_locked:
+		_cards[_kind].set_pressed_no_signal(true)
+		return
+	_show(kind)
+	session.set_commander(_place, kind)
 
 
 func _finish() -> void:
-	if visible:
-		hide()
-		_action.call(_kind)
+	if visible and not _is_locked:
+		_is_locked = true
+		Commanders.prefer(_kind)
+		session.set_commander(_place, _kind)
+		session.lock_commander()
+		Sounds.play("place")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -162,12 +267,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var kinds := Commanders.LIST.keys()
 	if event.is_action_pressed("ui_cancel"):
-		hide()
+		_go_back()
 	elif event.is_action_pressed("ui_accept"):
 		_finish()
 	elif event.is_action_pressed("ui_down", true) or event.is_action_pressed("ui_up", true):
 		var step := 1 if event.is_action_pressed("ui_down", true) else -1
-		_show(kinds[posmod(kinds.find(_kind) + step, kinds.size())])
+		_choose(kinds[posmod(kinds.find(_kind) + step, kinds.size())])
 	else:
 		return
 	get_viewport().set_input_as_handled()

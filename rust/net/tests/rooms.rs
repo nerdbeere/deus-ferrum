@@ -172,7 +172,7 @@ fn the_list_shows_open_rooms_and_says_when_they_play() {
         skill: Skill::Hard,
     });
     open.lobby(|lobby| lobby.slots.len() == 2);
-    open.change(LobbyChange::Start);
+    open.change(LobbyChange::StartNow);
     open.lobby(|lobby| lobby.is_playing);
     std::thread::sleep(Duration::from_millis(100));
     let list = list_rooms(online.address).unwrap().list;
@@ -243,7 +243,7 @@ fn after_a_lost_connection_the_player_goes_on_with_the_same_commander() {
     ben.change(LobbyChange::Commander { slot: 1, commander });
     let is_ready = |lobby: &Lobby| lobby.slots.len() == 3 && lobby.slots[1].commander == commander;
     anna.lobby(is_ready);
-    anna.change(LobbyChange::Start);
+    anna.change(LobbyChange::StartNow);
     let (mut hers, mut his) = (Known::default(), Known::default());
     let before = ben.play(&mut his, 40).commander.unwrap();
     anna.play(&mut hers, 40);
@@ -417,7 +417,7 @@ fn who_is_kicked_from_a_match_cannot_return_to_it() {
         team: 1,
         skill: Skill::Hard,
     });
-    anna.change(LobbyChange::Start);
+    anna.change(LobbyChange::StartNow);
     assert!(sees(&online, "\"is_playing\":true"));
     let kick = format!("POST /rooms/{}/kick/{}", anna.code, anna.you);
     assert!(ask(&online, &kick, FROM_PAGE).starts_with("HTTP/1.1 204"));
@@ -503,7 +503,7 @@ mod updates {
             skill: Skill::Hard,
         });
         player.lobby(|lobby| lobby.slots.len() == 2);
-        player.change(LobbyChange::Start);
+        player.change(LobbyChange::StartNow);
         player.play(&mut Known::default(), 5);
         player
     }
@@ -557,7 +557,7 @@ mod updates {
 
         // Back in the lobby there is no next match.
         anna.change(LobbyChange::BackToLobby);
-        anna.change(LobbyChange::Start);
+        anna.change(LobbyChange::StartNow);
         assert!(last_word(&mut anna).unwrap().contains("Restart"));
         assert!(ends(&old));
         assert!(opens(&new, NEWER));

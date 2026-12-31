@@ -28,6 +28,8 @@ const DEFAULTS := {
 	## Times 32 pixels.
 	"display/cursor_size": 1.5,
 	"display/show_stats": false,
+	## The damage of the own commander.
+	"display/damage_numbers": true,
 	"sound/master": 0.8,
 	"sound/world": 0.8,
 	"sound/interface": 0.7,

@@ -628,8 +628,8 @@ msgstr "Fügt Bots hinzu, bis beide Seiten gleich groß sind. Bots machen Platz,
 msgid "Start"
 msgstr "Starten"
 
-msgid "+ Bot"
-msgstr "+ Bot"
+msgid "+  Add a bot"
+msgstr "+  Bot hinzufügen"
 
 msgid "The host starts"
 msgstr "Der Host startet"
@@ -637,17 +637,17 @@ msgstr "Der Host startet"
 msgid "Both sides need at least one player. Bots count."
 msgstr "Jede Seite braucht mindestens einen Spieler. Bots zählen."
 
-msgid "Waiting for the host."
-msgstr "Du wartest auf den Host."
+msgid "Waiting for the host. After the start, everybody chooses a commander."
+msgstr "Der Host startet das Match. Danach wählen alle einen Kommandanten."
 
-msgid "host"
+msgid "Host"
 msgstr "Host"
 
 msgid "Click for another commander"
 msgstr "Klicke, um den Kommandanten zu wechseln"
 
-msgid "Choose for %s"
-msgstr "Für %s auswählen"
+msgid "Lock in"
+msgstr "Festlegen"
 
 msgid "Switch sides"
 msgstr "Seite wechseln"
@@ -799,11 +799,11 @@ msgstr "Freunde müssen auch den Server %s eingeben."
 msgid "All players see a public game in the list. Only friends with the code can join a private game."
 msgstr "Ein öffentliches Spiel sehen alle in der Liste. Einem privaten Spiel können nur Freunde mit dem Code beitreten."
 
-msgid "When you are ready, start the match."
-msgstr "Starte das Match, wenn du bereit bist."
+msgid "After the start, everybody chooses a commander."
+msgstr "Nach dem Start wählen alle einen Kommandanten."
 
-msgid "When all players are here, start the match."
-msgstr "Starte das Match, wenn alle da sind."
+msgid "Everybody sees everything"
+msgstr "Alle sehen alles"
 
 msgid "%d other player is here."
 msgid_plural "%d other players are here."
@@ -1160,11 +1160,11 @@ msgstr "Feststelltaste"
 
 # ------------------------------------------------------------- selection of commanders
 
-msgid "Change"
-msgstr "Wechseln"
+msgid "Free"
+msgstr "Frei"
 
-msgid "Choose"
-msgstr "Auswählen"
+msgid "Ready"
+msgstr "Bereit"
 
 msgid "Choose your commander"
 msgstr "Wähle deinen Kommandanten"
@@ -1343,20 +1343,20 @@ msgstr "Belagerung"
 msgid "Toll, the Siege Bell"
 msgstr "Toll, die Belagerungsglocke"
 
-msgid "Digs in and outranges everything. Slow, and helpless on the move."
-msgstr "Gräbt sich ein und schießt weiter als alle anderen. Langsam und unterwegs hilflos."
+msgid "In siege mode, it outranges everything. Slow, and helpless on the move."
+msgstr "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und unterwegs hilflos."
 
-msgid "Footing (passive)\nWhen Toll stands still, it digs in within 2 seconds: it reaches much\nfurther and hits harder. Its attacks are strongest against buildings."
-msgstr "Fester Stand (passiv)\nWenn Toll still steht, gräbt sie sich in 2 Sekunden ein: Sie schießt viel\nweiter und trifft härter. Gegen Gebäude sind ihre Angriffe am stärksten."
+msgid "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings."
+msgstr "Belagerungsgeschütz (passiv)\nIhre Angriffe explodieren und richten an Gebäuden zweieinhalbmal\nso viel Schaden an."
 
-msgid "Knell\nA heavy shell with a long way to fall. Hits harder when dug in."
-msgstr "Totenglocke\nEine schwere Granate mit einem langen Fall. Eingegraben trifft sie härter."
+msgid "Knell\nA heavy shell with a long way to fall. Hits harder in siege mode."
+msgstr "Totenglocke\nEine schwere Granate mit einem langen Fall. Im Belagerungsmodus trifft sie härter."
 
 msgid "Peal\nRings its bell: throws enemies back and slows them. Allies who\nhear it stand firm: a third less damage for 5 seconds."
 msgstr "Geläut\nLäutet die Glocke, wirft Feinde zurück und verlangsamt sie. Verbündete,\ndie sie hören, stehen fest: 5 Sekunden lang ein Drittel weniger Schaden."
 
-msgid "Haul\nThrows its anchor and drags itself there. It stands firm at once."
-msgstr "Ankerzug\nWirft ihren Anker und zieht sich dorthin. Sie steht sofort fest."
+msgid "Siege\nStarts or ends the siege mode. Toll cannot move then, but it attacks on its own,\nreaches almost twice as far, hits harder and takes less damage.\nThe spades throw back enemies who are close."
+msgstr "Belagerung\nStartet oder beendet den Belagerungsmodus. Toll kann dann nicht gehen, aber sie greift\nvon selbst an, schießt fast doppelt so weit, trifft härter und erleidet weniger Schaden.\nDie Sporne werfen nahe Feinde zurück."
 
 msgid "Last Hour (ultimate)\nShells rain on an area for 5 seconds, from very far away."
 msgstr "Letzte Stunde (ultimativ)\nGranaten regnen 5 Sekunden lang aus großer Ferne auf ein Gebiet."
@@ -2088,3 +2088,20 @@ msgstr "Diese Teile sind nicht fertig. Sie können sich ändern oder wieder vers
 
 msgid "Adds the campaign to the main menu. The first of three acts is ready to play."
 msgstr "Zeigt die Kampagne im Hauptmenü. Den ersten von drei Akten kannst du spielen."
+
+msgid "The match begins in"
+msgstr "Das Match beginnt in"
+
+msgid "Player"
+msgstr "Spieler"
+
+msgid "Show the damage of your commander"
+msgstr "Schaden deines Kommandanten anzeigen"
+
+msgid "Siege mode"
+msgstr "Belagerungsmodus"
+
+msgid "%d player still chooses"
+msgid_plural "%d players still choose"
+msgstr[0] "%d Spieler wählt noch"
+msgstr[1] "%d Spieler wählen noch"

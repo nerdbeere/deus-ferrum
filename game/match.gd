@@ -77,6 +77,8 @@ var _level := 1
 var _works := 0
 var _sleeper := { "wait": 1.0, "claim": 0.0, "side": 0 }
 var _is_burning_out := false
+var _has_begun := false
+var _has_looked := false
 var _core_alarm := 0.0
 var _clink := 0.0
 var _health := 0.0
@@ -133,6 +135,13 @@ func _ready() -> void:
 	_broken = [sim.is_broken(0), sim.is_broken(1)]
 	_kills = sim.kill_count()
 	_ultimate_wait = sim.cooldown(ULTIMATE)
+	if sim.countdown() <= 0.0:
+		_begin()
+
+
+## The countdown is over.
+func _begin() -> void:
+	_has_begun = true
 	if sim.mission() >= 0:
 		Sounds.play("horn")
 	elif sim.has_cores():
@@ -142,8 +151,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _has_begun and sim.countdown() <= 0.0:
+		_begin()
 	_steer_commander(delta)
-	var is_new_tick := sim.poll()
+	# Nobody has seen the first one yet, and the next one may come after the countdown.
+	var is_new_tick := sim.poll() or not _has_looked
+	_has_looked = true
 	if is_new_tick:
 		_after_tick()
 	var alpha := sim.alpha()
@@ -172,6 +185,7 @@ func _process(delta: float) -> void:
 	_update_aim(alpha)
 	_hud.update(sim, selection, _ability if _mode == Mode.AIM else -1, _mode == Mode.ATTACK, _structure if _mode == Mode.BUILD else -1, delta)
 	_hud.show_names(sim.commander_names(alpha), _camera)
+	_hud.show_moment(sim.countdown(), _camera, delta)
 	_hud.show_view(corners)
 	Sounds.listen_from(_camera)
 	_update_cursor()
@@ -202,6 +216,8 @@ func _after_tick() -> void:
 			_speak("fall")
 	_commander_was_alive = is_alive
 	Sounds.hear(sim.heard(), _camera.focus, sim.unit_position(sim.commander(), 1.0) if is_alive else Vector3.INF)
+	if Settings.read("display/damage_numbers"):
+		_hud.show_hits(sim.hits())
 	_listen_to_body()
 	_report_changes()
 	_hud.watch()

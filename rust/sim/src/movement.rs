@@ -239,6 +239,9 @@ impl World {
         if stats.speed == 0.0 {
             return Decision::go(Vec2::ZERO);
         }
+        if self.is_rooted(i) {
+            return Decision::go(Vec2::ZERO);
+        }
         let p = self.position[i];
         match self.fight_or_move(i, unit) {
             Fight::None => {}
@@ -470,6 +473,9 @@ impl World {
 
     fn accelerate(&mut self) {
         for i in 0..self.units.len() {
+            if self.is_rooted(i) {
+                self.knock[i] = Vec2::ZERO;
+            }
             if self.knock[i] != Vec2::ZERO {
                 self.position[i] += self.knock[i] * DT;
                 self.knock[i] *= 0.86;

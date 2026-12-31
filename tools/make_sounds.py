@@ -316,6 +316,54 @@ def brood_shot():
     return room(mix((even(buzz(0.16, 420, 190, 8)) * decay(0.16, 0.03), 0, 0.5), (ring(0.12, [(2100, 1, 0.012), (3370, 0.5, 0.008)]), 0, 0.35), (thump(0.2, 260, 100, 0.03), 0, 0.7)), 0.35, 0.12)
 
 
+# -------------------------------------------------- the seven commanders: their attacks hit
+# A hit is short and dry, with a hard start and a low body, so that one feels each attack.
+
+
+def blow(top, floor, seconds):
+    """The body of all hits: a fist that lands."""
+    return drive(mix((thump(0.4, top, floor, seconds, 2), 0, 1), (band(noise(0.05), 900, 8000) * decay(0.05, 0.005, 0.0003), 0, 0.5)), 1.6)
+
+
+def kiln_hit():
+    """Hot iron meets cold iron, and sparks fly."""
+    anvil = ring(0.35, [(466, 0.8, 0.05), (741, 0.6, 0.04), (1190, 0.45, 0.03), (2210, 0.3, 0.018)])
+    return room(mix((blow(250, 55, 0.05), 0, 1), (anvil, 0.002, 0.5), (even(crackle(0.3, 260, 1500, 9000)) * decay(0.3, 0.05), 0.01, 0.3)), 0.35, 0.1)
+
+
+def barrow_hit():
+    """A heavy load of scrap lands."""
+    return room(mix((blow(170, 42, 0.07), 0, 1), (even(scrap(0.10, 8, 240, 1300, 0.04)), 0, 0.75)), 0.4, 0.12)
+
+
+def shrike_hit():
+    """A blade goes in."""
+    edge = ring(0.3, [(2350, 0.7, 0.03), (3520, 0.5, 0.022), (5230, 0.3, 0.012)])
+    return room(mix((blow(320, 70, 0.035), 0, 0.95), (edge, 0, 0.45), (even(whoosh(0.12, 6000, 1200, 0.1)), 0, 0.4)), 0.3, 0.1)
+
+
+def paragon_hit():
+    """A hammer strikes a gong."""
+    return room(mix((blow(230, 62, 0.05), 0, 1), (bell(0.6, 587, 0.09), 0, 0.5)), 0.6, 0.18)
+
+
+def tempest_hit():
+    """The bolt strikes."""
+    return room(mix((blow(280, 66, 0.04), 0, 0.85), (even(arc(0.16, 190)) * decay(0.16, 0.03, 0.0005), 0, 0.75)), 0.35, 0.12)
+
+
+def toll_hit():
+    """A shell as heavy as a bell comes down."""
+    roar = band(noise(0.7), 70, 1300) * decay(0.7, 0.09)
+    return room(drive(mix((thump(0.9, 130, 30, 0.13, 3), 0, 1), (roar, 0, 0.8), (even(scrap(0.12, 6, 200, 900, 0.05)), 0.03, 0.35)), 1.6), 0.9, 0.2, 2600)
+
+
+def brood_hit():
+    """Three stings, close together."""
+    sting = mix((ring(0.09, [(2700, 1, 0.009), (4100, 0.5, 0.006)]), 0, 0.5), (thump(0.12, 300, 95, 0.02), 0, 0.9))
+    return room(mix((sting, 0, 1), (sting, 0.035, 0.8), (sting, 0.065, 0.65)), 0.3, 0.1)
+
+
 # -------------------------------------------------- the seven commanders: their abilities
 
 
@@ -447,7 +495,7 @@ def toll_2():
 
 
 def toll_3():
-    """Haul: the anchor bites, the chain pulls."""
+    """Siege: the spades go into the ground, and chains pull them tight."""
     return room(mix((even(chain(0.8, 21, 420, 1500)), 0, 0.7), (even(band(buzz(0.8, 48, 92, 20, 0.6), 50, 1000)) * swell(0.8, 0.3, 0.2), 0, 0.6), (thump(0.5, 130, 38, 0.12), 0.72, 1)), 0.7, 0.18)
 
 
@@ -586,6 +634,11 @@ def place():
 # ------------------------------------------------------------------- announcements
 
 
+def count():
+    """One of the last seconds before a match: a hammer on a hollow shield."""
+    return room(mix((thump(0.5, 160, 52, 0.09), 0, 1), (bell(0.8, 196, 0.12), 0, 0.45)), 0.9, 0.25)
+
+
 def horn():
     """War horn: the next wave sets out."""
     t = time(2.4)
@@ -675,6 +728,9 @@ SOUNDS = {
     "kiln_shot": (kiln_shot, 0.8), "barrow_shot": (barrow_shot, 0.8), "shrike_shot": (shrike_shot, 0.7),
     "paragon_shot": (paragon_shot, 0.75), "tempest_shot": (tempest_shot, 0.65), "toll_shot": (toll_shot, 0.9),
     "brood_shot": (brood_shot, 0.6),
+    "kiln_hit": (kiln_hit, 0.85), "barrow_hit": (barrow_hit, 0.85), "shrike_hit": (shrike_hit, 0.8),
+    "paragon_hit": (paragon_hit, 0.8), "tempest_hit": (tempest_hit, 0.75), "toll_hit": (toll_hit, 0.95),
+    "brood_hit": (brood_hit, 0.7), "count": (count, 0.6),
     "kiln_1": (kiln_1, 0.85), "kiln_2": (kiln_2, 0.8), "kiln_3": (kiln_3, 0.85), "kiln_4": (kiln_4, 0.85),
     "barrow_1": (barrow_1, 0.8), "barrow_2": (barrow_2, 0.8), "barrow_3": (barrow_3, 0.85), "barrow_4": (barrow_4, 0.9),
     "shrike_1": (shrike_1, 0.8), "shrike_2": (shrike_2, 0.7), "shrike_3": (shrike_3, 0.8), "shrike_4": (shrike_4, 0.85),
@@ -696,7 +752,8 @@ LOOPS = ("ambience", "war")
 # Heard all the time, so in several versions.
 OFTEN = ("gun", "cannon", "rocket", "salvo", "beam", "hit", "blast", "barrage", "crash_small", "crash",
          "explosion", "explosion_big", "giant_step", "hurt",
-         "kiln_shot", "barrow_shot", "shrike_shot", "paragon_shot", "tempest_shot", "toll_shot", "brood_shot")
+         "kiln_shot", "barrow_shot", "shrike_shot", "paragon_shot", "tempest_shot", "toll_shot", "brood_shot",
+         "kiln_hit", "barrow_hit", "shrike_hit", "paragon_hit", "tempest_hit", "toll_hit", "brood_hit")
 
 
 def save(name, signal, peak):

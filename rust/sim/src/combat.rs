@@ -14,6 +14,7 @@ use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
 use crate::timing::Phase;
 use crate::toll::AGAINST_BUILDINGS;
+use crate::view::{Hit, Spot3};
 use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
@@ -34,8 +35,10 @@ const HIT_CELL: f32 = 3.0;
 const TARGET_CELL: f32 = 8.0;
 const BUILDING_HEIGHT: f32 = 5.0;
 pub const COMMANDER_REGENERATION: f32 = 40.0;
-/// Time from the decision to attack until the shot leaves. Moving away cancels it.
-const ATTACK_WINDUP: f32 = 0.1;
+/// An attack that has begun still reaches a target that steps back this far, in meters.
+const WINDUP_LEEWAY: f32 = 2.5;
+/// A commander's shot flies at least this long, so that everybody sees it.
+const SHORTEST_FLIGHT: f32 = 0.1;
 /// Reload factor of units fired up by their commander.
 pub(crate) const STOKED_FIRE: f32 = 1.5;
 pub(crate) const MELTDOWN_FIRE: f32 = 2.0;
@@ -99,6 +102,14 @@ impl Gun {
             cold_from: 0,
         }
     }
+
+    /// An attack that does not leave costs no time.
+    fn cancel_windup(&mut self) {
+        if self.windup > 0.0 {
+            self.windup = 0.0;
+            self.reload = 0.0;
+        }
+    }
 }
 
 /// What a projectile looks like.
@@ -152,6 +163,8 @@ pub struct Projectile {
     /// Enemies that lightning goes on to.
     jumps: u8,
     cause: Cause,
+    /// It is at its target, and hits in the next tick.
+    has_arrived: bool,
 }
 
 impl Projectile {
@@ -172,6 +185,7 @@ impl Projectile {
             power: 1.0,
             jumps: 0,
             cause: Cause::NOBODY,
+            has_arrived: false,
         }
     }
 }
@@ -230,7 +244,7 @@ pub enum EffectKind {
     Spark,
     Static,
     Discharge,
-    // Toll: the hit of a shell, the bell, the trail of the anchor.
+    // Toll: the hit of a shell, the bell, the dust when it ends its siege mode.
     Knell,
     Peal,
     Drag,
@@ -240,6 +254,32 @@ pub enum EffectKind {
     Hatch,
     Clutch,
     Skitter,
+    // Toll: the spades of its siege mode hit the ground.
+    Plant,
+    // The attacks of the commanders hit.
+    KilnHit,
+    BarrowHit,
+    ShrikeHit,
+    ParagonHit,
+    TempestHit,
+    TollHit,
+    BroodHit,
+}
+
+impl Look {
+    /// The effect where a shot that follows its target hits.
+    fn strike(self) -> EffectKind {
+        match self {
+            Look::Ingot | Look::HotIngot => EffectKind::KilnHit,
+            Look::Scrap => EffectKind::BarrowHit,
+            Look::Thorn => EffectKind::ShrikeHit,
+            Look::Verse => EffectKind::ParagonHit,
+            Look::Spark => EffectKind::TempestHit,
+            Look::Bell => EffectKind::TollHit,
+            Look::Sting => EffectKind::BroodHit,
+            _ => EffectKind::Impact,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -255,7 +295,14 @@ pub struct Effect {
 impl EffectKind {
     pub fn duration(self) -> f32 {
         match self {
-            EffectKind::Impact => 0.2,
+            EffectKind::Impact
+            | EffectKind::KilnHit
+            | EffectKind::BarrowHit
+            | EffectKind::ShrikeHit
+            | EffectKind::ParagonHit
+            | EffectKind::TempestHit
+            | EffectKind::TollHit
+            | EffectKind::BroodHit => 0.2,
             EffectKind::Explosion => 0.75,
             EffectKind::Death => 1.3,
             EffectKind::Stoke => 0.7,
@@ -282,7 +329,7 @@ impl EffectKind {
             | EffectKind::Static => 1.0,
             EffectKind::Pounce | EffectKind::Peal | EffectKind::Miracle | EffectKind::Clutch => 1.2,
             EffectKind::Verdict => 1.3,
-            EffectKind::Avalanche | EffectKind::Knell => 1.5,
+            EffectKind::Avalanche | EffectKind::Knell | EffectKind::Plant => 1.5,
             EffectKind::Wall => 1.6,
         }
     }
@@ -444,6 +491,7 @@ impl World {
         for i in 0..self.units.len() {
             self.update_gun(i);
         }
+        self.show_windups();
         self.timing.end(Phase::Guns);
         self.fly_projectiles();
         self.fly_slags();
@@ -611,6 +659,11 @@ impl World {
             rate *= self.drone_rate(owner);
         }
         self.units[i].gun.reload -= DT * rate;
+        if kind.is_commander() {
+            // Time does not add up, but a part of a tick must not get lost, or the rhythm
+            // would limp.
+            self.units[i].gun.reload = self.units[i].gun.reload.max(-DT * rate);
+        }
 
         let p = self.position[i];
         if let Some(spot) = self.units[i].gun.ground {
@@ -625,7 +678,8 @@ impl World {
         }
         if kind.is_commander() {
             let hero = &self.players[owner].hero;
-            if hero.recall > 0.0 || !hero.auto_attack && !hero.is_engaged {
+            let is_ready = hero.auto_attack || hero.is_engaged || hero.is_sieging;
+            if hero.recall > 0.0 || !is_ready {
                 target = None;
             }
         }
@@ -634,7 +688,7 @@ impl World {
             let gun = &mut self.units[i].gun;
             gun.in_range = false;
             gun.blocked = 0;
-            gun.windup = 0.0;
+            gun.cancel_windup();
             turn_gun(gun, heading, if kind.is_commander() { 100.0 } else { 0.4 });
             return;
         };
@@ -656,27 +710,41 @@ impl World {
         let is_dashing = self.is_dashing(owner);
         let range = self.weapon_range(i, weapon);
         let gun = &mut self.units[i].gun;
-        let in_range = edge <= range && distance >= weapon.min_range && gun.in_sight;
+        let leeway = if gun.windup > 0.0 { WINDUP_LEEWAY } else { 0.0 };
+        let in_range = edge <= range + leeway && distance >= weapon.min_range && gun.in_sight;
         gun.in_range = in_range;
         if kind.is_commander() {
-            // Attacks need a stand, and walking away cancels them.
-            if self.desired[i] != Vec2::ZERO || is_dashing {
-                gun.windup = 0.0;
+            // Attacks need a stand. Walking away cancels them, except in the very last moment,
+            // and that costs nothing. After the shot, the commander can walk at once.
+            let (step, whole) = (DT * rate, kind.attack_windup() - 1e-3);
+            let is_leaving = gun.windup > 0.0 && gun.windup + step >= whole;
+            if (self.desired[i] != Vec2::ZERO || is_dashing) && !is_leaving {
+                gun.cancel_windup();
                 turn_gun(gun, self.heading[i], 100.0);
                 return;
             }
             turn_gun(gun, (ahead - p).to_angle(), 100.0);
-            if in_range && gun.reload <= 0.0 {
-                gun.windup += DT;
-                if gun.windup < ATTACK_WINDUP {
+            if !in_range {
+                gun.cancel_windup();
+                return;
+            }
+            if gun.windup == 0.0 {
+                if gun.reload > 0.0 {
                     return;
                 }
-                gun.windup = 0.0;
+                // The time until the next attack counts from here.
+                gun.reload += weapon.reload;
             }
+            gun.windup += step;
+            if gun.windup < whole {
+                return;
+            }
+            gun.windup = 0.0;
         }
         turn_gun(gun, (ahead - p).to_angle(), 1.0);
         let error = wrap_angle((ahead - p).to_angle() - gun.aim).abs();
-        if !in_range || gun.reload > 0.0 || error > AIM_TOLERANCE {
+        let is_loaded = kind.is_commander() || gun.reload <= 0.0;
+        if !in_range || !is_loaded || error > AIM_TOLERANCE {
             return;
         }
 
@@ -706,11 +774,48 @@ impl World {
             }
             gun.blocked = 0;
         }
-        self.units[i].gun.reload = weapon.reload * (1.0 + 0.05 * self.combat.random());
+        if !kind.is_commander() {
+            self.units[i].gun.reload = weapon.reload * (1.0 + 0.05 * self.combat.random());
+        }
         self.shoot(i, weapon, muzzle, goal);
         if kind.is_commander() && self.bodies[target].kind.is_commander() {
             self.call_wave(target, i);
         }
+    }
+
+    /// How far the windups are, for the models of the commanders.
+    fn show_windups(&mut self) {
+        for player in 0..self.players.len() {
+            let commander = self.players[player].commander.and_then(|id| self.find(id));
+            let windup = commander.map_or(0.0, |i| {
+                self.units[i].gun.windup / self.bodies[i].kind.attack_windup()
+            });
+            self.players[player].hero.windup = windup.min(1.0);
+        }
+    }
+
+    /// Whom the commander of this player attacks, or walks to in order to attack.
+    pub(crate) fn attacked_by(&self, player: usize) -> Option<UnitId> {
+        let i = self.find(self.players[player].commander?)?;
+        let unit = &self.units[i];
+        if let Some(Stance::Hunt(id)) = unit.orders.front().map(|order| order.stance) {
+            return Some(id);
+        }
+        let reload = self.bodies[i].kind.stats().weapon.as_ref()?.reload;
+        let is_attacking =
+            unit.gun.windup > 0.0 || self.players[player].hero.since_attack < reload + 0.2;
+        unit.gun
+            .target
+            .filter(|_| is_attacking && unit.gun.in_range)
+    }
+
+    /// The hardest hits of this player's commander in this tick.
+    pub(crate) fn hits_of(&self, player: usize, most: usize) -> Vec<Hit> {
+        let mine = self.hits.iter().filter(|(by, _)| *by as usize == player);
+        let mut mine: Vec<Hit> = mine.map(|&(_, hit)| hit).collect();
+        mine.sort_by(|a, b| b.amount.total_cmp(&a.amount));
+        mine.truncate(most);
+        mine
     }
 
     /// Artillery with an area to attack but nothing to see in it.
@@ -730,11 +835,11 @@ impl World {
         }
     }
 
-    /// Longer for a commander that stands firm.
+    /// Longer for a commander in siege mode.
     pub(crate) fn weapon_range(&self, i: usize, weapon: &Weapon) -> f32 {
         let body = &self.bodies[i];
         if body.kind.is_commander() {
-            weapon.range * self.players[body.owner as usize].hero.anchored_reach()
+            weapon.range * self.players[body.owner as usize].hero.siege_reach()
         } else {
             weapon.range
         }
@@ -905,18 +1010,22 @@ impl World {
                 _ => ARMY,
             },
             is_bastion,
+            is_burst: false,
         };
-        self.combat.effects.push(Effect {
-            kind: EffectKind::Muzzle,
-            position: tip,
-            size: if is_bastion {
-                2.2
-            } else {
-                0.3 + weapon.splash * 0.12
-            },
-            team,
-            age: 0.0,
-        });
+        // Clients know themselves when a commander attacks.
+        if cause.part != ATTACK {
+            self.combat.effects.push(Effect {
+                kind: EffectKind::Muzzle,
+                position: tip,
+                size: if is_bastion {
+                    2.2
+                } else {
+                    0.3 + weapon.splash * 0.12
+                },
+                team,
+                age: 0.0,
+            });
+        }
         let mut power = self.tier_bonus(i, crate::works::TIER_DAMAGE);
         if cause.part == ARMY && self.bodies[i].kind.is_mobile() {
             power *= self.steel[team as usize];
@@ -985,7 +1094,9 @@ impl World {
                     _ if hero.meltdown > 0.0 => Look::HotIngot,
                     _ => Look::Ingot,
                 };
-                ((goal - tip).normalize_or(Vec3::X) * speed, 0.0, 5.0, look)
+                let way = goal - tip;
+                let speed = speed.min(way.length() / SHORTEST_FLIGHT).max(10.0);
+                (way.normalize_or(Vec3::X) * speed, 0.0, 5.0, look)
             }
             Flight::Arc(speed) => {
                 let time = distance / speed;
@@ -1008,6 +1119,7 @@ impl World {
             power,
             jumps,
             cause,
+            has_arrived: false,
         });
     }
 
@@ -1074,8 +1186,18 @@ impl World {
         let way = goal - shot.position;
         let speed = shot.velocity.length();
         shot.velocity = way.normalize_or(Vec3::X) * speed;
-        if way.length() > speed * DT + self.bodies[target].radius {
-            shot.position += shot.velocity * DT;
+        // It ends at the side that it came from, not in the middle.
+        let skin = (self.bodies[target].radius * 0.5).min(0.9);
+        let goal = goal - shot.velocity.normalize_or(Vec3::X) * skin;
+        if !shot.has_arrived {
+            // The last step ends exactly at the target. The hit follows one tick later, so that
+            // everybody sees the shot arrive.
+            shot.has_arrived = shot.position.distance(goal) <= speed * DT;
+            if shot.has_arrived {
+                shot.position = goal;
+            } else {
+                shot.position += shot.velocity * DT;
+            }
             if shot.look == Look::Judgement {
                 self.combat.effects.push(Effect {
                     kind: EffectKind::Ember,
@@ -1091,15 +1213,16 @@ impl World {
         if shot.look == Look::Bell && !self.bodies[target].kind.is_mobile() {
             power *= AGAINST_BUILDINGS;
         }
-        self.hit(
-            goal,
-            Some(target as u32),
-            shot.weapon,
-            power,
-            shot.team,
-            shot.cause,
-        );
         let damage = shot.weapon.damage * power;
+        self.combat.damage.push((target as u32, damage, shot.cause));
+        self.combat.effects.push(Effect {
+            kind: shot.look.strike(),
+            position: goal,
+            // Stronger attacks hit with more of a show.
+            size: shot.power.sqrt().clamp(0.9, 1.9),
+            team: shot.team,
+            age: 0.0,
+        });
         if shot.jumps > 0 {
             self.jump(target, shot.jumps, damage, shot.cause);
         }
@@ -1112,6 +1235,10 @@ impl World {
             _ => None,
         };
         if let Some((radius, damage)) = burst {
+            let cause = Cause {
+                is_burst: true,
+                ..shot.cause
+            };
             let mut hits = std::mem::take(&mut self.combat.damage);
             for near in self.combat.near_line(q, q, radius) {
                 let edge = near.position.distance(q) - near.radius;
@@ -1122,7 +1249,7 @@ impl World {
                     && edge < radius
                     && !is_spared
                 {
-                    hits.push((near.unit, damage, shot.cause));
+                    hits.push((near.unit, damage, cause));
                 }
             }
             self.combat.damage = hits;
@@ -1192,7 +1319,47 @@ impl World {
         });
     }
 
+    /// What a commander takes from this much damage of a unit. The works do not count, and with
+    /// every level it withstands units better. Otherwise it could go nowhere near the waves of
+    /// a long match.
+    fn withstood(&self, victim: usize, amount: f32, cause: Cause) -> f32 {
+        let is_unit = cause.part == ARMY && !cause.is_bastion;
+        match self.players.get(cause.player as usize) {
+            Some(attacker) if is_unit && self.is_lanes => {
+                let owner = &self.players[self.bodies[victim].owner as usize];
+                amount / self.steel[attacker.team as usize] * owner.progress.against_units()
+            }
+            _ => amount,
+        }
+    }
+
+    /// Remember what a commander hit, for the numbers that its player sees.
+    fn note_hit(&mut self, unit: usize, amount: f32, cause: Cause) {
+        let body = &self.bodies[unit];
+        let is_attack = cause.part == ATTACK;
+        // Abilities and bursts hit so many units that numbers for all of them would hide the
+        // fight.
+        let counts =
+            is_attack && !cause.is_burst || body.kind.is_commander() || body.kind == Kind::Colossus;
+        let player = self.players.get(cause.player as usize);
+        if !counts || cause.part > ATTACK || player.is_none_or(|p| p.team == body.team) {
+            return;
+        }
+        let p = self.position[unit];
+        let top = self.level[unit] + body.kind.stats().height;
+        self.hits.push((
+            cause.player,
+            Hit {
+                unit: self.ids[unit],
+                place: Spot3::new(Vec3::new(p.x, top, p.y)),
+                amount,
+                is_attack,
+            },
+        ));
+    }
+
     fn apply_damage(&mut self) {
+        self.hits.clear();
         let mut damage = std::mem::take(&mut self.combat.damage);
         let mut dead = Vec::new();
         for (unit, amount, cause) in damage.drain(..) {
@@ -1208,7 +1375,7 @@ impl World {
             let was_alive = self.units[unit].health > 0.0;
             let kind = self.bodies[unit].kind;
             let is_crowd = self.is_lanes && kind.is_mobile() && !kind.is_commander();
-            // Not against commanders, or nobody could stop the waves of a long match.
+            // Commanders have their own rule, see `withstood`.
             let amount = if is_crowd && kind != Kind::Drone && cause.part == ARMY {
                 amount / self.steel[self.bodies[unit].team as usize]
             } else {
@@ -1216,6 +1383,8 @@ impl World {
             };
             let amount = if is_crowd && cause.is_ability() {
                 amount * self.against_waves(cause)
+            } else if kind.is_commander() {
+                self.withstood(unit, amount, cause)
             } else {
                 amount
             };
@@ -1229,6 +1398,9 @@ impl World {
             } else {
                 amount
             };
+            if was_alive {
+                self.note_hit(unit, amount, cause);
+            }
             let left = self.units[unit].health.max(0.0);
             self.record_damage(cause, unit, amount.min(left));
             self.units[unit].health -= amount;

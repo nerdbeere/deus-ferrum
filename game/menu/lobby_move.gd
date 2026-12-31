@@ -63,10 +63,8 @@ func _prepare(lobby: Dictionary) -> void:
 	_next.set_map(_old.map)
 	_next.set_fog(_old.fog)
 	_next.set_team(place, _me.team)
-	_next.set_commander(place, _me.commander)
 	for i in _bots.size():
 		_next.add_bot(_bots[i].team, _bots[i].skill)
-		_next.set_commander(lobby.slots.size() + i, _bots[i].commander)
 
 
 ## A person can join a LAN game immediately. Thus the new lobby can have more people.
@@ -74,7 +72,7 @@ func _is_like_before(lobby: Dictionary) -> bool:
 	var me := _own_slot(lobby)
 	return (
 		lobby.map == _old.map and lobby.fog == _old.fog
-		and me.team == _me.team and me.commander == _me.commander
+		and me.team == _me.team
 		and lobby.slots.size() > _bots.size()
 	)
 

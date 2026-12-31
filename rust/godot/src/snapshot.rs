@@ -1,11 +1,12 @@
 //! Turns what the client knows about a tick into buffers that Godot only has to upload.
 
+use crate::attacks::{self, Attacks};
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{EffectView, Known, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, Ground, Kill, Kind, Look, MAX_WARMTH, MissionView, SLEEPER_RADIUS, SleeperView,
-    UnitId, VISION_CELL, ZoneKind, climb, max_tier,
+    DT, EffectKind, Ground, Kill, Kind, Look, MAX_WARMTH, MissionView, SIEGE_RANGE, SLEEPER_RADIUS,
+    SleeperView, UnitId, VISION_CELL, ZoneKind, climb, max_tier,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -53,6 +54,7 @@ const MARK_SECONDS: f32 = 7.0;
 /// Kinds of areas on the ground, after the kinds of `ZoneKind`. See `zone.gdshader`.
 const REACH: f32 = 9.0;
 const SLEEPER: f32 = 10.0;
+const SIEGE: f32 = 11.0;
 const BALL_LIGHT: f32 = 31.0;
 const WAVES: f32 = 32.0;
 const MARKS: f32 = 256.0;
@@ -155,6 +157,10 @@ pub const COMMANDER_SHOT: u8 = 200;
 /// The same for its four abilities.
 pub const COMMANDER_CAST: u8 = COMMANDER_SHOT + 1;
 pub const GIANT_STEP: u8 = COMMANDER_SHOT - 1;
+/// An attack of a commander hits. Its size is the kind of the commander, plus `OWN_HIT` if it is
+/// the own one.
+pub const COMMANDER_HIT: u8 = COMMANDER_SHOT - 2;
+pub const OWN_HIT: f32 = 100.0;
 
 impl Snapshot {
     pub fn unit(&self, id: UnitId) -> Option<&UnitState> {
@@ -193,7 +199,7 @@ struct Puff {
 /// How the pieces of an ability move. See `spell.gdshader`.
 #[derive(Clone, Copy, PartialEq)]
 #[repr(u8)]
-enum Motion {
+pub(crate) enum Motion {
     /// Damage: the pieces fly away from the center.
     Burst,
     /// Help: signs rise around the commander.
@@ -212,6 +218,8 @@ enum Motion {
     Wall,
     /// The pieces fly around the edge.
     Storm,
+    /// An attack hits: the pieces fly on in the direction of the shot.
+    Strike,
 }
 
 /// The commander of an ability, and how its pieces move.
@@ -235,6 +243,7 @@ fn spell(kind: EffectKind) -> Option<(Kind, Motion)> {
         EffectKind::Static | EffectKind::Discharge => (Kind::Tempest, Motion::Burst),
         EffectKind::Knell | EffectKind::Peal => (Kind::Toll, Motion::Burst),
         EffectKind::Drag => (Kind::Toll, Motion::Trail),
+        EffectKind::Plant => (Kind::Toll, Motion::Burst),
         EffectKind::Swarm => (Kind::Brood, Motion::Inward),
         EffectKind::Dive | EffectKind::Skitter => (Kind::Brood, Motion::Burst),
         EffectKind::Hatch => (Kind::Brood, Motion::Hit),
@@ -271,7 +280,7 @@ fn noise(kind: EffectKind) -> (EffectKind, f32) {
 }
 
 /// Number of a commander in `spells.gdshaderinc`.
-fn saint_index(saint: Kind) -> f32 {
+pub(crate) fn saint_index(saint: Kind) -> f32 {
     match saint {
         Kind::Barrow => 1.0,
         Kind::Shrike => 2.0,
@@ -284,7 +293,7 @@ fn saint_index(saint: Kind) -> f32 {
 }
 
 /// The colors of `spells.gdshaderinc`, brighter for thin lines.
-fn saint_glow(saint: Kind) -> Vec3 {
+pub(crate) fn saint_glow(saint: Kind) -> Vec3 {
     match saint {
         Kind::Barrow => Vec3::new(1.1, 0.8, 0.48),
         Kind::Shrike => Vec3::new(1.7, 0.08, 0.12),
@@ -296,16 +305,16 @@ fn saint_glow(saint: Kind) -> Vec3 {
     }
 }
 
-fn spell_code(saint: Kind, motion: Motion) -> f32 {
+pub(crate) fn spell_code(saint: Kind, motion: Motion) -> f32 {
     motion as u8 as f32 * 16.0 + saint_index(saint)
 }
 
-fn seed(at: Vec3) -> f32 {
+pub(crate) fn seed(at: Vec3) -> f32 {
     (at.x * 12.99 + at.z * 78.23).fract().abs()
 }
 
 /// A random number from -1 to 1 for each input.
-fn jitter(number: u32) -> f32 {
+pub(crate) fn jitter(number: u32) -> f32 {
     let mut n = number.wrapping_mul(0x9E37_79B1);
     n ^= n >> 15;
     n = n.wrapping_mul(0x85EB_CA77);
@@ -351,6 +360,9 @@ pub struct SnapshotMaker {
     muzzles: HashSet<(i32, i32)>,
     /// Feet of giants that touch the ground in this tick.
     steps: Vec<Vec3>,
+    attacks: Attacks,
+    /// At the first look, everything is there at once. Nothing fades in.
+    is_first: bool,
 }
 
 /// Half a step in meters. The unit meshes use the same values.
@@ -395,7 +407,7 @@ fn emission(is_friendly: bool) -> Vec3 {
 }
 
 /// `axes` are the scaled basis vectors; `motion` is the way back to the last tick.
-fn push(
+pub(crate) fn push(
     out: &mut Vec<f32>,
     axes: [Vec3; 3],
     position: Vec3,
@@ -414,9 +426,9 @@ fn push(
 }
 
 /// Molten metal, whatever the team.
-const FIRE: Vec3 = Vec3::new(1.7, 0.55, 0.08);
+pub(crate) const FIRE: Vec3 = Vec3::new(1.7, 0.55, 0.08);
 /// Scrap in flight, still warm.
-const STEEL: Vec3 = Vec3::new(0.95, 0.72, 0.5);
+pub(crate) const STEEL: Vec3 = Vec3::new(0.95, 0.72, 0.5);
 /// Smoke from the chimneys of Kiln. This number is free in `burst.gdshader`.
 const SMOKE: f32 = 9.0;
 /// Height of a ball of lightning above the ground.
@@ -424,7 +436,7 @@ const BALL_HEIGHT: f32 = 2.4;
 /// Lightning changes its line after this number of ticks.
 const FLICKER: u32 = 2;
 
-fn uniform(scale: f32) -> [Vec3; 3] {
+pub(crate) fn uniform(scale: f32) -> [Vec3; 3] {
     [Vec3::X * scale, Vec3::Y * scale, Vec3::Z * scale]
 }
 
@@ -434,7 +446,7 @@ fn flat(radius: f32) -> [Vec3; 3] {
 }
 
 /// Axes of something long and thin that points along `direction`.
-fn along(direction: Vec3, length: f32, width: f32) -> [Vec3; 3] {
+pub(crate) fn along(direction: Vec3, length: f32, width: f32) -> [Vec3; 3] {
     let x = direction.normalize_or(Vec3::X);
     let z = x.cross(Vec3::Y).normalize_or(Vec3::Z);
     [x * length, z.cross(x) * width, z * width]
@@ -458,6 +470,8 @@ impl SnapshotMaker {
             puffs: VecDeque::new(),
             muzzles: HashSet::new(),
             steps: Vec::new(),
+            attacks: Attacks::default(),
+            is_first: true,
         }
     }
 
@@ -479,6 +493,7 @@ impl SnapshotMaker {
     ) -> Snapshot {
         let mut buffers: [Vec<f32>; BUFFERS] = std::array::from_fn(|_| Vec::new());
         self.find_muzzles(known);
+        self.attacks.update(known, &self.ground, self.team, me);
         self.steps.clear();
         let mut units = Vec::with_capacity(known.units.len());
         let highest = known.units.iter().map(|unit| unit.id).max();
@@ -522,6 +537,19 @@ impl SnapshotMaker {
         buffers[ICONS] = icons;
 
         self.shots(known, &mut buffers);
+        self.attacks.draw(&mut buffers);
+        if let Some(victim) = me.target.and_then(|id| known.unit(id)) {
+            // Whom the own commander attacks.
+            let p = victim.position.get();
+            let last = by_id
+                .get(victim.id as usize)
+                .map(|&k| units[k as usize].previous);
+            let place = Vec3::new(p.x, self.ground.height(p), p.y);
+            let back = last.map_or(Vec3::ZERO, |q| Vec3::new(q.x - p.x, 0.0, q.z - p.y));
+            let axes = uniform(victim.kind.stats().radius * 1.3 + 0.25);
+            let color = [2.2, 0.3, 0.12, 1.0];
+            push(&mut buffers[RINGS], axes, place, color, back, 0.0);
+        }
         self.trails(known, &mut buffers[PUFFS]);
         self.scorch(known, &mut buffers[SCORCHES]);
         // The marks come first, because Godot draws later instances on top.
@@ -539,8 +567,10 @@ impl SnapshotMaker {
         }
         let commander = me.commander;
         let hero = commander.and_then(|id| known.hero(id));
+        let fog = self.fog(known);
+        self.is_first = false;
         Snapshot {
-            fog: self.fog(known),
+            fog,
             due,
             delay,
             tick: known.now.tick,
@@ -581,7 +611,7 @@ impl SnapshotMaker {
             is_reclaiming: commander
                 .is_some_and(|id| known.now.reclaiming.iter().any(|(unit, _)| *unit == id)),
             blips: known.now.blips.iter().map(|blip| blip.get()).collect(),
-            heard: heard(known, &self.ground, &self.steps),
+            heard: heard(known, me, &self.ground, &self.steps),
             me: me.clone(),
         }
     }
@@ -611,6 +641,7 @@ impl SnapshotMaker {
             };
             self.looks.resize(id as usize + 1, new);
         }
+        let is_struck = unit.kind.is_commander() && self.attacks.is_struck(unit.position.get());
         let look = &mut self.looks[id as usize];
         let ground = &self.ground;
         let kind = unit.kind;
@@ -642,7 +673,7 @@ impl SnapshotMaker {
         }
         let walking = (moved / (stats.speed * DT * 0.4).max(1e-3)).min(1.0);
         look.walk += (walking - look.walk) * 0.3;
-        let step = 0.2;
+        let step = if self.is_first { 1.0 } else { 0.2 };
         look.reveal = (look.reveal + if is_visible { step } else { -step }).clamp(0.0, 1.0);
 
         let lift = if kind.flies() {
@@ -698,7 +729,15 @@ impl SnapshotMaker {
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
-            let action = hero.map_or(look.recoil, |hero| (1.0 - hero.since_attack * 4.0).max(0.0));
+            let recoil = hero.map_or(look.recoil, |hero| (1.0 - hero.since_attack * 4.0).max(0.0));
+            let is_rig = hero.is_some() || matches!(kind, Kind::Bastion | Kind::Colossus);
+            // Saints wind up before an attack: 1 to 5. From 6 on, the recoil.
+            let action = match hero {
+                _ if !is_rig => (recoil * 15.0) as u32,
+                _ if recoil > 0.0 => 6 + (recoil * 9.0).round() as u32,
+                Some(hero) if hero.windup > 0 => 1 + hero.windup as u32 * 4 / 15,
+                _ => 0,
+            };
             if kind == Kind::Kiln {
                 let tick = known.now.tick;
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
@@ -728,15 +767,20 @@ impl SnapshotMaker {
                     plume(known.now.tick, top, 1.0, &mut buffers[BURSTS]);
                 }
             }
-            // Commanders get hit all the time, and still have to be recognized.
-            let flash = unit.flash() * if kind.is_commander() { 0.3 } else { 1.0 };
+            // Commanders get hit all the time, and still have to be recognized. Only the attack
+            // of another commander makes them flash.
+            let flash = match unit.flash() {
+                _ if is_struck => 0.9,
+                flash if kind.is_commander() => flash * 0.3,
+                flash => flash,
+            };
             // Small numbers packed into one float; see `unit.gdshader`.
             let packed = (side as u32 & 1)
                 | ((flash * 15.0) as u32) << 1
                 | ((shown * 15.0) as u32) << 5
                 | ((look.walk * 31.0) as u32) << 9
                 | ((heat * 31.0) as u32) << 14
-                | ((action * 15.0) as u32) << 19
+                | action << 19
                 | (side as u32 >> 1) << 23;
             let (aim, old_aim) = (unit.aim(), last.aim());
             let turn = wrap(old_heading - heading);
@@ -1001,6 +1045,10 @@ impl SnapshotMaker {
                 streak(out, position, top, 0.2 * (1.0 - t), color, Vec3::ZERO);
                 continue;
             }
+            // See `Attacks`.
+            if attacks::striker(effect.kind).is_some() {
+                continue;
+            }
             if let Some((saint, motion)) = spell(effect.kind) {
                 let code = spell_code(saint, motion);
                 let piece = [code, seed, is_enemy, duration];
@@ -1161,6 +1209,10 @@ impl SnapshotMaker {
                         }
                     }
                 }
+                Look::Bell => {
+                    puff(place, 0.3, 0.9, 0.5);
+                    puff(place - velocity * DT * 0.5, 0.3, 0.9, 0.5);
+                }
                 _ => {}
             }
         }
@@ -1297,6 +1349,9 @@ impl SnapshotMaker {
             let is_friendly = shot.team == self.team;
             let glow = emission(is_friendly);
             let (place, velocity) = (shot.position.get(), shot.velocity.get());
+            if attacks::draw_shot(shot.look, place, velocity, glow, tick, buffers) {
+                continue;
+            }
             let back = -velocity * DT;
             let ahead = velocity.normalize_or(Vec3::X);
             let side = ahead.cross(Vec3::Y).normalize_or(Vec3::Z);
@@ -1326,8 +1381,6 @@ impl SnapshotMaker {
                     }
                     continue;
                 }
-                Look::Ingot => (0.9, 0.3, FIRE * 1.3),
-                Look::HotIngot => (1.3, 0.5, FIRE * 2.2),
                 Look::Slag => {
                     // Drops behind the shot.
                     for (k, color) in [(1.0, 1.3), (2.0, 0.8), (3.0, 0.45)] {
@@ -1343,7 +1396,6 @@ impl SnapshotMaker {
                     }
                     (2.0, 1.15, FIRE * 2.0)
                 }
-                Look::Scrap => (0.9, 0.42, STEEL),
                 Look::Hook => {
                     // Three claws. They are open at the front.
                     for (way, lift) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)] {
@@ -1359,7 +1411,6 @@ impl SnapshotMaker {
                     }
                     (0.7, 0.4, STEEL * 0.6)
                 }
-                Look::Thorn => (1.6, 0.16, glow * 1.8),
                 Look::Lance => {
                     // The barbs show the width of the hit. A long shaft is behind them.
                     let red = saint_glow(Kind::Shrike);
@@ -1371,7 +1422,6 @@ impl SnapshotMaker {
                     (4.5, 0.36, glow * 1.2 + red * 0.9)
                 }
                 Look::Judgement => (1.7, 0.42, glow * 1.2 + FIRE * 1.4),
-                Look::Verse => (1.2, 0.2, glow * 1.7 + FIRE * 0.4),
                 Look::Decree => {
                     // A row of banners shows the width of the hit.
                     let gold = saint_glow(Kind::Paragon);
@@ -1385,7 +1435,6 @@ impl SnapshotMaker {
                     piece(Vec3::Y * -1.4, Vec3::Y * 2.4, 0.3, gold * 1.2);
                     (2.6, 0.3, glow * 1.3 + gold * 0.4)
                 }
-                Look::Spark => (1.8, 0.14, glow * 2.0 + Vec3::splat(0.4)),
                 Look::Orb => {
                     let p = Vec2::new(place.x, place.z);
                     let ground = self.ground.height(p);
@@ -1406,23 +1455,11 @@ impl SnapshotMaker {
                     push(&mut buffers[ZONES], flat(3.4), below, light, back, 0.5);
                     continue;
                 }
-                Look::Bell => (1.2, 0.5, FIRE * 1.2 + STEEL * 0.5),
-                Look::Sting => (1.0, 0.14, glow * 1.8),
+                // The attacks of commanders, see `attacks::draw_shot`.
+                _ => continue,
             };
             piece(ahead * -length, ahead * length, width, color);
-            if matches!(
-                shot.look,
-                Look::Ingot
-                    | Look::HotIngot
-                    | Look::Judgement
-                    | Look::Verse
-                    | Look::Spark
-                    | Look::Bell
-                    | Look::Sting
-                    | Look::Thorn
-                    | Look::Scrap
-            ) {
-                // The attacks of commanders and bastions leave a line of light.
+            if shot.look == Look::Judgement {
                 let size = (length * 2.0 + 1.6, width * 1.9);
                 tracer(&mut lights, place, velocity, size, color * 0.55);
             }
@@ -1515,6 +1552,16 @@ impl SnapshotMaker {
             return;
         };
         let p = commander.position.get();
+        let siege = known.hero(commander.id).map_or(0.0, |hero| hero.charge);
+        if commander.kind == Kind::Toll && siege > 0.0 {
+            // How far the siege mode reaches.
+            let stats = commander.kind.stats();
+            let range = stats.weapon.as_ref().map_or(0.0, |weapon| weapon.range);
+            let axes = flat(range * (1.0 + SIEGE_RANGE * siege) + stats.radius);
+            let place = Vec3::new(p.x, self.ground.height(p), p.y);
+            let color = [SIEGE, siege, 0.0, 1.0];
+            push(out, axes, place, color, Vec3::ZERO, 0.0);
+        }
         for unit in &known.units {
             if unit.kind != Kind::Bastion || unit.team == self.team {
                 continue;
@@ -1583,17 +1630,18 @@ impl SnapshotMaker {
     /// Smoothed over time, so that the edge of the fog glides instead of jumping.
     fn fog(&mut self, known: &Known) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.sight.len() * 2);
+        let step = if self.is_first { 1.0 } else { 0.2 };
         for (cell, (sight, radar)) in self.sight.iter_mut().zip(&mut self.radar).enumerate() {
             let (sees, has_radar) = known.vision(cell);
-            *sight += (sees as u8 as f32 - *sight) * 0.2;
-            *radar += (has_radar as u8 as f32 - *radar) * 0.2;
+            *sight += (sees as u8 as f32 - *sight) * step;
+            *radar += (has_radar as u8 as f32 - *radar) * step;
             out.extend([(*sight * 255.0) as u8, (*radar * 255.0) as u8]);
         }
         out
     }
 }
 
-fn heard(known: &Known, ground: &Ground, steps: &[Vec3]) -> Vec<(u8, Vec3, f32)> {
+fn heard(known: &Known, me: &PlayerView, ground: &Ground, steps: &[Vec3]) -> Vec<(u8, Vec3, f32)> {
     const NEW: f32 = DT * 1.5;
     let effects = known.now.effects.iter();
     let effects = effects.filter(|effect| effect.age() < NEW && effect.kind != EffectKind::Ember);
@@ -1609,6 +1657,15 @@ fn heard(known: &Known, ground: &Ground, steps: &[Vec3]) -> Vec<(u8, Vec3, f32)>
     };
     let effects = effects.filter(is_plain);
     let effects = effects.map(|e| {
+        let place = e.position.get();
+        if let Some(saint) = attacks::striker(e.kind) {
+            let own = if attacks::is_mine(me, place) {
+                OWN_HIT
+            } else {
+                0.0
+            };
+            return (COMMANDER_HIT, place, saint as u8 as f32 + own);
+        }
         let (kind, size) = noise(e.kind);
         (kind as u8, e.position.get(), e.size() * size)
     });
@@ -1676,7 +1733,13 @@ fn missile(out: &mut Vec<f32>, axes: [Vec3; 3], place: Vec3, glow: Vec3, back: V
 }
 
 /// A line of light behind something fast. `size` is its length and half of its width.
-fn tracer(out: &mut Vec<f32>, place: Vec3, velocity: Vec3, size: (f32, f32), color: Vec3) {
+pub(crate) fn tracer(
+    out: &mut Vec<f32>,
+    place: Vec3,
+    velocity: Vec3,
+    size: (f32, f32),
+    color: Vec3,
+) {
     let ahead = velocity.normalize_or(Vec3::X);
     let axes = along(ahead, size.0 * 0.5, size.1);
     let middle = place - ahead * (size.0 * 0.5 - size.1);
@@ -1685,7 +1748,14 @@ fn tracer(out: &mut Vec<f32>, place: Vec3, velocity: Vec3, size: (f32, f32), col
 }
 
 /// A thin line of light between two places.
-fn streak(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: Vec3, back: Vec3) {
+pub(crate) fn streak(
+    out: &mut Vec<f32>,
+    from: Vec3,
+    to: Vec3,
+    width: f32,
+    color: Vec3,
+    back: Vec3,
+) {
     let way = to - from;
     let axes = along(way, way.length() * 0.5, width);
     let color = [color.x, color.y, color.z, 0.0];
@@ -1693,7 +1763,7 @@ fn streak(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: Vec3, bac
 }
 
 /// Lightning: a line with corners and one short branch.
-fn bolt(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: Vec3, seed: u32) {
+pub(crate) fn bolt(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: Vec3, seed: u32) {
     let way = to - from;
     let length = way.length();
     let count = (length / 1.5).clamp(3.0, 9.0) as u32;

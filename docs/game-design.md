@@ -137,14 +137,14 @@ A hovering engine built around a crystal. It is made against crowds and has to k
 
 ### Toll, the Siege Bell
 
-A bell tower on four legs with a long gun. Dug in, it reaches further than a bastion; on the move it is slow and weak. It has to choose its place, and the enemy has to get there.
+A bell tower on four legs with a long gun. In siege mode, it reaches further than a bastion, but cannot move. On the move it is slow and weak. It has to choose its place, and the enemy has to get there.
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Footing | Standing still, it digs in: it reaches much further and hits harder. Its attacks are strongest against buildings |
+| Passive | Siege Gun | Its attacks burst, and are strongest against buildings |
 | Q | Knell | A heavy shell on an area, with a long way to fall |
 | W | Peal | Rings its bell, which throws enemies back and slows them. Allies who hear it take less damage |
-| E | Haul | Throws its anchor and drags itself there. It stands firm at once |
+| E | Siege | Starts or ends the siege mode: it cannot move, but reaches almost twice as far, hits harder and attacks on its own. The spades throw back who is close |
 | R | Last Hour | Shells rain on an area from very far away |
 
 ### Brood, the Machine Mother
@@ -181,7 +181,7 @@ Each commander type has its own abilities and its own tech tree. All seven can b
 | Barrow | Feeds on wrecks and spends them | Hopper, claw, reclaim |
 | Paragon | Strengthens the army around it | Protection, unit bonuses, miracles |
 | Tempest | Strikes crowds and keeps moving | Charge, area, mobility |
-| Toll | Digs in and outranges | Range, siege, footing |
+| Toll | Digs in and outranges | Range, siege mode |
 | Brood | Fights through its drones | Numbers, drone types, hives |
 | Shrike | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
 

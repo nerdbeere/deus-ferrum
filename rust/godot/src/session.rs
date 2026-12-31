@@ -38,7 +38,8 @@ struct State {
     code: String,
     /// The connection was lost and is being made again.
     is_returning: bool,
-    lobby: Option<Lobby>,
+    /// With the time when it arrived.
+    lobby: Option<(Lobby, Instant)>,
     sender: Option<Arc<Sender>>,
     game: Option<Arc<Running>>,
 }
@@ -50,6 +51,8 @@ pub struct Running {
     latest: Mutex<Arc<Snapshot>>,
     settings: Mutex<ViewSettings>,
     sender: Arc<Sender>,
+    /// The end of the countdown.
+    pub begins: Instant,
 }
 
 impl Running {
@@ -312,11 +315,12 @@ impl Session {
     }
 
     /// Empty while there is none, otherwise: mode, map, fog, is_host, can_start, slots.
+    /// While everybody chooses a commander, `is_choosing` is true.
     /// `code` is empty except on the internet; `is_alone` means that nobody can join.
     #[func]
     fn lobby(&self) -> VarDictionary {
         let state = lock(&self.link.state);
-        let Some(lobby) = &state.lobby else {
+        let Some((lobby, _)) = &state.lobby else {
             return VarDictionary::new();
         };
         let has = |team| lobby.slots.iter().any(|slot| slot.team == team);
@@ -332,6 +336,7 @@ impl Session {
                     "skill": slot.skill as i64,
                     "is_me": slot.client == Some(state.me),
                     "is_host": slot.client == Some(lobby.host),
+                    "is_locked": slot.is_locked,
                 }
             })
             .collect();
@@ -347,9 +352,21 @@ impl Session {
             "is_alone": self.is_alone,
             "mission": lobby.mission.map_or(-1, |mission| mission.id as i64),
             "is_open": lobby.is_open,
+            "is_choosing": lobby.is_choosing,
             "can_start": has(0) && has(1),
             "slots": slots,
         }
+    }
+
+    /// Seconds left to choose a commander, or -1 without a limit.
+    #[func]
+    fn choice_seconds(&self) -> f32 {
+        let state = lock(&self.link.state);
+        let left = state.lobby.as_ref().and_then(|(lobby, arrived)| {
+            let left = lobby.seconds_left? - arrived.elapsed().as_secs_f32();
+            Some(left.max(0.0))
+        });
+        left.unwrap_or(-1.0)
     }
 
     #[func]
@@ -463,9 +480,22 @@ impl Session {
         self.change(LobbyChange::Remove(slot as u8));
     }
 
+    /// Let everybody choose a commander. The match starts after that.
     #[func]
     fn start(&self) {
         self.change(LobbyChange::Start);
+    }
+
+    /// The own commander is final.
+    #[func]
+    fn lock_commander(&self) {
+        self.change(LobbyChange::Lock);
+    }
+
+    /// Without the choice and the countdown, for films and tests.
+    #[func]
+    fn start_now(&self) {
+        self.change(LobbyChange::StartNow);
     }
 
     #[func]
@@ -628,12 +658,13 @@ fn follow(
                     state.game = None;
                     playing = None;
                 }
-                state.lobby = Some(lobby);
+                state.lobby = Some((lobby, arrival));
             }
             ServerMessage::Start(start) => playing = Some(Playing::new(start)),
             ServerMessage::Player(me) => {
                 if let Some(playing) = &mut playing {
                     playing.me = me;
+                    playing.answer();
                 }
             }
             ServerMessage::Team(update) => {
@@ -680,6 +711,22 @@ impl Playing {
         }
     }
 
+    /// Time stands still during the countdown, but what the player buys or learns shows at once.
+    fn answer(&mut self) {
+        let Some(running) = &self.running else {
+            return;
+        };
+        if Instant::now() < running.begins {
+            let latest = running.latest();
+            let settings = lock(&running.settings).clone();
+            let (due, delay) = (latest.due, latest.delay);
+            let snapshot = self
+                .maker
+                .make(&self.known, &self.me, &settings, due, delay);
+            *lock(&running.latest) = Arc::new(snapshot);
+        }
+    }
+
     fn show(&mut self, link: &Link, sender: &Arc<Sender>, arrival: Instant) {
         let (due, delay) = self.playout.arrived(self.known.now.tick, arrival);
         let settings = self.running.as_ref().map(|r| lock(&r.settings).clone());
@@ -694,12 +741,14 @@ impl Playing {
         if let Some(running) = &self.running {
             *lock(&running.latest) = snapshot;
         } else if let Some((start, map)) = self.fresh.take() {
+            let begins = arrival + Duration::from_secs_f32(start.countdown);
             let running = Arc::new(Running {
                 start,
                 map,
                 latest: Mutex::new(snapshot),
                 settings: Mutex::default(),
                 sender: sender.clone(),
+                begins,
             });
             self.running = Some(running.clone());
             let mut state = lock(&link.state);

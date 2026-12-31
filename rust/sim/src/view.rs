@@ -37,7 +37,7 @@ impl Spot2 {
 pub struct Spot3(i32, i16, i32);
 
 impl Spot3 {
-    fn new(p: Vec3) -> Self {
+    pub(crate) fn new(p: Vec3) -> Self {
         let round = |v: f32| (v * 100.0).round();
         Self(round(p.x) as i32, round(p.y) as i16, round(p.z) as i32)
     }
@@ -223,6 +223,8 @@ pub struct HeroView {
     pub shield: f32,
     pub is_melting_down: bool,
     pub since_attack: f32,
+    /// From 0 to 15: how far the windup of its next attack is. 0 without one.
+    pub windup: u8,
     /// Ticks since it used an ability, and which one. Enough for its gesture.
     pub since_cast: u8,
     pub last_cast: u8,
@@ -384,7 +386,24 @@ pub struct PlayerView {
     pub recall: f32,
     /// Levels of the works for bots, tanks and aircraft.
     pub works: [u8; 3],
+    /// What the commander attacks, and what it hit in this tick: the hardest hits first.
+    pub target: Option<UnitId>,
+    pub hits: Vec<Hit>,
 }
+
+/// Damage that a commander did to one unit, to show it as a number.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Hit {
+    pub unit: UnitId,
+    /// Above the head of the unit.
+    pub place: Spot3,
+    pub amount: f32,
+    /// Not by an ability.
+    pub is_attack: bool,
+}
+
+/// More numbers at once would hide the fight.
+const MOST_HITS: usize = 5;
 
 impl PlayerView {
     pub fn new(world: &World, player: usize) -> Self {
@@ -411,6 +430,8 @@ impl PlayerView {
             recall: me.hero.recall,
             full_health: me.hero.kind.stats().health * me.progress.health(),
             works: world.works_levels(player),
+            target: world.attacked_by(player),
+            hits: world.hits_of(player, MOST_HITS),
             factories: factories
                 .filter(|f| f.owner as usize == player)
                 .map(|f| {
@@ -530,6 +551,7 @@ impl Observer {
                     },
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
+                    windup: (world.windup(player) * 15.0).ceil() as u8,
                     since_cast: (world.since_actions(player).0 / DT).round().min(255.0) as u8,
                     last_cast: world.last_cast(player),
                     height: world.leap_height(player),

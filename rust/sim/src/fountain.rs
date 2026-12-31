@@ -132,6 +132,8 @@ impl World {
             return;
         }
         hero.recall = 0.0;
+        hero.is_sieging = false;
+        hero.siege = 0.0;
         let (from, team) = (self.position[i], self.bodies[i].team);
         let to = self.landing_place(i, self.spawn_place(player));
         self.effect(EffectKind::Repair, from, 0.4, 5.0, team);

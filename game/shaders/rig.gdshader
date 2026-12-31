@@ -180,8 +180,14 @@ void vertex() {
 		int slot = int(action) / 32;
 		pose.cast[slot] = gesture((mod(action, 32.0) - remaining) / 30.0);
 	}
-	pose.attack = float((packed >> 19) & 15) / 15.0;
-	pose.attack *= pose.attack;
+	// First it winds up, against the direction of the recoil. That says that an attack is coming.
+	int strike = (packed >> 19) & 15;
+	if (strike > 5) {
+		float recoil = min(float(strike - 6) / 9.0 + remaining * 0.13, 1.0);
+		pose.attack = recoil * recoil * 1.8;
+	} else {
+		pose.attack = -1.3 * smoothstep(0.0, 5.0, float(strike));
+	}
 	pose.charge = heat;
 	pose.walk = float((packed >> 9) & 31) / 31.0;
 	pose.phase = rest - action * 8.0 - length(INSTANCE_CUSTOM.xz) * remaining * PI / (2.0 * gait.x);

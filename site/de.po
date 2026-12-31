@@ -455,8 +455,8 @@ msgstr "{E} hinterlässt eine Entladung an deinem alten Ort. Lass die Feinde zue
 msgid "The god sleeps, and has to be woken, whatever breaks."
 msgstr "Der Gott schläft und muss geweckt werden, was auch immer dabei zerbricht."
 
-msgid "Choose your place before the fight. Dug in, you outrange bastions."
-msgstr "Wähle deinen Ort vor dem Kampf. Eingegraben schießt du weiter als Bastionen."
+msgid "Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move."
+msgstr "Wähle deinen Ort vor dem Kampf. Im Belagerungsmodus schießt du weiter als Bastionen, aber du kannst nicht gehen."
 
 msgid "{E} digs you in at once. It is a way in as much as a way out."
 msgstr "{E} gräbt dich sofort ein. Nutze ihn zum Angriff und zur Flucht."
@@ -621,14 +621,20 @@ msgstr "Gebaute Drohnen, etwa"
 msgid "Drones move faster"
 msgstr "Drohnen fliegen schneller"
 
-msgid "Dug in after"
-msgstr "Eingegraben nach"
+msgid "Siege mode: less damage taken"
+msgstr "Belagerungsmodus: weniger Schaden erlitten"
 
-msgid "Dug in: longer range"
-msgstr "Eingegraben: mehr Reichweite"
+msgid "Ready after"
+msgstr "Bereit nach"
 
-msgid "Dug in: stronger attacks and Knell"
-msgstr "Eingegraben: stärkere Angriffe und Totenglocke"
+msgid "Damage of the spades"
+msgstr "Schaden der Sporne"
+
+msgid "Siege mode: longer range"
+msgstr "Belagerungsmodus: mehr Reichweite"
+
+msgid "Siege mode: stronger attacks and Knell"
+msgstr "Belagerungsmodus: stärkere Angriffe und Totenglocke"
 
 msgid "Each within"
 msgstr "Jeder im Umkreis"

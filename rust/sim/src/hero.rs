@@ -19,7 +19,7 @@ use crate::shrike::{CLOAK_SECONDS, Leap, PATIENT_RECOVERY};
 use crate::stats::Cause;
 use crate::status::{STOKED_SPEED, Status};
 use crate::tempest::STORM_SECONDS;
-use crate::toll::{HAUL_DAMAGE, KNELL_DAMAGE, KNELL_DELAY, LAST_HOUR_SECONDS};
+use crate::toll::{KNELL_DAMAGE, KNELL_DELAY, LAST_HOUR_SECONDS};
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -71,8 +71,8 @@ pub enum Ability {
     Knell,
     /// W: rings its bell, which throws everyone back.
     Peal,
-    /// E: throws its anchor and hauls itself there, where it stands firm at once.
-    Haul,
+    /// E: starts or ends the siege mode, in which it reaches far but cannot move.
+    Siege,
     /// R: shells rain on an area, very far away.
     LastHour,
     /// Brood's Q: sends all its drones.
@@ -132,7 +132,7 @@ impl Ability {
             Kind::Toll => [
                 Ability::Knell,
                 Ability::Peal,
-                Ability::Haul,
+                Ability::Siege,
                 Ability::LastHour,
             ],
             Kind::Brood => [
@@ -158,7 +158,7 @@ impl Ability {
     pub fn aim(self) -> Aim {
         match self {
             Ability::SlagShot | Ability::Hook | Ability::Lance | Ability::Decree => Aim::Line,
-            Ability::PistonDash | Ability::Advance | Ability::Haul => Aim::Dash,
+            Ability::PistonDash | Ability::Advance => Aim::Dash,
             Ability::Stoke
             | Ability::Devour
             | Ability::Stampede
@@ -166,6 +166,7 @@ impl Ability {
             | Ability::ShieldWall
             | Ability::StaticField
             | Ability::Peal
+            | Ability::Siege
             | Ability::Clutch => Aim::Around,
             Ability::Eruption
             | Ability::Avalanche
@@ -206,7 +207,7 @@ impl Ability {
             Ability::Storm => (48.0, 34.0, 12.0),
             Ability::Knell => (6.0, 44.0, 6.0),
             Ability::Peal => (12.0, 0.0, 13.0),
-            Ability::Haul => (11.0, 18.0, 2.6),
+            Ability::Siege => (2.5, 0.0, 6.0),
             Ability::LastHour => (55.0, 75.0, 13.0),
             Ability::Swarm => (6.0, 40.0, 6.0),
             Ability::Clutch => (14.0, 0.0, 14.0),
@@ -336,8 +337,13 @@ pub(crate) struct Hero {
     pub devotion: f32,
     /// Tempest: from 0 to 1, charged by moving.
     pub current: f32,
-    /// Toll: from 0 to 1, how firmly it stands.
-    pub anchor: f32,
+    /// Toll: whether it is in siege mode, and from 0 to 1, how far that is.
+    pub is_sieging: bool,
+    pub siege: f32,
+    /// How much the rank of the ability adds to it.
+    pub siege_strength: f32,
+    /// From 0 to 1: how far the windup of its next attack is, for animation.
+    pub windup: f32,
     /// Brood: from 0 to 1, how many drones it has, and how far the next one is.
     pub swarm: f32,
     pub assembly: f32,
@@ -384,7 +390,10 @@ impl Hero {
             followers: 0.0,
             devotion: 0.0,
             current: 0.0,
-            anchor: 0.0,
+            is_sieging: false,
+            siege: 0.0,
+            siege_strength: 1.0,
+            windup: 0.0,
             swarm: 0.0,
             assembly: 0.0,
             swarming: 0.0,
@@ -455,7 +464,7 @@ impl Hero {
 
     /// What is left of the damage after armor and shield.
     pub fn absorb(&mut self, damage: f32) -> f32 {
-        let damage = damage * self.armor();
+        let damage = damage * self.armor() * self.siege_armor();
         let absorbed = damage.min(self.shield);
         self.shield -= absorbed;
         damage - absorbed
@@ -531,7 +540,7 @@ impl World {
     }
 
     /// What the commander's passive has built up, from 0 to 1: heat, scrap,
-    /// patience, devotion, current, footing or drones.
+    /// patience, devotion, current, siege mode or drones.
     pub fn charge(&self, player: usize) -> f32 {
         let hero = &self.players[player].hero;
         match hero.kind {
@@ -539,7 +548,7 @@ impl World {
             Kind::Shrike => hero.patience,
             Kind::Paragon => hero.devotion,
             Kind::Tempest => hero.current,
-            Kind::Toll => hero.anchor,
+            Kind::Toll => hero.siege,
             Kind::Brood => hero.swarm,
             _ => hero.heat / FULL_HEAT,
         }
@@ -557,6 +566,11 @@ impl World {
     pub fn since_actions(&self, player: usize) -> (f32, f32) {
         let hero = &self.players[player].hero;
         (hero.since_cast, hero.since_attack)
+    }
+
+    /// From 0 to 1: how far the windup of its next attack is.
+    pub fn windup(&self, player: usize) -> f32 {
+        self.players[player].hero.windup
     }
 
     /// Slot of the ability that this commander used last.
@@ -661,18 +675,7 @@ impl World {
                 self.units[i].orders.clear();
                 self.hasten(i);
             }
-            Ability::Haul => {
-                hero.plan = None;
-                hero.dash = Some(Dash {
-                    direction,
-                    way_left: ability.range().min(offset.length().max(5.0)),
-                    hit: Vec::new(),
-                    radius: ability.radius(),
-                    damage: HAUL_DAMAGE * power,
-                });
-                hero.anchor = 1.0;
-                self.units[i].orders.clear();
-            }
+            Ability::Siege => self.toggle_siege(i),
             Ability::BallLightning => {
                 self.throw_orb(i, p + offset.clamp_length_max(ability.range()));
             }
@@ -703,7 +706,7 @@ impl World {
                     Ability::LastHour => (ZoneKind::LastHour, LAST_HOUR_SECONDS, 0.0),
                     Ability::Hive => (ZoneKind::Hive, HIVE_SECONDS, 0.0),
                     _ => {
-                        let damage = KNELL_DAMAGE * hero.anchored_power() * power;
+                        let damage = KNELL_DAMAGE * hero.siege_power() * power;
                         (ZoneKind::Falling, KNELL_DELAY, damage)
                     }
                 };
@@ -839,7 +842,6 @@ impl World {
         // The trail of the dash, and the effect at its end.
         let (trail, stop) = match hero.kind {
             Kind::Paragon => (EffectKind::Stride, EffectKind::Stride),
-            Kind::Toll => (EffectKind::Drag, EffectKind::Knell),
             _ => (EffectKind::Piston, EffectKind::Slag),
         };
         let mut hit = std::mem::take(&mut dash.hit);

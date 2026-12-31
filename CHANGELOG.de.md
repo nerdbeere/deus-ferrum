@@ -8,6 +8,24 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Neu
 
+- **Angriffe von Kommandanten, die du siehst und spürst:** jeder Kommandant holt sichtbar aus, und die Mündung blitzt. Jeder hat seinen eigenen Schuss, größer und schneller als bisher. Ein Treffer zerspringt in der Farbe des Kommandanten, mit Funken und eigenem Klang.
+- **Das Spiel zeigt deinen Schaden:** jeder Treffer deines Kommandanten zeigt seinen Schaden als Zahl, und ein roter Ring markiert dein Ziel. Du kannst die Zahlen in den Einstellungen unter „Anzeige“ ausschalten.
+- **Ein Belagerungsmodus für Toll (E):** Toll kann im Belagerungsmodus nicht gehen. Dafür greift sie von selbst an, schießt fast doppelt so weit, trifft härter und erleidet weniger Schaden. Drücke noch einmal E, um ihn zu beenden. Er ersetzt den Ankerzug und den festen Stand.
+- **Ein Countdown vor jedem Match:** du siehst die Karte 5 Sekunden lang. Befehle aus dieser Zeit beginnen mit dem Match.
+- **Der Host startet, dann wählen alle:** du wählst deinen Kommandanten nach dem Start des Matches, auch wenn du allein spielst. Du siehst, was die anderen wählen. Wenn andere warten, hast du 60 Sekunden.
+- **Das Menü zeigt ein lebendes Bild:** das Heer des toten Gottes marschiert an deinem letzten Kommandanten vorbei.
+- **Eine neue Lobby:** sie füllt den Bildschirm. Sie zeigt beide Seiten mit ihren freien Plätzen und dazwischen die Karte.
+
+### Geändert
+
+- **Einheiten richten spät im Match weniger Schaden an Kommandanten an:** ausgebaute Werke machen Einheiten gegen Kommandanten nicht mehr stärker. Mit jeder Stufe erleidet ein Kommandant 4 % weniger Schaden durch Einheiten.
+- **Toll findet aus ihrer Basis heraus:** bisher blieb sie hinter dem eigenen Kern stehen, wenn du sie gerade die Lane entlang geschickt hast.
+- **Angriffe haben einen fairen Rhythmus:** das Ausholen gehört jetzt zur Zeit zwischen zwei Angriffen. Wenn du dich beim Ausholen bewegst, verlierst du keine Zeit. Wenn das Ausholen vorbei ist, geht der Schuss los, auch wenn das Ziel ein wenig zurückweicht.
+
+## 0.11.0 (31. Dezember 2026)
+
+### Neu
+
 - **Eine Liste der Abschüsse:** Oben rechts siehst du, wer welchen Kommandanten oder welche Bastion vernichtet hat. Du siehst auch die Fähigkeit und die Spieler, die geholfen haben.
 - **Ansagen für Abschüsse:** Wenn ein Kommandant fällt, erscheinen die Wappen beider Kommandanten in der Mitte. Mehrere Abschüsse kurz nacheinander, Serien, das Ende einer Serie und der Fall eines ganzen Teams haben eigene Texte und Klänge. Wenn du fällst, siehst du, wer es war.
 - **Neue Modelle für alle Einheiten:** sie sind jetzt aus dunklem Eisen, mit Platten in der Farbe des Teams. Du erkennst jede an ihrer Form: den Bot an der Kapuze, die Panzerabwehr am Raketengestell, den Panzer an den Hörnern. Der Koloss ist eine Kathedrale, die auf Beinen mit Knien geht. Ketten laufen, Flügel schlagen, und Kanonen stoßen zurück.

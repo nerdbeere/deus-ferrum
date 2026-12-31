@@ -62,6 +62,11 @@ static func pictures() -> Array[Texture2D]:
 	return _pictures
 
 
+## Null until it is made.
+static func picture(map: int) -> Texture2D:
+	return _pictures[map] if map < _pictures.size() else null
+
+
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		prepare(_session)

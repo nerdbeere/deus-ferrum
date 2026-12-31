@@ -29,6 +29,11 @@ const PING_INTERVAL: Duration = Duration::from_secs(3);
 /// How long a room of an internet server stays open without anybody.
 const EMPTY_SECONDS: u64 = 60;
 /// How long players of an old version can look at the result of their last match.
+/// To choose a commander, if others wait.
+const CHOICE_TIME: Duration = Duration::from_secs(60);
+/// Seconds from the first look at the map until the match begins. Slow computers need some of
+/// them to load it.
+const COUNTDOWN: f32 = 5.5;
 const RESULT_TIME: Duration = Duration::from_secs(300);
 
 pub struct Server {
@@ -160,7 +165,16 @@ struct Game {
     away: Vec<Option<(u64, String)>>,
     names: Vec<String>,
     due: Instant,
+    /// Still to come, after the first step.
+    countdown: Duration,
     won_at: Option<Instant>,
+}
+
+impl Game {
+    /// The countdown is not over yet.
+    fn is_waiting(&self) -> bool {
+        self.running.world.tick() == 1
+    }
 }
 
 type Inbox = (SyncSender<(u32, Event)>, mpsc::Receiver<(u32, Event)>);
@@ -190,6 +204,8 @@ pub(crate) struct Hall {
     /// Filled by the reader threads, with the number of the connection.
     inbox: Inbox,
     lobby: Lobby,
+    /// When the match starts, also without the choice of everybody.
+    choice_ends: Option<Instant>,
     game: Option<Game>,
 }
 
@@ -244,9 +260,12 @@ impl Hall {
                 slots: Vec::new(),
                 host: u32::MAX,
                 is_playing: false,
+                is_choosing: false,
+                seconds_left: None,
                 is_open,
                 mission: None,
             },
+            choice_ends: None,
             game: None,
         }
     }
@@ -258,6 +277,8 @@ impl Hall {
         while !stop.load(Ordering::Relaxed) && !self.is_closed && !self.is_deserted() {
             let now = Instant::now();
             let due = self.game.as_ref().map_or(now + tick, |game| game.due);
+            // During the countdown, others still have something to say.
+            let due = due.min(now + tick);
             if now < due {
                 std::thread::sleep(due - now);
             }
@@ -269,6 +290,7 @@ impl Hall {
                 };
                 self.handle(client, event);
             }
+            self.end_choice();
             self.play();
             self.ping();
             self.obey();
@@ -411,7 +433,7 @@ impl Hall {
             } else if key.is_some() {
                 newcomer.refuse("This match is over.");
                 Ok(())
-            } else if self.lobby.is_playing {
+            } else if self.lobby.is_playing || self.lobby.is_choosing {
                 newcomer.refuse("The match has already started.");
                 Ok(())
             } else if let Some(team) = self.make_room(team) {
@@ -507,6 +529,7 @@ impl Hall {
             commander: Kind::Kiln,
             client: Some(id),
             skill: Skill::default(),
+            is_locked: false,
         });
         self.publish_lobby();
         Ok(())
@@ -524,6 +547,13 @@ impl Hall {
         let stream = Stream::new(seat.team as usize)?;
         let setup = game.running.setup().clone();
         let names = game.names.clone();
+        let countdown = if game.is_waiting() {
+            game.due
+                .saturating_duration_since(Instant::now())
+                .as_secs_f32()
+        } else {
+            0.0
+        };
         let id = self.add_client(newcomer, name.clone())?.id;
         if self.lobby.host == u32::MAX && self.info.is_some() {
             self.lobby.host = id;
@@ -534,12 +564,14 @@ impl Hall {
             commander: seat.commander,
             client: Some(id),
             skill: Skill::default(),
+            is_locked: false,
         });
         self.publish_lobby();
         let start = message(&ServerMessage::Start(Start {
             setup,
             names,
             you: player as u8,
+            countdown,
         }));
         if let Some(client) = self.clients.last_mut() {
             client.send(&start);
@@ -565,7 +597,7 @@ impl Hall {
                     .map_or(String::new(), |client| client.name.clone()),
                 players: self.lobby.slots.len() as u8,
                 mode: self.lobby.mode,
-                is_playing: self.lobby.is_playing,
+                is_playing: self.lobby.is_playing || self.lobby.is_choosing,
             });
         }
     }
@@ -590,6 +622,8 @@ impl Hall {
     }
 
     fn publish_lobby(&mut self) {
+        let left = |ends: Instant| ends.saturating_duration_since(Instant::now()).as_secs_f32();
+        self.lobby.seconds_left = self.choice_ends.map(left);
         let bytes = message(&ServerMessage::Lobby(self.lobby.clone()));
         for client in &mut self.clients {
             client.send(&bytes);
@@ -607,7 +641,7 @@ impl Hall {
                 .count() as u8;
             info.map = self.lobby.map;
             info.is_open = self.lobby.is_open;
-            info.is_playing = self.lobby.is_playing;
+            info.is_playing = self.lobby.is_playing || self.lobby.is_choosing;
         }
     }
 
@@ -622,6 +656,28 @@ impl Hall {
                 self.lobby.is_playing = false;
                 self.publish_lobby();
             }
+            return;
+        }
+        if self.lobby.is_choosing {
+            match change {
+                LobbyChange::Commander { slot, commander } if commander.is_commander() => {
+                    if let Some(slot) = self.lobby.slots.get_mut(slot as usize)
+                        && !slot.is_locked
+                        && (slot.client == Some(from) || is_host && slot.client.is_none())
+                    {
+                        slot.commander = commander;
+                    }
+                }
+                LobbyChange::Lock => {
+                    let mine = self.lobby.slots.iter_mut();
+                    for slot in mine.filter(|slot| slot.client == Some(from)) {
+                        slot.is_locked = true;
+                    }
+                }
+                LobbyChange::BackToLobby if is_host => self.cancel_choice(),
+                _ => {}
+            }
+            self.publish_lobby();
             return;
         }
         match change {
@@ -670,6 +726,7 @@ impl Hall {
                     commander: mission.id.enemy(),
                     client: None,
                     skill: Skill::default(),
+                    is_locked: false,
                 });
             }
             LobbyChange::AddBot { team, skill } if is_host && has_room(team) => {
@@ -686,6 +743,7 @@ impl Hall {
                     commander,
                     client: None,
                     skill,
+                    is_locked: false,
                 });
             }
             LobbyChange::Skill { slot, skill } if is_host => {
@@ -707,20 +765,80 @@ impl Hall {
                 }
             }
             // Old versions start nothing any more; the lobby closes right after this.
-            LobbyChange::Start if self.is_leaving.load(Ordering::Relaxed) => {}
-            LobbyChange::Start if is_host && left > 0 && right > 0 => self.start_match(),
+            LobbyChange::Start | LobbyChange::StartNow
+                if self.is_leaving.load(Ordering::Relaxed) => {}
+            LobbyChange::StartNow if is_host && left > 0 && right > 0 => self.start_match(0.0),
+            LobbyChange::Start if is_host && left > 0 && right > 0 => {
+                // The campaign says who fights.
+                if self.lobby.mission.is_some() {
+                    self.start_match(COUNTDOWN);
+                } else {
+                    self.let_choose();
+                }
+            }
             _ => {}
         }
         self.publish_lobby();
     }
 
-    fn start_match(&mut self) {
+    fn let_choose(&mut self) {
+        self.fit_battle();
+        self.lobby.is_choosing = true;
+        // Who plays alone keeps nobody waiting.
+        let is_alone = self.clients.len() == 1;
+        self.choice_ends = (!is_alone).then(|| Instant::now() + CHOICE_TIME);
+        // Bots choose at random, but no two of them the same as long as there are others.
+        let mut kinds: Vec<Kind> = Vec::new();
+        for slot in &mut self.lobby.slots {
+            slot.is_locked = false;
+            if slot.client.is_none() {
+                if kinds.is_empty() {
+                    kinds.extend(Kind::COMMANDERS);
+                }
+                let pick = random() as usize % kinds.len();
+                slot.commander = kinds.swap_remove(pick);
+            }
+        }
+    }
+
+    fn cancel_choice(&mut self) {
+        self.lobby.is_choosing = false;
+        self.choice_ends = None;
+    }
+
+    /// The match starts once every person has chosen, or when the time is over.
+    fn end_choice(&mut self) {
+        if !self.lobby.is_choosing {
+            return;
+        }
+        let has = |team| self.lobby.slots.iter().any(|slot| slot.team == team);
+        if !has(0) || !has(1) {
+            // Whole teams have left.
+            self.cancel_choice();
+            self.publish_lobby();
+            return;
+        }
+        let mut people = self.lobby.slots.iter().filter(|slot| slot.client.is_some());
+        let is_late = self.choice_ends.is_some_and(|ends| ends <= Instant::now());
+        if is_late || people.all(|slot| slot.is_locked) {
+            self.cancel_choice();
+            self.start_match(COUNTDOWN);
+            self.publish_lobby();
+        }
+    }
+
+    /// One player per team, and the rules for it only know this map.
+    fn fit_battle(&mut self) {
         if self.lobby.mode == Mode::Battle {
-            // One player per team, and the rules for it only know this map.
             self.lobby.map = MapId::Duel;
             self.lobby.slots.sort_by_key(|slot| slot.team);
             self.lobby.slots.dedup_by_key(|slot| slot.team);
         }
+    }
+
+    /// `countdown` is in seconds.
+    fn start_match(&mut self, countdown: f32) {
+        self.fit_battle();
         let slots = &self.lobby.slots;
         let setup = Setup {
             mode: self.lobby.mode,
@@ -749,6 +867,7 @@ impl Hall {
                     setup: setup.clone(),
                     names: names.clone(),
                     you: you as u8,
+                    countdown,
                 })));
             }
         }
@@ -759,6 +878,7 @@ impl Hall {
             names,
             clients,
             due: Instant::now(),
+            countdown: Duration::from_secs_f32(countdown),
             won_at: None,
         });
     }
@@ -768,6 +888,13 @@ impl Hall {
             && let Some(player) = game.clients.iter().position(|&id| id == Some(from))
         {
             game.running.apply(player, command);
+            if game.is_waiting()
+                && let Some(client) = self.clients.iter_mut().find(|client| client.id == from)
+            {
+                // There are no updates yet that would show the result.
+                let view = PlayerView::new(&game.running.world, player);
+                client.send(&message(&ServerMessage::Player(view)));
+            }
         }
     }
 
@@ -789,6 +916,8 @@ impl Hall {
             // After a long hitch, drop time instead of catching up all of it.
             game.due = now;
         }
+        // One step shows everybody where they are. Then the match waits.
+        game.due += std::mem::take(&mut game.countdown);
         game.running.step();
         if game.won_at.is_none() && game.running.winner().is_some() {
             game.won_at = Some(now);

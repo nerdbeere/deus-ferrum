@@ -121,7 +121,7 @@ class Stage extends Node:
 			if slots[i].commander != wanted:
 				session.set_commander(i, wanted)
 				return
-		session.start()
+		session.start_now()
 
 
 ## A film of a match.

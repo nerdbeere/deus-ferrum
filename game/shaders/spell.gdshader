@@ -193,6 +193,17 @@ void vertex() {
 		scale *= (is_scrap ? 1.3 + 1.2 * luck.z : 1.5) * smoothstep(0.1, 0.4, t) * (UV.y > 0.75 ? 0.0 : 1.0);
 		color = is_scrap ? mix(REMAINS[BARROW], vec3(0.2, 0.19, 0.2), step(0.5, luck.x)) : GLOW[BROOD];
 		is_lit = is_scrap ? 1.0 : 0.0;
+	} else if (motion == STRIKE) {
+		// The hit of an attack. The first axis is the direction of the shot: most pieces fly on,
+		// a few fly back.
+		bool is_back = number < 0.14;
+		vec3 direction = normalize(vec3(is_back ? -0.7 : 0.55 + 0.6 * luck.y, 0.15 + 0.9 * luck.z, (luck.x - 0.5) * 2.4));
+		float reach = size * (0.9 + 2.6 * luck.y) * way;
+		at = direction * reach + vec3(0.0, -3.2 * t * t, 0.0);
+		axis = normalize(direction - vec3(0.0, 1.4 * t, 0.0));
+		scale *= 0.85 * size * (1.0 - t * t) * step(number, 0.55) * float(is_piece);
+		color = mix(mix(FLASH[saint] * 1.3, GLOW[saint], min(t * 3.0, 1.0)), REMAINS[saint], smoothstep(0.45, 0.9, t));
+		is_lit = smoothstep(0.45, 0.9, t);
 	} else if (is_dust) {
 		// The clouds are few and small, because they must not hide units.
 		bool is_used = motion == BURST || motion == TRAIL && (saint == BARROW || saint == TOLL);

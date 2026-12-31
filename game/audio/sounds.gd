@@ -224,7 +224,7 @@ func _free_voice(rank: Rank) -> int:
 	return oldest
 
 
-## An attack or an ability of a commander: `what` is "shot", or 1 to 4.
+## An attack or an ability of a commander: `what` is "shot", "hit", or 1 to 4.
 static func play_commander(kind: int, what: String, place: Vector3, is_own: bool) -> void:
 	var name: String = Commanders.of(kind).name.to_lower()
 	play_at("%s_%s" % [name, what], place, 1.0 if is_own else 0.75, Rank.COMMANDER)
@@ -266,6 +266,10 @@ static func hear(heard: PackedFloat32Array, focus: Vector2, own: Vector3) -> voi
 	for i in range(0, heard.size(), 5):
 		var kind := int(heard[i])
 		var place := Vector3(heard[i + 1], heard[i + 2], heard[i + 3])
+		if kind == GameSim.COMMANDER_HIT:
+			var saint := int(heard[i + 4])
+			play_commander(saint % GameSim.OWN_HIT, "hit", place, saint >= GameSim.OWN_HIT)
+			continue
 		if kind >= GameSim.COMMANDER_SHOT:
 			var is_own := Vector2(place.x, place.z).distance_to(Vector2(own.x, own.z)) < 1.0
 			if kind == GameSim.COMMANDER_SHOT:
@@ -314,7 +318,7 @@ static func _name_of(kind: int, size: float, height: float) -> String:
 		GameSim.STOKE:
 			return "stoke"
 		GameSim.CRASH:
-			# The small one is Toll, digging in.
+			# The small one is a commander who lands after a jump.
 			return "explosion_big" if size > 2.8 else "place"
 		GameSim.ERUPTION:
 			return "eruption"

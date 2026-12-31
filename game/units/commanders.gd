@@ -225,18 +225,20 @@ const LIST := {
 		"helps": [1],
 		"clears": [0],
 		"title": "Toll, the Siege Bell",
-		"summary": "Digs in and outranges everything. Slow, and helpless on the move.",
+		## What its bar shows, if not the passive ability.
+		"charge": "Siege mode",
+		"summary": "In siege mode, it outranges everything. Slow, and helpless on the move.",
 		"charge_colors": [Color(0.26, 0.29, 0.32), STEEL],
 		## Copy of `brand/crests/toll.svg`.
 		"crest": preload("res://game/ui/crest_toll.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.FOOTING,
-			"tip": "Footing (passive)\nWhen Toll stands still, it digs in within 2 seconds: it reaches much\nfurther and hits harder. Its attacks are strongest against buildings.",
+			"tip": "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.",
 		},
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.KNELL,
-				"tip": "Knell\nA heavy shell with a long way to fall. Hits harder when dug in.",
+				"tip": "Knell\nA heavy shell with a long way to fall. Hits harder in siege mode.",
 				"accent": STEEL,
 			},
 			{
@@ -245,8 +247,8 @@ const LIST := {
 				"accent": STEEL,
 			},
 			{
-				"symbol": SkillButton.Symbol.HAUL,
-				"tip": "Haul\nThrows its anchor and drags itself there. It stands firm at once.",
+				"symbol": SkillButton.Symbol.SIEGE,
+				"tip": "Siege\nStarts or ends the siege mode. Toll cannot move then, but it attacks on its own,\nreaches almost twice as far, hits harder and takes less damage.\nThe spades throw back enemies who are close.",
 				"accent": STEEL,
 			},
 			{
@@ -318,3 +320,15 @@ static func preferred() -> int:
 
 static func prefer(kind: int) -> void:
 	Settings.write("player/commander", LIST[kind].name)
+
+
+## Its crest, for the interface.
+static func picture(kind: int, width: float) -> TextureRect:
+	var crest := TextureRect.new()
+	crest.texture = of(kind).crest
+	crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crest.custom_minimum_size = Vector2(width, width * 1.25)
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return crest

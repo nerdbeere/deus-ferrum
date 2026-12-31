@@ -19,6 +19,7 @@ use crate::sleeper::Sleeper;
 use crate::status::{Status, Statuses};
 use crate::tempest::Orb;
 use crate::timing::{Phase, Timing};
+use crate::view::Hit;
 use crate::vision::{TEAMS, Vision};
 use crate::works::TIER_RADAR;
 use glam::{IVec2, Vec2};
@@ -173,6 +174,8 @@ pub struct World {
     hunts: Vec<Hunt>,
     pub(crate) vision: Vision,
     pub(crate) combat: Combat,
+    /// What commanders hit in this tick, for the players who own them.
+    pub(crate) hits: Vec<(u8, Hit)>,
     pub(crate) players: Vec<Player>,
     pub(crate) teams: [Team; TEAMS],
     pub(crate) factories: Vec<Factory>,
@@ -254,6 +257,7 @@ impl World {
             hunts: Vec::new(),
             vision: Vision::new(&map),
             combat: Combat::new(),
+            hits: Vec::new(),
             players: teams.iter().map(|&team| Player::new(team)).collect(),
             teams: Default::default(),
             factories: Vec::new(),
@@ -655,6 +659,8 @@ impl World {
     }
 
     fn send(&mut self, ids: &[UnitId], to: Destination, queue: bool, stance: Stance) {
+        // In siege mode, a commander attacks what it is told to, but walks nowhere.
+        let stays = |world: &Self, i: usize| stance == Stance::Pass && world.is_rooted(i);
         // Any other order replaces a building that the commander was walking to.
         for player in &mut self.players {
             if player.commander.is_some_and(|id| ids.contains(&id)) {
@@ -666,7 +672,7 @@ impl World {
         let movers: Vec<(usize, Kind, Vec2)> = ids
             .iter()
             .filter_map(|&id| self.find(id))
-            .filter(|&i| self.bodies[i].kind.is_mobile())
+            .filter(|&i| self.bodies[i].kind.is_mobile() && !stays(self, i))
             .map(|i| {
                 let start = match self.units[i].orders.back() {
                     Some(last) if queue => last.place,

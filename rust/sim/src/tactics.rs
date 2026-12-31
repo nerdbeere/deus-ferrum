@@ -21,6 +21,8 @@ const UNIT_SHARE: f32 = 0.5;
 const READY: f32 = 0.18;
 /// How many units a commander is worth as a target.
 const WORTH: f32 = 6.0;
+/// Enemies this close are worth the siege mode.
+const SIEGE_FIELD: f32 = 34.0;
 
 struct Foe {
     id: UnitId,
@@ -290,6 +292,31 @@ impl World {
         value >= worth
     }
 
+    /// Toll: stand where the enemies are far away, and walk on when there is nothing to hit.
+    fn besiege(&mut self, scene: &Scene, is_leaving: bool) {
+        let hero = &self.players[scene.player].hero;
+        let me = self.slot(scene.id);
+        // It may have died since.
+        let target = self.units[me]
+            .gun
+            .target
+            .filter(|&id| self.find(id).is_some());
+        let reach = scene.range.max(SIEGE_FIELD);
+        let is_near = |range: f32| scene.foe_within(range).is_some();
+        let is_pressed = is_leaving || scene.is_bad() && is_near(16.0);
+        let has_prey = scene.count(scene.place, reach) >= 3 || is_near(reach);
+        let wants = if hero.is_sieging {
+            !is_pressed && (has_prey || target.is_some())
+        } else {
+            // A bastion or a Core is worth it as well.
+            let is_at_wall = target.is_some_and(|id| !self.kind(id).is_mobile());
+            !is_pressed && !is_near(13.0) && (has_prey || is_at_wall)
+        };
+        if wants != hero.is_sieging {
+            self.cast(scene.id, Ability::Siege, scene.place);
+        }
+    }
+
     fn use_abilities(&mut self, scene: &Scene, is_leaving: bool) {
         let since_cast = self.players[scene.player].hero.since_cast;
         if since_cast < self.habits(scene).pause && !is_leaving {
@@ -420,9 +447,7 @@ impl World {
                 if steadies || is_close(12.0) || scene.count(p, 11.0) >= 4 {
                     self.cast(id, Ability::Peal, p);
                 }
-                if is_close(if is_leaving { 26.0 } else { 9.0 }) {
-                    self.cast(id, Ability::Haul, home);
-                }
+                self.besiege(scene, is_leaving);
             }
             Kind::Brood => {
                 if is_good && is_close(Ability::Swarm.range()) {

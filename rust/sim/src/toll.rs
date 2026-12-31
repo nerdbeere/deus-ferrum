@@ -1,7 +1,7 @@
 //! The commander "Toll, the Siege Bell".
 //!
-//! Standing still, Toll digs in: it then reaches further than any tower and hits harder,
-//! above all buildings. On the move it is slow and weak, so it has to choose its place.
+//! In siege mode, Toll reaches further than any tower and hits harder, above all buildings.
+//! It cannot move then. On the move it is slow and weak, so it has to choose its place.
 
 use crate::catalog::{Fact, Facts};
 use crate::combat::{BELL_SHARE, BELL_SPLASH, EffectKind};
@@ -9,13 +9,15 @@ use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
 use crate::status::{PLATED, SLOWED_SPEED, Status};
-use crate::world::{DT, World};
+use crate::world::{DT, Stance, World};
 use glam::Vec2;
 
-/// Seconds without moving until it stands firm.
-const ANCHOR_SECONDS: f32 = 1.8;
-pub const ANCHORED_RANGE: f32 = 0.6;
-const ANCHORED_POWER: f32 = 0.3;
+/// Seconds from the order until the siege mode has its full effect, and until it can walk again.
+const DEPLOY_SECONDS: f32 = 0.7;
+const PACK_SECONDS: f32 = 0.4;
+pub const SIEGE_RANGE: f32 = 0.9;
+const SIEGE_POWER: f32 = 0.45;
+const SIEGE_ARMOR: f32 = 0.2;
 pub(crate) const AGAINST_BUILDINGS: f32 = 2.5;
 
 pub(crate) const KNELL_DELAY: f32 = 1.0;
@@ -24,7 +26,9 @@ const PEAL_DAMAGE: f32 = 280.0;
 const PEAL_THROW: f32 = 18.0;
 const PEAL_SECONDS: f32 = 2.0;
 const COURAGE_SECONDS: f32 = 5.0;
-pub(crate) const HAUL_DAMAGE: f32 = 250.0;
+/// The spades throw back who is close when they hit the ground.
+const SPADE_DAMAGE: f32 = 250.0;
+const SPADE_THROW: f32 = 14.0;
 pub(crate) const LAST_HOUR_SECONDS: f32 = 5.0;
 /// In ticks.
 const SHELL_INTERVAL: u32 = 12;
@@ -35,13 +39,11 @@ pub(crate) const FACTS: Facts = [
     &[
         Fact::new("Burst radius", BELL_SPLASH, "m"),
         Fact::share("Burst damage", BELL_SHARE),
-        Fact::share("More against buildings", AGAINST_BUILDINGS - 1.0),
     ],
-    &[
-        Fact::new("Dug in after", ANCHOR_SECONDS, "s"),
-        Fact::share("Dug in: longer range", ANCHORED_RANGE),
-        Fact::share("Dug in: stronger attacks and Knell", ANCHORED_POWER),
-    ],
+    &[Fact::share(
+        "More against buildings",
+        AGAINST_BUILDINGS - 1.0,
+    )],
     &[
         Fact::new("Damage", KNELL_DAMAGE, "").grows(),
         Fact::new("Lands after", KNELL_DELAY, "s"),
@@ -53,7 +55,13 @@ pub(crate) const FACTS: Facts = [
         Fact::share("Allies take less damage", 1.0 - PLATED),
         Fact::new("For", COURAGE_SECONDS, "s").grows(),
     ],
-    &[Fact::new("Damage", HAUL_DAMAGE, "").grows()],
+    &[
+        Fact::share("Siege mode: longer range", SIEGE_RANGE),
+        Fact::share("Siege mode: stronger attacks and Knell", SIEGE_POWER).grows(),
+        Fact::share("Siege mode: less damage taken", SIEGE_ARMOR),
+        Fact::new("Ready after", DEPLOY_SECONDS, "s"),
+        Fact::new("Damage of the spades", SPADE_DAMAGE, "").grows(),
+    ],
     &[
         Fact::new("Damage of each shell", SHELL_DAMAGE, "").grows(),
         Fact::new("Shell radius", SHELL_RADIUS, "m"),
@@ -64,12 +72,21 @@ pub(crate) const FACTS: Facts = [
 
 impl Hero {
     /// Factor for the range of its attacks.
-    pub fn anchored_reach(&self) -> f32 {
-        1.0 + ANCHORED_RANGE * self.anchor
+    pub fn siege_reach(&self) -> f32 {
+        1.0 + SIEGE_RANGE * self.siege
     }
 
-    pub fn anchored_power(&self) -> f32 {
-        1.0 + ANCHORED_POWER * self.anchor
+    pub fn siege_power(&self) -> f32 {
+        1.0 + SIEGE_POWER * self.siege_strength * self.siege
+    }
+
+    pub fn siege_armor(&self) -> f32 {
+        1.0 - SIEGE_ARMOR * self.siege
+    }
+
+    /// It cannot walk, and nobody can push it. That includes the time until it can walk again.
+    pub fn is_rooted(&self) -> bool {
+        self.is_sieging || self.siege > 0.0
     }
 }
 
@@ -79,26 +96,45 @@ impl World {
             if self.players[player].hero.kind != Kind::Toll {
                 continue;
             }
-            let commander = self.players[player].commander.and_then(|id| self.find(id));
-            // Being pushed around, or hauled, is not walking.
-            let is_firm = commander
-                .is_some_and(|i| self.units[i].orders.is_empty() || self.desired[i] == Vec2::ZERO);
+            let commander = self.players[player].commander;
             let hero = &mut self.players[player].hero;
-            let before = hero.anchor;
-            hero.anchor = if is_firm {
-                (before + DT / ANCHOR_SECONDS).min(1.0)
-            } else {
+            hero.is_sieging &= commander.is_some();
+            hero.siege = if commander.is_none() {
                 0.0
+            } else if hero.is_sieging {
+                (hero.siege + DT / DEPLOY_SECONDS).min(1.0)
+            } else {
+                (hero.siege - DT / PACK_SECONDS).max(0.0)
             };
-            if before < 1.0
-                && hero.anchor >= 1.0
-                && let Some(i) = commander
-            {
-                // The spades hit the ground.
-                let (p, team) = (self.position[i], self.bodies[i].team);
-                self.effect(EffectKind::Crash, p, 0.1, 2.6, team);
-            }
         }
+    }
+
+    /// Whether this unit is a commander in siege mode.
+    pub fn is_rooted(&self, i: usize) -> bool {
+        let body = &self.bodies[i];
+        body.kind == Kind::Toll && self.players[body.owner as usize].hero.is_rooted()
+    }
+
+    /// Start or end the siege mode.
+    pub(crate) fn toggle_siege(&mut self, i: usize) {
+        let (p, team, by) = (self.position[i], self.bodies[i].team, self.bodies[i].owner);
+        let strength = self.ability_power(by as usize, 2);
+        let hero = &mut self.players[by as usize].hero;
+        hero.is_sieging = !hero.is_sieging;
+        if !hero.is_sieging {
+            self.effect(EffectKind::Drag, p, 0.2, 2.5, team);
+            return;
+        }
+        hero.plan = None;
+        hero.siege_strength = strength;
+        // It stays with its target, but walks nowhere.
+        if !matches!(self.units[i].orders.front(), Some(order) if order.stance != Stance::Pass) {
+            self.units[i].orders.clear();
+        }
+        let radius = Ability::Siege.radius();
+        let damage = SPADE_DAMAGE * strength;
+        self.blast(p, radius, damage, Cause::ability(by, 2), SPADE_THROW);
+        self.effect(EffectKind::Plant, p, 0.1, radius, team);
     }
 
     pub(crate) fn peal(&mut self, i: usize) {

@@ -24,7 +24,10 @@ pub(crate) const ASSIST_TICKS: u32 = 10 * TICK_RATE;
 pub struct Cause {
     pub player: u8,
     pub part: u8,
+    /// The shot of a bastion. Its part is `ARMY`.
     pub is_bastion: bool,
+    /// Damage next to what an attack really hit.
+    pub is_burst: bool,
 }
 
 impl Cause {
@@ -32,6 +35,7 @@ impl Cause {
         player: u8::MAX,
         part: ARMY,
         is_bastion: false,
+        is_burst: false,
     };
 
     pub fn ability(player: u8, slot: u8) -> Self {
@@ -39,6 +43,7 @@ impl Cause {
             player,
             part: slot,
             is_bastion: false,
+            is_burst: false,
         }
     }
 

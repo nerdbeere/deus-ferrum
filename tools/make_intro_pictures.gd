@@ -200,24 +200,14 @@ func _mesh_at(mesh: Mesh, place: Transform3D, material: Material) -> MeshInstanc
 
 
 func _matte(color: Color, glow := 0.0) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	material.metallic_specular = 0.12
+	var material := Diorama.matte(color, glow)
 	# Units have no faces below, and fallen ones show that side.
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if glow > 0.0:
-		material.emission_enabled = true
-		material.emission = Color(1.0, 0.42, 0.1)
-		material.emission_energy_multiplier = glow
 	return material
 
 
 func _shining(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
-	return material
+	return Diorama.shining(color)
 
 
 ## An engine without any fire in it.
@@ -225,65 +215,19 @@ func _dark() -> StandardMaterial3D:
 	return _matte(Color(0.12, 0.12, 0.14))
 
 
-## A ring with long and short thorns, as in the emblem: broken at the upper right.
-## `gap` is the part of the ring that is missing.
 func _halo(place: Transform3D, radius: float, color: Color, glow: float, gap := 0.07) -> void:
-	var mesh := LowPoly.new()
-	var steps := 48
-	var break_at := 0.125
-	var thick := radius * 0.085
-	for i in steps:
-		var turn := (i + 0.5) / steps
-		if absf(turn - break_at) < gap * 0.5:
-			continue
-		var a := _around(float(i) / steps) * radius
-		var b := _around(float(i + 1) / steps) * radius
-		mesh.beam(a, b * 1.0, Vector2(thick, thick * 0.8))
-	for i in 24:
-		var turn := i / 24.0
-		if absf(turn - break_at) < gap * 0.5 + 0.012:
-			continue
-		var out := _around(turn)
-		var side := _around(turn + 0.25)
-		var length: float = radius * [0.62, 0.24, 0.4, 0.24][i % 4]
-		# Each thorn leans a little, so that the ring seems to turn.
-		var from := out * radius * 1.02
-		mesh.beam(from, from + out * length + side * length * 0.16, Vector2(radius * 0.075, radius * 0.06), Vector2.ZERO)
-		if i % 2 == 1:
-			from = out * radius * 0.97
-			mesh.beam(from, from - out * radius * 0.13, Vector2(radius * 0.045, radius * 0.04), Vector2.ZERO)
-	_mesh_at(mesh.commit(), place, _matte(color, glow))
-
-
-## A turn of 0 is up, and goes clockwise.
-static func _around(turn: float) -> Vector3:
-	return Vector3(sin(turn * TAU), cos(turn * TAU), 0)
+	_mesh_at(Diorama.halo(radius, gap), place, _matte(color, glow))
 
 
 func _ground(color: Color) -> void:
-	var plates := LowPoly.new()
-	for x in range(-24, 24):
-		for z in range(-26, 6):
-			var at := Vector3(x * 9.0 + _random.randf_range(-2, 2), -0.6 + _random.randf_range(-0.12, 0.12), z * 9.0 + _random.randf_range(-2, 2))
-			plates.prism(LowPoly.at(at, Vector3(_random.randf_range(-1, 1), _random.randf_range(0, 60), _random.randf_range(-1, 1))), 6, 6.6, 6.3, 0.6)
-	_mesh_at(plates.commit(), Transform3D.IDENTITY, _matte(color))
+	_mesh_at(Diorama.ground(_random), Transform3D.IDENTITY, _matte(color))
 
 
 func _spires(are_lit := true) -> void:
-	var stone := LowPoly.new()
-	var windows := LowPoly.new()
-	for i in 16:
-		var x := (54.0 + (i / 2) * 17.0 + _random.randf_range(-4, 4)) * (1 if i % 2 == 0 else -1)
-		var z := -95.0 - _random.randf_range(0, 50)
-		var width := _random.randf_range(5, 9)
-		var height := _random.randf_range(34, 72)
-		stone.prism(LowPoly.at(Vector3(x, -1, z)), 6, width, width * 0.8, height * 0.6)
-		stone.prism(LowPoly.at(Vector3(x, height * 0.6 - 1, z)), 6, width * 0.86, 0.0, height * 0.5)
-		for k in 3:
-			windows.box(LowPoly.at(Vector3(x, height * (0.16 + k * 0.14), z + width * 0.86)), Vector3(0.9, 3.6, 0.6))
-	_mesh_at(stone.commit(), Transform3D.IDENTITY, _matte(Color(0.09, 0.08, 0.09)))
+	var parts := Diorama.spires(_random)
+	_mesh_at(parts[0], Transform3D.IDENTITY, _matte(Color(0.09, 0.08, 0.09)))
 	if are_lit:
-		_mesh_at(windows.commit(), Transform3D.IDENTITY, _shining(Color(1.0, 0.45, 0.1)))
+		_mesh_at(parts[1], Transform3D.IDENTITY, _shining(Color(1.0, 0.45, 0.1)))
 
 
 func _unit(kind: int, place: Vector3, yaw: float, size_: float, walk := 0.0) -> void:
@@ -303,24 +247,10 @@ func _crowd(kind: int, walk: float, columns: int, rows: int, gap: float, front: 
 
 
 func _units(kind: int, places: Array[Transform3D], walk: float) -> void:
-	var material := UnitLook.material(kind)
-	# No teams here: everyone wears the red of the banners.
-	material.set_shader_parameter("team_colors", PackedColorArray([Color("8a1c18"), Color("8a1c18"), Color("8a1c18")]))
-	var units := MultiMesh.new()
-	units.transform_format = MultiMesh.TRANSFORM_3D
-	units.use_colors = true
-	units.use_custom_data = true
-	units.mesh = UnitLook.mesh(kind)
-	units.instance_count = places.size()
-	var packed := 15 << 5 | roundi(walk * 31.0) << 9
+	var phases := PackedFloat32Array()
 	for i in places.size():
-		units.set_instance_transform(i, places[i])
-		units.set_instance_color(i, Color(packed, _random.randf_range(0, TAU), 0, 0))
-		units.set_instance_custom_data(i, Color(0, 0, 0, 0))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = units
-	node.material_override = material
-	_view.add_child(node)
+		phases.append(_random.randf_range(0, TAU))
+	_view.add_child(Diorama.units(kind, places, 15 << 5 | roundi(walk * 31.0) << 9, phases))
 
 
 ## Small flakes of fire in the air.
@@ -336,48 +266,18 @@ func _sparks(center: Vector3, spread: Vector3, count: int, size_ := 1.0) -> void
 ## Light in the haze: bright around `center`, dark towards the edges.
 func _sky(near: Color, far: Color, center: Vector3, radius: float) -> void:
 	_env.background_color = far
-	_quad(center, radius * 2.8, _fading(near, far), false)
+	_quad(center, radius * 2.8, Diorama.fading(near, far), false)
 
 
 func _glow(center: Vector3, radius: float, color: Color, strength: float) -> void:
-	_quad(center, radius * 2.6, _fading(color * strength, Color.BLACK), true)
-
-
-## Without a visible edge.
-static func _fading(near: Color, far: Color) -> Gradient:
-	var gradient := Gradient.new()
-	var colors := PackedColorArray()
-	var offsets := PackedFloat32Array()
-	for i in 33:
-		var away := i / 32.0
-		offsets.append(away)
-		colors.append(Color(far.lerp(near, exp(-5.0 * away * away) * (1.0 - away * away)), 1.0))
-	gradient.colors = colors
-	gradient.offsets = offsets
-	return gradient
+	_quad(center, radius * 2.6, Diorama.fading(color * strength, Color.BLACK), true)
 
 
 func _disc(center: Vector3, radius: float, color: Color) -> void:
-	var gradient := Gradient.new()
-	gradient.colors = [Color(1, 0.97, 0.86), color, Color(1.0, 0.5, 0.14), Color.BLACK]
-	gradient.offsets = [0.0, 0.7, 0.92, 1.0]
-	_quad(center, radius * 2.0, gradient, true)
+	_quad(center, radius * 2.0, Diorama.disc(color), true)
 
 
 func _quad(center: Vector3, width: float, gradient: Gradient, adds: bool) -> void:
-	var light := GradientTexture2D.new()
-	light.gradient = gradient
-	light.fill = GradientTexture2D.FILL_RADIAL
-	light.fill_from = Vector2(0.5, 0.5)
-	light.fill_to = Vector2(1.0, 0.5)
-	light.width = 1024
-	light.height = 1024
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_texture = light
-	if adds:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * width
-	_mesh_at(quad, Transform3D(Basis.IDENTITY, center), material)
+	_mesh_at(quad, Transform3D(Basis.IDENTITY, center), Diorama.light(gradient, adds))

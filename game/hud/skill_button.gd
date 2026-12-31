@@ -6,7 +6,7 @@ signal pressed
 ## With the right mouse button.
 signal taken_back
 
-enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, HAUL, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, UPGRADE, PICTURE }
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, SIEGE, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, UPGRADE, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
 
@@ -307,11 +307,13 @@ func _draw_symbol(ink: Color, hot: Color) -> void:
 				var facing := 0.0 if side > 0.0 else PI
 				draw_arc(Vector2(side * 9, -2), 11, facing - 0.7, facing + 0.7, 10, hot, 3.0)
 				draw_arc(Vector2(side * 9, -2), 18, facing - 0.6, facing + 0.6, 10, hot, 3.0)
-		Symbol.HAUL:
-			draw_line(Vector2(-25, 14), Vector2(6, -4), ink, 4.0)
-			_shape([Vector2(-27, 8), Vector2(-14, 8), Vector2(-14, 21), Vector2(-27, 21)], hot.darkened(0.2))
-			_shape([Vector2(25, -14), Vector2(17, 7), Vector2(10, 3), Vector2(15, -8)], hot)
-			_shape([Vector2(25, -14), Vector2(3, -17), Vector2(3, -9), Vector2(15, -8)], hot)
+		Symbol.SIEGE:
+			# A long gun on spread spades.
+			_shape([Vector2(-9, 6), Vector2(-5, -3), Vector2(24, -21), Vector2(28, -14), Vector2(1, 6)], hot)
+			_shape([Vector2(-13, 2), Vector2(8, 2), Vector2(12, 12), Vector2(-16, 12)], ink)
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(-2 + side * 9, 11), Vector2(-2 + side * 23, 22), Vector2(-2 + side * 27, 17), Vector2(-2 + side * 15, 8)], ink)
+				draw_line(Vector2(-2 + side * 19, 24), Vector2(-2 + side * 29, 24), hot, 3.0)
 		Symbol.LAST_HOUR:
 			draw_arc(Vector2(0, 0), 22, 0, TAU, 32, ink, 4.0)
 			_shape([Vector2(-2, 2), Vector2(-2, -17), Vector2(2, -17), Vector2(2, 2)], hot)

@@ -76,6 +76,7 @@ func open(tab: int) -> void:
 			_add_switch("display/vsync", "VSync", "Prevents tearing, but adds a little delay.")
 			_add_choice("display/ui_scale", "Size of the interface", [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3, 1.5], ["60%", "70%", "80%", "90%", "100%", "115%", "130%", "150%"])
 			_add_choice("display/cursor_size", "Size of the cursor", [1.0, 1.5, 2.0, 2.5, 3.0], ["Small", "Normal", "Large", "Very large", "Huge"])
+			_add_switch("display/damage_numbers", "Show the damage of your commander")
 			_add_switch("display/show_stats", "Show frame rate and network")
 			_add_switch("online/discord", "Show in Discord what I play", "Your profile shows your commander and the size of the match.")
 		1:

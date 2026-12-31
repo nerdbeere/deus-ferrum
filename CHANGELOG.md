@@ -8,6 +8,24 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### New
 
+- **Attacks of commanders that you can see and feel:** each commander winds up visibly, and the barrel flashes. Each has its own shot, which is larger and faster than before. A hit bursts in the color of the commander, with sparks and its own sound.
+- **The game shows your damage:** each hit of your commander shows its damage as a number, and a red ring marks your target. You can switch off the numbers in the settings under "Display".
+- **A siege mode for Toll (E):** Toll cannot move in siege mode. In exchange, it attacks on its own, reaches almost twice as far, hits harder and takes less damage. Press E again to end it. This replaces Haul and Footing.
+- **A countdown before each match:** you see the map for 5 seconds. Orders that you give in this time start with the match.
+- **The host starts, then everybody chooses:** you choose your commander after the start of the match, also when you play alone. You see what the others choose. If other people wait, you have 60 seconds.
+- **The menu shows a living picture:** the host of the dead god marches past your last commander.
+- **A new lobby:** it fills the screen. It shows both sides with their free places, and the map between them.
+
+### Changed
+
+- **Units do less damage to commanders late in a match:** upgraded works no longer make units stronger against commanders. With each level, a commander takes 4% less damage from units.
+- **Toll finds the way out of its base:** before, it stopped behind its own Core if you sent it straight along the lane.
+- **Attacks follow a fair rhythm:** the windup is now a part of the time between two attacks. If you move during the windup, you lose no time. If the windup is complete, the shot leaves, also when the target steps back a little.
+
+## 0.11.0 (31 December 2026)
+
+### New
+
 - **A kill feed:** the top right of the screen shows who destroyed which commander or bastion. You see the ability that did it and the players who helped.
 - **Kill announcements:** when a commander falls, the crests of both commanders appear in the middle. Double kills, streaks, the end of a streak and the fall of a whole team have their own texts and sounds. When you fall, you see who did it.
 - **New models for all units:** they are dark iron now, with plates in the color of the team. You can recognize each one by its shape: the hood of a bot, the rocket rack of the anti-armor, the horns of a tank. The Colossus is a cathedral that walks on legs with knees. Tracks run, wings beat, and guns recoil.

@@ -19,6 +19,7 @@ const int FALL = 5;
 const int HOVER = 6;
 const int WALL = 7;
 const int STORM = 8;
+const int STRIKE = 9;
 
 // The color in the first moment, the color after that, and the color of cold pieces.
 const vec3 FLASH[7] = {

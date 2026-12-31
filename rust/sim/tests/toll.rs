@@ -17,8 +17,8 @@ fn spawn(w: &mut World, kind: Kind, team: u8, x: f32, y: f32) -> UnitId {
     w.spawn(kind, team, vec2(x, y)).unwrap()
 }
 
-/// Two bots play until the first one has used all abilities, except E, with which it only escapes.
-fn bots_use_everything_but_the_escape(kind: Kind) {
+/// Two bots play until the first one has used all abilities.
+fn bots_use_everything(kind: Kind) {
     let seats = [kind, Kind::Kiln].into_iter().enumerate();
     let seats = seats.map(|(team, commander)| Seat {
         team: team as u8,
@@ -39,7 +39,7 @@ fn bots_use_everything_but_the_escape(kind: Kind) {
         for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
             *used |= left > 0.0;
         }
-        if used[0] && used[1] && used[3] {
+        if used == [true; 4] {
             return;
         }
     }
@@ -47,28 +47,58 @@ fn bots_use_everything_but_the_escape(kind: Kind) {
 }
 
 #[test]
-fn it_reaches_further_only_while_it_stands() {
+fn siege_mode_reaches_far_but_does_not_walk() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Toll, 0, 40.0, 40.0);
-    // Out of its normal range, within that of a firm stand.
-    let target = spawn(&mut w, Kind::Core, 1, 77.0, 40.0);
-    w.order_move(&[c], vec2(40.0, 41.0), false);
-    run(&mut w, 0.5);
-    assert!(w.charge(0) < 0.9 && w.health(target) == 1.0);
-    run(&mut w, 5.0);
+    // Out of its normal range, within that of the siege mode.
+    let target = spawn(&mut w, Kind::Core, 1, 80.0, 40.0);
+    run(&mut w, 3.0);
+    assert!(w.charge(0) == 0.0 && w.health(target) == 1.0);
+    w.cast(c, Ability::Siege, Vec2::ZERO);
+    run(&mut w, 3.0);
     assert!(w.charge(0) == 1.0 && w.health(target) < 1.0);
+    let place = w.position(c);
     w.order_move(&[c], vec2(20.0, 40.0), false);
-    run(&mut w, 0.3);
-    assert!(w.charge(0) == 0.0);
+    run(&mut w, 1.0);
+    assert!(w.position(c).distance(place) < 0.1, "it walked");
+
+    // The same key ends it. Then it is as weak and as fast as before.
+    w.cast(c, Ability::Siege, Vec2::ZERO);
+    run(&mut w, 0.6);
+    assert_eq!(w.charge(0), 0.0);
+    w.order_move(&[c], vec2(20.0, 40.0), false);
+    run(&mut w, 1.0);
+    assert!(w.position(c).x < place.x - 3.0);
 }
 
 #[test]
-fn hauling_makes_it_stand_firm_at_once() {
+fn siege_mode_shakes_off_who_is_close_and_nobody_can_push_it() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Toll, 0, 40.0, 40.0);
-    w.cast(c, Ability::Haul, vec2(55.0, 40.0));
-    run(&mut w, 0.8);
-    assert!(w.position(c).x > 53.0 && w.charge(0) > 0.95);
+    let enemy = spawn(&mut w, Kind::Toll, 1, 44.0, 40.0);
+    let before = w.position(enemy);
+    w.cast(c, Ability::Siege, Vec2::ZERO);
+    run(&mut w, 0.6);
+    assert!(w.position(enemy).x > before.x + 1.0 && w.health(enemy) < 1.0);
+    let place = w.position(c);
+    w.cast(enemy, Ability::Peal, Vec2::ZERO);
+    run(&mut w, 0.6);
+    assert!(w.position(c).distance(place) < 0.2);
+}
+
+#[test]
+fn siege_mode_ends_with_death() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Toll, 0, 40.0, 40.0);
+    w.cast(c, Ability::Siege, Vec2::ZERO);
+    run(&mut w, 1.0);
+    assert_eq!(w.charge(0), 1.0);
+    for y in 0..6 {
+        spawn(&mut w, Kind::Colossus, 1, 60.0, 15.0 + 10.0 * y as f32);
+    }
+    run(&mut w, 12.0);
+    assert!(w.commander(0) != Some(c));
+    assert_eq!(w.charge(0), 0.0);
 }
 
 #[test]
@@ -95,5 +125,5 @@ fn the_last_hour_reaches_very_far_and_ends() {
 
 #[test]
 fn bots_play_it_and_use_everything() {
-    bots_use_everything_but_the_escape(Kind::Toll);
+    bots_use_everything(Kind::Toll);
 }

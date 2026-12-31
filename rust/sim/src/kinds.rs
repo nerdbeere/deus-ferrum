@@ -125,11 +125,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 21.0,
             min_range: 0.0,
-            reload: 0.55,
+            reload: 0.63,
             damage: 235.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(48.0),
+            flight: Flight::Homing(80.0),
             muzzle: 2.5,
             spread: 0.0,
         }),
@@ -361,11 +361,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 17.0,
             min_range: 0.0,
-            reload: 0.9,
+            reload: 0.98,
             damage: 240.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(40.0),
+            flight: Flight::Homing(64.0),
             muzzle: 3.4,
             spread: 0.0,
         }),
@@ -384,11 +384,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 25.0,
             min_range: 0.0,
-            reload: 1.25,
+            reload: 1.33,
             damage: 450.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(85.0),
+            flight: Flight::Homing(130.0),
             muzzle: 2.6,
             spread: 0.0,
         }),
@@ -407,11 +407,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 20.0,
             min_range: 0.0,
-            reload: 0.8,
+            reload: 0.88,
             damage: 225.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(55.0),
+            flight: Flight::Homing(88.0),
             muzzle: 2.8,
             spread: 0.0,
         }),
@@ -430,11 +430,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 20.0,
             min_range: 0.0,
-            reload: 0.75,
+            reload: 0.83,
             damage: 385.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(90.0),
+            flight: Flight::Homing(150.0),
             muzzle: 2.8,
             spread: 0.0,
         }),
@@ -453,11 +453,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 20.0,
             min_range: 0.0,
-            reload: 1.7,
+            reload: 1.78,
             damage: 380.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(42.0),
+            flight: Flight::Homing(72.0),
             muzzle: 4.0,
             spread: 0.0,
         }),
@@ -476,11 +476,11 @@ static STATS: [Stats; 23] = [
         weapon: Some(Weapon {
             range: 18.0,
             min_range: 0.0,
-            reload: 0.8,
+            reload: 0.88,
             damage: 175.0,
             against_light: 1.0,
             splash: 0.0,
-            flight: Flight::Homing(50.0),
+            flight: Flight::Homing(82.0),
             muzzle: 2.4,
             spread: 0.0,
         }),
@@ -569,6 +569,18 @@ impl Kind {
         Kind::TankWorks,
         Kind::AirWorks,
     ];
+
+    /// Seconds from the start of a commander's attack until the shot leaves. This is a part of
+    /// the time between two attacks: about a fifth, as in other MOBAs.
+    pub fn attack_windup(self) -> f32 {
+        match self {
+            Kind::Shrike => 0.27,
+            Kind::Barrow => 0.2,
+            Kind::Paragon | Kind::Brood => 0.17,
+            Kind::Toll => 0.3,
+            _ => 0.14,
+        }
+    }
 
     pub const COMMANDERS: [Kind; 7] = [
         Kind::Kiln,

@@ -4,6 +4,7 @@ render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabl
 // - 0 to 8: the zones, in the order of `ZoneKind`
 // - 9: the range of a bastion
 // - 10: the Sleeper
+// - 11: the range of a commander in siege mode
 // - 31: the light of a ball in flight
 // - from 32: the waves of abilities, 16 times the `Motion` plus the commander
 // - from 256: the marks of abilities, plus the commander
@@ -343,6 +344,14 @@ vec4 sleeper(vec2 p, float edge) {
 	return vec4(mix(vec3(1.5, 0.75, 0.25) * beat, team, claimed * is_awake), max(max(ring, mark * 0.6) * beat, claimed * is_awake * 0.85));
 }
 
+vec4 siege_reach(vec2 p, float edge) {
+	// The dial of a clock, only at the edge.
+	float angle = atan(p.y, p.x);
+	float ring = line((1.0 - edge) * radius - 0.3, 0.3);
+	float hours = step(0.94, teeth(angle, 24.0)) * step(edge, 1.0) * step((1.0 - edge) * radius, 1.8);
+	return vec4(GLOW[TOLL] * 1.1, max(ring * 0.75, hours * 0.6) * state.x);
+}
+
 void fragment() {
 	int which = int(kind + 0.5);
 	float edge = UV.x;
@@ -374,6 +383,8 @@ void fragment() {
 		color = vec4(GLOW[TEMPEST], (1.0 - edge) * (1.0 - edge) * 0.35);
 	} else if (which == 9) {
 		color = bastion_reach(p, edge);
+	} else if (which == 11) {
+		color = siege_reach(p, edge);
 	} else {
 		color = sleeper(p, edge);
 	}

@@ -1,5 +1,6 @@
 //! Exposes the simulation to Godot. Map (x, y) is Godot (x, z).
 
+mod attacks;
 mod discord;
 mod patterns;
 mod scenery;
@@ -12,10 +13,9 @@ use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
-    ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS,
-    Command, DT, EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode,
-    RECALL_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, UnitId, VISION_CELL, Victim,
-    building_distance,
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS, Command, DT,
+    EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, RECALL_SECONDS,
+    REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, UnitId, VISION_CELL, Victim, building_distance,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -212,6 +212,11 @@ impl GameSim {
     #[constant]
     const GIANT_STEP: i64 = snapshot::GIANT_STEP as i64;
     #[constant]
+    const COMMANDER_HIT: i64 = snapshot::COMMANDER_HIT as i64;
+    /// Added to the kind if the own commander hit.
+    #[constant]
+    const OWN_HIT: i64 = snapshot::OWN_HIT as i64;
+    #[constant]
     const IMPACT: i64 = EffectKind::Impact as i64;
 
     #[constant]
@@ -255,6 +260,35 @@ impl GameSim {
     #[func]
     fn delay_milliseconds(&self) -> f32 {
         self.snapshot.delay * 1e3
+    }
+
+    /// Seconds until the match begins, or 0. Everybody already sees the map.
+    #[func]
+    fn countdown(&self) -> f32 {
+        let left = self
+            .running
+            .begins
+            .saturating_duration_since(Instant::now());
+        left.as_secs_f32()
+    }
+
+    /// What the own commander hit in this tick, for the numbers. Six numbers each: unit, place,
+    /// damage, and 1 for an attack or 0 for an ability.
+    #[func]
+    fn hits(&self) -> PackedFloat32Array {
+        let hits = self.snapshot.me.hits.iter();
+        hits.flat_map(|hit| {
+            let p = hit.place.get();
+            [
+                hit.unit as f32,
+                p.x,
+                p.y,
+                p.z,
+                hit.amount,
+                hit.is_attack as u8 as f32,
+            ]
+        })
+        .collect()
     }
 
     /// Since the start of the match.
@@ -1135,8 +1169,8 @@ impl GameSim {
     fn reach(&self, kind: i64) -> f32 {
         let kind = Kind::ALL[kind as usize];
         let stats = kind.stats();
-        let footing = match kind {
-            Kind::Toll => 1.0 + ANCHORED_RANGE * self.snapshot.charge,
+        let siege = match kind {
+            Kind::Toll => 1.0 + hb_sim::SIEGE_RANGE * self.snapshot.charge,
             _ => 1.0,
         };
         match kind {
@@ -1144,7 +1178,7 @@ impl GameSim {
             _ => stats
                 .weapon
                 .as_ref()
-                .map_or(stats.radar, |weapon| weapon.range * footing),
+                .map_or(stats.radar, |weapon| weapon.range * siege),
         }
     }
 

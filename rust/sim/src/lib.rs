@@ -62,7 +62,7 @@ pub use sleeper::{SLEEPER_RADIUS, SleeperView};
 pub use stats::{ARMY, ATTACK, DRONES, PARTS, Tally, withstands_abilities};
 pub use status::Status;
 pub use timing::Phase;
-pub use toll::ANCHORED_RANGE;
+pub use toll::SIEGE_RANGE;
 pub use trial::{Plan, Strength};
 pub use vision::{VISION_CELL, Vision};
 pub use works::{WORKS, crew, max_tier, upgrade_price};

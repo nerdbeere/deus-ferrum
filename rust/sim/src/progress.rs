@@ -16,6 +16,8 @@ pub const ULTIMATE_LEVELS: [u8; 3] = [6, 9, 12];
 /// Per level, as a part of the first level's value.
 const HEALTH_PER_LEVEL: f32 = 0.07;
 const DAMAGE_PER_LEVEL: f32 = 0.06;
+/// Less damage from units, per level.
+const GRIT_PER_LEVEL: f32 = 0.04;
 /// Per rank after the first.
 const POWER_PER_RANK: f32 = 0.22;
 const COOLDOWN_PER_RANK: f32 = 0.08;
@@ -93,6 +95,11 @@ impl Progress {
 
     pub fn damage(&self) -> f32 {
         1.0 + DAMAGE_PER_LEVEL * (self.level - 1) as f32
+    }
+
+    /// Factor on the damage that the units of a wave do to the commander.
+    pub fn against_units(&self) -> f32 {
+        1.0 - GRIT_PER_LEVEL * (self.level - 1) as f32
     }
 
     /// Factors on what an ability does and on its cooldown.

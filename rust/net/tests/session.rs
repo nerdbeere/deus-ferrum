@@ -79,7 +79,7 @@ fn two_players_meet_and_play() {
 
     // Only the host decides.
     guest.change(LobbyChange::Mode(Mode::Rts));
-    guest.change(LobbyChange::Start);
+    guest.change(LobbyChange::StartNow);
     guest.change(LobbyChange::AddBot {
         team: 0,
         skill: Skill::Hard,
@@ -101,7 +101,7 @@ fn two_players_meet_and_play() {
     guest.change(pick(1, Kind::Barrow));
     let lobby = host.lobby(|lobby| lobby.slots[1].commander == Kind::Barrow);
     assert_eq!(lobby.slots[0].commander, Kind::Kiln);
-    host.change(LobbyChange::Start);
+    host.change(LobbyChange::StartNow);
     assert_eq!((host.start().you, guest.start().you), (0, 1));
 
     host.watch(|_, me| me.commander.is_some());
@@ -148,7 +148,7 @@ fn a_mission_starts_with_its_own_rules() {
     });
     host.change(LobbyChange::Mission(mission));
     host.lobby(|lobby| lobby.mission == Some(mission));
-    host.change(LobbyChange::Start);
+    host.change(LobbyChange::StartNow);
     let start = host.start();
     assert_eq!(start.setup, mission.setup());
     assert_eq!(start.names, ["Host", "Brood"]);
@@ -164,7 +164,7 @@ fn latecomers_are_refused_with_a_reason() {
         skill: Skill::Hard,
     });
     host.lobby(|lobby| lobby.slots.len() == 2);
-    host.change(LobbyChange::Start);
+    host.change(LobbyChange::StartNow);
     host.start();
     let mut late = Player::join(&server, "Late");
     let answer = late.receiver.receive().unwrap();
@@ -209,4 +209,88 @@ fn playout_is_even_although_arrivals_are_not() {
         }
         last = shown;
     }
+}
+
+#[test]
+fn everybody_chooses_after_the_start_and_then_the_match_counts_down() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut host = Player::join(&server, "Host");
+    host.lobby(|lobby| lobby.slots.len() == 1);
+    let mut guest = Player::join(&server, "Guest");
+    host.lobby(|lobby| lobby.slots.len() == 2);
+    host.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
+    guest.change(LobbyChange::Lock);
+    host.change(LobbyChange::Start);
+    let lobby = guest.lobby(|lobby| lobby.is_choosing);
+    assert!(lobby.seconds_left.unwrap() > 30.0 && !lobby.is_playing);
+    assert!(lobby.slots.iter().all(|slot| !slot.is_locked), "too early");
+
+    // The match is about to start, so nobody new comes in, and nobody changes the teams.
+    let mut late = Player::join(&server, "Late");
+    let answer = late.receiver.receive().unwrap();
+    assert!(matches!(answer, ServerMessage::Refused(_)));
+    guest.change(LobbyChange::Team { slot: 1, team: 0 });
+
+    let pick = |slot, commander| LobbyChange::Commander { slot, commander };
+    guest.change(pick(1, Kind::Toll));
+    guest.change(LobbyChange::Lock);
+    guest.change(pick(1, Kind::Brood));
+    host.change(pick(1, Kind::Brood));
+    host.change(pick(2, Kind::Paragon));
+    let lobby =
+        host.lobby(|lobby| lobby.slots[1].is_locked && lobby.slots[2].commander == Kind::Paragon);
+    let theirs = &lobby.slots[1];
+    assert_eq!((theirs.commander, theirs.team), (Kind::Toll, 1));
+    assert!(!lobby.is_playing);
+    host.change(LobbyChange::Lock);
+    let start = host.start();
+    assert_eq!(start.setup.seats[1].commander, Kind::Toll);
+    assert!(start.countdown > 2.0);
+
+    // Everybody sees the map at once, but time stands still until the countdown is over.
+    host.watch(|_, me| me.commander.is_some());
+    let first = host.known.now.tick;
+    let since = Instant::now();
+    // What a player learns in the meantime shows at once.
+    let learn = Command::Learn { slot: 1 };
+    host.sender.send(&ClientMessage::Command(learn));
+    let ServerMessage::Player(me) = host.receiver.receive().unwrap() else {
+        panic!("no answer");
+    };
+    assert_eq!((me.progress.ranks[1], host.known.now.tick), (1, first));
+    host.watch(|known, _| known.now.tick > first);
+    assert!(since.elapsed().as_secs_f32() > start.countdown - 1.0);
+}
+
+#[test]
+fn a_choice_ends_when_the_host_cancels_it_or_a_team_is_gone() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut host = Player::join(&server, "Host");
+    host.lobby(|lobby| lobby.slots.len() == 1);
+    let guest = Player::join(&server, "Guest");
+    host.lobby(|lobby| lobby.slots.len() == 2);
+    host.change(LobbyChange::Start);
+    host.lobby(|lobby| lobby.is_choosing);
+    guest.change(LobbyChange::BackToLobby);
+    host.change(LobbyChange::BackToLobby);
+    host.lobby(|lobby| !lobby.is_choosing);
+    host.change(LobbyChange::Start);
+    host.lobby(|lobby| lobby.is_choosing);
+    guest.sender.close();
+    let lobby = host.lobby(|lobby| !lobby.is_choosing);
+    assert_eq!((lobby.slots.len(), lobby.is_playing), (1, false));
+
+    // Against bots alone, there is no limit.
+    host.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
+    host.change(LobbyChange::Start);
+    let lobby = host.lobby(|lobby| lobby.is_choosing);
+    assert_eq!(lobby.seconds_left, None);
+    host.change(LobbyChange::Lock);
+    host.start();
 }

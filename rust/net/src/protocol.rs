@@ -65,6 +65,8 @@ pub struct Slot {
     pub client: Option<u32>,
     /// How well a bot plays here.
     pub skill: Skill,
+    /// The choice of the commander is final.
+    pub is_locked: bool,
 }
 
 /// What is agreed on before a match.
@@ -78,6 +80,10 @@ pub struct Lobby {
     /// The connection that may change things.
     pub host: u32,
     pub is_playing: bool,
+    /// Between the start and the match: everybody chooses a commander.
+    pub is_choosing: bool,
+    /// Seconds left for that when this was sent. `None` if there is no limit.
+    pub seconds_left: Option<f32>,
     /// On an internet server: whether strangers find it in the list.
     pub is_open: bool,
     /// Set in the campaign.
@@ -86,7 +92,8 @@ pub struct Lobby {
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum LobbyChange {
-    /// Everybody may change their own team and commander; the rest is up to the host.
+    /// Everybody may change their own team, and later their own commander. The rest is up to
+    /// the host, also the commanders of the bots.
     Team {
         slot: u8,
         team: u8,
@@ -113,8 +120,13 @@ pub enum LobbyChange {
         skill: Skill,
     },
     Remove(u8),
+    /// Let everybody choose a commander. Then the match starts, after a countdown.
     Start,
-    /// End the match for everyone.
+    /// The own commander is final. The match starts once everybody has done this.
+    Lock,
+    /// Start with the commanders as they are and without a countdown, for films and tests.
+    StartNow,
+    /// End the match, or the choice of commanders, for everyone.
     BackToLobby,
 }
 
@@ -137,6 +149,8 @@ pub struct Start {
     pub names: Vec<String>,
     /// Index of the receiving player.
     pub you: u8,
+    /// Seconds from the first update until the match begins.
+    pub countdown: f32,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]

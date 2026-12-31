@@ -37,7 +37,7 @@ fn play(address: SocketAddr, per_team: usize, time: Duration) -> Report {
             skill: Skill::Hard,
         });
     }
-    change(LobbyChange::Start);
+    change(LobbyChange::StartNow);
     let start = Instant::now();
     let mut last = Instant::now();
     let mut steps = 0.0;
