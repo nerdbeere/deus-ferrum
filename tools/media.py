@@ -31,10 +31,10 @@ FPS = 30
 SEEN = [
     "game/effect_meshes.gd", "game/low_poly.gd", "game/world_view.gd", "game/match.tscn",
     "rust/godot/src/patterns.rs", "rust/godot/src/scenery.rs", "rust/godot/src/terrain.rs", "rust/sim/src/maps.rs",
-    "game/shaders", "game/units", "game/world", "game/hud/skill_button.gd", "tools/film.gd",
+    "game/shaders", "game/units", "game/world", "game/hud/skill_button.gd", "tools/film.gd", "tools/cinema.gd", "tools/make_intro_pictures.gd",
 ]
-# Seconds of the trailer for each commander, from its ultimate.
-MOMENT = 2.4
+# Parts of the trailer in which the narrator speaks.
+STORY = 5
 
 
 def stamp():
@@ -76,7 +76,7 @@ def godot(*words, movie=None):
     """Godot reports leaks at the end, so only a missing result counts as a failure."""
     options = ["--path", ".", "--windowed", "--resolution", "640x360"]
     options += ["--fixed-fps", FPS, "--write-movie", movie] if movie else ["--audio-driver", "Dummy"]
-    command = [str(word) for word in [GODOT, *options, "--script", "tools/film.gd", "--", *words]]
+    command = [str(word) for word in [GODOT, *options, "--script", "tools/film.gd", "tools/cinema.gd", "tools/make_intro_pictures.gd", "--", *words]]
     subprocess.run(command, cwd=str(ROOT), capture_output=True, timeout=300)
 
 
@@ -96,101 +96,84 @@ def film(*words):
     sys.exit(f"The film of {name} did not work out.")
 
 
-def small(rate):
-    """For the web: plays everywhere and starts before it is loaded."""
-    return ["-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-maxrate", rate, "-bufsize", "4M",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"]
+def loop(name, source, size, rate, length, fade=1.0):
+    """A film without sound that starts again without a cut: its end fades into its start.
+    `source` has to be longer than `length` by `fade` seconds."""
+    target = OUT / f"films/{name}.mp4"
+    graph = (f"[0:v]fps={FPS},scale={size}:flags=lanczos,setsar=1,split[a][b];"
+             f"[a]trim={fade}:{length + fade},setpts=PTS-STARTPTS[main];"
+             f"[b]trim=0:{fade},setpts=PTS-STARTPTS[start];"
+             f"[main][start]xfade=duration={fade}:offset={length - fade}[v]")
+    ffmpeg(*source, "-filter_complex", graph, "-map", "[v]", "-an", "-t", length, "-c:v", "libx264",
+           "-preset", "veryslow", "-crf", "24", "-maxrate", rate, "-bufsize", "6M", "-pix_fmt", "yuv420p",
+           "-movflags", "+faststart", target)
+    poster(name)
 
 
-SHARP = ["-c:v", "libx264", "-preset", "fast", "-crf", "14", "-pix_fmt", "yuv420p", "-r", str(FPS),
-         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
+def poster(name, at=0.0):
+    ffmpeg("-ss", at, "-i", OUT / f"films/{name}.mp4", "-frames:v", "1", RAW / f"poster_{name}.png")
+    run("cwebp", "-quiet", "-q", "78", RAW / f"poster_{name}.png", "-o", OUT / f"films/{name}.webp")
 
 
-def cut_commander(name, movie, takes):
-    """All abilities one after the other, and a note when each of them starts."""
-    parts, starts, at = [], {}, 0.0
-    for i, (slot, first, last) in enumerate(takes):
-        length = last - first
-        parts.append(
-            f"[0:v]trim={first}:{last},setpts=PTS-STARTPTS,scale=960:540:flags=lanczos[v{i}];"
-            f"[0:a]atrim={first}:{last},asetpts=PTS-STARTPTS,afade=in:d=0.1,afade=out:st={length - 0.2}:d=0.2[a{i}];"
-        )
-        starts[slot] = round(at, 2)
-        at += length
-    streams = "".join(f"[v{i}][a{i}]" for i in range(len(takes)))
-    graph = "".join(parts) + f"{streams}concat=n={len(takes)}:v=1:a=1[v][a]"
-    target = OUT / f"films/{name.lower()}.mp4"
-    ffmpeg("-i", movie, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", *small("1700k"), target)
-    # The ultimate just after it was used makes the best picture.
-    ffmpeg("-ss", starts["3"] + 2.0, "-i", target, "-frames:v", "1", RAW / "poster.png")
-    run("cwebp", "-quiet", "-q", "72", RAW / "poster.png", "-o", OUT / f"films/{name.lower()}.webp")
-    return {"starts": starts, "length": round(at, 2)}
+def still(name, movie, at, size):
+    """A picture from a film, for places where nothing moves."""
+    ffmpeg("-ss", at, "-i", movie, "-frames:v", "1", "-vf", f"scale={size}:flags=lanczos", RAW / f"still_{name}.png")
+    run("cwebp", "-quiet", "-q", "82", RAW / f"still_{name}.png", "-o", OUT / f"stills/{name}.webp")
 
 
-def scene(name, length, source, card=None, volume=0.55, start=0.0):
-    """One part of the trailer. `source` is the input, `card` a title that fades in."""
-    inputs = [*source, *(["-loop", "1", "-t", length, "-i", RAW / f"{card}.png"] if card else [])]
-    fades = f"fade=in:d=0.15,fade=out:st={length - 0.15}:d=0.15"
-    graph = f"[0:v]scale=1280:720:flags=lanczos,setsar=1,fps={FPS},{fades}[v0];"
-    if card:
-        graph += (f"[1:v]scale=1280:720,format=rgba,fade=in:st={start}:d=0.4:alpha=1,"
-                  f"fade=out:st={length - 0.4}:d=0.35:alpha=1[c];[v0][c]overlay=shortest=1[v];")
-    else:
-        graph += "[v0]null[v];"
-    graph += f"[0:a]volume={volume},afade=in:d=0.15,afade=out:st={length - 0.2}:d=0.2[a]"
-    target = RAW / f"scene_{name}.mp4"
-    ffmpeg(*inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-t", length, *SHARP, target)
-    return target
+def godot_scenes():
+    """The staged scenes, picture by picture."""
+    command = [GODOT, "--path", ".", "--windowed", "--resolution", "640x360", "--audio-driver", "Dummy", "--fixed-fps", FPS,
+               "--script", "tools/cinema.gd", "--", RAW / "cinema"]
+    subprocess.run([str(word) for word in command], cwd=str(ROOT), capture_output=True, timeout=600)
+    if len(list((RAW / "cinema").glob("*/0100.jpg"))) < 13:
+        sys.exit("Not all staged scenes worked out.")
 
 
-def dark(length):
-    return ["-f", "lavfi", "-t", length, "-i", f"color=0x0b0a0c:s=1280x720:r={FPS}"]
+def staged(name):
+    """Pictures of `tools/cinema.gd`, as an input."""
+    return ["-framerate", FPS, "-i", RAW / f"cinema/{name}/%04d.jpg"]
 
 
-def silent_card(name, length, card):
-    """On black; the sound only has to be there for the cut."""
-    target = RAW / f"scene_{name}.mp4"
-    graph = (f"[2:v]scale=1280:720,format=rgba,fade=in:st=0.2:d=0.6:alpha=1,"
-             f"fade=out:st={length - 0.6}:d=0.5:alpha=1[c];[0:v][c]overlay=shortest=1[v]")
-    ffmpeg(*dark(length), "-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo",
-           "-loop", "1", "-t", length, "-i", RAW / f"{card}.png",
-           "-filter_complex", graph, "-map", "[v]", "-map", "1:a", "-t", length, *SHARP, target)
-    return target
-
-
-def cut_trailer(scenes):
-    """Join all scenes and lay the music of the game under them."""
-    (RAW / "scenes.txt").write_text("".join(f"file '{scene}'\n" for scene in scenes))
-    joined = RAW / "joined.mp4"
-    ffmpeg("-f", "concat", "-safe", "0", "-i", RAW / "scenes.txt", "-c", "copy", joined)
-    length = float(subprocess.check_output(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(joined)]))
-    graph = (f"[1:a]volume=0.9,afade=in:d=0.8,afade=out:st={length - 2.5}:d=2.5[m];"
-             "[0:a][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.9[a]")
-    ffmpeg("-i", joined, "-stream_loop", "-1", "-i", ROOT / "game/audio/battle.ogg", "-filter_complex", graph,
-           "-map", "0:v", "-map", "[a]", *small("3000k"), OUT / "films/trailer.mp4")
-
-
-def commanders():
-    """Their names, and in which order the game lists them."""
+def names_of_saints():
+    """In the order of the game."""
     text = (ROOT / "game/units/commanders.gd").read_text()
     return re.findall(r'^\t\t"name": "(\w+)",', text, flags=re.M)
 
 
-def film_commander(name):
-    movie, takes = film("commander", name)
-    notes = cut_commander(name, movie, takes)
-    ultimate = next(first for slot, first, _ in takes if slot == "3")
-    source = ["-ss", ultimate + 0.6, "-t", MOMENT, "-i", movie]
-    moment = scene(name, MOMENT, source, f"name_{name}", start=0.0)
-    movie.unlink()
-    return notes, moment
+def cut_trailer(parts):
+    """`parts` are inputs with a start, a length and a card, or `None`. The narrator and the
+    first music are those of the opening of the game, so the first five parts keep its times."""
+    scenes = []
+    for i, (source, start, length, card) in enumerate(parts):
+        inputs = ["-ss", start, *source] + (["-loop", "1", "-t", length, "-i", RAW / f"{card}.png"] if card else [])
+        # Dark for a moment between the lines of the story; hard cuts in the war.
+        fade = 0.4 if i < STORY else 0.08
+        graph = f"[0:v]fps={FPS},scale=1920:1080:flags=lanczos,setsar=1,trim=0:{length},setpts=PTS-STARTPTS,fade=in:d={fade},fade=out:st={length - fade}:d={fade}[v0];"
+        graph += (f"[1:v]scale=1920:1080,format=rgba,fade=in:st=0.15:d=0.3:alpha=1,fade=out:st={length - 0.4}:d=0.35:alpha=1[c];"
+                  "[v0][c]overlay=shortest=1[v]") if card else "[v0]null[v]"
+        target = RAW / f"scene_{i:02}.mp4"
+        ffmpeg(*inputs, "-filter_complex", graph, "-map", "[v]", "-t", length, "-r", FPS,
+               "-c:v", "libx264", "-preset", "fast", "-crf", "14", "-pix_fmt", "yuv420p", target)
+        scenes.append(target)
+    (RAW / "scenes.txt").write_text("".join(f"file '{scene}'\n" for scene in scenes))
+    length = sum(part[2] for part in parts)
+    war = sum(part[2] for part in parts[:STORY])
+    audio = ROOT / "game/audio"
+    graph = (f"[1:a]volume=1.0,adelay=0:all=1[voice];"
+             f"[2:a]atrim=0:{war + 1.5},afade=out:st={war}:d=1.5,volume=0.8[calm];"
+             f"[3:a]atrim=0:{length - war},afade=in:d=0.3,afade=out:st={length - war - 3}:d=3,adelay={int(war * 1000)}:all=1,volume=0.9[war];"
+             "[voice][calm][war]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.9[a]")
+    ffmpeg("-f", "concat", "-safe", "0", "-i", RAW / "scenes.txt", "-i", audio / "intro.ogg", "-i", audio / "overture.ogg",
+           "-stream_loop", "-1", "-i", audio / "battle.ogg", "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-t", length,
+           "-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-maxrate", "2300k", "-bufsize", "6M", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart", OUT / "films/trailer.mp4")
 
 
 def film_everything():
     shutil.rmtree(str(OUT), ignore_errors=True)
     shutil.rmtree(str(RAW), ignore_errors=True)
-    for folder in [RAW, OUT / "units", OUT / "films", OUT / "icons"]:
+    for folder in [RAW, OUT / "units", OUT / "films", OUT / "icons", OUT / "stills"]:
         folder.mkdir(parents=True)
     # Godot would import all this otherwise.
     (ROOT / "build/.gdignore").touch()
@@ -208,29 +191,46 @@ def film_everything():
     for icon in RAW.glob("icon_*.png"):
         run("cwebp", "-quiet", "-q", "88", icon, "-o", OUT / f"icons/{icon.stem[5:]}.webp")
 
-    print("Scenes ...")
-    movie, [(_, first, _)] = film("march")
-    march = scene("march", 5.0, ["-ss", first + 0.5, "-t", 5.0, "-i", movie], "card_2", start=0.8)
-    movie.unlink()
-    movie, [(_, first, _)] = film("battle")
-    wide = scene("wide", 5.5, ["-ss", first, "-t", 5.5, "-i", movie], "card_3", start=0.6)
-    close = scene("close", 4.5, ["-ss", first + 7.0, "-t", 4.5, "-i", movie], "card_4", start=0.5)
-    movie.unlink()
-
-    print("Commanders ...")
-    names = commanders()
+    print("Staged scenes ...")
+    godot_scenes()
+    print("Places in the game ...")
     with ThreadPoolExecutor(3) as pool:
-        results = list(pool.map(film_commander, names))
-    films = {name: notes for name, (notes, _) in zip(names, results)}
-    moments = [moment for _, moment in results]
+        battle, core, sleeper, base, bastion = pool.map(film, ["battle", "core", "sleeper", "base", "bastion"])
+    dive, slide = [(start, end) for _, start, end in battle[1]]
+
+    print("Loops ...")
+    names = names_of_saints()
+    with ThreadPoolExecutor(4) as pool:
+        jobs = [pool.submit(loop, name.lower(), staged(name.lower()), "1280:720", "2200k", 6.4) for name in names]
+        jobs.append(pool.submit(loop, "loop_march", staged("host"), "1920:1080", "3600k", 7.9))
+        jobs.append(pool.submit(loop, "loop_battle", ["-ss", slide[0], "-i", battle[0]], "1920:1080", "3500k", 8.0))
+        for name, (movie, [(_, start, _)]) in [("core", core), ("sleeper", sleeper)]:
+            jobs.append(pool.submit(loop, f"loop_{name}", ["-ss", start, "-i", movie], "1280:720", "1900k", 8.0))
+        jobs.append(pool.submit(loop, "loop_bastion", ["-ss", bastion[1][0][1], "-i", bastion[0]], "1280:720", "2200k", 6.4))
+        for job in jobs:
+            job.result()
+
+    print("Stills ...")
+    still("battle", battle[0], dive[0] + 9.5, "1600:900")
+    still("works", base[0], base[1][0][1] + 5.0, "1110:624")
+    still("tower", bastion[0], bastion[1][0][1] + 3.0, "1110:624")
+    still("sleeper", sleeper[0], sleeper[1][0][1] + 5.0, "1110:624")
 
     print("Trailer ...")
-    first = silent_card("first", 3.0, "card_1")
-    last = silent_card("last", 5.0, "card_end")
-    cut_trailer([first, march, wide, close, *moments, last])
-    ffmpeg("-ss", 10.5, "-i", OUT / "films/trailer.mp4", "-frames:v", "1", RAW / "poster.png")
+    parts = [(staged(name), 0, length, card) for name, length, card in
+             [("god", 4.25, "card_1"), ("dead", 4.05, "card_2"), ("ember", 4.0, "card_3"), ("march", 3.95, "card_4"), ("rise", 4.05, "card_5")]]
+    parts.append((["-i", battle[0]], dive[0], 5.0, None))
+    parts.append((["-i", battle[0]], dive[0] + 8.0, 3.6, None))
+    parts.append((["-i", core[0]], core[1][0][1] + 1.0, 2.6, None))
+    parts += [(staged(name.lower()), 1.9, 2.0, f"name_{name}") for name in names]
+    parts.append((["-i", sleeper[0]], sleeper[1][0][1] + 1.0, 2.6, None))
+    parts.append((staged("host"), 1.0, 3.6, None))
+    parts.append((["-f", "lavfi", "-t", 5.0, "-i", f"color=0x0b0a0c:s=1920x1080:r={FPS}"], 0, 5.0, "card_end"))
+    cut_trailer(parts)
+    # Without text on it.
+    ffmpeg("-i", RAW / "cinema/rise/0040.jpg", "-vf", "scale=1920:-1", RAW / "poster.png")
     run("cwebp", "-quiet", "-q", "80", RAW / "poster.png", "-o", OUT / "films/trailer.webp")
-    (OUT / "films.json").write_text(json.dumps(films, indent=1))
+    (OUT / "films.json").write_text(json.dumps({name: {} for name in names}, indent=1))
     (OUT / "stamp").write_text(stamp())
     shutil.rmtree(str(DONE), ignore_errors=True)
     OUT.rename(DONE)
@@ -256,4 +256,5 @@ def main():
         print(f"{problem} The website keeps its old films.")
 
 
-main()
+if __name__ == "__main__":
+    main()
