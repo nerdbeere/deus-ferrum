@@ -76,7 +76,7 @@ impl Memories {
 }
 
 /// The server's side; everyone in a team gets the same bytes.
-pub(crate) struct Packer {
+pub struct Packer {
     memories: Memories,
     encoder: Encoder<'static, Vec<u8>>,
     is_fresh: bool,

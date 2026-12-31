@@ -12,6 +12,7 @@ use crate::mission::{self, Gift};
 use crate::paragon::Fallen;
 use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
+use crate::timing::Phase;
 use crate::toll::AGAINST_BUILDINGS;
 use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
 use glam::{Vec2, Vec3};
@@ -434,9 +435,11 @@ impl World {
     pub(crate) fn fight(&mut self) {
         self.index_targets();
         self.pick_targets();
+        self.timing.end(Phase::Target);
         for i in 0..self.units.len() {
             self.update_gun(i);
         }
+        self.timing.end(Phase::Guns);
         self.fly_projectiles();
         self.fly_slags();
         self.fly_lances();
@@ -458,6 +461,7 @@ impl World {
             effect.age < effect.kind.duration()
         });
         self.respawn_commanders();
+        self.timing.end(Phase::Effects);
     }
 
     fn index_targets(&mut self) {

@@ -17,6 +17,7 @@ use crate::shrike::Lance;
 use crate::sleeper::Sleeper;
 use crate::status::{Status, Statuses};
 use crate::tempest::Orb;
+use crate::timing::{Phase, Timing};
 use crate::vision::{TEAMS, Vision};
 use crate::works::TIER_RADAR;
 use glam::{IVec2, Vec2};
@@ -140,6 +141,7 @@ struct Hunt {
 pub struct World {
     pub(crate) map: Map,
     pub(crate) tick: u32,
+    pub(crate) timing: Timing,
     pub(crate) combat_enabled: bool,
 
     // Per living unit, in no particular order.
@@ -223,6 +225,7 @@ impl World {
     pub fn with_players(map: Map, teams: &[u8]) -> Self {
         Self {
             tick: 0,
+            timing: Timing::new(),
             combat_enabled: true,
             ids: Vec::new(),
             units: Vec::new(),
@@ -295,6 +298,45 @@ impl World {
 
     pub fn tick(&self) -> u32 {
         self.tick
+    }
+
+    /// Milliseconds that each phase of the latest tick took, in the order of `Phase::ALL`.
+    pub fn phase_ms(&self) -> &[f32] {
+        &self.timing.spent
+    }
+
+    /// A number for the exact state of all units and shots. Two runs with the same orders
+    /// have the same number in each tick.
+    pub fn checksum(&self) -> u64 {
+        let mut sum = self.tick as u64;
+        let mut add = |value: u32| {
+            sum = (sum ^ value as u64).wrapping_mul(0x0000_0100_0000_01B3);
+            sum ^= sum >> 29;
+        };
+        for (i, unit) in self.units.iter().enumerate() {
+            add(self.ids[i]);
+            add(unit.orders.len() as u32);
+            add(unit.gun.target.unwrap_or(UnitId::MAX));
+            let (p, v) = (self.position[i], self.velocity[i]);
+            for value in [
+                p.x,
+                p.y,
+                v.x,
+                v.y,
+                self.heading[i],
+                self.level[i],
+                unit.gun.aim,
+                unit.health,
+            ] {
+                add(value.to_bits());
+            }
+        }
+        for shot in self.projectiles() {
+            for value in shot.position.to_array() {
+                add(value.to_bits());
+            }
+        }
+        sum
     }
 
     pub fn len(&self) -> usize {
@@ -809,6 +851,7 @@ impl World {
     }
 
     pub fn step(&mut self) {
+        self.timing.start();
         self.previous.copy_from_slice(&self.position);
         self.previous_heading.copy_from_slice(&self.heading);
         if self.tick.is_multiple_of(TICK_RATE) {
@@ -820,7 +863,9 @@ impl World {
         if self.tick.is_multiple_of(TRAFFIC_INTERVAL) {
             self.reroute_traffic();
         }
+        self.timing.end(Phase::Paths);
         self.look_around();
+        self.timing.end(Phase::Vision);
         self.update_heroes();
         self.move_units();
         for ((level, &p), body) in self.level.iter_mut().zip(&self.position).zip(&self.bodies) {
@@ -831,10 +876,12 @@ impl World {
                 ground
             };
         }
+        self.timing.end(Phase::Collide);
         if self.combat_enabled {
             self.fight();
         }
         self.run_economy();
+        self.timing.end(Phase::Economy);
         self.tick += 1;
     }
 

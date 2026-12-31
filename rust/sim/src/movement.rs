@@ -8,6 +8,7 @@ use crate::barrow::STAMPEDE_SPEED;
 use crate::field::Field;
 use crate::kinds::{Flight, LARGE, Stats};
 use crate::shrike::CLOAK_SPEED;
+use crate::timing::Phase;
 use crate::world::{
     Body, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
 };
@@ -78,8 +79,11 @@ impl Unit {
 impl World {
     pub(crate) fn move_units(&mut self) {
         self.decide();
+        self.timing.end(Phase::Decide);
         self.collect_pairs();
+        self.timing.end(Phase::Pairs);
         self.avoid();
+        self.timing.end(Phase::Avoid);
         self.accelerate();
         self.collect_contacts();
         for _ in 0..SOLVER_ITERATIONS {
