@@ -7,13 +7,16 @@ extends SceneTree
 ##   godot --path . --write-movie x.avi --script tools/film.gd -- sleeper x.json
 ## `tools/cinema.gd` films the staged scenes.
 ##
-## The server runs in real time, but a movie counts frames. So every frame waits until its
-## time has come. The JSON file lists the good parts: their names, first and last frames.
+## In a film, the match does not follow the clock: each tick lasts for two pictures, however long
+## they take. Before the good part, time runs fast. The JSON file lists the good parts: their
+## names, first and last frames, and after how many seconds the film may start again.
 
-const FPS := 30.0
+const FPS := 60.0
 const FLOATS := 20
 ## At the start, so that the commanders know all abilities.
 const LEVEL := 6
+## Ticks for one picture before the good part.
+const HURRY := 10
 
 
 func _initialize() -> void:
@@ -57,8 +60,14 @@ class Stage extends Node:
 	var others: Array[int] = [GameSim.BARROW]
 	var per_team := 1
 	var bot_level := 2
-	var _start := 0
+	var start_level := LEVEL
+	## Somebody who only stands there, instead of a bot as the enemy.
+	var guest: Session
+	var _has_guest := false
 	var _frame := 0
+	## Ticks that the film has asked for. The first one comes on its own.
+	var _tick := 1
+	var _is_new_tick := false
 
 	func _ready() -> void:
 		process_priority = -10
@@ -67,20 +76,29 @@ class Stage extends Node:
 			AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), 0.0)
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("World"), 0.8)
 		session.host("Film", false, mode)
-		_start = Time.get_ticks_usec()
 
-	## Waits until it is time for this frame.
-	func keep_time() -> void:
+	## Takes the match on by half a tick, or by many if the film `hurries`.
+	func step(hurries: bool) -> void:
 		_frame += 1
-		var early := _start + int(_frame * 1e6 / FPS) - Time.get_ticks_usec()
-		if early > 0:
-			OS.delay_usec(early)
-		else:
-			# Loading took longer; that is no reason to hurry afterwards.
-			_start -= early
+		if not sim:
+			return
+		_is_new_tick = hurries or not _is_new_tick
+		sim.set_alpha(0.5 if _is_new_tick and not hurries else 1.0)
+		if not _is_new_tick:
+			return
+		var count := HURRY if hurries else 1
+		session.step(count)
+		_tick += count
+		var patience := Time.get_ticks_msec() + 5000
+		while sim.latest_tick() < _tick and Time.get_ticks_msec() < patience:
+			OS.delay_usec(100)
 
 	func set_up() -> void:
 		var lobby := session.lobby()
+		if guest and not _has_guest and session.phase() == Session.IN_LOBBY:
+			_has_guest = true
+			guest.join("127.0.0.1:%d" % session.port(), "Guest")
+			return
 		if session.phase() == Session.IN_LOBBY and not lobby.is_empty():
 			_prepare(lobby)
 		elif session.phase() == Session.PLAYING and not game:
@@ -102,11 +120,14 @@ class Stage extends Node:
 		if lobby.map != map:
 			session.set_map(map)
 			return
-		if lobby.start_level != LEVEL:
-			session.set_start_level(LEVEL)
+		if lobby.start_level != start_level:
+			session.set_start_level(start_level)
 			return
 		if lobby.fog:
 			session.set_fog(false)
+			return
+		if guest and counts[1] == 0:
+			# Not here yet.
 			return
 		for team: int in [1, 0]:
 			if counts[team] < per_team:
@@ -118,10 +139,12 @@ class Stage extends Node:
 			if slots[i].is_bot:
 				wanted = others[bot % others.size()]
 				bot += 1
+			elif i > 0:
+				continue
 			if slots[i].commander != wanted:
 				session.set_commander(i, wanted)
 				return
-		session.start_now()
+		session.start_stepped()
 
 
 ## A film of a match.
@@ -137,19 +160,29 @@ class Film extends Stage:
 		file = path
 
 	func _process(delta: float) -> void:
-		keep_time()
+		step(first < 0 and hurries())
 		set_up()
 		if game and _last < 0:
 			play(delta)
-			# After the match has moved its own camera.
-			aim.call_deferred()
+			# After the match has moved its own camera and shown its circles.
+			_direct.call_deferred()
+
+	func _direct() -> void:
+		if first >= 0:
+			var none: Array[Vector4] = []
+			game._scenery.aim_circles(none, Color.WHITE)
+		aim()
+
+	## Whether the good part is still far away.
+	func hurries() -> bool:
+		return false
 
 	func begin() -> void:
 		first = _frame
 
 	## Without health bars, circles and icons.
-	func hide_marks() -> void:
-		for buffer: int in [GameSim.BARS, GameSim.RINGS, GameSim.ICONS]:
+	func hide_marks(also: Array[int] = []) -> void:
+		for buffer: int in [GameSim.BARS, GameSim.RINGS, GameSim.ICONS] + also:
 			for child in game._view.get_children():
 				if child is MultiMeshInstance3D and child.multimesh == game._view._layers[buffer]:
 					child.hide()
@@ -199,6 +232,11 @@ class Film extends Stage:
 class BattleFilm extends Film:
 	const DIVE := 12.0
 	const SLIDE := 10.0
+	## The camera is back where it was, so that the film can start again.
+	const ROUND := 8.0
+
+	func hurries() -> bool:
+		return sim != null and sim.seconds() < 22.0
 
 	func play(_delta: float) -> void:
 		if first < 0 and sim.seconds() > 24.0:
@@ -207,7 +245,7 @@ class BattleFilm extends Film:
 			focus = _front()
 		if seconds() > DIVE + SLIDE:
 			takes.append({ "name": "dive", "first": first, "last": first + int(DIVE * FPS) })
-			takes.append({ "name": "slide", "first": first + int(DIVE * FPS) + 1, "last": _frame })
+			takes.append({ "name": "slide", "first": first + int(DIVE * FPS) + 1, "last": _frame, "round": ROUND })
 			finish()
 
 	func aim() -> void:
@@ -218,7 +256,8 @@ class BattleFilm extends Film:
 			var t := smoothstep(0.0, DIVE - 1.0, seconds())
 			look(focus, lerpf(88.0, 44.0, t), deg_to_rad(lerpf(-60.0, -47.0, t)), deg_to_rad(lerpf(-14.0, 14.0, t)))
 		else:
-			look(focus + Vector2(-27.0 + past * 0.5, 1.0), 62.0, deg_to_rad(-54), deg_to_rad(-6.0 + past * 0.5))
+			var swing := cos(TAU * past / ROUND)
+			look(focus + Vector2(-25.5 - 1.4 * swing, 1.0), 62.0, deg_to_rad(-54), deg_to_rad(-3.5 - 1.8 * swing))
 
 	## The upper choke.
 	func _front() -> Vector2:
@@ -229,9 +268,20 @@ class BattleFilm extends Film:
 ## "bastion", where a commander comes alone and is shot at.
 class PlaceFilm extends Film:
 	const LENGTH := 10.0
+	## Half the length and half the width of the way in front of the bastion.
+	const OVAL := Vector2(10.0, 5.5)
 	var place: String
+	## Seconds after which the camera is back where it was.
+	var round_time := 8.0
 	var _bastion := Vector2.INF
-	var _wait := 0.0
+	## From the bastion to the commander, and the middle of its way.
+	var _ahead := Vector2.ZERO
+	var _middle := Vector2.ZERO
+	var _is_there := false
+	var _last_angle := 0.0
+	var _way := 0.0
+	## The frame in which the filmed round is complete.
+	var _lap_at := -1
 
 	func _init(name: String, path: String) -> void:
 		super(path)
@@ -240,14 +290,20 @@ class PlaceFilm extends Film:
 		map = 0
 		per_team = 1
 		own = GameSim.TEMPEST if name == "bastion" else GameSim.PARAGON
-		others = [GameSim.BROOD if name == "bastion" else GameSim.KILN]
-		if name == "sleeper":
-			# A stronger bot wins before the giant comes to rest, because nobody plays against it.
-			bot_level = 0
+		# A bot would win before the giant comes to rest.
+		guest = Session.new()
+		if name == "bastion":
+			# It has to live long enough.
+			start_level = 12
 
-	func play(delta: float) -> void:
+	func hurries() -> bool:
+		if not sim or place == "bastion":
+			return false
+		return sim.seconds() < 46.0 if place != "sleeper" else sim.seconds() < 5.0 or sim.sleeper().wait > 2.0
+
+	func play(_delta: float) -> void:
 		if place == "bastion":
-			_approach(delta)
+			_approach()
 			return
 		# The third wave leaves the base, or the giant has come to rest. That takes 3 minutes.
 		var is_ready: bool = sim.seconds() > 48.0 if place != "sleeper" else sim.seconds() > 5.0 and sim.sleeper().wait <= 0.0
@@ -255,52 +311,64 @@ class PlaceFilm extends Film:
 			hide_marks()
 			begin()
 		if seconds() > LENGTH:
+			takes = [{ "name": "all", "first": first, "last": _frame, "round": round_time }]
 			finish()
 
 	func aim() -> void:
 		if first < 0:
 			return
-		var t := seconds() / LENGTH
+		# From one side to the other and back.
+		var swing := cos(TAU * seconds() / round_time)
 		if place == "bastion":
-			# Both in the picture, the tower behind.
-			var middle := _bastion.lerp(game._commander_place(sim.alpha()), 0.5)
-			focus = middle if focus == Vector2.ZERO else focus.lerp(middle, 0.06)
-			look(focus, lerpf(34.0, 30.0, t), deg_to_rad(-43), deg_to_rad(lerpf(-16.0, -4.0, t)))
+			# In step with the commander, so both are back at the same time.
+			swing = cos(_way)
+			# The commander runs through the picture, the tower behind.
+			look(_middle.lerp(_bastion, 0.35), 35.0 + swing, deg_to_rad(-43), deg_to_rad(-10.0 - 4.0 * swing))
 		elif place == "base":
 			look(sim.core(0).lerp(sim.fountain(0), 0.3) + Vector2(4, 0), 62.0, deg_to_rad(-57))
 		elif place == "core":
-			look(sim.core(0) + Vector2(0, -3), lerpf(50.0, 44.0, t), deg_to_rad(-24), deg_to_rad(lerpf(-34.0, -12.0, t)))
+			look(sim.core(0) + Vector2(0, -3), 47.0 + 1.5 * swing, deg_to_rad(-24), deg_to_rad(-23.0 - 5.0 * swing))
 		else:
-			look(sim.sleeper().place, lerpf(25.0, 21.0, t), deg_to_rad(-50), deg_to_rad(lerpf(-24.0, 2.0, t)))
+			look(sim.sleeper().place, 23.0 + swing, deg_to_rad(-50), deg_to_rad(-11.0 - 6.0 * swing))
 
-
-	## To the first bastion of the enemy, and back and forth under its fire.
-	func _approach(delta: float) -> void:
+	## To the first bastion of the enemy, and round and round under its fire. The goal is always a
+	## little ahead on an oval, so the commander never stops and never turns at once. The
+	## film is as long as a round, and ends where it began.
+	func _approach() -> void:
 		var id := sim.commander()
 		if id < 0:
-			first = -1
 			return
-		var p := sim.unit_position(id, 1.0)
+		var p := sim.unit_position(id, sim.alpha())
 		var at := Vector2(p.x, p.z)
 		if _bastion == Vector2.INF:
 			for found in units(1, [GameSim.BASTION]):
 				if _bastion == Vector2.INF or found.distance_to(at) < _bastion.distance_to(at):
 					_bastion = found
-		_wait -= delta
-		if _wait <= 0.0 and _bastion != Vector2.INF:
-			_wait = 0.2
-			# In front of the tower, on a way that bends all the time and never turns at once.
-			var now := _frame / FPS
-			var angle := (sim.map_size() * 0.5 - _bastion).angle() + 0.26 * sin(now * 0.8) + 0.12 * sin(now * 1.9 + 1.0)
-			sim.order_move([id], _bastion + Vector2.from_angle(angle) * (20.0 + 2.0 * sin(now * 1.3)), false, false)
-		# The first shot has hit.
-		if first < 0 and at.distance_to(_bastion) < 27.0 and sim.commander_health() < 0.97:
-			hide_marks()
+			if _bastion == Vector2.INF:
+				return
+			_ahead = (at - _bastion).normalized()
+			_middle = _bastion + _ahead * 19.0
+		var from := at - _middle
+		var angle := atan2(from.dot(_ahead) / OVAL.y, from.dot(_ahead.orthogonal()) / OVAL.x)
+		if _is_new_tick:
+			var goal := angle + 0.55
+			sim.order_move([id], _middle + _ahead.orthogonal() * cos(goal) * OVAL.x + _ahead * sin(goal) * OVAL.y, false, false)
+		if not _is_there:
+			_is_there = from.length() < OVAL.x + 1.0
+			_last_angle = angle
+			return
+		_way += angle_difference(_last_angle, angle)
+		_last_angle = angle
+		var laps := _way / TAU
+		if laps >= 0.7 and first < 0:
+			# And without the reach of the bastion.
+			hide_marks([GameSim.ZONES])
 			begin()
-			# The shield keeps it alive for the length of the film.
-			sim.learn(1)
-			sim.cast(1, at)
-		if seconds() > 7.5:
+			_way = 0.0
+		if first >= 0 and _lap_at < 0 and _way >= TAU:
+			_lap_at = _frame
+		if first >= 0 and _lap_at >= 0 and _frame - _lap_at > 1.2 * FPS:
+			takes = [{ "name": "all", "first": first, "last": _frame, "round": (_lap_at - first) / FPS }]
 			finish()
 
 

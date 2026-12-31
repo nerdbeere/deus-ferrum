@@ -34,6 +34,8 @@ const CHOICE_TIME: Duration = Duration::from_secs(60);
 /// Seconds from the first look at the map until the match begins. Slow computers need some of
 /// them to load it.
 const COUNTDOWN: f32 = 5.5;
+/// How often a match for a film looks whether it may go on.
+const STEP_PAUSE: Duration = Duration::from_micros(500);
 const RESULT_TIME: Duration = Duration::from_secs(300);
 
 pub struct Server {
@@ -165,6 +167,8 @@ struct Game {
     away: Vec<Option<(u64, String)>>,
     names: Vec<String>,
     due: Instant,
+    /// Ticks that the host has asked for. `None` in an ordinary match, which follows the clock.
+    steps: Option<u32>,
     /// Still to come, after the first step.
     countdown: Duration,
     won_at: Option<Instant>,
@@ -279,6 +283,9 @@ impl Hall {
             let due = self.game.as_ref().map_or(now + tick, |game| game.due);
             // During the countdown, others still have something to say.
             let due = due.min(now + tick);
+            // A film waits for each tick.
+            let is_stepped = self.game.as_ref().is_some_and(|game| game.steps.is_some());
+            let due = if is_stepped { now + STEP_PAUSE } else { due };
             if now < due {
                 std::thread::sleep(due - now);
             }
@@ -547,6 +554,7 @@ impl Hall {
         let stream = Stream::new(seat.team as usize)?;
         let setup = game.running.setup().clone();
         let names = game.names.clone();
+        let is_stepped = game.steps.is_some();
         let countdown = if game.is_waiting() {
             game.due
                 .saturating_duration_since(Instant::now())
@@ -572,6 +580,7 @@ impl Hall {
             names,
             you: player as u8,
             countdown,
+            is_stepped,
         }));
         if let Some(client) = self.clients.last_mut() {
             client.send(&start);
@@ -651,6 +660,13 @@ impl Hall {
         let (left, right) = (count(0), count(1));
         let has_room = |team: u8| team < 2 && count(team) < MAX_PER_TEAM;
         if self.lobby.is_playing {
+            if let LobbyChange::Step(count) = change
+                && is_host
+                && let Some(steps) = self.game.as_mut().and_then(|game| game.steps.as_mut())
+            {
+                *steps += count as u32;
+                return;
+            }
             if change == LobbyChange::BackToLobby && is_host {
                 self.game = None;
                 self.lobby.is_playing = false;
@@ -765,13 +781,20 @@ impl Hall {
                 }
             }
             // Old versions start nothing any more; the lobby closes right after this.
-            LobbyChange::Start | LobbyChange::StartNow
+            LobbyChange::Start | LobbyChange::StartNow | LobbyChange::StartStepped
                 if self.is_leaving.load(Ordering::Relaxed) => {}
-            LobbyChange::StartNow if is_host && left > 0 && right > 0 => self.start_match(0.0),
+            LobbyChange::StartNow if is_host && left > 0 && right > 0 => {
+                self.start_match(0.0, false)
+            }
+            LobbyChange::StartStepped
+                if is_host && left > 0 && right > 0 && self.info.is_none() =>
+            {
+                self.start_match(0.0, true);
+            }
             LobbyChange::Start if is_host && left > 0 && right > 0 => {
                 // The campaign says who fights.
                 if self.lobby.mission.is_some() {
-                    self.start_match(COUNTDOWN);
+                    self.start_match(COUNTDOWN, false);
                 } else {
                     self.let_choose();
                 }
@@ -822,7 +845,7 @@ impl Hall {
         let is_late = self.choice_ends.is_some_and(|ends| ends <= Instant::now());
         if is_late || people.all(|slot| slot.is_locked) {
             self.cancel_choice();
-            self.start_match(COUNTDOWN);
+            self.start_match(COUNTDOWN, false);
             self.publish_lobby();
         }
     }
@@ -837,7 +860,7 @@ impl Hall {
     }
 
     /// `countdown` is in seconds.
-    fn start_match(&mut self, countdown: f32) {
+    fn start_match(&mut self, countdown: f32, is_stepped: bool) {
         self.fit_battle();
         let slots = &self.lobby.slots;
         let setup = Setup {
@@ -868,6 +891,7 @@ impl Hall {
                     names: names.clone(),
                     you: you as u8,
                     countdown,
+                    is_stepped,
                 })));
             }
         }
@@ -878,6 +902,7 @@ impl Hall {
             names,
             clients,
             due: Instant::now(),
+            steps: is_stepped.then_some(1),
             countdown: Duration::from_secs_f32(countdown),
             won_at: None,
         });
@@ -902,7 +927,12 @@ impl Hall {
         let Some(game) = &mut self.game else { return };
         let now = Instant::now();
         let tick = Duration::from_secs_f32(DT);
-        if now < game.due {
+        if let Some(steps) = &mut game.steps {
+            if *steps == 0 {
+                return;
+            }
+            *steps -= 1;
+        } else if now < game.due {
             return;
         }
         // The players look at the result. Everything stands still, but `run` still waits for

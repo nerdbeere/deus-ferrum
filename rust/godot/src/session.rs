@@ -492,6 +492,17 @@ impl Session {
         self.change(LobbyChange::Lock);
     }
 
+    /// For films: the match only goes on when `step` says so. Then use `GameSim.set_alpha`.
+    #[func]
+    fn start_stepped(&self) {
+        self.change(LobbyChange::StartStepped);
+    }
+
+    #[func]
+    fn step(&self, count: i64) {
+        self.change(LobbyChange::Step(count.clamp(0, 1000) as u16));
+    }
+
     /// Without the choice and the countdown, for films and tests.
     #[func]
     fn start_now(&self) {
@@ -695,12 +706,15 @@ struct Playing {
     known: Known,
     me: PlayerView,
     playout: Playout,
+    /// See `LobbyChange::StartStepped`.
+    is_stepped: bool,
 }
 
 impl Playing {
     fn new(start: Start) -> Self {
         let map = start.setup.map.layout().build();
         let team = start.setup.seats[start.you as usize].team;
+        let is_stepped = start.is_stepped;
         Self {
             maker: SnapshotMaker::new(map.ground().clone(), map.size(), team, start.you),
             fresh: Some((start, map)),
@@ -708,6 +722,7 @@ impl Playing {
             known: Known::default(),
             me: PlayerView::default(),
             playout: Playout::new(),
+            is_stepped,
         }
     }
 
@@ -728,7 +743,11 @@ impl Playing {
     }
 
     fn show(&mut self, link: &Link, sender: &Arc<Sender>, arrival: Instant) {
-        let (due, delay) = self.playout.arrived(self.known.now.tick, arrival);
+        let (due, delay) = if self.is_stepped {
+            (arrival, 0.0)
+        } else {
+            self.playout.arrived(self.known.now.tick, arrival)
+        };
         let settings = self.running.as_ref().map(|r| lock(&r.settings).clone());
         let settings = settings.unwrap_or_default();
         let snapshot = self

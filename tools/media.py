@@ -25,7 +25,7 @@ DONE = ROOT / "build/media"
 OUT = ROOT / "build/media-new"
 RAW = ROOT / "build/raw"
 GODOT = os.environ.get("GODOT") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot"
-FPS = 30
+FPS = 60
 # What is seen in the films. Numbers of the simulation change all the time, but hardly look
 # different, and every film stays in the history of the website for good.
 SEEN = [
@@ -81,7 +81,8 @@ def godot(*words, movie=None):
 
 
 def film(*words):
-    """Film something. Returns the movie and its good parts, in seconds."""
+    """Film something. Returns the movie and its good parts: where each starts and after how long
+    it may start again, in seconds."""
     name = words[-1]
     print(f"  {name}")
     movie, notes = RAW / f"{name}.avi", RAW / f"{name}.json"
@@ -92,13 +93,18 @@ def film(*words):
             pass
         if notes.exists():
             takes = json.loads(notes.read_text())
-            return movie, [(take["name"], take["first"] / FPS, take["last"] / FPS) for take in takes]
+            return movie, {take["name"]: (take["first"] / FPS, take.get("round")) for take in takes}
     sys.exit(f"The film of {name} did not work out.")
+
+
+def start_of(filmed, take="all"):
+    return filmed[1][take][0]
 
 
 def loop(name, source, size, rate, length, fade=1.0):
     """A film without sound that starts again without a cut: its end fades into its start.
-    `source` has to be longer than `length` by `fade` seconds."""
+    `source` has to be longer than `length` by `fade` seconds, and what moves in it has to be back
+    where it was after `length`. Otherwise everything is there twice for a moment."""
     target = OUT / f"films/{name}.mp4"
     graph = (f"[0:v]fps={FPS},scale={size}:flags=lanczos,setsar=1,split[a][b];"
              f"[a]trim={fade}:{length + fade},setpts=PTS-STARTPTS[main];"
@@ -166,7 +172,7 @@ def cut_trailer(parts):
              "[voice][calm][war]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.9[a]")
     ffmpeg("-f", "concat", "-safe", "0", "-i", RAW / "scenes.txt", "-i", audio / "intro.ogg", "-i", audio / "overture.ogg",
            "-stream_loop", "-1", "-i", audio / "battle.ogg", "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-t", length,
-           "-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-maxrate", "2300k", "-bufsize", "6M", "-pix_fmt", "yuv420p",
+           "-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-maxrate", "3000k", "-bufsize", "6M", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart", OUT / "films/trailer.mp4")
 
 
@@ -196,39 +202,38 @@ def film_everything():
     print("Places in the game ...")
     with ThreadPoolExecutor(3) as pool:
         battle, core, sleeper, base, bastion = pool.map(film, ["battle", "core", "sleeper", "base", "bastion"])
-    dive, slide = [(start, end) for _, start, end in battle[1]]
 
     print("Loops ...")
     names = names_of_saints()
     with ThreadPoolExecutor(4) as pool:
-        jobs = [pool.submit(loop, name.lower(), staged(name.lower()), "1280:720", "2200k", 6.4) for name in names]
-        jobs.append(pool.submit(loop, "loop_march", staged("host"), "1920:1080", "3600k", 7.9))
-        jobs.append(pool.submit(loop, "loop_battle", ["-ss", slide[0], "-i", battle[0]], "1920:1080", "3500k", 8.0))
-        for name, (movie, [(_, start, _)]) in [("core", core), ("sleeper", sleeper)]:
-            jobs.append(pool.submit(loop, f"loop_{name}", ["-ss", start, "-i", movie], "1280:720", "1900k", 8.0))
-        jobs.append(pool.submit(loop, "loop_bastion", ["-ss", bastion[1][0][1], "-i", bastion[0]], "1280:720", "2200k", 6.4))
+        jobs = [pool.submit(loop, name.lower(), staged(name.lower()), "1280:720", "2600k", 6.4) for name in names]
+        jobs.append(pool.submit(loop, "loop_march", staged("host"), "1920:1080", "4600k", 7.9))
+        jobs.append(pool.submit(loop, "loop_battle", ["-ss", battle[1]["slide"][0], "-i", battle[0]], "1920:1080", "4500k", battle[1]["slide"][1]))
+        for name, (movie, takes) in [("core", core), ("sleeper", sleeper), ("bastion", bastion)]:
+            start, length = takes["all"]
+            jobs.append(pool.submit(loop, f"loop_{name}", ["-ss", start, "-i", movie], "1280:720", "2600k", length))
         for job in jobs:
             job.result()
 
     print("Stills ...")
-    still("battle", battle[0], dive[0] + 9.5, "1600:900")
-    still("works", base[0], base[1][0][1] + 5.0, "1110:624")
-    still("tower", bastion[0], bastion[1][0][1] + 3.0, "1110:624")
-    still("sleeper", sleeper[0], sleeper[1][0][1] + 5.0, "1110:624")
+    still("battle", battle[0], start_of(battle, "dive") + 9.5, "1600:900")
+    still("works", base[0], start_of(base) + 5.0, "1110:624")
+    still("tower", bastion[0], start_of(bastion) + 3.0, "1110:624")
+    still("sleeper", sleeper[0], start_of(sleeper) + 5.0, "1110:624")
 
     print("Trailer ...")
     parts = [(staged(name), 0, length, card) for name, length, card in
              [("god", 4.25, "card_1"), ("dead", 4.05, "card_2"), ("ember", 4.0, "card_3"), ("march", 3.95, "card_4"), ("rise", 4.05, "card_5")]]
-    parts.append((["-i", battle[0]], dive[0], 5.0, None))
-    parts.append((["-i", battle[0]], dive[0] + 8.0, 3.6, None))
-    parts.append((["-i", core[0]], core[1][0][1] + 1.0, 2.6, None))
+    parts.append((["-i", battle[0]], start_of(battle, "dive"), 5.0, None))
+    parts.append((["-i", battle[0]], start_of(battle, "dive") + 8.0, 3.6, None))
+    parts.append((["-i", core[0]], start_of(core) + 1.0, 2.6, None))
     parts += [(staged(name.lower()), 1.9, 2.0, f"name_{name}") for name in names]
-    parts.append((["-i", sleeper[0]], sleeper[1][0][1] + 1.0, 2.6, None))
+    parts.append((["-i", sleeper[0]], start_of(sleeper) + 1.0, 2.6, None))
     parts.append((staged("host"), 1.0, 3.6, None))
     parts.append((["-f", "lavfi", "-t", 5.0, "-i", f"color=0x0b0a0c:s=1920x1080:r={FPS}"], 0, 5.0, "card_end"))
     cut_trailer(parts)
     # Without text on it.
-    ffmpeg("-i", RAW / "cinema/rise/0040.jpg", "-vf", "scale=1920:-1", RAW / "poster.png")
+    ffmpeg("-i", RAW / "cinema/rise/0080.jpg", "-vf", "scale=1920:-1", RAW / "poster.png")
     run("cwebp", "-quiet", "-q", "80", RAW / "poster.png", "-o", OUT / "films/trailer.webp")
     (OUT / "films.json").write_text(json.dumps({name: {} for name in names}, indent=1))
     (OUT / "stamp").write_text(stamp())

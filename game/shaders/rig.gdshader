@@ -50,6 +50,13 @@ uniform vec4 temper = vec4(0.0);
 /// Hovers this high up and down.
 uniform float hover = 0.0;
 
+// Films need more than the game: a clock that they set themselves (below 0: the usual time), how
+// far the charge is beyond its coarse steps, and the slowest speed that fits into the film. All
+// other speeds become whole multiples of it, so that a film ends as it began.
+uniform float film_clock = -1.0;
+uniform float film_charge = 0.0;
+uniform float film_speed = 0.0;
+
 varying flat vec3 albedo;
 varying flat vec3 glow;
 varying flat float shine;
@@ -101,6 +108,10 @@ float footfall(float phase) {
 
 /// How far the gesture of an ability is: against its direction first, then all of it with one
 /// blow, and slowly back. Late and loose parts follow, and swing beyond.
+float fitting(float speed) {
+	return film_speed > 0.0 ? sign(speed) * max(round(abs(speed) / film_speed), 1.0) * film_speed : speed;
+}
+
 float gesture(float seconds, float late, float loose) {
 	float t = seconds - late;
 	float u = clamp(t / temper.x, 0.0, 1.0);
@@ -129,7 +140,7 @@ float recoil(Pose pose, float late, float loose) {
 /// The weight goes over the foot that carries it, and at rest slowly from one to the other.
 void move_weight(inout vec3 v, inout vec3 n, vec3 pivot, Pose pose) {
 	float side = -cos(pose.phase - PI * gait.y) * pose.walk;
-	float slow = sin(pose.clock * 0.6);
+	float slow = sin(pose.clock * fitting(0.6));
 	float rest = weight.w * slow * (1.5 - 0.5 * slow * slow) * (1.0 - pose.walk);
 	// Small enough to do without sines.
 	vec3 tilt = vec3(side * weight.y + rest * 0.3, 0.0, -weight.z * (pose.walk + 0.8 * pose.brace));
@@ -137,7 +148,7 @@ void move_weight(inout vec3 v, inout vec3 n, vec3 pivot, Pose pose) {
 	n += cross(tilt, n);
 	v.z += side * weight.x + rest;
 	v.y -= gait.w * (pose.walk * (0.6 + footfall(pose.phase)) + 0.5 * pose.brace);
-	v += hover * sin(pose.clock * vec3(0.83, 1.3, 1.07)) * vec3(0.6, 1.0, 0.8);
+	v += hover * sin(pose.clock * vec3(fitting(0.83), fitting(1.3), fitting(1.07))) * vec3(0.6, 1.0, 0.8);
 }
 
 void move_bones(inout vec3 v, inout vec3 n, int bone, Pose pose) {
@@ -146,9 +157,9 @@ void move_bones(inout vec3 v, inout vec3 n, int bone, Pose pose) {
 		vec4 turn = bone_turn[bone];
 		vec4 slide = bone_slide[bone];
 		vec4 feel = bone_feel[bone];
-		float idle = sin(pose.clock * bone_way[bone].w + float(bone) * 1.7);
+		float idle = sin(pose.clock * fitting(bone_way[bone].w) + float(bone) * 1.7);
 		float thrown = recoil(pose, feel.x, feel.y);
-		float angle = turn.x * thrown + turn.y * pose.charge + turn.z * idle + bone_axis[bone].w * pose.clock;
+		float angle = turn.x * thrown + turn.y * pose.charge + turn.z * idle + fitting(bone_axis[bone].w) * pose.clock;
 		float way = slide.x * thrown + slide.y * pose.charge + slide.z * idle;
 		if (pose.cast >= 0.0) {
 			float done = gesture(pose.cast, feel.x, feel.y);
@@ -268,7 +279,7 @@ void vertex() {
 	} else if (winds_up) {
 		pose.windup = smoothstep(0.0, 5.0, float(strike));
 	}
-	pose.charge = heat;
+	pose.charge = heat + film_charge;
 	float moved = length(INSTANCE_CUSTOM.xz);
 	pose.walk = float((packed >> 9) & 31) / 31.0;
 	// Each tick it comes 0.3 closer to 1 or 0, see `snapshot.rs`. This is how far it was before.
@@ -278,7 +289,7 @@ void vertex() {
 	pose.swing = pose.brace * (2.0 * pose.walk - 1.0) * 2.6;
 	pose.phase = rest - action * 8.0 - moved * remaining * PI / (2.0 * gait.x);
 	pose.aim = COLOR.b + COLOR.a * remaining;
-	pose.clock = TIME + fract(MODEL_MATRIX[3].x * 0.013) * 0.0 + float(INSTANCE_ID) * 1.37;
+	pose.clock = (film_clock < 0.0 ? TIME : film_clock) + float(INSTANCE_ID) * 1.37;
 
 	local = VERTEX;
 	int part = int(UV.x + 0.5);
@@ -291,12 +302,12 @@ void vertex() {
 		if (UV2.x > 0.0) {
 			// Cloth and hair lag behind and never hang still.
 			float w = UV2.x * UV2.x;
-			float wave = sin(pose.clock * 2.3 - UV2.x * 3.0 + VERTEX.z * 1.3);
+			float wave = sin(pose.clock * fitting(2.3) - UV2.x * 3.0 + VERTEX.z * 1.3);
 			// A blow makes them fly up.
 			float blown = pose.cast >= 0.0 ? gesture(pose.cast, 0.1, 0.5) : 0.0;
 			VERTEX.x -= w * (0.10 + 0.55 * pose.walk + 0.35 * blown) + w * wave * (0.06 + 0.10 * pose.walk);
 			VERTEX.y += w * (0.22 * pose.walk + 0.12 * footfall(pose.phase - 1.2) * pose.walk + 0.15 * abs(blown));
-			VERTEX.z += w * 0.07 * sin(pose.clock * 1.7 + UV2.x * 2.0);
+			VERTEX.z += w * 0.07 * sin(pose.clock * fitting(1.7) + UV2.x * 2.0);
 		}
 		move_bones(VERTEX, NORMAL, part, pose);
 		if (UV2.x > 0.0) {

@@ -294,3 +294,24 @@ fn a_choice_ends_when_the_host_cancels_it_or_a_team_is_gone() {
     host.change(LobbyChange::Lock);
     host.start();
 }
+
+#[test]
+fn a_match_for_a_film_goes_on_only_when_it_is_told_to() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut host = Player::join(&server, "Film");
+    host.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
+    host.change(LobbyChange::StartStepped);
+    assert!(host.start().is_stepped);
+    host.watch(|known, _| known.now.tick == 1);
+    std::thread::sleep(Duration::from_millis(300));
+    host.change(LobbyChange::Step(2));
+    let mut seen = Vec::new();
+    for _ in 0..2 {
+        host.watch(|_, _| true);
+        seen.push(host.known.now.tick);
+    }
+    assert_eq!(seen, [2, 3], "time did not stand still");
+}

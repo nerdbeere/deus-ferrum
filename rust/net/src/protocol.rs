@@ -126,6 +126,11 @@ pub enum LobbyChange {
     Lock,
     /// Start with the commanders as they are and without a countdown, for films and tests.
     StartNow,
+    /// The same, but the match only goes on with `Step`. Then a film shows each tick for the same
+    /// time, however long its pictures take. Not on the internet.
+    StartStepped,
+    /// So many ticks.
+    Step(u16),
     /// End the match, or the choice of commanders, for everyone.
     BackToLobby,
 }
@@ -151,6 +156,8 @@ pub struct Start {
     pub you: u8,
     /// Seconds from the first update until the match begins.
     pub countdown: f32,
+    /// See `LobbyChange::StartStepped`.
+    pub is_stepped: bool,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]

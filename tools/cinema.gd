@@ -1,20 +1,26 @@
 extends "res://tools/make_intro_pictures.gd"
 ## Films staged scenes for the website, picture by picture and not in real time:
-##   godot --path . --fixed-fps 30 --script tools/cinema.gd -- <folder> [scene ...]
+##   godot --path . --fixed-fps 60 --script tools/cinema.gd -- <folder> [scene ...]
 ## Each scene becomes a folder with numbered pictures. `tools/media.py` makes films of them.
 
-const FPS := 30
+## All times in here are in beats of a thirtieth of a second. Each has two pictures.
+const FPS := 60
+const BEATS := 30.0
 const FRAME := Vector2i(1920, 1080)
-## Pictures of each scene. Those of the opening follow the times of the voice.
+## Beats of each scene. Those of the opening follow the times of the voice.
 const LENGTHS := {
-	"god": 130, "dead": 135, "ember": 135, "march": 135, "rise": 135, "host": 270,
+	"god": 130, "dead": 135, "ember": 135, "march": 135, "rise": 135, "host": HOST_ROUND + 33,
 }
-## A saint has more pictures than its film: the end fades into the start.
-const SAINT_LENGTH := 225
-## A saint walks in until `ARRIVES`, winds up from `GESTURE_AT` on, and strikes at `STRIKE`.
-const ARRIVES := 62
-const GESTURE_AT := 74
-const STRIKE := 100
+## These films repeat for ever: after so many beats, everybody stands as at the start, and so does
+## the camera. The scenes are a second longer, because the end fades into the start. Thus only
+## sparks and fire change in the fade. `tools/media.py` knows the same lengths.
+const HOST_ROUND := 237
+const SAINT_ROUND := 192
+const SAINT_LENGTH := SAINT_ROUND + 33
+## A saint gathers its strength from `GESTURE_AT` on, strikes at `STRIKE`, and is at rest again at
+## `GESTURE_ENDS`.
+const GESTURE_AT := 50
+const STRIKE := 90
 const GESTURE_ENDS := 158
 ## The ability that looks best, the color of its light, the size of the model, and how high
 ## the camera looks.
@@ -32,6 +38,8 @@ const SAINTS := {
 var _movers: Array[Callable] = []
 ## Where the saint is among the children of the view.
 var _saint_at := 0
+## Number of the gesture in the color of the saint, see `rig.gdshader`.
+var _gesture := 0
 
 
 func _run() -> void:
@@ -57,14 +65,22 @@ func _run() -> void:
 
 func _shoot(folder: String, count: int) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
+	var rigs: Array[ShaderMaterial] = []
+	for child in _view.get_children():
+		if child is MultiMeshInstance3D and child.material_override.get_shader_parameter("gait") != null:
+			rigs.append(child.material_override)
 	# The first pictures compile shaders.
-	for i in range(-6, count):
+	for k in range(-6, count * 2):
+		var beat := maxf(k, 0.0) / 2.0
+		for rig in rigs:
+			# Godot may draw twice for one picture, so its own clock is not even.
+			rig.set_shader_parameter("film_clock", beat / BEATS)
 		for mover in _movers:
-			mover.call(maxi(i, 0))
+			mover.call(beat)
 		await process_frame
 		RenderingServer.force_draw(false, 1.0 / FPS)
-		if i >= 0:
-			_view.get_texture().get_image().save_jpg("%s/%04d.jpg" % [folder, i], 0.94)
+		if k >= 0:
+			_view.get_texture().get_image().save_jpg("%s/%04d.jpg" % [folder, k], 0.94)
 
 
 # ------------------------------------------------------------------------ opening
@@ -103,7 +119,8 @@ func _film_rise() -> void:
 	_wait_restless()
 
 
-## An endless army that walks past the camera, for the background of the front page.
+## An endless army that walks past the camera, for the background of the front page. After one
+## round, each stands where the one before it stood at the start, in the same pose.
 func _film_host() -> void:
 	_look(Vector3(-9, 2.6, 25), Vector3(7, 6.2, -30), 44)
 	_sky(Color("7a1e09"), Color("070506"), Vector3(20, 12, -200), 170)
@@ -112,13 +129,96 @@ func _film_host() -> void:
 	_ground(Color(0.075, 0.055, 0.055))
 	_light(Vector3(-12, 165, 0), Color(1.0, 0.38, 0.1), 3.8)
 	_light(Vector3(-32, 28, 0), Color(0.95, 0.7, 0.62), 1.1)
-	_crowd(GameSim.BOT, 0.9, 46, 40, 2.3, Vector2(4, 24), -90)
-	_crowd(GameSim.TANK, 0.0, 9, 3, 9.0, Vector2(6, -6), -90)
-	for place: Vector3 in [Vector3(-17, 0, -12), Vector3(15, 0, -22), Vector3(36, 0, -8), Vector3(-34, 0, -40)]:
-		_unit(GameSim.COLOSSUS, place, -90, 1.7, 0.8)
-	_walk(0.9)
+	_march_round()
 	_sparks(Vector3(0, 9, 4), Vector3(26, 10, 14), 90, 0.7)
 	_drift()
+
+
+## The way of everybody in one round, and how many rows of bots that is.
+const ROUND_WAY := 13.8
+const ROUND_ROWS := 6
+## Where the files of tanks and giants walk. The bots leave room for them.
+const TANK_FILES: Array[float] = [-21.0, 5.0, 31.0]
+const GIANT_FILES: Array[float] = [-34.0, 18.0, 48.0]
+
+
+func _march_round() -> void:
+	var life := _noise(5)
+	var gap := ROUND_WAY / ROUND_ROWS
+	var bots: Array[Dictionary] = []
+	for column in 52:
+		var x := (column - 25.5) * gap + 4.0
+		var is_free := true
+		for file in TANK_FILES:
+			is_free = is_free and absf(x - file) > 2.7
+		for file in GIANT_FILES:
+			is_free = is_free and absf(x - file) > 5.4
+		if not is_free:
+			continue
+		for place in ROUND_ROWS:
+			# All that follow in this place are the same.
+			var who := {
+				"at": Vector3(x + _random.randf_range(-0.45, 0.45), 0, place * gap + _random.randf_range(-0.5, 0.5)),
+				"phase": _random.randf_range(0, TAU), "life": bots.size(), "size": 1.0,
+			}
+			for row in range(-2, 9):
+				var one := who.duplicate()
+				one.at = who.at + Vector3(0, 0, 24.0 - row * ROUND_WAY)
+				bots.append(one)
+	_walk_round(GameSim.BOT, bots, life)
+	var tanks: Array[Dictionary] = []
+	for file in TANK_FILES:
+		for row in range(-1, 14):
+			tanks.append({ "at": Vector3(file, 0, 20.0 - row * ROUND_WAY / 2.0), "phase": 0.0, "life": 0, "size": 1.0 })
+	_walk_round(GameSim.TANK, tanks, life)
+	var giants: Array[Dictionary] = []
+	for i in GIANT_FILES.size():
+		for row in range(-1, 7):
+			giants.append({ "at": Vector3(GIANT_FILES[i], 0, 12.0 + 4.6 * i - row * ROUND_WAY), "phase": 2.1 * i, "life": 1000 + i, "size": 1.7 })
+	_walk_round(GameSim.COLOSSUS, giants, life)
+
+
+func _walk_round(kind: int, all: Array[Dictionary], life: FastNoiseLite) -> void:
+	var places: Array[Transform3D] = []
+	var phases := PackedFloat32Array()
+	for who in all:
+		places.append(Transform3D(Basis(Vector3.UP, deg_to_rad(-90)).scaled(Vector3.ONE * float(who.size)), who.at))
+		phases.append(who.phase)
+	var node := Diorama.units(kind, places, 15 << 5 | 31 << 9, phases)
+	_view.add_child(node)
+	var units := node.multimesh
+	var gait: Variant = node.material_override.get_shader_parameter("gait")
+	var stride := 0.0
+	if gait != null:
+		stride = 4.0 * gait.x
+		_round_off(node.material_override, HOST_ROUND)
+	else:
+		for uv: Vector2 in units.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
+			stride = maxf(stride, 4.0 * uv.y)
+	var is_rolling := stride == 0.0
+	# Whole steps in a round, as many as fit the way best.
+	var turns := TAU * (4.0 if is_rolling else maxf(roundf(ROUND_WAY / stride / float(all[0].size)), 1.0))
+	_movers.append(func(beat: float) -> void:
+		var t := beat / HOST_ROUND
+		var circle := Vector2.from_angle(TAU * t) * 20.0
+		for k in all.size():
+			var who := all[k]
+			var seed_: float = who.life * 137.0
+			var phase: float = who.phase + turns * t
+			var aside := 0.0 if is_rolling else 0.8 * life.get_noise_2d(circle.x + seed_, circle.y)
+			var ahead := 0.0 if is_rolling else 0.6 * life.get_noise_2d(circle.x + seed_, circle.y + 5000.0)
+			var glance := 0.0 if is_rolling else 0.5 * life.get_noise_2d(circle.x + seed_, circle.y + 9000.0)
+			var lean := Basis.IDENTITY if is_rolling or kind == GameSim.COLOSSUS else Basis(Vector3.BACK, 0.035 * sin(phase * 2.0)) * Basis(Vector3.RIGHT, 0.05 * sin(phase))
+			var body := Basis(Vector3.UP, glance) * Basis(Vector3.UP, deg_to_rad(-90)) * lean
+			units.set_instance_transform(k, Transform3D(body.scaled(Vector3.ONE * float(who.size)), who.at + Vector3(aside, 0, ROUND_WAY * t + ahead)))
+			units.set_instance_color(k, Color(15 << 5 | 31 << 9, fposmod(phase, TAU), 0, 0))
+	)
+
+
+## Gives everything that turns, breathes and waves a speed that fits a whole number of times into
+## the film.
+func _round_off(material: ShaderMaterial, beats: float) -> void:
+	material.set_shader_parameter("film_speed", TAU * BEATS / beats)
 
 
 # ------------------------------------------------------------------------- saints
@@ -136,7 +236,6 @@ func _stage_saint(name: String) -> void:
 	_light(Vector3(-34, 34, 0), Color(1.0, 0.82, 0.72), 0.85)
 	_unit(about[0], Vector3.ZERO, -64.0, about[3])
 	_saint_at = _view.get_child_count() - 1
-	var model := (_view.get_child(-1) as MultiMeshInstance3D).multimesh
 	var fire := OmniLight3D.new()
 	fire.position = Vector3(1.5, 3.4, 5.0)
 	fire.light_color = color
@@ -149,58 +248,76 @@ func _stage_saint(name: String) -> void:
 	_drift(0.5)
 	var node := _view.get_child(_saint_at) as MultiMeshInstance3D
 	var material := node.material_override as ShaderMaterial
-	var gait: Vector4 = material.get_shader_parameter("gait")
-	var facing := Vector3(cos(deg_to_rad(-64.0)), 0, -sin(deg_to_rad(-64.0)))
+	_round_off(material, SAINT_ROUND)
 	var life := _noise(name.hash())
-	_movers.append(func(i: int) -> void:
-		# The camera breathes a little, as if somebody held it.
-		var part := float(i) / SAINT_LENGTH
-		var turn := deg_to_rad(lerpf(-15.0, 15.0, part) + 0.5 * life.get_noise_1d(i * 0.9))
-		var away := lerpf(14.2, 12.4, part)
-		var after := maxf(i - STRIKE, 0.0)
-		var shake := 0.17 * exp(-after / 7.0) if i > STRIKE else 0.0
-		var hand := Vector3(life.get_noise_1d(i * 0.7 + 400), life.get_noise_1d(i * 0.7 + 800), 0) * 0.14
-		var from := Vector3(sin(turn) * away, 1.3 + shake * sin(i * 2.4), cos(turn) * away) + hand
-		_camera.look_at_from_position(from, Vector3(shake * sin(i * 3.1), about[4], 0) + hand * 0.6)
+	_movers.append(func(beat: float) -> void:
+		beat = fposmod(beat, SAINT_ROUND)
+		var turn := TAU * beat / SAINT_ROUND
+		# A random number that comes back to its start after a round.
+		var circle := Vector2.from_angle(turn) * 14.0
+		var wander := func(what: float) -> float: return life.get_noise_2d(circle.x + what * 900.0, circle.y)
 
-		# It walks in, slows down with its whole weight, and stops a little too far.
-		var left := 1.0 - clampf(float(i) / ARRIVES, 0.0, 1.0)
-		var way := -3.4 * left * left
-		var walk := smoothstep(0.02, 0.45, left)
-		var phase := way / float(about[3]) / (4.0 * gait.x) * TAU + 60.0 * TAU
-		var settle := 0.055 * smoothstep(0.0, 9.0, i - ARRIVES) * exp(-maxf(i - ARRIVES, 0.0) / 9.0) * sin(maxf(i - ARRIVES, 0.0) * 0.42)
-		# Wind up slowly, strike at once, and swing out. A blow has no even speed.
-		var wind := smoothstep(GESTURE_AT - 8.0, STRIKE - 5.0, i) * (1.0 - smoothstep(STRIKE - 5.0, STRIKE + 1.0, i))
-		var swing := exp(-after / 13.0) * cos(after * 0.24) if i >= STRIKE else 0.0
-		var pitch := 0.03 * life.get_noise_1d(i * 0.8 + 1200) + settle + 0.085 * wind - 0.12 * swing
-		var roll := 0.03 * life.get_noise_1d(i * 0.6 + 1600) + 0.02 * wind
-		var yaw := deg_to_rad(-64.0) + 0.09 * life.get_noise_1d(i * 0.45 + 2000) - 0.1 * wind + 0.08 * swing
-		# Breath: deeper after the blow.
-		var breath := sin(i * TAU / 82.0) * (0.006 + 0.012 * smoothstep(STRIKE, STRIKE + 30.0, i) * (1.0 - smoothstep(190.0, 225.0, i)))
-		var basis_ := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -pitch) * Basis(Vector3.RIGHT, roll)
-		basis_ = basis_.scaled_local(Vector3(1.0 - breath * 0.5, 1.0 + breath, 1.0 - breath * 0.5) * float(about[3]))
-		model.set_instance_transform(0, Transform3D(basis_, facing * (way - 0.12 * wind + 0.18 * maxf(swing, 0.0)) - Vector3(0, 0.05 * wind, 0)))
+		# The camera swings to one side and back, and breathes a little, as if somebody held it.
+		var after := beat - STRIKE
+		var angle := deg_to_rad(-13.0 * cos(turn) + 1.2 * wander.call(1.0))
+		var away := 13.3 + 0.9 * cos(turn - 0.6)
+		var shake := 0.09 * exp(-after / 9.0) * smoothstep(0.0, 1.5, after) if after > 0.0 else 0.0
+		var hand := Vector3(wander.call(2.0), wander.call(3.0), 0) * 0.16
+		var from := Vector3(sin(angle) * away, 1.3 + shake * sin(beat * 1.9), cos(angle) * away) + hand
+		_camera.look_at_from_position(from, Vector3(shake * sin(beat * 2.3), about[4], 0) + hand * 0.6)
 
-		var ticks := _warped(i)
-		var gesture: int = about[1] * 32 + ceili(ticks) if ticks > 0.0 and ticks < 30.0 else 0
-		material.set_shader_parameter("alpha", 1.0 - (ceilf(ticks) - ticks))
-		var charge := smoothstep(10.0, STRIKE, i) * (1.0 - smoothstep(STRIKE + 30.0, SAINT_LENGTH - 30.0, i))
-		model.set_instance_color(0, Color(15 << 5 | roundi(walk * 31.0) << 9 | roundi(charge * 31.0) << 14, fmod(phase, TAU) + gesture * 8.0, 0, 0))
-		fire.light_energy = 1.0 + 2.0 * charge + 14.0 * exp(-pow((i - STRIKE - 1.0) / 8.0, 2.0)) + 0.5 * life.get_noise_1d(i * 6.0)
+		# It gathers its strength slowly, strikes, and comes to rest without haste.
+		var gather := _smoother(GESTURE_AT, STRIKE - 8.0, beat)
+		var strike := _smoother(STRIKE - 9.0, STRIKE + 3.0, beat)
+		_set_gesture(material, about[1], beat)
+		# The body leans back against the blow, goes with it, and swings out.
+		var wind := gather * (1.0 - strike)
+		var swing := exp(-after / 15.0) * cos(after * 0.2) * _smoother(0.0, 7.0, after) if after > 0.0 else 0.0
+		var pitch: float = 0.035 * wander.call(4.0) + 0.075 * wind - 0.085 * swing
+		var roll: float = 0.035 * wander.call(5.0) + 0.02 * wind
+		var yaw: float = deg_to_rad(-64.0) + 0.12 * wander.call(6.0) - 0.09 * wind + 0.06 * swing
+		var breath := 0.008 * sin(turn * 2.0) + 0.012 * sin(turn * 3.0 + 1.0) * smoothstep(STRIKE, STRIKE + 40.0, beat) * (1.0 - smoothstep(170.0, SAINT_ROUND, beat))
+		var body := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -pitch) * Basis(Vector3.RIGHT, roll)
+		body = body.scaled_local(Vector3(1.0 - breath * 0.5, 1.0 + breath, 1.0 - breath * 0.5) * float(about[3]))
+		var facing := Vector3(cos(deg_to_rad(-64.0)), 0, -sin(deg_to_rad(-64.0)))
+		node.multimesh.set_instance_transform(0, Transform3D(body, facing * (0.14 * swing - 0.12 * wind) - Vector3(0, 0.05 * wind, 0)))
+
+		var charge := smoothstep(8.0, STRIKE, beat) * (1.0 - smoothstep(STRIKE + 20.0, SAINT_ROUND - 8.0, beat))
+		_set_charge(material, node.multimesh, charge)
+		fire.light_energy = 1.2 + 2.0 * charge + 11.0 * exp(-pow((after - 2.0) / 9.0, 2.0)) + 0.4 * wander.call(7.0)
 	)
 
 
-## Ticks of the gesture, from 0 to 30. The blow of all gestures is at about tick 13: slow until
-## just before it, then fast, then slow again.
-static func _warped(i: int) -> float:
-	if i <= GESTURE_AT:
-		return 0.0
-	if i < STRIKE - 5:
-		return 8.0 * smoothstep(0.0, 1.0, float(i - GESTURE_AT) / (STRIKE - 5 - GESTURE_AT))
-	if i < STRIKE:
-		return lerpf(8.0, 13.0, float(i - STRIKE + 5) / 5.0)
-	var rest := clampf(float(i - STRIKE) / (GESTURE_ENDS - STRIKE), 0.0, 1.0)
-	return 13.0 + 17.0 * (1.0 - pow(1.0 - rest, 1.6))
+static func _smoother(from: float, to: float, x: float) -> float:
+	var t := clampf((x - from) / (to - from), 0.0, 1.0)
+	return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+
+
+## Shows a gesture of the game, see `gesture` in `rig.gdshader`, in slow motion. Time is slowest
+## when the limbs arrive, which is the blow. Otherwise they would stop dead.
+func _set_gesture(material: ShaderMaterial, slot: int, beat: float) -> void:
+	var seconds := 0.0
+	var blow: float = material.get_shader_parameter("temper").x + 0.015
+	if beat < STRIKE:
+		seconds = _eased(0.0, blow, 0.002, 0.0012, GESTURE_AT, STRIKE, beat)
+	else:
+		seconds = _eased(blow, 1.0, 0.0012, 0.006, STRIKE, GESTURE_ENDS, beat)
+	var ticks := seconds * BEATS
+	_gesture = slot * 32 + ceili(ticks) if ticks > 0.0 and ticks < BEATS else 0
+	material.set_shader_parameter("alpha", 1.0 - (ceilf(ticks) - ticks) if _gesture > 0 else 1.0)
+
+
+## From `low` to `high`, with the given speeds at the two ends.
+static func _eased(low: float, high: float, speed_low: float, speed_high: float, from: float, to: float, x: float) -> float:
+	var t := clampf((x - from) / (to - from), 0.0, 1.0)
+	return bezier_interpolate(low, low + speed_low * (to - from) / 3.0, high - speed_high * (to - from) / 3.0, high, t)
+
+
+## The packed number of a unit has only 32 steps for the charge. The rest goes the other way.
+func _set_charge(material: ShaderMaterial, units: MultiMesh, charge: float) -> void:
+	var steps := floori(charge * 31.0)
+	units.set_instance_color(0, Color(15 << 5 | steps << 14, _gesture * 8.0, 0, 0))
+	material.set_shader_parameter("film_charge", charge - steps / 31.0)
 
 
 static func _noise(seed_: int) -> FastNoiseLite:
@@ -232,15 +349,15 @@ func _burst(color: Color) -> void:
 		embers.append(_mesh_at(ember, Transform3D.IDENTITY, hot))
 		var angle := _random.randf_range(0, TAU)
 		ways.append(Vector3(cos(angle) * _random.randf_range(2, 9), _random.randf_range(4, 13), sin(angle) * _random.randf_range(2, 8)))
-	_movers.append(func(i: int) -> void:
-		var seconds := float(i - STRIKE) / FPS
+	_movers.append(func(i: float) -> void:
+		var seconds := (fposmod(i, SAINT_ROUND) - STRIKE) / BEATS
 		var is_on := seconds > 0.0 and seconds < 2.2
 		ring.visible = is_on
 		flash.visible = is_on
 		if is_on:
 			ring.transform = Transform3D(Basis.from_scale(Vector3(1, 0.3, 1) * (1.5 + 15.0 * (1.0 - exp(-seconds * 2.6)))), Vector3(0, 0.1, 0))
-			glow.albedo_color = Color(color * exp(-seconds * 2.4), 1.0)
-			(flash.material_override as StandardMaterial3D).albedo_color = Color.WHITE * exp(-seconds * 4.5)
+			glow.albedo_color = Color(color * smoothstep(0.0, 0.1, seconds) * exp(-seconds * 2.4), 1.0)
+			(flash.material_override as StandardMaterial3D).albedo_color = Color.WHITE * 0.5 * smoothstep(0.0, 0.16, seconds) * exp(-seconds * 3.5)
 		for k in embers.size():
 			var at := Vector3(0, 2.5, 0) + ways[k] * seconds + Vector3(0, -5.5, 0) * seconds * seconds
 			embers[k].visible = is_on and at.y > 0.0
@@ -262,8 +379,8 @@ func _lightning(color: Color) -> void:
 			bolt.beam(at, next, Vector2(0.13, 0.13))
 			at = next
 		bolts.append(_mesh_at(bolt.commit(), Transform3D.IDENTITY, hot))
-	_movers.append(func(i: int) -> void:
-		var tick := i - STRIKE + 6
+	_movers.append(func(i: float) -> void:
+		var tick := floori(fposmod(i, SAINT_ROUND)) - STRIKE + 6
 		for k in bolts.size():
 			bolts[k].visible = tick >= 0 and tick < 54 and tick / 3 == k and tick % 3 < 2
 	)
@@ -275,7 +392,7 @@ func _lightning(color: Color) -> void:
 ## Moves the camera on a straight line, relative to where the scene has put it.
 func _dolly(from: Vector3, to: Vector3, count: int) -> void:
 	var start := _camera.position
-	_movers.append(func(i: int) -> void: _camera.position = start + from.lerp(to, float(i) / count))
+	_movers.append(func(i: float) -> void: _camera.position = start + from.lerp(to, float(i) / count))
 
 
 ## Flakes of fire rise and sway. They are the last thing that a scene adds.
@@ -286,8 +403,8 @@ func _drift(speed := 1.0) -> void:
 			sparks = child
 	if sparks == null:
 		return
-	_movers.append(func(i: int) -> void:
-		var seconds := float(i) / FPS
+	_movers.append(func(i: float) -> void:
+		var seconds := i / BEATS
 		sparks.position = Vector3(sin(seconds * 0.8) * 0.5, seconds * 0.55, 0) * speed
 	)
 
@@ -324,8 +441,8 @@ func _walk(amount: float) -> void:
 			starts.append(place)
 			paces.append(1.7 * _random.randf_range(0.97, 1.03) if is_single else 1.7 * _random.randf_range(0.84, 1.16))
 			phases.append(_random.randf_range(0, TAU))
-		_movers.append(func(i: int) -> void:
-			var seconds := float(i) / FPS
+		_movers.append(func(i: float) -> void:
+			var seconds := i / BEATS
 			for k in starts.size():
 				# Faster and slower for a while: `drift` is the way that it is ahead.
 				var drift := 0.55 * life.get_noise_2d(i * 0.55, k * 37.0)
@@ -354,7 +471,7 @@ func _wait_restless() -> void:
 		var starts: Array[Transform3D] = []
 		for k in units.instance_count:
 			starts.append(units.get_instance_transform(k))
-		_movers.append(func(i: int) -> void:
+		_movers.append(func(i: float) -> void:
 			for k in starts.size():
 				var turn := 0.5 * life.get_noise_2d(i * 0.5, k * 37.0)
 				var roll := 0.1 * life.get_noise_2d(i * 0.8 + 500.0, k * 37.0)

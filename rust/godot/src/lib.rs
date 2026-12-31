@@ -34,6 +34,8 @@ unsafe impl ExtensionLibrary for HigherBar {}
 struct GameSim {
     running: Arc<Running>,
     snapshot: Arc<Snapshot>,
+    /// Set by a film, which has a clock of its own.
+    film_alpha: Option<f32>,
     scenery: [Vec<f32>; scenery::KINDS],
     terrain: VarArray,
     /// The map from above; see `terrain::picture`.
@@ -46,6 +48,7 @@ impl GameSim {
         let ground = running.map.ground();
         Gd::from_object(Self {
             snapshot: running.latest(),
+            film_alpha: None,
             scenery: scenery::place(layout, ground),
             terrain: terrain::mesh_arrays(layout, ground),
             picture: terrain::picture(layout, ground),
@@ -246,8 +249,23 @@ impl GameSim {
     /// How far rendering is between the previous tick (0) and the latest one (1).
     #[func]
     fn alpha(&self) -> f32 {
+        if let Some(alpha) = self.film_alpha {
+            return alpha;
+        }
         let age = Instant::now().saturating_duration_since(self.snapshot.due);
         ((age.as_secs_f32() - self.snapshot.delay) / DT).clamp(0.0, 1.0)
+    }
+
+    /// For films, instead of the real time.
+    #[func]
+    fn set_alpha(&mut self, alpha: f32) {
+        self.film_alpha = Some(alpha);
+    }
+
+    /// The latest tick that has arrived, also if `poll` has not taken it over yet.
+    #[func]
+    fn latest_tick(&self) -> i64 {
+        self.running.latest().tick as i64
     }
 
     /// Time the server needed for the latest tick.
