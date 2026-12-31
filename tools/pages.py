@@ -1,4 +1,5 @@
-"""The pages of the website that are made from the catalog: one for each commander, and all units."""
+"""The pages of the website that are made from the catalog: one for each commander, the unit
+database, and one for each unit. Also what all pages share, such as the menu."""
 
 import json
 import math
@@ -23,6 +24,15 @@ FLIGHTS = {
     "arc": "High arc, over obstacles",
 }
 GROUPS = {"commander": "Commanders", "army": "Army", "building": "Buildings", "retired": "Not in the game right now"}
+# What the database compares: its name in the page, its title, and its unit.
+MEASURES = [
+    ("health", "Health", ""),
+    ("damage", "Damage", ""),
+    ("dps", "Damage per second", ""),
+    ("range", "Range", "m"),
+    ("speed", "Speed", "m/s"),
+    ("metal", "Metal", ""),
+]
 # Against whom the unit pages say how a fight on paper ends.
 TARGETS = ["Bot", "AntiArmor", "Tank", "Artillery", "Wasp", "Colossus", "Bastion"]
 
@@ -51,7 +61,7 @@ def damage_per_second(unit):
 
 def address(unit):
     """From the top folder of a language."""
-    return f"commanders/{unit['id'].lower()}.html" if unit["is_commander"] else f"units.html#{unit['id'].lower()}"
+    return f"{'commanders' if unit['is_commander'] else 'units'}/{unit['id'].lower()}.html"
 
 
 def rows(pairs):
@@ -61,9 +71,8 @@ def rows(pairs):
 class Pages:
     """In one language. `texts` gives the texts in it."""
 
-    def __init__(self, catalog, films, changed, texts):
+    def __init__(self, catalog, changed, texts):
         self.catalog = catalog
-        self.films = films
         self.version = catalog["version"]
         # Address of a file with a mark that changes with its content.
         self.changed = changed
@@ -121,16 +130,70 @@ class Pages:
         return "\n".join(links)
 
     def switch(self, path):
-        """Links to the same page in every other language, each named in that language."""
-        return "".join(
-            f'<a href="{(self.up(path) + folder(language) + path) or "./"}" hreflang="{language}" lang="{language}">{name}</a>'
+        """A menu with the same page in every language, each named in that language."""
+        links = "".join(
+            f'<li><a href="{(self.up(path) + folder(language) + path) or "./"}" hreflang="{language}" lang="{language}"{" aria-current=true" if language == self.language else ""}>{name}<span>{language.upper()}</span></a></li>'
             for language, name in LANGUAGES.items()
-            if language != self.language
         )
+        return f"""<details class="language">
+		<summary aria-label="{self.t("Language")}: {LANGUAGES[self.language]}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2ZM12 2.5c-5 5-5 14 0 19M12 2.5c5 5 5 14 0 19M3.8 9h16.4M3.8 15h16.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>{self.language.upper()}</summary>
+		<ul>{links}</ul>
+	</details>"""
 
-    def page(self, title, description, path, body):
-        t, up = self.t, self.up(path)
-        home = "../" * path.count("/")
+    def header(self, path, section):
+        t, up, home = self.t, self.up(path), "../" * path.count("/")
+
+        def link(address, name, key):
+            return f'<a href="{home}{address}"{" aria-current=page" if key == section else ""}>{t(name)}</a>'
+
+        def panel(name, kind, content):
+            return f'<button class="unfold" type="button" aria-expanded="false" aria-label="{t(name)}"></button><div class="panel {kind}">{content}</div>'
+
+        saints = "".join(
+            f'<a href="{home}{address(unit)}" style="--own: {unit["color"]}"><img src="{up}images/crests/{unit["id"].lower()}.svg" alt="" width="50" height="70" loading="lazy"><b>{escape(unit["name"])}</b><small>{escape(t(unit["commander"]["title"]))}</small></a>'
+            for unit in self.commanders
+        )
+        machines = "".join(
+            f'<a href="{home}{address(unit)}"><img src="{up}media/units/{unit["number"]}.webp" alt="" loading="lazy"><b>{escape(self.name(unit))}</b></a>'
+            for unit in self.in_game()
+        )
+        return f"""<header class="top">
+	<a class="home" href="{home}index.html"><img src="{up}images/emblem.svg" alt="" width="46" height="46"><img src="{up}images/wordmark.svg" alt="Deus Ferrum" width="182" height="40"></a>
+	<nav id="menu" aria-label="{t("Main menu")}">
+		<ul>
+			<li>{link("lore.html", "The world", "lore")}</li>
+			<li class="folds">{link("index.html#commanders", "Commanders", "commanders")}{panel("Show the commanders", "saints", saints)}</li>
+			<li class="folds">{link("units.html", "Units", "units")}{panel("Show the units", "machines", machines)}</li>
+			<li>{link("technology.html", "Technology", "technology")}</li>
+			<li>{link("index.html#changelog", "Changelog", "changelog")}</li>
+		</ul>
+		<a class="get" href="{home}index.html#download">{t("Download")}</a>
+	</nav>
+	{self.switch(path)}
+	<button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="{t("Main menu")}"><i></i><i></i><i></i></button>
+</header>"""
+
+    def footer(self, path):
+        t, up, home = self.t, self.up(path), "../" * path.count("/")
+        github = "https://github.com/nerdbeere/deus-ferrum"
+        columns = [
+            ("The game", [("index.html#trailer", "Trailer"), ("index.html#lanes", "How a lane is won"), ("index.html#install", "Install"), ("index.html#changelog", "Changelog")]),
+            ("The war", [("lore.html", "The world"), ("index.html#commanders", "Commanders"), ("units.html", "All units")]),
+            ("Behind it", [("technology.html", "Technology"), (github, "Source code"), (f"{github}/releases", "All versions"), (f"{github}/issues", "Report a problem")]),
+        ]
+        lists = "".join(
+            f"<div><h2>{t(title)}</h2><ul>" + "".join(f'<li><a href="{place if "://" in place else home + place}">{t(name)}</a></li>' for place, name in links) + "</ul></div>"
+            for title, links in columns
+        )
+        return f"""<footer>
+	<div class="columns"><img src="{up}images/emblem.svg" alt="" width="120" height="120" loading="lazy">{lists}</div>
+	<p class="dim">{t("Made with Godot and Rust. Nothing is wasted. Nothing is forgiven.")}<br>{t("All numbers come from version {version} of the game.").format(version=self.version)}</p>
+</footer>"""
+
+    def page(self, title, description, path, body, section="", scripts=()):
+        """`section` is the entry of the menu that this page belongs to."""
+        up = self.up(path)
+        tags = "\n".join(f'<script src="{up}{self.changed(name)}"></script>' for name in ["site.js", *scripts])
         return f"""<!doctype html>
 <html lang="{self.language}">
 <head>
@@ -147,51 +210,76 @@ class Pages:
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="{up}images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="{up}fonts/PirataOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="{up}fonts/BarlowCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{up}{self.changed('style.css')}">
 </head>
-<body>
-<header class="bar">
-	<a class="home" href="{home}index.html"><img src="{up}images/wordmark.svg" alt="Deus Ferrum" width="182" height="40"></a>
-	<nav>
-		<a href="{home}index.html#commanders">{t("Commanders")}</a>
-		<a href="{home}units.html">{t("Units")}</a>
-		<a href="{home}index.html#changelog">{t("Changelog")}</a>
-		<a class="get" href="{home}index.html#download">{t("Download")}</a>
-		{self.switch(path)}
-	</nav>
-</header>
+<body data-soon="{self.t("In the next version")}">
+<a class="skip" href="#content">{self.t("Go to the content")}</a>
+{self.header(path, section)}
 {body}
-<footer>
-	<img src="{up}images/emblem.svg" alt="" width="72" height="72" loading="lazy">
-	<p><a href="{home}index.html">{t("Home")}</a> <a href="https://github.com/nerdbeere/deus-ferrum">{t("Source code")}</a> <a href="https://github.com/nerdbeere/deus-ferrum/issues">{t("Report a problem")}</a></p>
-	<p class="dim">{t("All numbers come from version {version} of the game.").format(version=self.version)}</p>
-</footer>
-<script src="{up}{self.changed('catalog.js')}"></script>
+{self.footer(path)}
+{tags}
 </body>
 </html>
 """
 
     # ------------------------------------------------------------------ home page
 
-    def commander_cards(self):
-        cards = []
-        for unit in self.commanders:
-            name = unit["id"].lower()
-            cards.append(f"""<a class="card" href="commanders/{name}.html" style="--own: {unit['color']}">
-	<img src="{self.up('')}{self.portrait(unit)}" alt="" loading="lazy">
-	<h3>{escape(unit['name'])}</h3>
-	<p class="role">{escape(self.t(unit['commander']['title']))}</p>
-	<p>{escape(self.t(unit['text']))}</p>
-	<p class="more">{self.t("Stats and abilities")}</p>
-</a>""")
-        return "\n".join(cards)
+    def commander_stage(self):
+        """One commander at a time, large. Without scripts, the crests lead to their pages."""
+        t, up = self.t, self.up("")
+        stage = "".join(f"""<article class="saint" id="stage-{unit['id'].lower()}" style="--own: {unit['color']}"{" hidden" if number else ""}>
+	<div>
+		<p class="role">{escape(t(unit['commander']['title']))}</p>
+		<h3>{escape(unit['name'])}</h3>
+		<blockquote>{escape(t(unit['voice']))}</blockquote>
+		<p>{escape(t(unit['text']))}</p>
+		<p><a class="button" href="{address(unit)}">{t("Stats and abilities")}</a></p>
+	</div>
+	{self.figure(unit, up)}
+</article>""" for number, unit in enumerate(self.commanders))
+        crests = "".join(
+            f'<a href="{address(unit)}" data-stage="stage-{unit["id"].lower()}" style="--own: {unit["color"]}"><img src="{up}images/crests/{unit["id"].lower()}.svg" alt="" width="60" height="84" loading="lazy"><span>{escape(unit["name"])}</span></a>'
+            for unit in self.commanders
+        )
+        return f'<div class="stage">{stage}</div>\n<div class="picker" aria-label="{t("Commanders")}">{crests}</div>'
+
+    def saint_rows(self):
+        """For the page of the lore: who they are, in the words of the world."""
+        t, up = self.t, self.up("")
+        return "\n".join(f"""<article class="saint reveal" id="{unit['id'].lower()}" style="--own: {unit['color']}">
+	<div>
+		<p class="role">{escape(t(unit['commander']['title']))}</p>
+		<h3><img src="{up}images/crests/{unit['id'].lower()}.svg" alt="" width="42" height="59" loading="lazy">{escape(unit['name'])}</h3>
+		<p>{escape(t(unit['story']))}</p>
+		<blockquote>{escape(t(unit['voice']))}</blockquote>
+		<p><a href="{address(unit)}">{t("How they fight")}</a></p>
+	</div>
+	{self.figure(unit, up)}
+</article>""" for unit in self.commanders)
+
+    def figure(self, unit, up):
+        """The portrait in front of the halo."""
+        return f'<div class="figure"><img class="halo" src="{up}images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="{up}{self.portrait(unit)}" alt="{escape(self.name(unit))}" loading="lazy"></div>'
+
+    def in_game(self):
+        return [unit for unit in self.units if group(unit) in ("army", "building")]
 
     def unit_strip(self):
-        army = [unit for unit in self.units if group(unit) in ("army", "building")]
         return "\n".join(
             f'<a href="{address(unit)}"><img src="{self.up("")}media/units/{unit["number"]}.webp" alt="" loading="lazy"><span>{escape(self.name(unit))}</span></a>'
-            for unit in army
+            for unit in self.in_game()
         )
+
+    def loop(self, name, up, still="", words=""):
+        """A silent film as the background of a section. `still` is for as long as there is
+        no such film."""
+        film, poster = f"media/films/{name}.mp4", f"media/films/{name}.webp"
+        if not self.changed(film):
+            return f'<img class="cover" style="--d: 0.2" src="{up}{still}" alt="{words}" loading="lazy">'
+        hint = f'role="img" aria-label="{words}"' if words else 'aria-hidden="true"'
+        return f'<video class="cover loop" style="--d: 0.2" src="{up}{self.changed(film)}" poster="{up}{self.changed(poster)}" {hint} muted loop playsinline preload="none"></video>'
 
     def portrait(self, unit):
         """The painted look if there is one, or the one from the game."""
@@ -209,7 +297,6 @@ class Pages:
         low = unit["id"].lower()
         path = f"commanders/{low}.html"
         up = self.up(path)
-        film = self.films[unit["id"]]
         abilities = {key: t(ability["name"]) for key, ability in zip(KEYS, about["abilities"])}
         tips = "".join(f"<li>{escape(t(tip).format(**abilities))}</li>" for tip in unit["tips"])
         levels = self.catalog["levels"]
@@ -218,30 +305,37 @@ class Pages:
             for other in self.commanders
         )
         against_waves = t("Every level gives one point to improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
-        body = f"""<main class="commander" style="--own: {unit['color']}">
+        body = f"""<main id="content" class="commander" style="--own: {unit['color']}">
 	<nav class="others" aria-label="{t("All commanders")}">{others}</nav>
 	<section class="first">
 		<div>
 			<p class="role">{escape(title)}</p>
 			<h1>{escape(name)}</h1>
+			<blockquote>{escape(t(unit['voice']))}</blockquote>
 			<p class="lead">{escape(t(unit['text']))}</p>
-			<blockquote>{escape(t(unit['belief']))}</blockquote>
 			<div class="level">
 				<label for="level">{t("At level")} <output id="level-shown">1</output></label>
 				<input id="level" type="range" min="1" max="{len(levels)}" value="1" data-levels="{escape(json.dumps(levels))}">
 			</div>
 			<dl class="bars">{self.bars(unit)}</dl>
 		</div>
-		<img class="portrait" src="{up}{self.portrait(unit)}" alt="{escape(name)}">
+		{self.figure(unit, up)}
 	</section>
 
-	<section>
-		<h2>{t("In a fight")}</h2>
-		<div class="film">
-			<video id="film" src="{up}media/films/{low}.mp4" poster="{up}media/films/{low}.webp" width="960" height="540" controls muted loop playsinline preload="none"></video>
-			<ol class="keys">{self.film_keys(unit, film, up)}</ol>
+	<section class="belief">
+		<p class="role">{t("The belief")}</p>
+		<p class="lead">{escape(t(unit['belief']))}</p>
+		<p>{escape(t(unit['story']))}</p>
+		<p><a href="../lore.html">{t("Read the lore")}</a></p>
+	</section>
+
+	<section class="scene band clip">
+		<div class="layers">{self.loop(low, up)}</div>
+		<div class="words">
+			<p class="role"><kbd>{KEYS[3]}</kbd> {t("Ultimate")}</p>
+			<h2>{escape(t(about["abilities"][3]["name"]))}</h2>
+			<p class="lead">{escape(t(about["abilities"][3]["text"]))}</p>
 		</div>
-		<p class="dim">{t("Filmed in the game, in a 2v2 on Ironway.")}</p>
 	</section>
 
 	<section id="abilities">
@@ -265,7 +359,7 @@ class Pages:
 </main>"""
         head = t("{name}, {title}: stats and abilities | Deus Ferrum").format(name=name, title=title)
         description = t("{text} All stats and abilities of {name} in Deus Ferrum, with film.").format(text=t(unit["text"]), name=name)
-        return self.page(head, description, path, body)
+        return self.page(head, description, path, body, "commanders", ["catalog.js"])
 
     def bars(self, unit):
         """How it compares to the other commanders. Two of them grow with the level."""
@@ -282,14 +376,6 @@ class Pages:
             data = f' data-base="{own}" data-grows="{grows}"' if grows else ""
             text += f'<div><dt>{self.t(name)}</dt><dd><span{data}>{self.number(round(own) if grows else own)}</span>{" " + sign if sign else ""}</dd><meter min="0" max="{most}" value="{own}">{self.number(own)}</meter></div>'
         return text
-
-    def film_keys(self, unit, film, up):
-        starts = sorted(film["starts"].items(), key=lambda item: item[1])
-        abilities = unit["commander"]["abilities"]
-        return "".join(
-            f'<li><button type="button" data-start="{start}"><img src="{up}media/icons/{unit["id"].lower()}_{int(slot) + 1}.webp" alt="" width="52" height="52"><span><kbd>{KEYS[int(slot)]}</kbd> {escape(self.t(abilities[int(slot)]["name"]))}</span></button></li>'
-            for slot, start in starts
-        )
 
     def passive(self, unit, up):
         passive = unit["commander"]["passive"]
@@ -339,6 +425,21 @@ class Pages:
 
     # ---------------------------------------------------------------------- units
 
+    def measured(self, unit):
+        """The values of `MEASURES`. `None` if the unit has no such value."""
+        weapon = unit["weapon"]
+        return {
+            "health": None if self.is_untouchable(unit) else unit["health"],
+            "damage": weapon and weapon["damage"],
+            "dps": weapon and damage_per_second(unit),
+            "range": weapon and weapon["range"],
+            "speed": unit["speed"] or None,
+            "metal": unit["metal"],
+        }
+
+    def shown(self, value, sign=""):
+        return "–" if value is None else with_unit(self.number(value), sign)
+
     def units_page(self):
         t = self.t
         order = list(GROUPS)
@@ -346,45 +447,103 @@ class Pages:
         chips = f'<button type="button" data-group="" aria-pressed="true">{t("All")}</button>' + "".join(
             f'<button type="button" data-group="{key}" aria-pressed="false">{t(name)}</button>' for key, name in GROUPS.items()
         )
-        heads = [("Unit", "text"), ("Health", "number"), ("Damage", "number"), ("Per second", "number"), ("Range, m", "number"), ("Speed, m/s", "number"), ("Metal", "number")]
-        head = "".join(f'<th scope="col" aria-sort="none"><button type="button" data-kind="{kind}">{t(name)}</button></th>' for name, kind in heads)
-        details = ""
-        for key, name in GROUPS.items():
-            members = [unit for unit in units if group(unit) == key and not unit["is_commander"]]
-            if members:
-                details += f'<h2>{t(name)}</h2><div class="units">{"".join(self.unit_card(unit) for unit in members)}</div>'
-        body = f"""<main>
+        head = f'<th scope="col" aria-sort="none"><button type="button" data-sort="name">{t("Unit")}</button></th>' + "".join(
+            f'<th scope="col" aria-sort="none"><button type="button" data-sort="{key}">{t(name)}{f", {sign}" if sign else ""}</button></th>' for key, name, sign in MEASURES
+        )
+        sorts = f'<option value="">{t("Kind")}</option><option value="name">{t("Name")}</option>' + "".join(
+            f'<option value="{key}">{t(name)}</option>' for key, name, _ in MEASURES
+        )
+        body = f"""<main id="content" class="database">
 	<section class="first plain">
-		<h1>{t("All units")}</h1>
+		<p class="role">{t("Unit database")}</p>
+		<h1>{t("Know every machine")}</h1>
 		<p class="lead">{t("Every machine and building with its numbers, straight from version {version} of the game.").format(version=self.version)}</p>
-		<div class="tools"><div class="chips" role="group" aria-label="{t("Show")}">{chips}</div><input id="search" type="search" placeholder="{t("Search")}" aria-label="{t("Search units")}"></div>
-		<div class="scroll"><table id="units"><thead><tr>{head}</tr></thead><tbody>{"".join(self.unit_row(unit) for unit in units)}</tbody></table></div>
-		<p id="nothing" class="dim" hidden>{t("No unit is called that.")}</p>
-		<p class="dim">{t("Commanders at level 1. Damage per second is for one target, and only if every shot hits.")}</p>
 	</section>
-	<section class="details">{details}</section>
+	<div class="tools">
+		<input id="search" type="search" placeholder="{t("Search")}" aria-label="{t("Search units")}">
+		<div class="chips" id="groups" role="group" aria-label="{t("Show")}">{chips}</div>
+		<label class="sort">{t("Sort by")} <select id="sort">{sorts}</select></label>
+		<div class="chips" id="views" role="group" aria-label="{t("View")}"><button type="button" data-view="tiles" aria-pressed="true">{t("Tiles")}</button><button type="button" data-view="table" aria-pressed="false">{t("Table")}</button></div>
+	</div>
+	<div class="tiles" id="tiles">{"".join(self.tile(unit) for unit in units)}</div>
+	<div class="scroll" id="table"><table><thead><tr>{head}</tr></thead><tbody>{"".join(self.unit_row(unit) for unit in units)}</tbody></table></div>
+	<p id="nothing" class="dim" hidden>{t("No unit is called that.")}</p>
+	<p class="dim note">{t("Commanders at level 1. Damage per second is for one target, and only if every shot hits.")}</p>
+	<div class="tray" id="tray" hidden><div></div><button class="button" type="button" id="compare">{t("Compare")}</button></div>
+	<dialog id="comparison" aria-label="{t("Compare")}"><form method="dialog"><button aria-label="{t("Close")}">×</button></form><h2>{t("Compare")}</h2><div class="scroll"></div></dialog>
 </main>"""
-        return self.page(t("All units and their numbers | Deus Ferrum"), t("Health, damage, range, speed and price of every unit, commander and building in Deus Ferrum."), "units.html", body)
+        return self.page(t("All units and their numbers | Deus Ferrum"), t("Health, damage, range, speed and price of every unit, commander and building in Deus Ferrum."), "units.html", body, "units", ["catalog.js"])
+
+    def marks(self, unit):
+        """What the script of the database filters and sorts by."""
+        return f'data-id="{unit["id"].lower()}" data-group="{group(unit)}" data-name="{escape(self.name(unit))}"'
+
+    def picture(self, unit, up, loading="lazy"):
+        return f'<img src="{up}media/units/{unit["number"]}.webp" alt="" loading="{loading}">'
+
+    def tile(self, unit):
+        values = self.measured(unit)
+        few = [("health", "Health", ""), ("dps", "Per second", ""), ("range", "Range", "m")]
+        numbers = "".join(f"<div><dt>{self.t(name)}</dt><dd>{self.shown(values[key], sign)}</dd></div>" for key, name, sign in few)
+        kind = self.t(unit["commander"]["title"]) if unit["is_commander"] else self.t(GROUPS[group(unit)])
+        return f"""<article class="tile" {self.marks(unit)}>
+	<a href="{address(unit)}">{self.picture(unit, self.up("units.html"), "eager")}<p class="role">{escape(kind)}</p><h2>{escape(self.name(unit))}</h2></a>
+	<dl>{numbers}</dl>
+	<label><input type="checkbox" value="{unit['id'].lower()}"> {self.t("Compare")}</label>
+</article>"""
 
     def unit_row(self, unit):
-        weapon = unit["weapon"]
-        cells = [
-            None if self.is_untouchable(unit) else unit["health"],
-            weapon and weapon["damage"],
-            weapon and damage_per_second(unit),
-            weapon and weapon["range"],
-            unit["speed"] or None,
-            unit["metal"],
-        ]
-        text = "".join(f'<td data-value="{-1 if cell is None else round(cell, 3)}">{"–" if cell is None else self.number(cell)}</td>' for cell in cells)
-        name = escape(self.name(unit))
-        return f'<tr data-group="{group(unit)}"><th scope="row" data-value="{name}"><a href="{address(unit)}"><img src="{self.up("units.html")}media/units/{unit["number"]}.webp" alt="" loading="lazy">{name}</a></th>{text}</tr>'
+        values = self.measured(unit)
+        cells = "".join(
+            f'<td data-key="{key}" data-value="{-1 if values[key] is None else round(values[key], 3)}">{self.shown(values[key])}</td>' for key, _, _ in MEASURES
+        )
+        return f'<tr {self.marks(unit)}><th scope="row"><a href="{address(unit)}">{self.picture(unit, self.up("units.html"))}{escape(self.name(unit))}</a></th>{cells}</tr>'
 
     def is_untouchable(self, unit):
         """Works stand in every base, but nobody can hurt them."""
         return bool(unit["works"])
 
-    def unit_card(self, unit):
+    def unit_page(self, unit):
+        t = self.t
+        low = unit["id"].lower()
+        path = f"units/{low}.html"
+        up = self.up(path)
+        name = escape(self.name(unit))
+        order = list(GROUPS)
+        others = sorted((one for one in self.units if not one["is_commander"]), key=lambda one: order.index(group(one)))
+        place = others.index(unit)
+        before, after = others[place - 1], others[(place + 1) % len(others)]
+        values = self.measured(unit)
+        large = "".join(
+            f"<div><dt>{t(title)}</dt><dd>{self.shown(values[key], sign)}</dd></div>" for key, title, sign in MEASURES if values[key] is not None
+        )
+        body = f"""<main id="content" class="machine">
+	<nav class="crumbs" aria-label="{t("You are here")}"><a href="../units.html">{t("All units")}</a><a href="../units.html?group={group(unit)}">{t(GROUPS[group(unit)])}</a><span aria-current="page">{name}</span></nav>
+	<section class="first">
+		<div>
+			<p class="role">{escape(t(unit['source']))}</p>
+			<h1>{name}</h1>
+			<p class="lead">{escape(t(unit['text']))}</p>
+			<dl class="large">{large}</dl>
+			<p><a class="button" href="../units.html?compare={low}">{t("Compare with others")}</a></p>
+		</div>
+		{self.figure(unit, up)}
+	</section>
+	{self.duels(unit, up)}
+	<section class="pair">
+		<div>
+			<h2>{t("All numbers")}</h2>
+			<dl class="numbers">{rows(self.unit_numbers(unit))}</dl>
+		</div>
+		{self.family(unit, up)}
+	</section>
+	<nav class="turn"><a href="{before['id'].lower()}.html">{escape(self.name(before))}</a><a href="../units.html">{t("All units")}</a><a href="{after['id'].lower()}.html">{escape(self.name(after))}</a></nav>
+</main>"""
+        title = t("{name}: all numbers | Deus Ferrum").format(name=self.name(unit))
+        description = t("{text} Health, damage, range and speed of this unit in Deus Ferrum: {name}.").format(text=t(unit["text"]), name=self.name(unit))
+        return self.page(title, description, path, body, "units", ["catalog.js"])
+
+    def unit_numbers(self, unit):
         t, number = self.t, self.number
         weapon = unit["weapon"]
         pairs = [(t("Health"), t("Cannot be hurt") if self.is_untouchable(unit) else number(unit["health"]))]
@@ -413,13 +572,7 @@ class Pages:
         elif unit["metal"]:
             pairs.append((t("Worth in metal"), number(unit["metal"])))
             pairs.append((t("Metal in its wreck"), number(unit["wreck"])))
-        name = escape(self.name(unit))
-        return f"""<article id="{unit['id'].lower()}" class="unit">
-	<img src="{self.up("units.html")}media/units/{unit['number']}.webp" alt="{name}" loading="lazy">
-	<div><h3>{name}</h3><p class="role">{escape(t(unit['source']))}</p><p>{escape(t(unit['text']))}</p></div>
-	<dl>{rows(pairs)}</dl>
-	{self.fights(unit) if weapon else ""}
-</article>"""
+        return pairs
 
     def works(self, works, seconds):
         def crew(names):
@@ -436,21 +589,53 @@ class Pages:
         pairs.append((t("Time for each level"), f"{number(seconds)} s"))
         return pairs
 
-    def fights(self, unit):
-        """Shots and seconds until one unit has destroyed another, if every shot hits."""
-        t = self.t
+    def family(self, unit, up):
+        """Who sends this unit, or whom these works send."""
+        def makes(maker, made):
+            return bool(maker["works"]) and any(made["id"] in crew for crew in maker["works"]["crews"])
+
+        made = [one for one in self.units if makes(unit, one)]
+        makers = [one for one in self.units if makes(one, unit)]
+        if unit["id"] == "Drone":
+            makers = [self.by_id["Brood"]]
+        if not made and not makers:
+            return ""
+        links = "".join(f'<a href="../{address(one)}">{self.picture(one, up)}<span>{escape(self.name(one))}</span></a>' for one in made or makers)
+        return f'<div><h2>{self.t("Sends into battle" if made else "Comes from")}</h2><div class="strip">{links}</div></div>'
+
+    def duel(self, unit, target):
+        """Shots and seconds until one unit has destroyed another, if every shot hits.
+        `None` if it cannot."""
         weapon = unit["weapon"]
-        cells = ""
-        for name in TARGETS:
-            target = self.by_id[name]
-            # Bastions only shoot at what comes to them.
-            if not unit["is_mobile"] and not target["is_mobile"]:
+        # Bastions only shoot at what comes to them.
+        is_out_of_reach = not unit["is_mobile"] and not target["is_mobile"]
+        if not weapon or self.is_untouchable(target) or is_out_of_reach or (target["flies"] and not unit["hits_air"]):
+            return None
+        damage = weapon["damage"] * (weapon["against_light"] if target["is_light"] else 1.0)
+        shots = math.ceil(target["health"] / damage)
+        return shots, (shots - 1) * weapon["reload"]
+
+    def duels(self, unit, up):
+        t = self.t
+        lines = ""
+
+        def side(result, is_faster):
+            if result is None:
+                return f'<td class="dim">{t("never")}</td>'
+            shots, seconds = result
+            return f'<td{" class=faster" if is_faster else ""}>{self.number(seconds)} s<small>{self.number(shots)} {t("shot" if shots == 1 else "shots")}</small></td>'
+
+        for target in (self.by_id[name] for name in TARGETS):
+            own, other = self.duel(unit, target), self.duel(target, unit)
+            if not own and not other:
                 continue
-            if target["flies"] and not unit["hits_air"]:
-                result = t("never")
-            else:
-                damage = weapon["damage"] * (weapon["against_light"] if target["is_light"] else 1.0)
-                shots = math.ceil(target["health"] / damage)
-                result = f"{self.number((shots - 1) * weapon['reload'])} s<small>{shots} {t('shot' if shots == 1 else 'shots')}</small>"
-            cells += f'<li><img src="{self.up("units.html")}media/units/{target["number"]}.webp" alt="" loading="lazy"><span>{escape(self.name(target))}</span><b>{result}</b></li>'
-        return f'<div class="fights"><p class="role">{t("Alone, it destroys")}</p><ul>{cells}</ul></div>'
+            is_first = bool(own) and (not other or own[1] < other[1])
+            is_second = bool(other) and (not own or other[1] < own[1])
+            lines += f'<tr><th scope="row"><a href="../{address(target)}">{self.picture(target, up)}{escape(self.name(target))}</a></th>{side(own, is_first)}{side(other, is_second)}</tr>'
+        if not lines:
+            return ""
+        return f"""<section>
+		<h2>{t("One against one")}</h2>
+		<p>{t("The time until one unit destroys the other, if every shot hits. Range and speed do not count here. The faster side is bright.")}</p>
+		<div class="scroll"><table class="duels"><thead><tr><th scope="col">{t("Enemy")}</th><th scope="col">{t("Is destroyed in")}</th><th scope="col">{t("Destroys this unit in")}</th></tr></thead><tbody>{lines}</tbody></table></div>
+	</section>"""

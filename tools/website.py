@@ -6,7 +6,7 @@ come from the game in this folder; with `--published`, those of the current vers
 they are on the website.
 
 Every language gets the same pages, English at the top and the others in a folder. What is
-between {{ and }} in `site/index.html` is translated with `site/<language>.po`, like the texts
+between {{ and }} in `site/*.html` is translated with `site/<language>.po`, like the texts
 of `pages.py` and `texts.json`. A missing translation stops this.
 
 To look at the result: python3 -m http.server --directory <output folder>
@@ -35,7 +35,7 @@ if not (MEDIA / "films.json").exists():
 
 if out.exists():
     shutil.rmtree(str(out))
-shutil.copytree(str(ROOT / "site"), str(out), ignore=shutil.ignore_patterns("texts.json", "*.po", ".gdignore"))
+shutil.copytree(str(ROOT / "site"), str(out), ignore=shutil.ignore_patterns("*.html", "texts.json", "*.po", ".gdignore"))
 shutil.copytree(str(MEDIA), str(out / "media"))
 shutil.copytree(str(ROOT / "brand/crests"), str(out / "images/crests"))
 shutil.copytree(str(ROOT / "brand/fonts"), str(out / "fonts"))
@@ -84,36 +84,45 @@ def changed(name):
     return f"{name}?{hashlib.sha256(file.read_bytes()).hexdigest()[:8]}" if file.exists() else ""
 
 
-def home(pages):
-    text = re.sub(r"\{\{(.+?)\}\}", lambda match: pages.t(match[1]), (ROOT / "site/index.html").read_text(encoding="utf-8"))
+def written(pages, name, section="", scripts=()):
+    """A page from `site/`. Its first lines are its title and its description."""
+    text = re.sub(r"\{\{(.+?)\}\}", lambda match: pages.t(match[1]), (ROOT / "site" / name).read_text(encoding="utf-8"))
+    title, description, text = re.fullmatch(r"<!-- title: ([^\n]+) -->\n<!-- description: ([^\n]+) -->\n(.+)", text, flags=re.S).groups()
     parts = {
-        "changelog": changelog(pages.language),
-        "commanders": pages.commander_cards(),
-        "commander count": str(len(pages.commanders)),
-        "units": pages.unit_strip(),
-        "alternates": pages.alternates(""),
-        "switch": pages.switch(""),
+        "changelog": lambda: changelog(pages.language),
+        "commanders": pages.commander_stage,
+        "commander count": lambda: str(len(pages.commanders)),
+        "saints": pages.saint_rows,
+        "units": pages.unit_strip,
     }
-    for name, part in parts.items():
-        text = text.replace(f"<!-- {name} -->", part)
-    text = text.replace('<html lang="en">', f'<html lang="{pages.language}">')
-    text = text.replace(f'property="og:url" content="{SITE}"', f'property="og:url" content="{SITE}{folder(pages.language)}"')
-    for name in ["style.css", "downloads.js", "language.js"]:
-        text = text.replace(f'"{name}"', f'"{changed(name)}"')
+
+    def part(match):
+        # <!-- loop battle images/battle.webp What it shows -->
+        if match[1].startswith("loop "):
+            _, film, still, *words = match[1].split(" ", 3)
+            return pages.loop(film, pages.up(""), still, *words)
+        return parts[match[1]]()
+
+    text = re.sub(r"<!-- (.+?) -->", part, text)
     # The files that all languages share.
-    return re.sub(r'(src|href|poster)="(?=(images|media)/|(style\.css|\w+\.js)\?)', rf'\1="{pages.up("")}', text)
+    text = re.sub(r'(src|href|poster)="(?=(images|media)/)', rf'\1="{pages.up("")}', text)
+    return pages.page(title, description, "" if name == "index.html" else name, text, section, scripts)
 
 
-films = json.loads((MEDIA / "films.json").read_text())
 (out / "data").mkdir()
 (out / "data/catalog.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
 places, problems = [], []
 for language in po.LANGUAGES:
     own = {} if language == "en" else {english: texts[0] for english, texts in po.read(ROOT / f"site/{language}.po").items()}
     texts = po.Texts(language, {**own, **data["translations"].get(language, {})})
-    pages = Pages(data, films, changed, texts)
-    made = {"index.html": home(pages), "units.html": pages.units_page()}
-    made.update((address(unit), pages.commander_page(unit)) for unit in pages.commanders)
+    pages = Pages(data, changed, texts)
+    made = {
+        "index.html": written(pages, "index.html", scripts=["downloads.js"]),
+        "lore.html": written(pages, "lore.html", "lore"),
+        "technology.html": written(pages, "technology.html", "technology", ["swarm.js"]),
+        "units.html": pages.units_page(),
+    }
+    made.update((address(unit), pages.commander_page(unit) if unit["is_commander"] else pages.unit_page(unit)) for unit in pages.units)
     for path, text in made.items():
         file = out / folder(language) / path
         file.parent.mkdir(parents=True, exist_ok=True)

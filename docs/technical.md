@@ -20,6 +20,7 @@ Supports the rules in [game-design.md](game-design.md).
 - The simulation does not depend on Godot, so it can also run headless as a dedicated server.
 - Units are entries in data arrays. There is no Godot node, physics body or script per unit.
 - The simulation runs at a fixed 30 ticks per second on its own thread, so neither side waits for the other. Decisions, targeting and neighbor search use all CPU cores; their results are applied in a fixed order, so a run stays reproducible.
+- **Cost of a tick:** a battle with 5,000 units usually needs about 6 ms of the 33 ms on an M4 Pro, and up to 43 ms in the worst tick. Measured with `--example battle` on 31 December 2026. The website shows the usual value.
 - **Rendering:** GPU instancing per unit type. Units are uploaded once per tick; the shader interpolates and animates them in between, so the cost per frame hardly depends on the unit count.
 - **Renderer:** Godot's Mobile renderer. On an M4 Pro at 3840 × 1600 it needs less than half the GPU time of Forward+ for the same picture, and 4× MSAA is nearly free.
 - **Frame rate:** VSync is off. The game starts in fullscreen; F11 switches. macOS limits windowed games to the monitor's refresh rate, and sometimes does so in fullscreen as well.
@@ -45,6 +46,10 @@ All need the same version, so the easiest way is the published one: see the READ
 - `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
 - `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. Run it on macOS and Windows after changing `game/updater.gd` or the export.
 - `site/` is the website. `tools/website.sh` puts it together and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
+  - **Written pages:** `site/index.html`, `site/lore.html` and `site/technology.html`. The first two lines are the title and the description. `<!-- name -->` is a part that `tools/website.py` fills in. `tools/pages.py` adds the menu and the footer.
+  - **Moving pictures:** each scene has transparent layers. `site/site.js` measures the scroll position, and `site/style.css` moves the layers. `tools/make_website_pictures.gd` makes the layers and the portraits from the models of the game. If the models change, run it again.
+  - **Unit database:** the address contains the filter, the order and the units to compare. So a player can share a comparison.
+  - **Demo:** `site/swarm.js` shows a flow field on the page about the technology. It is not the code of the game.
   - **Commanders and units:** `tools/pages.py` makes their pages. Numbers come from the simulation (`cargo run -p hb-sim --example catalog`), names and texts from `commanders.gd` and `hud.gd`. What only the website says is in `site/texts.json`. A new unit or commander needs an entry there, or the release stops before anything is published.
   - **Numbers of an ability** are listed in `FACTS`, next to the constants in the file of its commander.
   - Between two releases, the website keeps the numbers of the published version and their German texts. It reads them from its own `data/catalog.json`.

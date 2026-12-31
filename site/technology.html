@@ -1,0 +1,85 @@
+<!-- title: {{Technology: how Deus Ferrum moves 5,000 units}} -->
+<!-- description: {{How the simulation, the paths, the pictures and the network of Deus Ferrum work. With a demo in your browser.}} -->
+<main id="content" class="technology">
+	<section class="scene band battle head">
+		<div class="layers"><!-- loop loop_battle images/battle.webp {{Hundreds of blue and red machines clash in a narrow pass}} --></div>
+		<div class="words">
+			<p class="role">{{Technology}}</p>
+			<h1>{{5,000 units at the same time}}</h1>
+			<p class="lead">{{Each unit finds its way, aims, shoots and can block a shot. This page shows how the game does that.}}</p>
+		</div>
+	</section>
+
+	<section class="first">
+		<dl class="large">
+			<div><dt>{{units in one battle}}</dt><dd>{{5,000}}</dd></div>
+			<div><dt>{{steps of the simulation each second}}</dt><dd>30</dd></div>
+			<div><dt>{{for one step with 5,000 units in battle, on an Apple M4 Pro}}</dt><dd>6 ms</dd></div>
+			<div><dt>{{for each player in a late 5v5}}</dt><dd>136 KB/s</dd></div>
+		</dl>
+	</section>
+
+	<section id="swarm">
+		<p class="role">{{Demo}}</p>
+		<h2>{{One field shows the way to all}}</h2>
+		<p>{{The game does not calculate a path for each unit. It calculates one field of directions for each destination. Each unit reads the direction below its feet.}}</p>
+		<div class="demo" data-paths="{{Field: {time} ms}}" data-steps="{{Movement: {time} ms}}" data-units="{{{number} units}}">
+			<canvas width="1280" height="640" role="img" aria-label="{{Thousands of dots flow around walls to one destination}}"></canvas>
+			<div class="controls">
+				<div class="chips" role="group" aria-label="{{Tool}}">
+					<button type="button" data-tool="send" aria-pressed="true">{{Send units}}</button>
+					<button type="button" data-tool="build" aria-pressed="false">{{Build walls}}</button>
+					<button type="button" data-tool="clear" aria-pressed="false">{{Remove walls}}</button>
+				</div>
+				<label><input type="checkbox" id="show-field" checked> {{Show the field}}</label>
+				<label>{{Units}} <input type="range" id="count" min="500" max="5000" step="500" value="5000"></label>
+				<output></output>
+			</div>
+			<noscript><p>{{The demo needs JavaScript.}}</p></noscript>
+		</div>
+		<p class="dim">{{Click on the field to send the units. Draw a wall, and all units find a new way. This demo is a small copy of the idea. The game itself uses more rules and more CPU cores.}}</p>
+	</section>
+
+	<section>
+		<h2>{{Three parts}}</h2>
+		<p>{{The rules do not know the graphics. So the same simulation runs on your computer and on our server.}}</p>
+		<div class="parts">
+			<article class="plate"><p class="role">Rust</p><h3>{{Simulation}}</h3><p>{{It contains all rules: movement, combat, metal and vision. Units are rows in tables, not objects. All CPU cores work on them.}}</p></article>
+			<article class="plate"><p class="role">Rust</p><h3>{{Server}}</h3><p>{{It runs the simulation and decides everything. Your game sends commands and receives results. This is also true if you play alone.}}</p></article>
+			<article class="plate"><p class="role">Godot</p><h3>{{Client}}</h3><p>{{It draws the match and plays the sounds. The graphics card moves the units between two steps, so the picture stays smooth.}}</p></article>
+		</div>
+	</section>
+
+	<section>
+		<h2>{{There is time to spare}}</h2>
+		<p>{{The simulation has 33 ms for each step. On an Apple M4 Pro, a battle with 5,000 units usually needs about 6 ms.}}</p>
+		<div class="budget" role="img" aria-label="{{6 of 33 milliseconds are in use}}"><i style="width: 18%">6 ms</i><span>33 ms</span></div>
+	</section>
+
+	<section>
+		<h2>{{What happens in each step}}</h2>
+		<div class="grid">
+			<article class="reveal"><h3>{{Every shot flies}}</h3><p>{{A shot is an object with a position and a height. It hits what is in its way. A dense army blocks its own fire.}}</p></article>
+			<article class="reveal"><h3>{{Every unit sees}}</h3><p>{{The server calculates what each team can see. In an online match, it does not send hidden units to your computer.}}</p></article>
+			<article class="reveal"><h3>{{Every run is the same}}</h3><p>{{Many cores calculate at the same time, but the results always apply in the same order. So we can repeat a battle exactly.}}</p></article>
+			<article class="reveal"><h3>{{Units make room}}</h3><p>{{Units move out of the way to their right. Large groups form lanes. If a pass is full, a part of the army takes the other pass.}}</p></article>
+			<article class="reveal"><h3>{{One drawing for each kind}}</h3><p>{{The graphics card draws all units of one kind together. So the number of units has only a small effect on the frame rate.}}</p></article>
+			<article class="reveal"><h3>{{Far away, icons}}</h3><p>{{If you zoom out, each unit becomes an icon. You see the complete map and can still give commands.}}</p></article>
+		</div>
+	</section>
+
+	<section>
+		<h2>{{Less data for each player}}</h2>
+		<p>{{The server only sends what is different from the expected movement, and compresses it. The bars show a late 5v5 with 2,000 units.}}</p>
+		<div class="race">
+			<div><span>{{Before}}</span><i style="width: 100%"></i><b>755 KB/s</b></div>
+			<div class="now"><span>{{Now}}</span><i style="width: 18%"></i><b>136 KB/s</b></div>
+		</div>
+	</section>
+
+	<section class="center last">
+		<h2>{{Read the source}}</h2>
+		<p>{{The source code and the technical decisions are on GitHub.}}</p>
+		<p><a class="button" href="https://github.com/nerdbeere/deus-ferrum">{{Source code}}</a></p>
+	</section>
+</main>

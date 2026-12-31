@@ -10,15 +10,15 @@ English is in the code, and it is the key. A PO file contains the other language
 |---|---|---|
 | Game | In `game/*.gd` | `game/locale/de.po` |
 | Messages of the server and the connection | In `rust/net` and `rust/godot` | `game/locale/de.po` |
-| Home page | Between `{{` and `}}` in `site/index.html` | `site/de.po` |
-| Pages of commanders and units | In `tools/pages.py`, `site/texts.json` and `FACTS` in `rust/sim` | `site/de.po` |
+| Home page, lore and technology | Between `{{` and `}}` in `site/*.html` | `site/de.po` |
+| Menu, unit database, pages of commanders and units | In `tools/pages.py`, `site/texts.json` and `FACTS` in `rust/sim` | `site/de.po` |
 | Names and tooltips on these pages | From the game | From `game/locale/de.po` |
 | Changelog | `CHANGELOG.md` | `CHANGELOG.de.md` |
 
 ## Which language a player gets
 
 - **Game:** the language of the system. If there is no translation, English. The player can change it in the settings under "General", also during a match. `game/language.gd` decides this.
-- **Website:** English is at `/`, and German is at `/de/`. On the first visit, `site/language.js` opens the language of the browser. A click on the language in the menu overrides this for later visits. A link to a German page always opens the German page.
+- **Website:** English is at `/`, and German is at `/de/`. On the first visit, `site/language.js` opens the language of the browser. The language menu at the top overrides this for later visits. It opens the same page at the same place, with the same filters in the unit database. A link to a German page always opens the German page.
 
 ## Add a text to the game
 

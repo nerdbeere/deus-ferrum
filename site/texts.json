@@ -4,6 +4,8 @@
 		"Kiln": {
 			"color": "#ff851f",
 			"belief": "The god can be recast, if enough is melted down.",
+			"voice": "Feed the fire. Feed it everything.",
+			"story": "Kiln fed the furnace, and swore that it would never go hungry. Now they carry their own fire in their chest and throw whole armies into it. When enough has been melted down, they will cast the god anew.",
 			"tips": [
 				"Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
 				"Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
@@ -13,6 +15,8 @@
 		"Barrow": {
 			"color": "#e0b875",
 			"belief": "The god is in every wreck, so every wreck must be eaten.",
+			"voice": "Come to me, broken ones. You will march again.",
+			"story": "Barrow buried the dead of a thousand battles, until they found a spark in one of them. Since then they bury nobody. They devour the fallen of both sides, to gather the god again inside themselves.",
 			"tips": [
 				"Win the wrecks first. An empty hopper means weak attacks and thin armor.",
 				"{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
@@ -22,6 +26,8 @@
 		"Shrike": {
 			"color": "#db545c",
 			"belief": "The god was murdered, and the guilty are still walking.",
+			"voice": "I saw you that night. Run.",
+			"story": "Shrike stood guard on the night the fire died, and saw a shadow leave the furnace. They have hunted it ever since. They kill one suspect at a time, and the list still has saints on it.",
 			"tips": [
 				"Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
 				"Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
@@ -31,6 +37,8 @@
 		"Paragon": {
 			"color": "#f2cc6b",
 			"belief": "The god never died; doubting it is the crime.",
+			"voice": "The god lives. You will kneel. Thank you.",
+			"story": "Paragon commanded the guard of the god and has never accepted its death. Whoever says that the fire is out is a traitor. Behind their banner, an army of the faithful marches into any fire without a question.",
 			"tips": [
 				"Walk with your wave. Alone you are weak, among many allies you hit much harder.",
 				"{Q} first, then attack: everything your army does hurts the branded more.",
@@ -40,6 +48,8 @@
 		"Tempest": {
 			"color": "#73adff",
 			"belief": "There never was a god, only the storm it was built to hold.",
+			"voice": "There was no god. There was only the, do you hear it, it is here.",
+			"story": "Tempest hung in chains above the furnace and heard what raged inside. It was no god. It was a storm, and the furnace was its prison. Tempest broke the chains and carries a piece of it in their heart.",
 			"tips": [
 				"Step between attacks. Every meter charges the next one.",
 				"{Q} stays where it lands. Throw it where the enemy has to stand.",
@@ -49,6 +59,8 @@
 		"Toll": {
 			"color": "#adbdcc",
 			"belief": "The god sleeps, and has to be woken, whatever breaks.",
+			"voice": "Three strikes for the wall. The fourth is for you.",
+			"story": "Toll's bell woke the furnace every morning. On the last morning it stayed silent. So Toll built a gun as large as the bell, and will break the world open until something down there answers.",
 			"tips": [
 				"Choose your place before the fight. Dug in, you outrange bastions.",
 				"{E} digs you in at once. It is a way in as much as a way out.",
@@ -58,6 +70,8 @@
 		"Brood": {
 			"color": "#eda82e",
 			"belief": "The god will be born again, and every drone may be the one.",
+			"voice": "Fly, Oda. Burn them all, and come home.",
+			"story": "Brood was casting ten thousand young when the fire died, and all of them went cold in their arms. Now they give birth without rest and send every child into the war. One of them will be the god.",
 			"tips": [
 				"Count your drones before you fight. Without them you are almost harmless.",
 				"Living drones repair you, wherever they are. The more of them, the faster.",
