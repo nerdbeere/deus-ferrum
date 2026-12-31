@@ -249,7 +249,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 7900.0,
+   "health": 9000.0,
    "height": 4.2,
    "hits_air": true,
    "id": "Kiln",
@@ -859,7 +859,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 10400.0,
+   "health": 9200.0,
    "height": 3.6,
    "hits_air": true,
    "id": "Barrow",
@@ -1321,38 +1321,38 @@
    "commander": {
     "abilities": [
      {
-      "aim": "line",
-      "cooldown": 9.0,
+      "aim": "area",
+      "cooldown": 7.0,
       "facts": [
        {
         "grows": true,
         "name": "Damage of each strike",
         "unit": "",
-        "value": 135.0
+        "value": 50.0
        },
        {
         "grows": false,
         "name": "Strikes every",
         "unit": "s",
-        "value": 0.2
+        "value": 0.3
        },
        {
         "grows": false,
-        "name": "Enemies at once",
-        "unit": "",
-        "value": 7.0
+        "name": "Lasts",
+        "unit": "s",
+        "value": 3.0
        },
        {
         "grows": false,
         "name": "Flies at",
         "unit": "m/s",
-        "value": 11.0
+        "value": 30.0
        }
       ],
-      "radius": 6.0,
+      "radius": 6.5,
       "range": 30.0,
       "name": "Ball Lightning",
-      "text": "A slow ball that strikes everyone it passes."
+      "text": "Throws a ball of lightning. It stays where it lands for 3 seconds and shocks all enemies around it."
      },
      {
       "aim": "around",
@@ -1543,7 +1543,7 @@
    "belief": "There never was a god, only the storm it was built to hold.",
    "tips": [
     "Step between attacks. Every meter charges the next one.",
-    "{Q} is slow: throw it so that it travels along the wave, not across it.",
+    "{Q} stays where it lands. Throw it where the enemy has to stand.",
     "{E} leaves a discharge where you were. Let them come close first."
    ],
    "number": 15
@@ -1712,7 +1712,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 10300.0,
+   "health": 11300.0,
    "height": 4.6,
    "hits_air": true,
    "id": "Toll",
@@ -1728,7 +1728,7 @@
    "speed": 6.2,
    "weapon": {
     "against_light": 1.0,
-    "damage": 340.0,
+    "damage": 380.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
@@ -2081,16 +2081,16 @@
     ],
     "prices": [
      120.0,
-     204.0,
-     288.0,
-     372.0,
-     456.0,
-     540.0
+     180.0,
+     240.0,
+     300.0,
+     360.0,
+     420.0
     ]
    },
    "wreck": 48.0,
    "name": "Bot works",
-   "text": "Every level adds 6 bots and 1 anti-armor to every wave.",
+   "text": "Every level adds 6 bots and 1 anti-armor to every wave. It also makes all units of your waves 4% stronger.",
    "source": "In your base from the start",
    "number": 20
   },
@@ -2132,16 +2132,16 @@
     ],
     "prices": [
      150.0,
-     255.0,
-     360.0,
-     465.0,
-     570.0,
-     675.0
+     225.0,
+     300.0,
+     375.0,
+     450.0,
+     525.0
     ]
    },
    "wreck": 60.0,
    "name": "Tank works",
-   "text": "Every level adds 2 tanks to every wave, and artillery to every third.",
+   "text": "Every level adds 2 tanks to every wave, and artillery to every third. It also makes all units of your waves 4% stronger.",
    "source": "In your base from the start",
    "number": 21
   },
@@ -2185,21 +2185,21 @@
     ],
     "prices": [
      150.0,
-     255.0,
-     360.0,
-     465.0,
-     570.0,
-     675.0
+     225.0,
+     300.0,
+     375.0,
+     450.0,
+     525.0
     ]
    },
    "wreck": 60.0,
    "name": "Air works",
-   "text": "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them.",
+   "text": "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them. It also makes all units of your waves 4% stronger.",
    "source": "In your base from the start",
    "number": 22
   }
  ],
- "version": "0.8.0",
+ "version": "0.9.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -2331,7 +2331,7 @@
    "Wrecks worth at most, in metal": "Wracks im Wert von höchstens, in Metall",
    "Health of the risen": "Leben der Zurückgekehrten",
    "Rise after": "Rückkehr nach",
-   "Throws lightning into crowds. Has to keep moving to stay charged.": "Schleudert Blitze in Mengen. Sie muss in Bewegung bleiben, um geladen zu sein.",
+   "Throws lightning into crowds. Has to keep moving to stay charged.": "Schleudert Blitze in Mengen. Bleibt nur in Bewegung geladen.",
    "the Caged Storm": "der gefangene Sturm",
    "Current": "Strom",
    "Moving charges Tempest. The fuller its charge, the more enemies its next attack jumps to, up to seven. A lone enemy gets it all.": "Bewegung lädt Tempest auf. Je voller ihre Ladung ist, desto mehr Feinde trifft ihr nächster Angriff, bis zu sieben. Ein einzelner Feind bekommt alles ab.",
@@ -2340,10 +2340,9 @@
    "Each within": "Jeder im Umkreis",
    "Lone enemy: more damage for each unused jump": "Einzelner Feind: mehr Schaden pro ungenutztem Sprung",
    "Ball Lightning": "Kugelblitz",
-   "A slow ball that strikes everyone it passes.": "Eine langsame Kugel, die alle trifft, an denen sie vorbeifliegt.",
+   "Throws a ball of lightning. It stays where it lands for 3 seconds and shocks all enemies around it.": "Wirft einen Kugelblitz. Er bleibt 3 Sekunden, wo er landet, und trifft alle Feinde um sich herum.",
    "Damage of each strike": "Schaden jedes Blitzes",
    "Strikes every": "Trifft alle",
-   "Enemies at once": "Feinde gleichzeitig",
    "Flies at": "Fluggeschwindigkeit",
    "Static Field": "Statisches Feld",
    "Charges allies nearby: they move and fire faster for 4 seconds. Shields Tempest, hurts enemies around it and slows them.": "Lädt Verbündete in der Nähe auf: Sie laufen und schießen 4 Sekunden lang schneller. Gibt Tempest einen Schild, verletzt Feinde in der Nähe und verlangsamt sie.",
@@ -2404,11 +2403,11 @@
    "For 9 seconds a hive makes one drone after the other, beyond the usual limit. Those too many soon fall apart.": "9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch über die Grenze hinaus. Überzählige Drohnen zerfallen bald.",
    "Drones made, about": "Gebaute Drohnen, etwa",
    "Health lost per second by those too many": "Verlust pro Sekunde bei überzähligen Drohnen",
-   "Every level adds 6 bots and 1 anti-armor to every wave.": "Jede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle.",
+   "Every level adds 6 bots and 1 anti-armor to every wave. It also makes all units of your waves 4% stronger.": "Jede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle. Sie macht auch alle Einheiten deiner Wellen 4 % stärker.",
    "Bot works": "Bot-Werk",
-   "Every level adds 2 tanks to every wave, and artillery to every third.": "Jede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte.",
+   "Every level adds 2 tanks to every wave, and artillery to every third. It also makes all units of your waves 4% stronger.": "Jede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte. Sie macht auch alle Einheiten deiner Wellen 4 % stärker.",
    "Tank works": "Panzerwerk",
-   "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them.": "Jede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen. Panzer und Artillerie können sie nicht treffen.",
+   "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them. It also makes all units of your waves 4% stronger.": "Jede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen. Panzer und Artillerie können sie nicht treffen. Sie macht auch alle Einheiten deiner Wellen 4 % stärker.",
    "Air works": "Flugwerk"
   }
  }
