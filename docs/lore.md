@@ -37,8 +37,9 @@ Texts can touch these questions. They never answer them, and the narrator never 
 | The crust | A lid of black iron over a drowned world. The armies fight on it |
 | The melt | The last of the god's fire that still flows, where the crust has torn open. It swallows giants |
 | Slag glass | Black blades as high as towers. The melt broke through there and froze in the air |
+| The foundries | The workshops of the furnace, on the few rocks that stayed above the crust. Most are cold. In some, one tap hole still glows, and nobody tends it |
 | The Core | The reliquary with the last ember of an army. Everything that army is depends on it |
-| The sanctuary | The ground on which a fallen saint rises. Enemies burn on it |
+| The sanctuary | A hearth of iron. The melt in it burns in the color of its army, and a fallen saint rises there. Enemies burn on it |
 | The Sleeper | A giant from the time of the furnace. It fell to its knees on the night the fire died. Whoever wakes it commands it |
 
 ## The saints

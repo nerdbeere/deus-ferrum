@@ -64,10 +64,12 @@ Use only these words. They are the same in the game, on the website and in the c
 | commander | Kommandant |
 | cooldown | Abklingzeit |
 | Core | Kern |
+| crust | Kruste |
 | damage, to take damage | Schaden, Schaden erleiden |
 | drone | Drohne |
 | factory | Fabrik |
 | fog of war | Nebel des Krieges |
+| foundry, hearth | Gießerei, Herd |
 | giant | Gigant |
 | health | Leben |
 | hopper | Mulde |
@@ -75,12 +77,14 @@ Use only these words. They are the same in the game, on the website and in the c
 | level, rank | Stufe, Rang |
 | map | Karte |
 | match | Match |
+| melt | Schmelze |
 | meltdown | Kernschmelze |
 | metal | Metall |
 | range | Reichweite |
 | to reclaim | sammeln |
 | sanctuary, fountain | Heiligtum |
 | shield | Schild |
+| slag, slag glass | Schlacke, Schlackenglas |
 | Sleeper | Schläfer |
 | speed | Tempo |
 | tank, anti-armor, artillery, wasp | Panzer, Panzerabwehr, Artillerie, Wespe |

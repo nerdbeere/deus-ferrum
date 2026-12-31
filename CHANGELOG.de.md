@@ -12,6 +12,14 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Ein neuer Soundtrack:** Start, Menü und Match haben neue, epische Musik.
 - **Mehr auf der Website:** ein Trailer, Filme und alle Zahlen zu jedem Kommandanten und eine [Liste aller Einheiten](https://deusferrum.dev/de/units.html).
 
+### Geändert
+
+- **Alle Karten sehen neu aus:** der Boden ist eine Kruste aus kalter Schlacke, zerbrochen in große Platten. Die Felsen sind schwarzes Schlackenglas.
+- **Aus dem Wasser ist Schmelze geworden:** flüssiges Metall fließt langsam und beleuchtet den Boden, die Felsen und die Einheiten am Ufer. Die Schmelze beginnt dort, wo deine Einheiten anhalten müssen.
+- **Tote Gießereien:** zwischen den Felsen stehen Öfen, Schornsteine und Kräne. Rohre und Träger ersetzen die Bäume. In der Schmelze liegen alte Teile des großen Ofens.
+- **Das Heiligtum ist ein Herd aus Eisen:** die Schmelze in seinen Kanälen hat die Farbe des Teams. Es heilt wie bisher bis zum Ring aus Messing.
+- **Bessere Schatten:** sie haben eine höhere Auflösung und weiche Kanten. Wenn das Spiel langsam ist, stelle „Schatten“ in den Einstellungen auf „Einfach“.
+
 ## 0.7.2 (31. Dezember 2026)
 
 ### Besser

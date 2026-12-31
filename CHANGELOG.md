@@ -4,15 +4,6 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
-### New look
-
-- **The maps have a new look:** the ground is a crust of cold slag, broken into large plates. The mountains are black slag glass.
-- **The water is now molten metal.** It flows slowly and lights up the ground, the rocks and the units at its shore.
-- **Dead foundries replace the chapels and trees.** Look into the melt: old parts of the furnace lie there.
-- **The sanctuary is a hearth of iron:** the melt in its channels has the color of the team.
-- **Better shadows:** they have a higher resolution and soft edges. If your computer is slow, set "Shadows" to "Simple".
-- **Clear borders:** the melt begins where your units must stop. The edges of roads and bases are smooth.
-
 ### New
 
 - **German:** the game and the website are now also available in German. Both start in the language of your system. You can change it in the game under "Settings", and on the website in the menu.
@@ -20,6 +11,14 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **A story at the start:** a narrator leads you into the war. Any key skips the story. You can switch it off in the settings under "General".
 - **A new soundtrack:** the start, the menu and the match have new, epic music.
 - **More on the website:** a trailer, films and all numbers of every commander, and a [list of all units](https://deusferrum.dev/units.html).
+
+### Changed
+
+- **A new look for all maps:** the ground is a crust of cold slag, broken into large plates. The rocks are black slag glass.
+- **The water is now melt:** liquid metal flows slowly, and it lights up the ground, the rocks and the units at its shore. The melt begins where your units must stop.
+- **Dead foundries:** furnaces, smokestacks and cranes stand between the rocks. Pipes and girders replace the trees. Old parts of the furnace lie in the melt.
+- **The sanctuary is a hearth of iron:** the melt in its channels has the color of the team. It heals up to the ring of brass, as before.
+- **Better shadows:** they have a higher resolution and soft edges. If the game is slow, set "Shadows" to "Simple" in the settings.
 
 ## 0.7.2 (31 December 2026)
 

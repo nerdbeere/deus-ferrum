@@ -30,6 +30,7 @@ FPS = 30
 # different, and every film stays in the history of the website for good.
 SEEN = [
     "game/effect_meshes.gd", "game/low_poly.gd", "game/world_view.gd", "game/match.tscn",
+    "rust/godot/src/patterns.rs", "rust/godot/src/scenery.rs", "rust/godot/src/terrain.rs", "rust/sim/src/maps.rs",
     "game/shaders", "game/units", "game/world", "game/hud/skill_button.gd", "tools/film.gd",
 ]
 # Seconds of the trailer for each commander, from its ultimate.

@@ -33,6 +33,8 @@ static func _add_blade(mesh: LowPoly, land: Land, random: RandomNumberGenerator,
 	# Broad and low at the edge, so that nothing sticks out over the way.
 	var inside := smoothstep(0.9, 6.0, depth)
 	var height := lerpf(3.0, 11.0, inside) * random.randf_range(0.75, 1.2) * share
+	# The camera looks north. Tall blades at that edge would hide whoever stands behind them.
+	height *= lerpf(1.0, 0.45, smoothstep(0.2, 0.8, -out.y) * (1.0 - smoothstep(4.0, 9.0, depth)))
 	var width := lerpf(1.35, 2.05, inside) * random.randf_range(0.85, 1.15)
 	var lean := lerpf(13.0, 4.0, inside)
 	var tilt := Vector3(out.y * lean, 0, -out.x * lean)
