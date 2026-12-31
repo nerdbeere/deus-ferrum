@@ -3,12 +3,15 @@
 //!
 //! Each scenario runs `rounds` times. For each tick only the fastest round counts, because
 //! other programs can only make a tick slower. The checksum is the state of all units and
-//! shots over the whole run: a change that only makes the game faster does not change it.
+//! shots over the whole run: a change that only makes the game faster does not change it. The
+//! same is true for the second checksum, which is that of all updates for the teams.
 
 use hb_net::Packer;
 use hb_sim::glam::vec2;
 use hb_sim::view::{Observer, PlayerView};
-use hb_sim::{Battle, Kind, Map, MapId, Match, Mode, Phase, Seat, Setup, Skill, TICK_RATE, World};
+use hb_sim::{
+    Battle, Command, Kind, Map, MapId, Match, Mode, Phase, Seat, Setup, Skill, TICK_RATE, World,
+};
 use std::time::Instant;
 
 const PHASES: usize = Phase::ALL.len();
@@ -24,6 +27,9 @@ struct Run {
     ticks: Vec<Tick>,
     checksum: u64,
     units: usize,
+    /// Bytes for both teams, and their checksum.
+    sent: usize,
+    sent_checksum: u64,
 }
 
 impl Run {
@@ -32,6 +38,8 @@ impl Run {
             ticks: Vec::new(),
             checksum: 0,
             units: 0,
+            sent: 0,
+            sent_checksum: 0,
         }
     }
 
@@ -100,12 +108,43 @@ fn march() -> Run {
     run
 }
 
-/// A match between bots, with everything the server sends to both teams.
-fn game(mode: Mode, map: MapId, per_team: usize, minutes: u32) -> Run {
+/// Where someone points who holds the right mouse button: ahead on a lane, never still.
+fn steer(game: &mut Match, player: usize) {
+    let world = &game.world;
+    let Some(id) = world.commander(player) else {
+        return;
+    };
+    let (p, size) = (world.position(id), world.map().size());
+    let time = world.tick() as f32 / TICK_RATE as f32;
+    // Across the map and back again.
+    let is_eastward = (world.team(id) == 0) == ((time / 50.0) as u32).is_multiple_of(2);
+    let side = if (player / 2).is_multiple_of(2) {
+        0.24
+    } else {
+        0.76
+    };
+    let ahead = if is_eastward { 24.0 } else { -24.0 };
+    let wobble = vec2(
+        6.0 * (time * 1.7 + player as f32).sin(),
+        10.0 * (time * 2.3).cos(),
+    );
+    let way = vec2(ahead, (size.y * side - p.y).clamp(-20.0, 20.0));
+    let command = Command::Move {
+        ids: vec![id],
+        target: p + way + wobble,
+        queue: false,
+        attack: false,
+    };
+    game.apply(player, command);
+}
+
+/// A match with everything the server sends to both teams, between bots or between people
+/// who steer their commanders all the time.
+fn game(mode: Mode, map: MapId, per_team: usize, minutes: u32, are_bots: bool) -> Run {
     let seats = (0..per_team * 2).map(|i| Seat {
         team: (i % 2) as u8,
         commander: Kind::COMMANDERS[i / 2 % Kind::COMMANDERS.len()],
-        bot: Some(Skill::Hard),
+        bot: are_bots.then_some(Skill::Hard),
     });
     let mut game = Match::new(Setup {
         mode,
@@ -125,18 +164,26 @@ fn game(mode: Mode, map: MapId, per_team: usize, minutes: u32) -> Run {
             break;
         }
         let start = Instant::now();
+        if !are_bots {
+            (0..per_team * 2).for_each(|player| steer(&mut game, player));
+        }
         game.step();
         let total = ms(start);
         let start = Instant::now();
-        for (observer, packer) in &mut streams {
+        let packed = streams.each_mut().map(|(observer, packer)| {
             let update = observer.observe(&game, 0.0);
-            let bytes = packer.pack(update).expect("an update can be packed");
-            std::hint::black_box(bytes);
-        }
+            packer.pack(update).expect("an update can be packed")
+        });
         for player in 0..per_team * 2 {
             std::hint::black_box(PlayerView::new(&game.world, player));
         }
         run.add(&game.world, total, ms(start));
+        for bytes in packed {
+            run.sent += bytes.len();
+            for byte in bytes {
+                run.sent_checksum = (run.sent_checksum ^ byte as u64).wrapping_mul(0x100_0000_01B3);
+            }
+        }
     }
     run
 }
@@ -149,7 +196,11 @@ fn report(name: &str, rounds: usize, run: impl Fn() -> Run) {
     let mut best = run();
     for _ in 1..rounds {
         let next = run();
-        assert_eq!(best.checksum, next.checksum, "{name} is not reproducible");
+        assert_eq!(
+            (best.checksum, best.sent_checksum),
+            (next.checksum, next.sent_checksum),
+            "{name} is not reproducible"
+        );
         for (best, next) in best.ticks.iter_mut().zip(next.ticks) {
             if next.iter().sum::<f32>() < best.iter().sum::<f32>() {
                 *best = next;
@@ -165,6 +216,14 @@ fn report(name: &str, rounds: usize, run: impl Fn() -> Run) {
         best.units,
         best.checksum
     );
+    if best.sent > 0 {
+        let seconds = totals.len() / TICK_RATE as usize;
+        println!(
+            "  {} KB/s for each team, checksum {:016x}",
+            best.sent / 2 / seconds / 1000,
+            best.sent_checksum
+        );
+    }
     println!(
         "  tick     mean {mean:6.2}  median {:6.2}  99% {:6.2}  worst {:6.2} ms",
         percentile(&totals, 0.5),
@@ -190,7 +249,7 @@ fn main() {
     let mut words = std::env::args().skip(1);
     let wanted = words.next().unwrap_or_else(|| "all".into());
     let rounds = words.next().map_or(3, |n| n.parse().expect("a number"));
-    let scenarios: [Scenario; 4] = [
+    let scenarios: [Scenario; 5] = [
         ("battle", battle),
         ("march", march),
         ("lanes", || game(Mode::Lanes, MapId::TwoLanes, 5, 6)),

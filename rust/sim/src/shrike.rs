@@ -153,7 +153,12 @@ impl Hero {
 
 impl World {
     pub fn is_cloaked(&self, id: UnitId) -> bool {
-        let body = &self.bodies[self.slot(id)];
+        self.is_cloaked_at(self.slot(id))
+    }
+
+    /// Whether the unit at this index is cloaked.
+    pub(crate) fn is_cloaked_at(&self, i: usize) -> bool {
+        let body = &self.bodies[i];
         body.kind.is_commander() && self.players[body.owner as usize].hero.cloak > 0.0
     }
 

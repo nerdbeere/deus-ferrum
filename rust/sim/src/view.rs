@@ -94,9 +94,10 @@ impl Condition {
         Condition::Slowed,
     ];
 
-    fn of(world: &World, id: UnitId) -> Self {
-        let has = |status| world.has_status(id, status);
-        if world.is_cloaked(id) {
+    /// Of the unit at this index.
+    fn of(world: &World, i: usize) -> Self {
+        let has = |status| world.units[i].status.has(status, world.tick);
+        if world.is_cloaked_at(i) {
             Condition::Cloaked
         } else if has(Status::Walled) || has(Status::Plated) {
             Condition::Walled
@@ -162,23 +163,29 @@ impl UnitView {
 }
 
 impl UnitView {
-    fn new(world: &World, id: UnitId) -> Self {
+    /// The unit at this index. All units are looked at in each tick, so nothing in here may
+    /// search for them by their ids.
+    fn new(world: &World, i: usize) -> Self {
+        let (unit, body) = (&world.units[i], &world.bodies[i]);
         // At least a sliver, so that nobody looks dead before being dead.
-        let health = (world.health(id) * 255.0).ceil() as u8;
+        let health = (unit.health / world.full_health(i) * 255.0).ceil() as u8;
+        let since_hit = (world.tick - unit.last_hit.min(world.tick)) as f32 * DT;
+        let seconds = body.kind.structure().map_or(1.0, |s| s.seconds);
+        let built = 1.0 - (unit.build_left / seconds).clamp(0.0, 1.0);
         Self {
-            id,
-            kind: world.kind(id),
-            team: world.team(id),
-            owner: world.owner(id),
-            position: Spot2::new(world.position(id)),
-            heading: pack_angle(world.heading(id)),
-            aim: pack_angle(world.aim(id).0),
+            id: world.ids[i],
+            kind: body.kind,
+            team: body.team,
+            owner: body.owner,
+            position: Spot2::new(world.position[i]),
+            heading: pack_angle(world.heading[i]),
+            aim: pack_angle(unit.gun.aim),
             health,
-            built: (world.build_progress(id) * 15.0) as u8,
-            flash: ((1.0 - world.seconds_since_hit(id) * 6.0).max(0.0) * 15.0) as u8,
-            is_stoked: world.is_stoked(id),
-            condition: Condition::of(world, id),
-            tier: world.tier(id),
+            built: (built * 15.0) as u8,
+            flash: ((1.0 - since_hit * 6.0).max(0.0) * 15.0) as u8,
+            is_stoked: unit.status.has(Status::Stoked, world.tick),
+            condition: Condition::of(world, i),
+            tier: unit.tier,
         }
     }
 
@@ -467,17 +474,17 @@ impl Observer {
         };
 
         let mut visible = Vec::with_capacity(self.visible.len());
-        for &id in world.ids() {
-            let can_hide = has_fog || world.is_cloaked(id);
-            if can_hide && !world.is_seen(team, id) {
-                if world.is_on_radar(team, id) {
+        for (i, &id) in world.ids().iter().enumerate() {
+            let can_hide = has_fog || world.is_cloaked_at(i);
+            if can_hide && world.known[i].seen & (1 << team) == 0 {
+                if world.known[i].radar & (1 << team) != 0 {
                     let edge = world.map().size();
                     let place = world.radar_position(id).clamp(Vec2::ZERO, edge);
                     update.blips.push(Spot2::new(place));
                 }
                 continue;
             }
-            let unit = UnitView::new(world, id);
+            let unit = UnitView::new(world, i);
             if self.known.len() <= id as usize {
                 self.known.resize(id as usize + 1, None);
             }

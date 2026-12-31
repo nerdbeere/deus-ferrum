@@ -8,6 +8,7 @@ use hb_sim::UnitId;
 use hb_sim::view::{TeamUpdate, UNIT_WORDS, UnitView};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::io::{self, Write};
 use zstd::stream::write::{Decoder, Encoder};
 
@@ -32,9 +33,32 @@ struct Head {
     rest: TeamUpdate,
 }
 
+/// For unit ids only. They count up, so one multiplication spreads them well enough, and the
+/// usual hash takes longer than everything else that is done with a unit here.
+#[derive(Default)]
+struct IdHasher(u64);
+
+impl Hasher for IdHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.write_u32(byte as u32);
+        }
+    }
+
+    fn write_u32(&mut self, id: u32) {
+        // The table uses the highest and the lowest bits.
+        let mixed = (self.0 ^ id as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 = mixed ^ mixed >> 32;
+    }
+}
+
 /// Remembers the same things on both sides.
 #[derive(Default)]
-struct Memories(HashMap<UnitId, Memory>);
+struct Memories(HashMap<UnitId, Memory, BuildHasherDefault<IdHasher>>);
 
 impl Memories {
     fn forget(&mut self, gone: &[UnitId]) {
