@@ -2,8 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
 // Dangerous ground: a warning that fills up (0, or 2 for falling scrap), lava (1),
 // the mark of a victim (3), a miracle (4), a storm (5), a barrage (6), a hive (7),
-// how far a bastion reaches (8), a fountain (9), and the
-// Sleeper (10), whose strength is how far it is claimed, or -1 as long as it sleeps.
+// how far a bastion reaches (8), and the Sleeper (10), whose strength is how far it is claimed, or -1 as long as it sleeps.
 //
 // COLOR:           kind, strength (8), team or whether it hunts the player (8), duration
 // INSTANCE_CUSTOM: age in w
@@ -44,13 +43,6 @@ void fragment() {
 		float beat = mix(0.35, 0.8 + 0.2 * sin(TIME * 3.0), is_awake);
 		ALBEDO = mix(vec3(1.5, 0.75, 0.25) * beat, team, claimed * is_awake);
 		ALPHA = max(max(ring, mark * 0.6) * beat, claimed * is_awake * 0.85);
-	} else if (kind > 8.5) {
-		// Molten light that wells up from the middle, in the color of its team.
-		vec2 p = place - middle;
-		float waves = sin(length(p) * 2.4 - TIME * 2.6 + sin(atan(p.y, p.x) * 3.0 + TIME * 0.6) * 0.9);
-		vec3 color = state.y > 0.5 ? vec3(1.5, 0.22, 0.12) : vec3(0.2, 0.75, 1.5);
-		ALBEDO = color * (0.45 + 0.75 * smoothstep(0.2, 1.0, waves));
-		ALPHA = smoothstep(1.0, 0.93, edge) * (0.35 + 0.35 * smoothstep(0.2, 1.0, waves)) + smoothstep(0.95, 0.97, edge) * 0.4;
 	} else if (kind > 7.5) {
 		// A border of teeth that point at whoever steps over it.
 		vec2 p = place - middle;

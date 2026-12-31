@@ -112,7 +112,7 @@ func _ready() -> void:
 	if sim.commander() >= 0:
 		selection = [sim.commander()]
 	_camera.bounds = sim.map_size()
-	_camera.jump_to(sim.base())
+	_camera.jump_to(sim.base() if sim.commander() < 0 else _commander_place(1.0))
 	_update_mouse_mode()
 	_bastions = [sim.bastions(0), sim.bastions(1)]
 	_guarded = [sim.is_core_guarded(0), sim.is_core_guarded(1)]

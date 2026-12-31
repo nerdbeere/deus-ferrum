@@ -92,7 +92,7 @@ Health, damage, range and speed are in `rust/sim/src/kinds.rs`. They are first g
 
 ## Vision
 
-The duel map is 384 × 256 m.
+The duel map is 384 × 256 m, without the headlands.
 
 | Source | Sight | Radar |
 |---|---:|---:|
@@ -136,16 +136,16 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 11,700 |
+| Health | 11,300 |
 | Speed | 8.6 m/s |
-| Attack | 470 damage, every 1.25 s, 25 m |
+| Attack | 450 damage, every 1.25 s, 25 m |
 | Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 175 health per second |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Lance | 5 s | 38 m, 3.6 m wide, 505 damage, 40% more against giants and commanders; times patience |
+| Lance | 5 s | 38 m, 3.6 m wide, 485 damage, 40% more against giants and commanders; times patience |
 | Call of the Hunt | 14 s | hidden for 6 s and 30% faster; allies within 14 m move 25% and fire 50% faster for 4 s, and run for the first 2 s |
-| Pounce | 11 s | 20 m, 505 damage within 6 m, half of the patience back |
+| Pounce | 11 s | 20 m, 485 damage within 6 m, half of the patience back |
 | Verdict | 42 s | 32 m, after 0.9 s; 1,340 damage plus 35% of the health already lost |
 
 ## Commander: Paragon
@@ -221,17 +221,19 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Commander | Wins 1v1 | Wins 3v3 |
 |---|---:|---:|
-| Toll | 56% | 34% |
-| Brood | 55% | 59% |
-| Kiln | 50% | 51% |
+| Barrow | 56% | 68% |
+| Toll | 55% | 34% |
+| Paragon | 53% | 54% |
 | Shrike | 48% | 50% |
-| Paragon | 48% | 54% |
-| Barrow | 47% | 68% |
-| Tempest | 47% | 34% |
+| Tempest | 48% | 34% |
+| Kiln | 46% | 51% |
+| Brood | 45% | 59% |
+
+The 3v3 shares are from before the broken line and the sanctuary.
 
 By chance, the shares can be off by about 9 percent points in 1v1 and 10 in 3v3. So 1v1 is balanced as far as bots can tell; in teams, Barrow is too strong, Tempest and Toll too weak.
 
-Single pairings differ more, which is intended as long as everyone has good and bad ones: Kiln wins only 15% against Shrike, Paragon 15% against Toll, and Shrike 20% against Tempest.
+Single pairings differ more, which is intended as long as everyone has good and bad ones: Shrike wins only 20% against Paragon, and Tempest 20% against Barrow.
 
 ## Supporting structures
 
@@ -292,7 +294,9 @@ Everyone starts with one of each, at level 0. Each level adds one crew to every 
 
 ### The fountain
 
-- It lies 14 m behind the Core, with a radius of 7 m, in both modes with a Core. Nothing can be built on it.
+- It lies in the middle of the sanctuary, a paved headland behind the Core: 32 m from the Core, with a radius of 18 m, in both modes with a Core. Nothing can be built there.
+- Commanders start there and return there after their death. As long as they recover there and for 4 s after, they move 60% faster, so that the way to the lane is short.
+- A team always sees its own fountain.
 - Units of its own team recover 20% of their health per second, once nobody has hit them for 2 s. Enemies lose 15% per second.
 - The way home takes 6 s without moving, casting, shooting or being hit.
 - The Core itself no longer heals commanders.
@@ -337,6 +341,8 @@ The last series, 42 matches 1v1 between bots: whoever is ahead in metal at minut
 | The same, 9 of 10 matches | 15.6 min | 6.4 min |
 | Core stormed instead of burnt out | 18 | 49 |
 | Won after losing a lane first | 7 | 4 |
+
+With the sanctuary, measured later: 3.9 and 8.0 min, 42 stormed, 3 comebacks.
 
 - From minute 10 on, bastions and Cores take 30% more damage per minute.
 - From minute 20 on, the Cores burn out: they lose 0.18% of their health per second, as much again for each lost bastion on a lane, and half as much for the team that reclaimed less. 1v1 matches between bots end after 18 minutes on average.

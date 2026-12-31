@@ -5,6 +5,7 @@ use crate::combat::{Combat, Gun};
 use crate::economy::{Factory, Player, Team, Wreck};
 use crate::field::{Field, Traffic};
 use crate::formation::{self, Member, Spot};
+use crate::fountain::FOUNTAIN_RADIUS;
 use crate::game::Rules;
 use crate::grid::Grid;
 use crate::hero::{Slag, Zone};
@@ -427,12 +428,7 @@ impl World {
 
     /// Bring a player's commander into the game, next to those of the teammates.
     pub fn spawn_commander(&mut self, player: usize) -> Option<UnitId> {
-        let team = self.players[player].team;
-        let earlier = self.players[..player].iter().filter(|p| p.team == team);
-        let row = earlier.count() as f32;
-        // In front of the Core, alternating to both sides: 0, 5, -5, 10, -10.
-        let side = (row / 2.0).ceil() * if row % 2.0 == 0.0 { -5.0 } else { 5.0 };
-        let at = self.map.base(team as usize) + Vec2::new(0.0, side);
+        let at = self.spawn_place(player);
         self.spawn(self.players[player].hero.kind, player as u8, at)
     }
 
@@ -867,6 +863,9 @@ impl World {
                             )
                         }
                     });
+                // Nobody hides at someone else's fountain.
+                let home = (self.map.fountain(team), FOUNTAIN_RADIUS + 10.0, 0.0);
+                let sources = sources.chain(self.has_fountains.then_some(home));
                 self.vision.update(&self.map, team, sources);
             }
         }

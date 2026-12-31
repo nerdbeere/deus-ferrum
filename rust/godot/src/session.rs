@@ -620,16 +620,7 @@ impl Playing {
         let map = start.setup.map.layout().build();
         let team = start.setup.seats[start.you as usize].team;
         Self {
-            maker: SnapshotMaker::new(
-                map.ground().clone(),
-                map.size(),
-                match start.setup.mode {
-                    Mode::Battle => Vec::new(),
-                    _ => vec![map.fountain(0), map.fountain(1)],
-                },
-                team,
-                start.you,
-            ),
+            maker: SnapshotMaker::new(map.ground().clone(), map.size(), team, start.you),
             fresh: Some((start, map)),
             running: None,
             known: Known::default(),

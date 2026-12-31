@@ -2,7 +2,7 @@
 //! walk anyway, everything on open ground is small enough to step over.
 
 use hb_sim::glam::Vec2;
-use hb_sim::maps::{Layout, WATER_LEVEL, noise};
+use hb_sim::maps::{Layout, SANCTUARY_RADIUS, WATER_LEVEL, noise};
 use hb_sim::{Ground, MARGIN};
 
 pub const PINE: usize = 0;
@@ -46,7 +46,8 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
                 behind.cliff.max(behind.forest).max(behind.shore) > 0.0
             });
 
-            let kind = if land.core > -9.0 {
+            let is_paved = land.sanctuary.length() < SANCTUARY_RADIUS + 2.0;
+            let kind = if land.core > -9.0 || is_paved {
                 continue;
             } else if land.forest > 0.4 {
                 if chance < 0.05 && hides_nobody {

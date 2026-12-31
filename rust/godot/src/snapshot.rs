@@ -4,8 +4,8 @@ use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{Known, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, FOUNTAIN_RADIUS, Ground, Kind, Look, MAX_WARMTH, SLEEPER_RADIUS, SleeperView,
-    UnitId, VISION_CELL, climb, max_tier,
+    DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, SLEEPER_RADIUS, SleeperView, UnitId,
+    VISION_CELL, climb, max_tier,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -165,8 +165,6 @@ pub struct SnapshotMaker {
     sight: Vec<f32>,
     radar: Vec<f32>,
     scorches: VecDeque<Scorch>,
-    /// Of both teams, if there are any.
-    fountains: Vec<Vec2>,
 }
 
 /// Half a step in meters. The unit meshes use the same values.
@@ -245,13 +243,7 @@ fn along(direction: Vec3, length: f32, width: f32) -> [Vec3; 3] {
 }
 
 impl SnapshotMaker {
-    pub fn new(
-        ground: Arc<Ground>,
-        map_size: Vec2,
-        fountains: Vec<Vec2>,
-        team: u8,
-        player: u8,
-    ) -> Self {
+    pub fn new(ground: Arc<Ground>, map_size: Vec2, team: u8, player: u8) -> Self {
         let columns = (map_size.x as usize).div_ceil(VISION_CELL);
         let cells = columns * (map_size.y as usize).div_ceil(VISION_CELL);
         Self {
@@ -264,7 +256,6 @@ impl SnapshotMaker {
             sight: vec![0.0; cells],
             radar: vec![0.0; cells],
             scorches: VecDeque::new(),
-            fountains,
         }
     }
 
@@ -705,21 +696,8 @@ impl SnapshotMaker {
     }
 
     fn zones(&self, known: &Known, out: &mut Vec<f32>) {
-        /// Kind of zone, after those of `ZoneKind` and the reach of bastions.
-        const FOUNTAIN: f32 = 9.0;
-        for (team, p) in self.fountains.iter().enumerate() {
-            let place = Vec3::new(p.x, self.ground.height(*p), p.y);
-            let axes = [
-                Vec3::X * FOUNTAIN_RADIUS,
-                Vec3::Y,
-                Vec3::Z * FOUNTAIN_RADIUS,
-            ];
-            let is_enemy = (team != self.team as usize) as u8 as f32;
-            let color = [FOUNTAIN, 0.0, is_enemy, 1.0];
-            push(out, axes, place, color, Vec3::ZERO, 0.0);
-        }
         if let Some(sleeper) = known.now.sleeper {
-            /// Kind of zone, like above. The strength is how far it is claimed.
+            /// Kind of zone, after those of `ZoneKind` and the reach of bastions. The strength is how far it is claimed.
             const SLEEPER: f32 = 10.0;
             let p = sleeper.position;
             let place = Vec3::new(p.x, self.ground.height(p), p.y);

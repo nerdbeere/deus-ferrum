@@ -12,6 +12,12 @@ uniform float aim_width = 0.0;
 uniform vec4 aim_circles[3];
 uniform vec3 aim_color : source_color = vec3(1.0, 0.55, 0.15);
 
+/// The paved ground behind each Core: middle, the direction of the Core along x, and team.
+uniform vec4 sanctuaries[2];
+/// Radius of the pavement and of the part that heals; 0 for none.
+uniform vec2 sanctuary_size = vec2(0.0);
+uniform vec3 sanctuary_colors[2] : source_color;
+
 varying vec3 world;
 
 void vertex() {
@@ -70,6 +76,90 @@ float embers(vec2 p, float allowed, float pixel) {
 	return ((1.0 - smoothstep(width * 0.4, width, d)) * strength + full * 0.45 * (1.0 - smoothstep(0.0, 1.6, d))) * pulse;
 }
 
+/// How much of a line of this width covers the point, never thinner than a pixel.
+float line(float d, float width, float pixel) {
+	float w = max(width, pixel);
+	return (1.0 - smoothstep(w * 0.5 - pixel * 0.5, w * 0.5 + pixel * 0.5, abs(d))) * width / w;
+}
+
+/// Worn slabs in rings around a pool of embers, from which channels lead to a ring of brass.
+/// `glow` is what shines in the color of the team.
+vec3 pave(vec3 ground, vec2 p, float pixel, out vec3 glow) {
+	glow = vec3(0.0);
+	for (int i = 0; i < 2; i++) {
+		vec2 q = (p - sanctuaries[i].xy) * sanctuaries[i].z;
+		float r = length(q);
+		if (r > sanctuary_size.x + 6.0) {
+			continue;
+		}
+		vec3 team = sanctuary_colors[int(sanctuaries[i].w)];
+		float turn = atan(q.y, q.x) / TAU + 0.5;
+
+		// Slabs: every ring has more of them, and is laid with an offset.
+		float deep = 2.6;
+		float row = floor(r / deep);
+		float count = 6.0 * (row + 1.0);
+		float along = turn * count + mod(row, 2.0) * 0.5;
+		float number = mod(floor(along), count);
+		float side = (0.5 - abs(fract(along) - 0.5)) * TAU * r / count;
+		float front = (0.5 - abs(fract(r / deep) - 0.5)) * deep;
+		bool is_way = false;
+		if (q.x > sanctuary_size.x - 3.2 && abs(q.y) < 3.6) {
+			// The way to the Core.
+			is_way = true;
+			row = 100.0 + floor(q.x / 1.7);
+			along = q.y / 2.4 + mod(row, 2.0) * 0.5;
+			number = floor(along);
+			side = (0.5 - abs(fract(along) - 0.5)) * 2.4;
+			front = (0.5 - abs(fract(q.x / 1.7) - 0.5)) * 1.7;
+		}
+		vec2 dice = scatter(vec2(number + 3.0, row * 7.0 + 1.0));
+		// Slabs at the edge have sunk or are gone.
+		float ragged = is_way ? 0.0 : smoothstep(sanctuary_size.x - 5.5, sanctuary_size.x + 1.5, r);
+		float is_there = step(ragged * 1.05, dice.x + 0.12) * step(r, sanctuary_size.x + 1.5);
+		if (is_way) {
+			is_there = step(q.x, sanctuary_size.x + 3.4);
+		}
+		float joint = 1.0 - smoothstep(0.05, 0.05 + max(pixel, 0.06), min(side, front));
+		float bevel = 1.0 - smoothstep(0.08, 0.35 + pixel, min(side, front));
+		vec3 slab = mix(vec3(0.052, 0.047, 0.050), vec3(0.098, 0.088, 0.086), dice.y);
+		slab *= 1.0 + 0.10 * sin(p.x * 1.9 + dice.x * 9.0) * sin(p.y * 2.3 + dice.y * 7.0);
+		slab = mix(slab, slab * 1.35, bevel * (1.0 - joint));
+		slab = mix(slab, vec3(0.012, 0.010, 0.012), joint);
+		ground = mix(ground, slab, is_there);
+
+		// Brass marks where the healing ends: a halo with rays that point outward.
+		vec3 brass = vec3(0.36, 0.19, 0.045);
+		float heals = sanctuary_size.y;
+		float rays = abs(fract(turn * 48.0) - 0.5) * 2.0;
+		float ray = step(heals, r) * step(r, heals + 0.25 + 1.0 * rays * rays * rays);
+		float halo = max(line(r - heals, 0.34, pixel), ray * 0.9);
+		halo = max(halo, line(r - 5.6, 0.26, pixel));
+		if (is_way) {
+			halo = max(halo, line(abs(q.y) - 3.35, 0.24, pixel) * step(q.x, sanctuary_size.x + 3.4));
+		}
+		ground = mix(ground, brass * (0.8 + 0.4 * dice.x), halo * 0.92);
+
+		// Eight channels, and light that runs outward in them.
+		float eighth = (fract(turn * 8.0) - 0.5) / 8.0 * TAU * r;
+		float inside = step(4.2, r) * step(r, heals);
+		float channel = line(eighth, 0.24, pixel) * inside;
+		channel = max(channel, line(r - heals + 0.55, 0.16, pixel));
+		float flow = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(r * 0.85 - TIME * 2.2), 3.0);
+		float shine = exp(-abs(eighth) * 1.6) * inside * 0.05;
+		glow += team * (channel * flow * 1.5 + shine * flow);
+
+		// The pool in the middle.
+		float pool = 1.0 - smoothstep(4.0, 4.0 + max(pixel, 0.1), r + 0.12 * sin(turn * TAU * 9.0));
+		float waves = sin(r * 2.7 - TIME * 1.6 + 1.1 * sin(turn * TAU * 3.0 + TIME * 0.5));
+		float crust = smoothstep(-0.2, 0.9, waves + 0.35 * sin(q.x * 3.1) * sin(q.y * 2.7));
+		ground = mix(ground, vec3(0.02), pool);
+		glow = mix(glow, team * mix(0.12, 1.25, crust) + vec3(0.25) * pow(crust, 4.0), pool);
+		glow += team * 0.10 * exp(-max(r - 4.0, 0.0) * 0.45) * (1.0 - pool);
+	}
+	return ground;
+}
+
 float aim_strength(vec2 p) {
 	float strength = 0.0;
 	if (aim_width > 0.0) {
@@ -112,12 +202,18 @@ void fragment() {
 
 	// The land is always well known; the fog only hides who is there.
 	vec3 color = COLOR.rgb;
+	vec3 glow = vec3(0.0);
+	if (sanctuary_size.x > 0.0) {
+		color = pave(color, world.xz, length(fwidth(world.xz)), glow);
+	}
 	float gray = dot(color, vec3(0.3, 0.5, 0.2));
 	vec3 hidden = mix(vec3(gray), color, 0.72) * vec3(0.52, 0.55, 0.66);
 	color = mix(hidden, color, sight);
 	// A hint of green where only the radar reaches.
 	EMISSION = vec3(0.001, 0.006, 0.0055) * radar;
 	EMISSION += vec3(1.25, 0.20, 0.015) * embers(world.xz, COLOR.a, length(fwidth(world.xz))) * mix(0.45, 1.0, sight);
+
+	EMISSION += glow * mix(0.5, 1.0, sight);
 
 	float aim = aim_strength(world.xz);
 	ALBEDO = color * (1.0 - aim * 0.7);

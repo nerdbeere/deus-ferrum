@@ -9,6 +9,16 @@ use serde::{Deserialize, Serialize};
 pub const WATER_LEVEL: f32 = -1.5;
 pub const CORE_RADIUS: f32 = 6.5;
 
+/// A headland behind each Core carries the sanctuary: from the Core to its middle, and how
+/// far the pavement, the colonnade around it and the land reach.
+pub const SANCTUARY_DISTANCE: f32 = 32.0;
+pub const SANCTUARY_FLOOR: f32 = 22.5;
+pub const SANCTUARY_RADIUS: f32 = 26.0;
+/// The side towards the Core is open, up to this far from its middle.
+const SANCTUARY_FRONT: f32 = 11.0;
+/// It lies this high.
+const TERRACE: f32 = 1.3;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum MapId {
@@ -30,6 +40,8 @@ impl MapId {
 pub struct Layout {
     pub name: &'static str,
     pub size: Vec2,
+    /// Size of the island without the headlands.
+    coast: Vec2,
     /// Distance of the Cores from the middle, and of the places in front of them.
     core: f32,
     base: f32,
@@ -46,7 +58,8 @@ pub struct Layout {
 static LAYOUTS: [Layout; 3] = [
     Layout {
         name: "Ironway (one lane)",
-        size: vec2(320.0, 176.0),
+        size: vec2(392.0, 176.0),
+        coast: vec2(320.0, 176.0),
         core: 138.0,
         base: 116.0,
         gaps: &[(0.0, 13.0), (-72.0, 5.0), (72.0, 5.0)],
@@ -62,7 +75,8 @@ static LAYOUTS: [Layout; 3] = [
     },
     Layout {
         name: "Twin Rivers (two lanes)",
-        size: vec2(480.0, 320.0),
+        size: vec2(544.0, 320.0),
+        coast: vec2(480.0, 320.0),
         core: 212.0,
         base: 190.0,
         gaps: &[
@@ -108,7 +122,8 @@ static LAYOUTS: [Layout; 3] = [
     },
     Layout {
         name: "Twin Chokes (one lane)",
-        size: vec2(384.0, 256.0),
+        size: vec2(456.0, 256.0),
+        coast: vec2(384.0, 256.0),
         core: 168.0,
         base: 145.92,
         gaps: &[(-58.0, 9.0), (58.0, 9.0), (-119.0, 4.5), (119.0, 4.5)],
@@ -155,14 +170,23 @@ pub struct Landscape {
     pub core: f32,
     /// Distance to the middle of the closest road.
     pub road: f32,
-    /// Beyond the edge of the playable area.
+    /// Beyond the coast; negative on land.
     pub shore: f32,
+    /// From the middle of the closest sanctuary, where x points to its Core.
+    pub sanctuary: Vec2,
 }
 
 impl Landscape {
     /// How far inside of anything that units cannot cross; negative in the open.
     fn obstacle(&self) -> f32 {
         self.cliff.max(self.water).max(self.forest).max(self.core)
+    }
+
+    /// Under the colonnade, or in the sea. One can look across.
+    fn is_out_of_bounds(&self) -> bool {
+        let ring = SANCTUARY_FLOOR..SANCTUARY_RADIUS;
+        self.shore > 0.0
+            || ring.contains(&self.sanctuary.length()) && self.sanctuary.x < SANCTUARY_FRONT
     }
 }
 
@@ -212,6 +236,12 @@ impl Layout {
             .collect()
     }
 
+    /// Distance to the island without the headlands; negative on it.
+    fn beyond_island(&self, q: Vec2) -> f32 {
+        let beyond = q.abs() - self.coast * 0.5;
+        beyond.max(Vec2::ZERO).length() + beyond.max_element().min(0.0)
+    }
+
     pub fn landscape(&self, p: Vec2) -> Landscape {
         let q = p - self.size * 0.5;
         // Odd in q, so that the wobble keeps the point symmetry.
@@ -233,7 +263,13 @@ impl Layout {
                 }
             }
         }
-        let outside = (q.abs() - self.size * 0.5).max(Vec2::ZERO).length();
+        let side = if q.x < 0.0 { 1.0 } else { -1.0 };
+        let sanctuary = q * side + Vec2::new(self.core + SANCTUARY_DISTANCE, 0.0);
+        let island = self.beyond_island(q);
+        let headland = sanctuary.length() - SANCTUARY_RADIUS;
+        // The two flow into each other.
+        let blend = (6.0 - (island - headland).abs()).max(0.0);
+        let outside = island.min(headland) - blend * blend / 24.0;
         let bay =
             (p.x * 0.07).sin() * 4.0 + (p.y * 0.09).cos() * 4.0 + (p.x * 0.19 + p.y * 0.17).sin();
         Landscape {
@@ -245,8 +281,9 @@ impl Layout {
             shore: if outside > 0.0 {
                 outside + bay * (outside / 12.0).min(1.0)
             } else {
-                0.0
+                outside
             },
+            sanctuary,
         }
     }
 
@@ -309,7 +346,9 @@ impl Layout {
     fn height(&self, p: Vec2) -> f32 {
         let land = self.landscape(p);
         let hills = (p.x * 0.05).sin() * (p.y * 0.06).cos() * 0.7;
-        let mut height = hills;
+        let from_sanctuary = land.sanctuary.length();
+        let terrace = ((28.0 - from_sanctuary) / 5.0).clamp(0.0, 1.0);
+        let mut height = hills + (TERRACE - hills) * terrace;
         // Slopes start inside the obstacle, so that the coarser height grid does not cover
         // walkable ground.
         let cliff = land.cliff - 1.0;
@@ -328,7 +367,11 @@ impl Layout {
             height += (land.forest * 0.3).min(1.0);
         }
         if land.shore > 0.0 {
-            height -= (land.shore * 0.13).min(7.0) + noise(p) * 0.25;
+            // The island has a flat beach, but the headlands drop into the sea at once.
+            let headland = from_sanctuary - SANCTUARY_RADIUS;
+            let island = self.beyond_island(p - self.size * 0.5);
+            let slope = 0.13 + 1.2 * ((island - headland) / 6.0).clamp(0.0, 1.0);
+            height -= (land.shore * slope).min(7.0) + noise(p) * 0.25;
         }
         height
     }
@@ -338,7 +381,7 @@ impl Layout {
             let land = self.landscape(p);
             if land.cliff > 0.0 || land.forest > 0.0 || land.core > 0.0 {
                 Terrain::Solid
-            } else if land.water > 0.0 {
+            } else if land.water > 0.0 || land.is_out_of_bounds() {
                 Terrain::Water
             } else {
                 Terrain::Open

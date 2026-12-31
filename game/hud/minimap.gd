@@ -5,7 +5,7 @@ extends Control
 signal looked_at(place: Vector2)
 signal ordered(place: Vector2)
 
-const WIDTH := 230.0
+const WIDTH := 280.0
 const INTERVAL := 0.12
 
 ## Corners of what the camera sees, in map coordinates.

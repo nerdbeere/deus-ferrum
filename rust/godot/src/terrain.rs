@@ -114,6 +114,11 @@ fn color_at(layout: &Layout, at: Vector3, normal: Vector3) -> Color {
         color = color.lerp(paving, 1.0 - smooth(7.0, 9.0, from_core));
     }
 
+    // The sanctuary; the shader lays its pavement.
+    let from_sanctuary = land.sanctuary.length();
+    let terrace = 1.0 - smooth(24.0, 28.0, from_sanctuary + grain * 1.5);
+    color = color.lerp(Color::from_rgb(0.26, 0.245, 0.25), terrace);
+
     let cinder = Color::from_rgb(0.225, 0.18, 0.175);
     let beach = smooth(1.5, 5.0, land.shore + grain * 1.5).max(smooth(-1.6, 0.4, land.water));
     color = color.lerp(cinder, beach);
@@ -128,7 +133,8 @@ fn color_at(layout: &Layout, at: Vector3, normal: Vector3) -> Color {
             smooth(0.0, 2.0, land.forest),
         );
     }
-    if land.cliff > 0.0 && (normal.y < 0.80 || at.y < 3.0) {
+    let is_edge = from_sanctuary < 40.0 && land.shore > 0.0 && normal.y < 0.85;
+    if is_edge || land.cliff > 0.0 && (normal.y < 0.80 || at.y < 3.0) {
         // Layers of rock that run around the whole cliff.
         let layers = [
             Color::from_rgb(0.30, 0.265, 0.285),
@@ -144,6 +150,7 @@ fn color_at(layout: &Layout, at: Vector3, normal: Vector3) -> Color {
     // Alpha is how far the ground may crack open: not on roads, near a Core or by the tar.
     let open = smooth(5.0, 11.0, land.road)
         * smooth(9.0, 16.0, from_core)
+        * smooth(26.0, 34.0, from_sanctuary)
         * (1.0 - beach)
         * smooth(0.5, -3.0, land.cliff.max(land.forest));
     let mut color = color * (0.93 + grain * 0.14);

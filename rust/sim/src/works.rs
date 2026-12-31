@@ -56,13 +56,15 @@ impl World {
         let team = self.players[player].team as usize;
         let core = self.map.core(team);
         let back = (core - self.map.base(team)).normalize();
-        let places = [15.0f32, 21.0, 27.0, 33.0].into_iter().flat_map(|ring| {
-            (0..10).map(move |step| {
-                let side = if step % 2 == 0 { 1.0 } else { -1.0 };
-                let angle = side * (0.5 + (step / 2) as f32 * 0.45);
-                core + Vec2::from_angle(angle).rotate(back) * ring
-            })
-        });
+        let places = [15.0f32, 21.0, 27.0, 33.0, 39.0]
+            .into_iter()
+            .flat_map(|ring| {
+                (0..10).map(move |step| {
+                    let side = if step % 2 == 0 { 1.0 } else { -1.0 };
+                    let angle = side * (0.5 + (step / 2) as f32 * 0.45);
+                    core + Vec2::from_angle(angle).rotate(back) * ring
+                })
+            });
         let mut places = places.collect::<Vec<Vec2>>().into_iter();
         for kind in WORKS {
             let Some(at) = places.find(|&at| self.has_room(kind, at)) else {

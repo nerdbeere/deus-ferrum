@@ -1,17 +1,19 @@
-//! The fountain behind each Core, where commanders recover, and the way back to it.
+//! The fountain behind each Core, where commanders rise and recover, and the way back to it.
 
 use crate::combat::EffectKind;
 use crate::map::Map;
+use crate::maps::SANCTUARY_DISTANCE;
 use crate::stats::Cause;
+use crate::status::Status;
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 
-pub const FOUNTAIN_RADIUS: f32 = 7.0;
-/// From the Core, away from the enemy.
-const DISTANCE: f32 = 14.0;
+pub const FOUNTAIN_RADIUS: f32 = 18.0;
 /// Part of its health that a commander recovers per second, once nobody hurts it.
 const HEALING: f32 = 0.2;
 const CALM_TICKS: u32 = 2 * TICK_RATE;
+/// Commanders that leave it are faster for this long.
+const BLESSED_TICKS: u32 = 4 * TICK_RATE;
 /// Part of their health that enemies lose per second.
 const BURNING: f32 = 0.15;
 /// Standing still for this long takes a commander home.
@@ -20,7 +22,7 @@ pub const RECALL_SECONDS: f32 = 6.0;
 impl Map {
     pub fn fountain(&self, team: usize) -> Vec2 {
         let core = self.core(team);
-        core + (core - self.base(team)).normalize_or_zero() * DISTANCE
+        core + (core - self.base(team)).normalize_or_zero() * SANCTUARY_DISTANCE
     }
 }
 
@@ -32,6 +34,22 @@ impl World {
         } else {
             self.map.base(team)
         }
+    }
+
+    /// Where a commander enters the game: side by side, looking at the enemy.
+    pub(crate) fn spawn_place(&self, player: usize) -> Vec2 {
+        let team = self.players[player].team as usize;
+        let earlier = self.players[..player].iter();
+        let row = earlier.filter(|other| other.team as usize == team).count() as f32;
+        // Alternating to both sides: 0, 5, -5, 10, -10.
+        let side = (row / 2.0).ceil() * if row % 2.0 == 0.0 { -5.0 } else { 5.0 };
+        let mut place = self.home(team) + Vec2::new(0.0, side);
+        if self.has_fountains {
+            // In front of the pool in the middle.
+            let ahead = self.map.base(team) - self.map.core(team);
+            place += ahead.normalize_or_zero() * 8.0;
+        }
+        place
     }
 
     pub(crate) fn run_fountains(&mut self) {
@@ -53,6 +71,8 @@ impl World {
                 && (self.units[i].last_hit == 0 || self.tick >= self.units[i].last_hit + CALM_TICKS)
             {
                 self.heal(i, full * HEALING * DT);
+                let until = self.tick + BLESSED_TICKS;
+                self.units[i].status.give(Status::Hastened, until);
             }
         }
     }
@@ -113,8 +133,7 @@ impl World {
         }
         hero.recall = 0.0;
         let (from, team) = (self.position[i], self.bodies[i].team);
-        let side = Vec2::from_angle(player as f32 * 1.3) * 3.0;
-        let to = self.landing_place(i, self.map.fountain(team as usize) + side);
+        let to = self.landing_place(i, self.spawn_place(player));
         self.effect(EffectKind::Repair, from, 0.4, 5.0, team);
         self.effect(EffectKind::Repair, to, 0.4, 5.0, team);
         self.position[i] = to;

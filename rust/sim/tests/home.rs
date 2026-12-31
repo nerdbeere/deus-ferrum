@@ -3,7 +3,8 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::{Known, Observer};
 use hb_sim::{
-    ATTACK, Ability, Command, DT, Kind, MapId, Match, Mode, RECALL_SECONDS, Seat, Setup, UnitId,
+    ATTACK, Ability, Command, DT, FOUNTAIN_RADIUS, Kind, MapId, Match, Mode, RECALL_SECONDS, Seat,
+    Setup, UnitId,
 };
 
 /// Without bastions, which would interfere.
@@ -29,7 +30,18 @@ fn start(mode: Mode, mine: Kind, other: Kind) -> Match {
         seats: vec![seat(0, mine), seat(1, other)],
     });
     run(&mut game, 0.1);
+    go_to_base(&mut game);
     game
+}
+
+/// From the sanctuary to the front of the Core, where these tests take place.
+fn go_to_base(game: &mut Match) {
+    for player in 0..2 {
+        let id = game.world.commander(player).unwrap();
+        let base = game.world.map().base(player);
+        game.world.order_move(&[id], base, false);
+    }
+    run(game, 7.0);
 }
 
 fn run(game: &mut Match, seconds: f32) {
@@ -80,12 +92,12 @@ fn a_recall_takes_a_commander_home_unless_something_interrupts_it() {
     run(&mut game, 1.0);
     assert_eq!(game.world.recall_seconds(0), 0.0, "damage");
     let remove = vec![bot];
-    game.world.order_move(&remove, vec2(300.0, 88.0), false);
+    game.world.order_move(&remove, vec2(336.0, 88.0), false);
     run(&mut game, 6.0);
 
     game.apply(0, Command::Recall);
     run(&mut game, RECALL_SECONDS + 0.2);
-    assert!(game.world.position(id).distance(fountain) < 6.0);
+    assert!(game.world.position(id).distance(fountain) < 10.0);
     // It can leave again.
     walk(&mut game, start);
     run(&mut game, 9.0);
@@ -94,7 +106,7 @@ fn a_recall_takes_a_commander_home_unless_something_interrupts_it() {
 
 #[test]
 fn the_fountain_heals_its_own_and_burns_enemies() {
-    let mut game = game(Kind::Kiln, Kind::Kiln);
+    let mut game = quiet(Kind::Kiln, Kind::Kiln);
     let (id, home) = (me(&game), game.world.home(0));
     let at = game.world.position(id);
     let foes: Vec<UnitId> = (0..12)
@@ -106,7 +118,7 @@ fn the_fountain_heals_its_own_and_burns_enemies() {
     while game.world.health(id) > 0.5 {
         run(&mut game, 0.1);
     }
-    game.world.order_move(&foes, vec2(300.0, 88.0), false);
+    game.world.order_move(&foes, vec2(336.0, 88.0), false);
     walk(&mut game, home);
     run(&mut game, 6.5);
     let before = game.world.health(id);
@@ -277,4 +289,56 @@ fn statistics_tell_who_did_what() {
     }
     assert_eq!(known.stats.len(), 2);
     assert_eq!(known.stats[0].tally.kills, 1);
+}
+
+#[test]
+fn the_sanctuary_is_large_and_cannot_be_left_into_the_sea() {
+    for map in [MapId::OneLane, MapId::TwoLanes, MapId::Duel] {
+        let seat = |i: u8| Seat {
+            team: i % 2,
+            commander: Kind::COMMANDERS[i as usize % 7],
+            is_bot: false,
+        };
+        let mut game = Match::new(Setup {
+            mode: Mode::Lanes,
+            map,
+            fog: false,
+            rules: Default::default(),
+            seats: (0..10).map(seat).collect(),
+        });
+        run(&mut game, 0.1);
+        for player in 0..10 {
+            let id = game.world.commander(player).unwrap();
+            let home = game.world.home(player % 2);
+            assert!(game.world.position(id).distance(home) < FOUNTAIN_RADIUS);
+            // Away from the Core, into the colonnade.
+            let away = (home - game.world.map().core(player % 2)).normalize();
+            let goal = home + away.rotate(Vec2::from_angle(player as f32 * 0.2 - 0.9)) * 40.0;
+            game.world.order_move(&[id], goal, false);
+        }
+        run(&mut game, 8.0);
+        for player in 0..10 {
+            let id = game.world.commander(player).unwrap();
+            let off = game
+                .world
+                .position(id)
+                .distance(game.world.home(player % 2));
+            assert!((14.0..23.0).contains(&off), "{map:?} {player}: {off}");
+        }
+        // And they find the way out to the enemy.
+        let middle = game.world.map().size() * 0.5;
+        for player in 0..10 {
+            let id = game.world.commander(player).unwrap();
+            game.world.order_move(&[id], middle, false);
+        }
+        run(&mut game, 12.0);
+        for player in 0..10 {
+            let id = game.world.commander(player).unwrap();
+            let off = game
+                .world
+                .position(id)
+                .distance(game.world.home(player % 2));
+            assert!(off > 45.0, "{map:?} {player}: {off}");
+        }
+    }
 }

@@ -216,7 +216,8 @@ fn the_endless_battle_keeps_going() {
     assert!(ever > 1500, "only {ever} units were ever built");
     for &id in w.ids() {
         let p = w.position(id);
-        assert!(p.is_finite() && p.x > 0.0 && p.y > 0.0 && p.x < 384.0 && p.y < 256.0);
+        let size = w.map().size();
+        assert!(p.is_finite() && p.min_element() > 0.0 && (size - p).min_element() > 0.0);
         assert!(w.map().clearance_at(p).0 > w.kind(id).stats().radius - 0.5);
     }
 }

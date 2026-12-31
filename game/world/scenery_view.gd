@@ -51,6 +51,8 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 	if sim.has_cores():
 		for side in 2:
 			_cores.append(_add_core(sim, side))
+			_add_sanctuary(sim, side)
+		_pave(sim)
 
 
 ## For shaders that include `ground.gdshaderinc`.
@@ -241,15 +243,136 @@ func _add_core(sim: GameSim, side: int) -> Node3D:
 	mesh.prism(LowPoly.at(Vector3(0, 4.1, 0)), 6, 0.9, 1.3, 1.8)
 	mesh.prism(LowPoly.at(Vector3(0, 5.9, 0)), 6, 1.3, 0.0, 2.1)
 
+	var node := _add_mesh(mesh.commit(), _always_lit())
+	node.position = Vector3(at.x, sim.ground_height(at), at.y)
+	return node
+
+
+## The ground shader draws the pavement, so that fog and aiming aids lie on top of it.
+func _pave(sim: GameSim) -> void:
+	var places: Array[Vector4] = []
+	for side in 2:
+		var at := sim.fountain(side)
+		places.append(Vector4(at.x, at.y, signf(sim.core(side).x - at.x), side))
+	_ground.set_shader_parameter("sanctuaries", places)
+	_ground.set_shader_parameter("sanctuary_size", Vector2(sim.sanctuary_size().x, sim.fountain_radius()))
+	_ground.set_shader_parameter("sanctuary_colors", [WorldView.TEAM_COLORS[0], WorldView.TEAM_COLORS[1]])
+
+
+## What is left of the colonnade around a fountain, with a broken halo at its far end. The
+## camera looks north: columns are tall there, and stumps in the south, where they would hide
+## commanders.
+func _add_sanctuary(sim: GameSim, side: int) -> void:
+	var at := sim.fountain(side)
+	var ahead := signf(sim.core(side).x - at.x)
+	var team: Color = WorldView.TEAM_COLORS[side]
+	var stone := Color(0.33, 0.31, 0.325)
+	var dark := Color(0.17, 0.155, 0.17)
+	var brass := Color(0.50, 0.35, 0.14)
+	var ember := Color(1.0, 0.42, 0.10)
+	var ring: float = sim.sanctuary_size().x + 1.7
+	var mesh := LowPoly.new()
+	var random := RandomNumberGenerator.new()
+	random.seed = 11
+	var tops: Array[Vector3] = []
+	const COLUMNS := 19
+	const OPEN := deg_to_rad(64.0)
+	for i in COLUMNS:
+		var angle := lerpf(OPEN, TAU - OPEN, i / (COLUMNS - 1.0))
+		var place := Vector3(cos(angle) * ahead, 0, sin(angle)) * ring
+		var north := smoothstep(-0.35, 0.75, -sin(angle))
+		var turn := Transform3D(Basis(Vector3.UP, -atan2(place.z, place.x)), place)
+		var is_end := i == 0 or i == COLUMNS - 1
+		var is_broken := i in [12, 15]
+		var height := lerpf(1.1, 7.6, north) * (random.randf_range(0.45, 0.65) if is_broken else 1.0)
+		mesh.uv = Vector2.ZERO
+		mesh.color = dark
+		mesh.box(turn * LowPoly.at(Vector3(0, 0.1, 0)), Vector3(2.3, 1.1, 2.3), Vector2(0.86, 0.86))
+		if is_end:
+			# Bowls of fire at the entrance.
+			mesh.color = stone
+			mesh.prism(turn * LowPoly.at(Vector3(0, 0.6, 0)), 6, 0.55, 0.42, 1.3)
+			mesh.color = brass
+			mesh.prism(turn * LowPoly.at(Vector3(0, 1.85, 0)), 8, 0.5, 1.25, 0.75)
+			mesh.uv = Vector2(0, 1)
+			mesh.color = team.darkened(0.15)
+			mesh.prism(turn * LowPoly.at(Vector3(0, 2.5, 0)), 6, 0.95, 0.55, 0.5)
+			mesh.prism(turn * LowPoly.at(Vector3(0.1, 2.9, 0), Vector3(6, 0, -5)), 5, 0.55, 0.0, 1.5)
+			tops.append(Vector3.INF)
+			continue
+		mesh.color = stone.lerp(dark, random.randf() * 0.35)
+		mesh.prism(turn * LowPoly.at(Vector3(0, 0.6, 0)), 8, 0.78, 0.64, height)
+		mesh.color = brass
+		mesh.prism(turn * LowPoly.at(Vector3(0, 0.6 + height * 0.16, 0)), 8, 0.86, 0.84, 0.24)
+		if is_broken or north < 0.35:
+			# The break, and a candle that someone still lights.
+			mesh.color = stone
+			mesh.prism(turn * LowPoly.at(Vector3(0, 0.55 + height, 0), Vector3(14, 40.0 * i, 9)), 5, 0.62, 0.2, 0.55)
+			mesh.uv = Vector2(0, 1)
+			mesh.color = ember
+			mesh.prism(turn * LowPoly.at(Vector3(-0.95, 0.65, 0.3)), 4, 0.1, 0.05, 0.42)
+			mesh.prism(turn * LowPoly.at(Vector3(-0.9, 0.65, -0.35)), 4, 0.09, 0.04, 0.3)
+			tops.append(Vector3.INF)
+			if is_broken and north > 0.35:
+				# The rest of it lies next to it.
+				mesh.uv = Vector2.ZERO
+				mesh.color = stone.lerp(dark, 0.25)
+				mesh.prism(turn * LowPoly.at(Vector3(0.5, 0.45, 1.5), Vector3(82, 25, 0)), 8, 0.66, 0.6, 2.3)
+		else:
+			mesh.color = dark
+			mesh.box(turn * LowPoly.at(Vector3(0, 0.85 + height, 0)), Vector3(1.6, 0.55, 1.6), Vector2(1.2, 1.2))
+			tops.append(place + Vector3(0, 1.4 + height, 0))
+			mesh.color = team.darkened(0.25)
+			mesh.prism(turn * LowPoly.at(Vector3(0, 1.75 + height, 0)), 4, 0.72, 0.0, 2.2)
+	# Beams between those that still stand next to each other.
+	mesh.uv = Vector2.ZERO
+	mesh.color = stone.lerp(dark, 0.4)
+	for i in COLUMNS - 1:
+		if tops[i].is_finite() and tops[i + 1].is_finite():
+			mesh.beam(tops[i], tops[i + 1], Vector2(0.75, 1.0))
+
+	# The halo of the god, broken, on an altar. Turned a little towards the camera.
+	var altar := Transform3D(Basis(Vector3.UP, 0.0), Vector3(-ahead * (ring + 0.6), 0, 0))
+	mesh.color = dark
+	mesh.prism(altar * LowPoly.at(Vector3(0, -0.4, 0)), 8, 4.0, 3.6, 1.2)
+	mesh.color = stone
+	mesh.prism(altar * LowPoly.at(Vector3(0, 0.8, 0)), 8, 3.0, 2.7, 0.7)
+	mesh.prism(altar * LowPoly.at(Vector3(0, 1.5, 0)), 6, 1.5, 1.0, 1.6)
+	var halo := altar * Transform3D(Basis(Vector3.UP, ahead * deg_to_rad(38.0)), Vector3(0, 6.6, 0))
+	mesh.color = brass
+	for i in 14:
+		if i in [2, 3]:
+			continue
+		var angle := TAU * i / 14.0
+		var from := Vector3(sin(angle), cos(angle), 0) * 3.3
+		var to := Vector3(sin(angle + TAU / 14.0), cos(angle + TAU / 14.0), 0) * 3.3
+		mesh.beam(halo * from, halo * to, Vector2(0.5, 0.5))
+		mesh.beam(halo * (from * 1.05), halo * (from * (1.5 if i % 2 == 0 else 1.28)), Vector2(0.34, 0.34), Vector2.ZERO)
+	mesh.uv = Vector2(0, 1)
+	mesh.color = team.lightened(0.3)
+	mesh.prism(halo * LowPoly.at(Vector3(0, -2.1, 0)), 6, 0.0, 1.15, 1.7)
+	mesh.prism(halo * LowPoly.at(Vector3(0, -0.4, 0)), 6, 1.15, 0.0, 2.6)
+
+	var node := _add_mesh(mesh.commit(), _always_lit())
+	node.position = Vector3(at.x, sim.ground_height(at), at.y)
+
+	# The pool lights up whoever stands around it.
+	var light := OmniLight3D.new()
+	light.light_color = team.lightened(0.2)
+	light.light_energy = 3.0
+	light.omni_range = 22.0
+	light.position = Vector3(0, 4.0, 0)
+	node.add_child(light)
+
+
+static func _always_lit() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://game/shaders/scenery.gdshader")
 	# Everybody knows where the bases are.
 	var white := Image.create_empty(1, 1, false, Image.FORMAT_R8)
 	white.fill(Color.WHITE)
 	material.set_shader_parameter("fog", ImageTexture.create_from_image(white))
-	var node := _add_mesh(mesh.commit(), material)
-	node.position = Vector3(at.x, sim.ground_height(at), at.y)
-	return node
+	return material
 
 
 ## A giant that kneels half in the ground: a domed back with cooling fins, a horned skull

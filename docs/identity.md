@@ -75,6 +75,7 @@ The map is what the fire left behind. Every part of it also tells the player som
 |---|---|---|
 | Open ground | Black ash, cracked open here and there | Free to walk; the cracks are only decoration |
 | Roads | Trodden bone dust | The way between the Cores |
+| Sanctuary | Worn slabs, brass and a broken halo above the tar | Heals its own and burns enemies, up to the ring of brass |
 | Water | Tar with a smouldering shore | Stops units, not shots |
 | Forest | Charred trees and thorns | Stops units and shots |
 | Cliffs | Gray rock with abandoned chapels, a light still on | Stop units and shots |

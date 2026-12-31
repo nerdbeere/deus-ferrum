@@ -8,6 +8,7 @@ mod terrain;
 use godot::prelude::*;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
+use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
     ANCHORED_RANGE, Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS,
     Command, DT, EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode,
@@ -636,7 +637,7 @@ impl GameSim {
             && !(self.has_cores()
                 && [0, 1].iter().any(|&team| {
                     let fountain = self.running.map.fountain(team);
-                    fountain.distance(at) < FOUNTAIN_RADIUS + radius + 1.0
+                    fountain.distance(at) < SANCTUARY_RADIUS + radius + 1.0
                 }))
             && self
                 .snapshot
@@ -750,6 +751,12 @@ impl GameSim {
     #[func]
     fn set_auto_attack(&self, on: bool) {
         self.running.send(Command::AutoAttack(on));
+    }
+
+    /// How far the pavement and the land around a fountain reach.
+    #[func]
+    fn sanctuary_size(&self) -> Vector2 {
+        Vector2::new(SANCTUARY_FLOOR, SANCTUARY_RADIUS)
     }
 
     /// Middle of the fountain of our (0) or the enemy team (1).

@@ -2,10 +2,10 @@
 
 use crate::battle::Battle;
 use crate::bot::{Bot, closest_lane, lane_distance};
-use crate::fountain::FOUNTAIN_RADIUS;
 use crate::hero::Ability;
 use crate::kinds::Kind;
 use crate::maps::MapId;
+use crate::maps::SANCTUARY_RADIUS;
 use crate::works::crew;
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -245,6 +245,7 @@ impl Match {
             world.team_share = 0.5;
             world.is_lanes = true;
         }
+        world.has_fountains = setup.mode != Mode::Battle;
         for (player, seat) in setup.seats.iter().enumerate() {
             if seat.commander.is_commander() {
                 world.players[player].hero.kind = seat.commander;
@@ -260,8 +261,7 @@ impl Match {
         }
         world.reserved = guards.iter().map(|guard| (guard.place, bastion)).collect();
         if setup.mode != Mode::Battle {
-            world.has_fountains = true;
-            let places = [0, 1].map(|team| (world.map().fountain(team), FOUNTAIN_RADIUS));
+            let places = [0, 1].map(|team| (world.map().fountain(team), SANCTUARY_RADIUS));
             world.reserved.extend(places);
         }
         if setup.mode == Mode::Lanes {

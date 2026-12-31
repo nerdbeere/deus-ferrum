@@ -4,6 +4,14 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **A sanctuary behind each Core:** the small fountain has become a paved headland above the sea of tar, with a ruined colonnade, bowls of fire and a pool of embers in the color of the team.
+  - It heals up to the ring of brass, more than twice as far as before.
+  - Your commander starts there and returns there after its death.
+  - Whoever leaves it moves faster for a few seconds.
+  - Your team always sees who is in it.
+
 ### Changed
 
 - **Matches come to an end:** break both bastions on a lane, and the enemy line is broken. From then on

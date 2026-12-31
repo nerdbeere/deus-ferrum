@@ -22,7 +22,18 @@ fn game(mode: Mode, is_bot: bool) -> Match {
     });
     game.apply(0, Command::AutoAttack(true));
     run(&mut game, 0.1);
+    go_to_base(&mut game);
     game
+}
+
+/// From the sanctuary to the front of the Core, where these tests take place.
+fn go_to_base(game: &mut Match) {
+    for player in 0..2 {
+        let id = game.world.commander(player).unwrap();
+        let base = game.world.map().base(player);
+        game.world.order_move(&[id], base, false);
+    }
+    run(game, 7.0);
 }
 
 fn run(game: &mut Match, seconds: f32) {
@@ -93,7 +104,7 @@ fn a_better_rank_hurts_more() {
             game.apply(0, Command::Learn { slot: 0 });
         }
         for id in units(&game.world, Kind::Tank, 0) {
-            game.world.order_move(&[id], vec2(5.0, 5.0), false);
+            game.world.order_move(&[id], vec2(41.0, 5.0), false);
         }
         run(&mut game, 6.0);
         let me = game.world.commander(0).unwrap();
@@ -103,10 +114,12 @@ fn a_better_rank_hurts_more() {
             .spawn(Kind::Colossus, 3, p + vec2(26.0, 0.0))
             .unwrap();
         game.world.order_move(&[me], p + vec2(0.0, 0.1), false);
-        let before = game.world.health(target);
+        let before = game.world.tally(0).damage[0];
         game.world.cast(me, Ability::SlagShot, p + vec2(26.0, 0.0));
         run(&mut game, 0.7);
-        before - game.world.health(target)
+        // Bastions and waves shoot at it as well.
+        assert!(game.world.is_alive(target));
+        game.world.tally(0).damage[0] - before
     };
     let (first, third) = (damage(1), damage(3));
     assert!(third > first * 1.2, "{first} {third}");
@@ -400,7 +413,7 @@ fn kills_pay_and_more_so_against_the_strong() {
         );
         for id in ids {
             if id != me && id != foe {
-                game.world.order_move(&[id], vec2(310.0, 170.0), false);
+                game.world.order_move(&[id], vec2(346.0, 170.0), false);
             }
         }
         let place = game.world.map().size() * vec2(0.5, 0.5);
@@ -464,7 +477,7 @@ fn long_matches_end_for_whoever_got_further() {
         run(&mut game, 5.0);
     }
     for id in units(&game.world, Kind::Colossus, 0) {
-        game.world.order_move(&[id], vec2(5.0, 5.0), false);
+        game.world.order_move(&[id], vec2(41.0, 5.0), false);
     }
     while game.winner().is_none() {
         run(&mut game, 10.0);
