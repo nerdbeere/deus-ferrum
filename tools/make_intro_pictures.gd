@@ -22,7 +22,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	for scene: Callable in [_god, _dead, _ember, _march, _rise]:
+	for scene in _scenes():
 		_start()
 		scene.call()
 		for i in 6:
@@ -30,10 +30,18 @@ func _run() -> void:
 		var picture := _view.get_texture().get_image()
 		picture.convert(Image.FORMAT_RGB8)
 		_darken_edges(picture)
-		picture.save_webp("res://game/ui/intro_%s.webp" % scene.get_method().trim_prefix("_"), true, 0.9)
+		picture.save_webp("res://game/ui/%s_%s.webp" % [_prefix(), scene.get_method().trim_prefix("_")], true, 0.9)
 		_view.queue_free()
 		await process_frame
 	quit()
+
+
+func _prefix() -> String:
+	return "intro"
+
+
+func _scenes() -> Array[Callable]:
+	return [_god, _dead, _ember, _march, _rise]
 
 
 ## The subtitles stand at the lower edge.

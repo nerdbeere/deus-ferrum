@@ -32,6 +32,8 @@ var _update_now: Button
 var _online := OnlinePage.new()
 var _lan := LanPage.new()
 
+var _campaign := CampaignPage.new()
+
 var _lobby_options: MatchOptions
 var _lobby_commander := CommanderCard.new()
 var _teams: Array[VBoxContainer] = []
@@ -78,6 +80,9 @@ func _ready() -> void:
 	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_add_corner()
 	add_child(_select)
+	add_child(_campaign)
+	_campaign.hide()
+	_campaign.started.connect(_start_mission)
 	if Settings.read("player/name") == "":
 		add_child(NamePrompt.new())
 
@@ -101,14 +106,21 @@ func _process(_delta: float) -> void:
 		return
 	if not is_visible_in_tree():
 		return
+	if phase == Session.OFFLINE and not Campaign.next.is_empty():
+		var next := Campaign.next
+		Campaign.next = []
+		_campaign.show()
+		_campaign.go_on(next[0], next[1])
+		return
 	var is_waiting := phase == Session.CONNECTING or not _quick_start.is_empty()
 	var is_in_lobby := phase == Session.IN_LOBBY and _quick_start.is_empty()
 	_home.visible = not is_in_lobby
 	for entry in _entries.values():
 		entry.disabled = is_waiting
 	var is_blocked := updater.blocks_playing()
-	for name: String in ["solo", "multiplayer"]:
+	for name: String in ["campaign", "solo", "multiplayer"]:
 		_entries[name].disabled = is_waiting or is_blocked
+	_entries.campaign.visible = Settings.read("experiments/campaign")
 	if is_in_lobby != (_page == "lobby"):
 		_open("lobby" if is_in_lobby else "")
 	if is_blocked and _page in ["", "solo", "multiplayer"]:
@@ -137,7 +149,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _select.visible and event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby", "update"]:
+	if not _select.visible and not _campaign.visible and event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby", "update"]:
 		_open("")
 		get_viewport().set_input_as_handled()
 
@@ -190,10 +202,12 @@ func _build_home() -> void:
 	logo.custom_minimum_size = Vector2(380, 74)
 	_home.add_child(logo)
 	_home.add_child(_gap(30))
+	_add_entry("campaign", "Campaign", "Follow Kiln through the war for the last embers.", _open_campaign)
 	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
 	_add_entry("multiplayer", "Multiplayer", "Play with other people, online or in your own network.", _open.bind("multiplayer"))
 	_add_entry("settings", "Settings", "Your name, display, sound and controls.", _open.bind("settings"))
 	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
+	_entries.campaign.visible = Settings.read("experiments/campaign")
 	_home.add_child(_gap(8))
 	_hint = Style.label("", 16, Color(Style.BONE, 0.65))
 	_hint.custom_minimum_size = Vector2(0, 26)
@@ -213,6 +227,19 @@ func _add_entry(name: String, text: String, hint: String, action: Callable) -> v
 	entry.mouse_exited.connect(func() -> void: _hint.text = "")
 	_home.add_child(entry)
 	_entries[name] = entry
+
+
+# ---------------------------------------------------------------------- campaign
+
+
+func _open_campaign() -> void:
+	_open("")
+	_campaign.open()
+
+
+func _start_mission(mission: int) -> void:
+	_quick_start = { "mission": mission }
+	session.host(Settings.read("player/name"), false, Session.MODE_LANES)
 
 
 # ------------------------------------------------------------------ playing alone
@@ -463,7 +490,7 @@ func _update_lobby() -> void:
 	for i: int in lobby.slots.size():
 		var slot: Dictionary = lobby.slots[i]
 		sizes[slot.team] += 1
-		if slot.is_me and slot.commander != Commanders.preferred():
+		if slot.is_me and slot.commander != Commanders.preferred() and not _quick_start.has("mission"):
 			# The server answers with a new lobby.
 			session.set_commander(i, Commanders.preferred())
 			return
@@ -602,7 +629,12 @@ func _show_notice(lobby: Dictionary) -> void:
 
 ## One step per answer of the server, until the match can start.
 func _prepare_quick_start(lobby: Dictionary, sizes: Array) -> void:
-	if lobby.map != _quick_start.map:
+	if _quick_start.has("mission"):
+		if lobby.mission != _quick_start.mission:
+			session.set_mission(_quick_start.mission, Campaign.gifts())
+		else:
+			session.start()
+	elif lobby.map != _quick_start.map:
 		session.set_map(_quick_start.map)
 	elif lobby.fog != _quick_start.fog:
 		session.set_fog(_quick_start.fog)

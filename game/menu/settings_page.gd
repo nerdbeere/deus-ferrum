@@ -2,9 +2,10 @@ class_name SettingsPage
 extends VBoxContainer
 ## All settings, in tabs. Changes work at once.
 
-const TABS := ["General", "Sound", "Controls", "Keybindings"]
-const SECTIONS := ["display", "sound", "controls", "keys"]
+const TABS := ["General", "Sound", "Controls", "Keybindings", "Experiments"]
+const SECTIONS := ["display", "sound", "controls", "keys", "experiments"]
 const KEYBINDINGS := 3
+const EXPERIMENTS := 4
 ## What the mouse does, and keys that cannot be changed.
 const FIXED := [
 	["Move or attack", "Right-click"],
@@ -100,6 +101,9 @@ func open(tab: int) -> void:
 				var keys := Style.label(entry[1], 16, Style.WHITE_HEAT)
 				keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				_add_row(entry[0], keys)
+		EXPERIMENTS:
+			_rows.add_child(Style.label("These parts are not finished. They can change or go away.", 15, Color(Style.BONE, 0.65)))
+			_add_switch("experiments/campaign", "Campaign", "Adds the campaign to the main menu. The first of three acts is ready to play.")
 
 
 func _input(event: InputEvent) -> void:

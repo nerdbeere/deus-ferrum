@@ -6,6 +6,7 @@ use crate::hero::Ability;
 use crate::kinds::Kind;
 use crate::maps::MapId;
 use crate::maps::SANCTUARY_RADIUS;
+use crate::mission::{Mission, MissionId, MissionView, Script};
 use crate::progress::Progress;
 use crate::works::crew;
 use crate::world::{DT, TICK_RATE, UnitId, World};
@@ -22,6 +23,8 @@ pub enum Mode {
     Lanes,
     /// Endless battle with thousands of units.
     Battle,
+    /// Waves march against the only Core, and its commander builds what stops them.
+    Defense,
 }
 
 /// Ticks between the end of a match and its standstill: the Core bursts in this time.
@@ -71,6 +74,8 @@ pub struct Setup {
     pub fog: bool,
     pub rules: Rules,
     pub seats: Vec<Seat>,
+    /// Set in the campaign.
+    pub mission: Option<Mission>,
 }
 
 /// Everything a player can ask for. Units are named by their ids.
@@ -224,6 +229,7 @@ pub struct Match {
     waves: Waves,
     guards: Vec<Guard>,
     battle: Option<Battle>,
+    script: Option<Script>,
 }
 
 impl Match {
@@ -244,6 +250,7 @@ impl Match {
                 Mode::Rts => (500.0, player.income),
                 Mode::Lanes => (150.0, 2.0),
                 Mode::Battle => (400.0, 8.0),
+                Mode::Defense => (450.0, 6.0),
             };
             player.max_units = if players > 2 { 500 } else { 1000 };
             if setup.mode == Mode::Lanes && i < players {
@@ -252,12 +259,17 @@ impl Match {
         }
         let mut guards = Vec::new();
         if setup.mode != Mode::Battle {
-            for team in 0..2 {
+            let sides = if setup.mode == Mode::Defense { 1 } else { 2 };
+            for team in 0..sides {
                 let crew = (players + team) as u8;
                 world.spawn(Kind::Core, crew, world.map().core(team));
                 if setup.mode == Mode::Lanes {
                     for at in layout.bastions(team) {
                         world.spawn(Kind::Bastion, crew, at);
+                    }
+                    if team == 1 && setup.mission.is_some_and(|m| m.id == MissionId::Ford) {
+                        // Paragon has sent every guard across the river.
+                        continue;
                     }
                     // They appear in the first tick.
                     guards.extend(layout.guards(team).map(|place| Guard {
@@ -283,7 +295,9 @@ impl Match {
             world.players[player].hero.skill = seat.bot.unwrap_or_default();
             world.spawn_commander(player);
         }
-        let bots = (0..players).filter(|&i| setup.seats[i].bot.is_some());
+        // In a defense, the script leads the enemy.
+        let bots =
+            (0..players).filter(|&i| setup.seats[i].bot.is_some() && setup.mode != Mode::Defense);
         let bastion = Kind::Bastion.stats().radius;
         if setup.mode == Mode::Lanes {
             world.place_sleeper(layout.side_gaps());
@@ -296,6 +310,9 @@ impl Match {
         if setup.mode == Mode::Lanes {
             (0..players).for_each(|player| world.place_works(player));
         }
+        if let Some(mission) = setup.mission {
+            mission.prepare(&mut world);
+        }
         Self {
             guards,
             bots: bots.map(|player| Bot::new(&world, player)).collect(),
@@ -305,6 +322,7 @@ impl Match {
                 ..Waves::default()
             },
             battle: (setup.mode == Mode::Battle).then(|| Battle::new(2500)),
+            script: setup.mission.map(Script::new),
             world,
             setup,
             lanes,
@@ -322,9 +340,17 @@ impl Match {
 
     /// Seconds until the next wave.
     pub fn next_wave(&self) -> Option<f32> {
+        if self.setup.mode == Mode::Defense {
+            return self.script.as_ref()?.next_wave(self.world.tick());
+        }
         let interval = WAVE_SECONDS * TICK_RATE;
         let left = interval - (self.world.tick() + interval / 2) % interval;
         (self.setup.mode == Mode::Lanes).then(|| left as f32 / TICK_RATE as f32)
+    }
+
+    /// How far the mission is, in the campaign.
+    pub fn mission(&self) -> Option<MissionView> {
+        self.script.as_ref().map(|script| script.view(&self.world))
     }
 
     /// Let the computer play for someone who left.
@@ -366,7 +392,12 @@ impl Match {
                         battle.update(&mut self.world);
                     }
                 }
+                Mode::Defense => self.keep_marching(),
                 Mode::Rts => {}
+            }
+            if let Some(script) = &mut self.script {
+                let new = script.step(&mut self.world, &self.lanes[1]);
+                self.waves.marching.extend(new);
             }
             for bot in &mut self.bots {
                 let team = self.world.players[bot.player].team as usize;
@@ -433,6 +464,10 @@ impl Match {
             }
             is_guarded[guard.team] |= guard.unit.is_some();
         }
+        if self.setup.mission.is_some_and(|m| m.id == MissionId::Ford) {
+            // Without guards, the bastions on the road have to do.
+            is_guarded[1] = !self.world.is_broken[1];
+        }
         self.world.is_core_guarded = is_guarded;
     }
 
@@ -458,7 +493,12 @@ impl Match {
             }
             self.waves.count += 1;
         }
-        if tick.is_multiple_of(TICK_RATE * 2) {
+        self.keep_marching();
+    }
+
+    /// Send everyone on who has stopped on the way.
+    fn keep_marching(&mut self) {
+        if self.world.tick().is_multiple_of(TICK_RATE * 2) {
             let world = &mut self.world;
             for id in std::mem::take(&mut world.raised) {
                 if world.is_alive(id) {
@@ -503,6 +543,7 @@ impl Match {
         let count = self.waves.count as f32;
         let growth = WAVE_METAL + (WAVE_GROWTH + WAVE_ESCALATION * count) * count;
         let base = growth * (1.0 + 0.35 * (players - 1.0)) / lanes.sqrt();
+        let base = base * self.setup.mission.map_or(1.0, |m| m.wave_size(team));
         let base = if self.world.is_broken[team] {
             base * BROKEN_WAVE
         } else {

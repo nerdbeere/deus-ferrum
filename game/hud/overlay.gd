@@ -5,6 +5,8 @@ extends Control
 signal closed
 signal ended
 signal left
+## Try the mission again.
+signal retried
 
 var _is_host := false
 var _column := VBoxContainer.new()
@@ -55,6 +57,23 @@ static func create_result(is_host: bool, has_won: bool, facts: Array, table: Con
 	overlay._add_space(12)
 	overlay._add_entry("Look at the battlefield", overlay.closed.emit)
 	overlay._add_exits()
+	overlay.modulate.a = 0.0
+	overlay.ready.connect(func() -> void:
+		overlay.create_tween().tween_property(overlay, "modulate:a", 1.0, 1.4)
+	)
+	return overlay
+
+
+## The end of a mission of the campaign.
+static func create_mission_result(has_won: bool, title: String, text: String) -> Overlay:
+	var overlay := Overlay.new()
+	overlay._build(Color(Style.SOOT, 0.35), Color("5a1c0a") if has_won else Style.SOOT)
+	overlay._add_title(title, Style.WHITE_HEAT if has_won else Style.DIM, text, 80)
+	if has_won:
+		overlay._add_entry("Continue", overlay.left.emit)
+	else:
+		overlay._add_entry("Try again", overlay.retried.emit)
+		overlay._add_entry("Leave", overlay.left.emit)
 	overlay.modulate.a = 0.0
 	overlay.ready.connect(func() -> void:
 		overlay.create_tween().tween_property(overlay, "modulate:a", 1.0, 1.4)

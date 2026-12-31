@@ -2,7 +2,7 @@
 //! endian) and its content in postcard format.
 
 use hb_sim::view::{PlayerView, TeamUpdate};
-use hb_sim::{Command, Kind, MapId, Mode, Rules, Setup, Skill};
+use hb_sim::{Command, Kind, MapId, Mission, Mode, Rules, Setup, Skill};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
@@ -80,6 +80,8 @@ pub struct Lobby {
     pub is_playing: bool,
     /// On an internet server: whether strangers find it in the list.
     pub is_open: bool,
+    /// Set in the campaign.
+    pub mission: Option<Mission>,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -99,6 +101,8 @@ pub enum LobbyChange {
     Turrets(bool),
     RepairPads(bool),
     StartLevel(u8),
+    /// Prepare a mission of the campaign, for one person alone.
+    Mission(Mission),
     Open(bool),
     AddBot {
         team: u8,

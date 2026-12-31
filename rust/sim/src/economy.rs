@@ -3,6 +3,7 @@
 use crate::barrow;
 use crate::hero::Hero;
 use crate::kinds::Kind;
+use crate::mission::{self, Gift, Gifts};
 use crate::progress::Progress;
 use crate::stats::Tally;
 use crate::world::{DT, UnitId, World};
@@ -74,6 +75,8 @@ pub(crate) struct Team {
     pub level: usize,
     /// Seconds until an upgrade is final.
     pub upgrade: Option<f32>,
+    /// From the campaign.
+    pub gifts: Gifts,
 }
 
 pub(crate) struct Factory {
@@ -210,6 +213,8 @@ impl World {
                 Kind::Barrow => (barrow::RECLAIM_REACH, barrow::RECLAIM_WRECKS),
                 _ => (RECLAIM_RADIUS, RECLAIM_WRECKS),
             };
+            let gifts = self.teams[self.players[player].team as usize].gifts;
+            let reach = reach * gifts.factor(Gift::Maw, mission::REACH);
             let mut near: Vec<(f32, usize)> = self
                 .wrecks
                 .iter()
@@ -226,7 +231,8 @@ impl World {
                 metal += part;
                 self.reclaiming.push((player as u8, wreck.position));
             }
-            self.earn_reclaimed(player, metal);
+            let worth = gifts.factor(Gift::Thrift, mission::WORTH);
+            self.earn_reclaimed(player, metal * worth);
         }
         self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
     }
@@ -270,7 +276,9 @@ impl World {
             let cost = kind.production().expect("only products are queued");
             let owner = factory.owner as usize;
             // Paid bit by bit; without enough metal it just takes longer.
-            let speed = self.tier_bonus(i, crate::works::TIER_SPEED);
+            let gifts = self.teams[self.players[owner].team as usize].gifts;
+            let speed = self.tier_bonus(i, crate::works::TIER_SPEED)
+                * gifts.factor(Gift::Haste, mission::SPEED);
             let step = (speed * DT / cost.seconds).min(1.0 - factory.progress);
             let paid = (step * cost.metal).min(self.players[owner].metal);
             self.players[owner].metal -= paid;

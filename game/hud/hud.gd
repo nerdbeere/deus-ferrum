@@ -107,6 +107,10 @@ var _dread := ColorRect.new()
 var _dread_share := 0.0
 var _announcer := Announcer.new()
 var _voice := SaintVoice.create(24)
+## Only in the campaign.
+var _director: Director
+var _saint: Control
+var _saint_health := 0.0
 var _commander: Dictionary
 var _is_host := false
 var _has_factories := false
@@ -144,6 +148,8 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_is_host = is_host
 	_has_factories = sim.has_factories()
 	_has_works = sim.has_works()
+	if sim.mission() >= 0:
+		_director = Director.create(sim)
 	_commander = Commanders.of(sim.commander_kind())
 	_add_top_bar(sim)
 	_add_commander_panel()
@@ -166,12 +172,17 @@ func build(sim: GameSim, is_host: bool) -> void:
 	add_child(_voice)
 	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 262)
 	_voice.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_menu = Overlay.create_menu(is_host)
+	# In the campaign, there is no lobby to go back to.
+	_menu = Overlay.create_menu(is_host and not _director)
 	_add_overlay(_menu)
 	_menu.closed.connect(toggle_menu)
 	_menu.hide()
 	add_child(_statistics)
 	_statistics.hide()
+	if _director:
+		add_child(_director)
+		_director.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+		_director.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_write_tooltips()
 
 
@@ -302,6 +313,10 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_income.text = tr("+%d per second") % roundi(sim.income())
 	if _goal:
 		_update_goal()
+	if _saint:
+		_saint_health = sim.saint_health()
+		_saint.visible = _saint_health > 0.0
+		_saint.queue_redraw()
 	var seconds := int(sim.seconds())
 	@warning_ignore("integer_division")
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
@@ -316,12 +331,15 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_status.text = tr("%d FPS\nserver %s ms\nnetwork %.0f ms") % [
 		Engine.get_frames_per_second(), Language.decimal(sim.step_milliseconds()), sim.delay_milliseconds(),
 	]
-	_army.visible = not _has_works
+	_army.visible = not _has_works and sim.mission_waves() == 0
 	_army.text = tr("%d in your army") % sim.army_size() if selection.size() < 2 else tr("%d in your army   %d selected") % [sim.army_size(), selection.size()]
 
 
 ## What to do now, in one sentence.
 func _update_goal() -> void:
+	if _director:
+		_goal.text = _director.goal()
+		return
 	var color := Style.BONE
 	if _core_open[1] != 0:
 		_goal.text = "Destroy the enemy Core!"
@@ -366,8 +384,11 @@ func announce(title: String, text: String, sound: String, color := Style.BONE) -
 	_announcer.announce(title, text, sound, color)
 
 
-## A line of the player's own commander.
+## A line of the player's own commander. In the campaign, the story has its own lines for
+## the great moments.
 func speak(sim: GameSim, moment: String, delay := 0.0) -> void:
+	if _director and moment not in SaintVoice.POLITE:
+		return
 	create_tween().tween_callback(_voice.say.bind(sim.commander_kind(), moment)).set_delay(delay)
 
 
@@ -549,7 +570,8 @@ func _add_top_bar(sim: GameSim) -> void:
 	row.add_theme_constant_override("separation", 18)
 	column.add_child(row)
 	if sim.has_cores():
-		for side in 2:
+		# In a defense, the enemy has no Core.
+		for side in 2 if sim.mission_waves() == 0 else 1:
 			var bar := _bar(58 if _has_works else 38, func() -> void: _draw_core(side))
 			bar.custom_minimum_size.x = 248
 			bar.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -572,9 +594,13 @@ func _add_top_bar(sim: GameSim) -> void:
 	if not _core_bars.is_empty():
 		row.add_child(_core_bars[0])
 	row.add_child(middle)
-	if not _core_bars.is_empty():
+	if _core_bars.size() > 1:
 		row.add_child(_core_bars[1])
-	if _has_works:
+	elif _director:
+		_saint = _bar(38, _draw_saint)
+		_saint.custom_minimum_size.x = 248
+		row.add_child(_saint)
+	if _has_works or _director:
 		var line := HBoxContainer.new()
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_theme_constant_override("separation", 8)
@@ -608,6 +634,17 @@ func _update_bank(sim: GameSim) -> void:
 	else:
 		_bank.text = tr("Core %d   bank %d / %d (%s)") % [sim.core_level(), sim.bank(), cost, Settings.key_label("upgrade")]
 		_bank.disabled = sim.bank() < cost
+
+
+## The saint that a defense ends with.
+func _draw_saint() -> void:
+	var width := _saint.size.x
+	var color := WorldView.TEAM_COLORS[1]
+	_saint.draw_string(Style.BOLD_FONT, Vector2(0, 14), "Brood", HORIZONTAL_ALIGNMENT_RIGHT, width, 17, color.lightened(0.45))
+	_saint.draw_rect(Rect2(0, 20, width, 17), Style.SOOT)
+	_saint.draw_rect(Rect2(0, 20, width * _saint_health, 17), color.darkened(0.2))
+	_saint.draw_rect(Rect2(0, 20, width, 17), Color(Style.BRASS, 0.7), false)
+	_draw_centered(_saint, "%d%%" % ceili(_saint_health * 100.0), Vector2(0, 34), width, 14)
 
 
 ## Name and state, health, and the bastions that still stand. Mirrored around the clock.
@@ -847,6 +884,9 @@ func _show_result(sim: GameSim) -> void:
 	@warning_ignore("integer_division")
 	var time := "%d:%02d" % [int(sim.seconds()) / 60, int(sim.seconds()) % 60]
 	var has_won := sim.result() > 0
+	if _director:
+		_show_mission_result(sim.mission(), has_won)
+		return
 	_result = Overlay.create_result(_is_host, has_won, [
 		["Time", time],
 	], _statistics if sim.has_cores() else null)
@@ -858,6 +898,30 @@ func _show_result(sim: GameSim) -> void:
 	_voice.move_to_front()
 	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
 	speak(sim, "win" if has_won else "lose", 1.2)
+
+
+func _show_mission_result(mission: int, has_won: bool) -> void:
+	_director.queue_free()
+	if has_won:
+		Campaign.win(mission)
+		Campaign.next = ["outro", mission]
+		_result = Overlay.create_mission_result(true, "The ember is yours", "Ten thousand engines feel the warmth.")
+	else:
+		_result = Overlay.create_mission_result(false, "The ember is out", "Ten thousand engines stand still.")
+		Sounds.speak(Campaign.voice("lost"))
+	_add_overlay(_result)
+	_result.retried.connect(func() -> void:
+		Campaign.next = ["retry", mission]
+		leave_clicked.emit()
+	)
+	Sounds.play("victory" if has_won else "defeat")
+	Sounds.music("hymn")
+
+
+## Call this after every tick.
+func watch() -> void:
+	if is_instance_valid(_director):
+		_director.watch()
 
 
 func _add_overlay(overlay: Overlay) -> void:

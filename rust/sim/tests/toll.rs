@@ -30,6 +30,7 @@ fn bots_use_everything_but_the_escape(kind: Kind) {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
+        mission: None,
         seats: seats.collect(),
     });
     let mut used = [false; 4];

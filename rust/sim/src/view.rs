@@ -6,6 +6,7 @@ use crate::fountain::RECALL_SECONDS;
 use crate::game::Match;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
+use crate::mission::MissionView;
 use crate::progress::Progress;
 use crate::sleeper::SleeperView;
 use crate::stats::Tally;
@@ -335,6 +336,7 @@ pub struct TeamUpdate {
     pub guard_return: [Option<f32>; 2],
     pub is_broken: [bool; 2],
     pub sleeper: Option<SleeperView>,
+    pub mission: Option<MissionView>,
 }
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -460,6 +462,7 @@ impl Observer {
             guard_return: [0, 1].map(|team| game.guard_return(team)),
             is_broken: [0, 1].map(|team| world.is_broken(team)),
             sleeper: world.sleeper(),
+            mission: game.mission(),
             ..TeamUpdate::default()
         };
 

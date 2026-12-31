@@ -286,6 +286,36 @@ impl GameSim {
         }
     }
 
+    /// Number of the mission in the campaign, or -1 in an ordinary match.
+    #[func]
+    fn mission(&self) -> i64 {
+        let mission = self.running.start.setup.mission;
+        mission.map_or(-1, |mission| mission.id as i64)
+    }
+
+    /// Waves of a defense that have come so far.
+    #[func]
+    fn mission_wave(&self) -> i64 {
+        self.snapshot.mission.wave as i64
+    }
+
+    #[func]
+    fn mission_waves(&self) -> i64 {
+        self.snapshot.mission.waves as i64
+    }
+
+    /// Whether the enemy saint of a mission has taken the field.
+    #[func]
+    fn has_saint_come(&self) -> bool {
+        self.snapshot.mission.has_come
+    }
+
+    /// Health of the enemy saint of a mission from 0 to 1, or 0 while it is not there.
+    #[func]
+    fn saint_health(&self) -> f32 {
+        self.snapshot.mission.saint
+    }
+
     /// Bastions of the own (0) or the enemy (1) team that still stand.
     #[func]
     fn bastions(&self, side: i64) -> i64 {

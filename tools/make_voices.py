@@ -1,6 +1,7 @@
 """Makes the voices of the saints: python3 tools/make_voices.py [kiln | kiln_fall | kiln_fall_1 ...]
 
-Reads the lines from game/audio/saint_voice.gd. ElevenLabs speaks them, and the effects below
+Reads the lines from game/audio/saint_voice.gd, and those of the campaign (ford, night_core ...)
+from game/campaign/campaign.gd. ElevenLabs speaks them, and the effects below
 turn each speaker into a different machine. Needs numpy, ffmpeg with rubberband, and the key in
 ELEVENLABS_API_KEY. The clean recordings stay in build/voices: a line costs money only if its
 text or its speaker is new. Names on the command line limit what is made.
@@ -26,12 +27,14 @@ from po import ROOT
 MODEL = "eleven_v4"
 CLEAN = ROOT / "build/voices"
 OUT = ROOT / "game/audio/voices"
+CAMPAIGN = ROOT / "game/campaign/voice"
 # Loudness in LUFS, like the music of a match. Its slider starts much higher.
 LEVEL = -18.5
 # How a moment is spoken, whoever speaks. A saint adds its own manner.
 MOODS = {
     "chosen": "", "begin": "", "kill": "", "rise": "",
     "ultimate": "[shouting]", "fall": "[dying]", "win": "[triumphant]", "lose": "[broken]",
+    "story": "",
 }
 
 
@@ -198,6 +201,11 @@ def brood(voice):
     return room(mix(*parts, (band(hum, 200, 2600), 0, 0.22)), 0.7, 0.15, 5000)
 
 
+def narrator(voice):
+    """No machine: the narrator stands outside the world."""
+    return even(voice)
+
+
 SAINTS = {
     # name: (voice at ElevenLabs, manner, machine)
     "kiln": ("pNInz6obpgDQGcFmaJgB", "[commanding] [deep voice]", kiln),
@@ -207,6 +215,8 @@ SAINTS = {
     "tempest": ("FGY2WhTYpPnrIDTdsKH5", "[frantic] [fast]", tempest),
     "toll": ("DCOSBwCoQcrLth8OVv5v", "[solemn] [slow]", toll),
     "brood": ("w2CTE3MYza6FgBnETYNT", "[motherly] [fierce]", brood),
+    # The same as in the opening.
+    "narrator": ("3YzGaTGef0x5PLEK9yGq", "[deep voice] [commanding]", narrator),
 }
 
 
@@ -221,6 +231,10 @@ def lines():
         for moment, texts in re.findall(r'"(\w+)": (\[.*\]),', part):
             for number, text in enumerate(json.loads(texts), 1):
                 yield f"{constant.lower()}_{moment}_{number}", constant.lower(), moment, text
+    source = (ROOT / "game/campaign/campaign.gd").read_text(encoding="utf-8")
+    source = re.search(r"^const LINES := \{\n(.*?)^\}", source, flags=re.M | re.S)[1]
+    for name, speaker, text in re.findall(r'^\t"(\w+)": \["(\w+)", "(.*)"\],', source, flags=re.M):
+        yield name, speaker, "story", text
 
 
 def spoken(saint, moment, text):
@@ -254,7 +268,7 @@ def record(saint, moment, text):
     return path
 
 
-def make(name, saint, path):
+def make(name, saint, moment, path):
     # The same noise in every run.
     sounds.random = np.random.default_rng(7)
     voice = ffmpeg(["-i", str(path)])
@@ -270,7 +284,7 @@ def make(name, saint, path):
     signal *= 10 ** ((LEVEL - loudness(signal)) / 20)
     # Rounds off the few peaks that would be too loud.
     signal = np.where(np.abs(signal) > 0.6, np.sign(signal) * (0.6 + 0.35 * np.tanh((np.abs(signal) - 0.6) / 0.35)), signal)
-    target = OUT / f"{name}.ogg"
+    target = (CAMPAIGN if moment == "story" else OUT) / f"{name}.ogg"
     command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
                "-c:a", "libvorbis", "-q:a", "3", "-bitexact", str(target)]
     subprocess.run(command, input=signal.astype("<f4").tobytes(), check=True)
@@ -284,7 +298,8 @@ if __name__ == "__main__":
         sys.exit("No line has this name.")
     CLEAN.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
+    CAMPAIGN.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as pool:
         clean = list(pool.map(lambda line: record(*line[1:]), todo))
-    for (name, saint, _, _), path in zip(todo, clean):
-        make(name, saint, path)
+    for (name, saint, moment, _), path in zip(todo, clean):
+        make(name, saint, moment, path)

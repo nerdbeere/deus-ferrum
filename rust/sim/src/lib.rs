@@ -18,6 +18,7 @@ mod hero;
 mod kinds;
 mod map;
 pub mod maps;
+mod mission;
 mod movement;
 mod paragon;
 mod progress;
@@ -51,6 +52,7 @@ pub use hero::{
 pub use kinds::*;
 pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;
+pub use mission::{Gift, Gifts, Mission, MissionId, MissionView};
 pub use progress::{MAX_LEVEL, MAX_RANKS, Progress, ULTIMATE_LEVELS};
 pub use sleeper::{SLEEPER_RADIUS, SleeperView};
 pub use stats::{ARMY, ATTACK, DRONES, PARTS, Tally, withstands_abilities};

@@ -12,7 +12,7 @@ use hb_net::{
     Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, Kind, Map, MapId, Mode, Skill};
+use hb_sim::{Command, Gifts, Kind, Map, MapId, Mission, MissionId, Mode, Skill};
 use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -345,6 +345,7 @@ impl Session {
             "is_host": lobby.host == state.me,
             "code": state.code.as_str(),
             "is_alone": self.is_alone,
+            "mission": lobby.mission.map_or(-1, |mission| mission.id as i64),
             "is_open": lobby.is_open,
             "can_start": has(0) && has(1),
             "slots": slots,
@@ -430,6 +431,18 @@ impl Session {
     #[func]
     fn set_repair_pads(&self, on: bool) {
         self.change(LobbyChange::RepairPads(on));
+    }
+
+    /// Prepare a mission of the campaign. `gifts` has one bit for each gift.
+    #[func]
+    fn set_mission(&self, mission: i64, gifts: i64) {
+        let id = match mission {
+            0 => MissionId::Ford,
+            1 => MissionId::Night,
+            _ => MissionId::Foundry,
+        };
+        let gifts = Gifts(gifts as u8);
+        self.change(LobbyChange::Mission(Mission { id, gifts }));
     }
 
     #[func]

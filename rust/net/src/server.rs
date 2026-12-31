@@ -245,6 +245,7 @@ impl Hall {
                 host: u32::MAX,
                 is_playing: false,
                 is_open,
+                mission: None,
             },
             game: None,
         }
@@ -648,6 +649,29 @@ impl Hall {
             LobbyChange::Open(on) if is_host => self.lobby.is_open = on,
             LobbyChange::RepairPads(on) if is_host => self.lobby.rules.repair_pads = on,
             LobbyChange::StartLevel(level) if is_host => self.lobby.rules.start_level = level,
+            // Rooms on the internet are for people.
+            LobbyChange::Mission(mission)
+                if is_host && self.info.is_none() && self.clients.len() == 1 =>
+            {
+                let setup = mission.setup();
+                self.lobby.mode = setup.mode;
+                self.lobby.map = setup.map;
+                self.lobby.fog = setup.fog;
+                self.lobby.rules = setup.rules;
+                self.lobby.mission = setup.mission;
+                self.lobby.slots.retain(|slot| slot.client == Some(from));
+                for slot in &mut self.lobby.slots {
+                    slot.team = 0;
+                    slot.commander = Kind::Kiln;
+                }
+                self.lobby.slots.push(Slot {
+                    name: format!("{:?}", mission.id.enemy()),
+                    team: 1,
+                    commander: mission.id.enemy(),
+                    client: None,
+                    skill: Skill::default(),
+                });
+            }
             LobbyChange::AddBot { team, skill } if is_host && has_room(team) => {
                 // Whichever is played least so far, for variety.
                 let slots = &self.lobby.slots;
@@ -703,6 +727,7 @@ impl Hall {
             map: self.lobby.map,
             fog: self.lobby.fog,
             rules: self.lobby.rules,
+            mission: self.lobby.mission,
             seats: slots
                 .iter()
                 .map(|slot| Seat {

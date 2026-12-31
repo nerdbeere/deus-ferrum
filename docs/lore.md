@@ -2,7 +2,7 @@
 
 What happened in this world, and who fights over what is left. [identity.md](identity.md) has the short version, the names and the look. [AGENTS.md](../AGENTS.md) has the style for every text that players see.
 
-This repository is public. Do not write secrets of a later story here.
+This repository is public. Secrets of a later story do not belong here. They are in [campaign.md](campaign.md), which warns its readers.
 
 ## What happened
 

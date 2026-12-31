@@ -20,6 +20,9 @@ const VOLUMES := { "gun": 0.4, "explosion_big": 0.9, "judgement": 1.0, "eruption
 const LOUD: Array[String] = ["explosion_big", "judgement", "eruption"]
 ## A battle fades from the background within this many seconds.
 const WAR_FADE := 5.0
+## The music while somebody speaks, and how fast it gets there.
+const DUCKED := 0.35
+const DUCK_SECONDS := 0.4
 
 static var _self: Sounds
 
@@ -39,6 +42,8 @@ var _speaker := AudioStreamPlayer.new()
 var _music: Array[AudioStreamPlayer] = []
 var _listener := AudioListener3D.new()
 var _track := ""
+var _is_ducked := false
+var _duck := 1.0
 var _last := {}
 
 
@@ -106,6 +111,10 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	var duck := DUCKED if _is_ducked else 1.0
+	if _duck != duck:
+		_duck = move_toward(_duck, duck, delta / DUCK_SECONDS)
+		apply_volumes()
 	for i in 2:
 		var player := _music[i]
 		var wanted := 1.0 if player.stream and _track != "" and player.stream == MUSIC[_track] else 0.0
@@ -150,7 +159,8 @@ static func apply_volumes() -> void:
 		return
 	AudioServer.set_bus_volume_linear(0, _curve(Settings.read("sound/master")))
 	for bus: String in BUSES:
-		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), _curve(Settings.read(BUSES[bus])))
+		var volume := _curve(Settings.read(BUSES[bus]))
+		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), volume * (_self._duck if bus == "Music" else 1.0))
 
 
 ## Ears hear ratios: half of the way on a slider should sound half as loud.
@@ -213,6 +223,12 @@ func _free_voice(rank: Rank) -> int:
 static func play_commander(kind: int, what: String, place: Vector3, is_own: bool) -> void:
 	var name: String = Commanders.of(kind).name.to_lower()
 	play_at("%s_%s" % [name, what], place, 1.0 if is_own else 0.75, Rank.COMMANDER)
+
+
+## Quieter music while somebody speaks.
+static func duck(on: bool) -> void:
+	if _self:
+		_self._is_ducked = on
 
 
 ## Fade over to another piece; empty for silence.

@@ -18,6 +18,7 @@ fn game(mode: Mode, is_bot: bool) -> Match {
         map: MapId::OneLane,
         fog: false,
         rules: Default::default(),
+        mission: None,
         seats: vec![seat(0), seat(1)],
     });
     game.apply(0, Command::AutoAttack(true));
@@ -175,6 +176,7 @@ fn everyone_starts_with_cold_works_and_nothing_can_be_built() {
             map,
             fog: false,
             rules: Default::default(),
+            mission: None,
             seats: (0..10).map(seat).collect(),
         });
         run(&mut game, 0.1);

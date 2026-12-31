@@ -133,7 +133,9 @@ func _ready() -> void:
 	_broken = [sim.is_broken(0), sim.is_broken(1)]
 	_kills = sim.kills()
 	_ultimate_wait = sim.cooldown(ULTIMATE)
-	if sim.has_cores():
+	if sim.mission() >= 0:
+		Sounds.play("horn")
+	elif sim.has_cores():
 		_hud.announce("Burn, and be counted", "Break the bastions, then the enemy Core." if _guarded[1] else "Destroy the enemy Core. Protect your own.", "horn")
 	# After the horn.
 	_speak("begin", 2.5)
@@ -198,6 +200,7 @@ func _after_tick() -> void:
 	Sounds.hear(sim.heard(), _camera.focus, sim.unit_position(sim.commander(), 1.0) if is_alive else Vector3.INF)
 	_listen_to_body()
 	_report_changes()
+	_hud.watch()
 
 
 ## The last word is about the result, which the interface shows.

@@ -4,6 +4,10 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Eine Kampagne zum Ausprobieren:** Der erste Akt von „Die letzte Glut“ hat drei Missionen: eine Schlacht auf der Lane, eine Verteidigung mit Geschütztürmen und einen Krieg der Armeen. Die Heiligen sprechen während der Missionen. Nach jedem Sieg wählst du eine Gabe für Kiln. Die Kampagne ist ein Experiment. Du schaltest sie in den Einstellungen unter „Experimente“ ein.
+
 ## 0.9.1 (31. Dezember 2026)
 
 ### Neu

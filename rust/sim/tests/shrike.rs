@@ -175,6 +175,7 @@ fn bots_play_it_and_use_everything() {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
+        mission: None,
         seats: seats.collect(),
     });
     let mut used = [false; 4];

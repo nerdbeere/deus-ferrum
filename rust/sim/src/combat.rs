@@ -8,6 +8,7 @@ use crate::economy::WRECK_SECONDS;
 use crate::grid::Grid;
 use crate::hero::{Ability, ERUPTION_AGAINST_WAVES};
 use crate::kinds::*;
+use crate::mission::{self, Gift};
 use crate::paragon::Fallen;
 use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
@@ -910,6 +911,10 @@ impl World {
         if cause.part == ARMY && self.bodies[i].kind.is_mobile() {
             power *= self.steel[team as usize];
         }
+        if cause.part == ARMY {
+            let gifts = self.teams[team as usize].gifts;
+            power *= gifts.factor(Gift::Obedience, mission::DAMAGE);
+        }
         let mut jumps = 0;
         let (velocity, gravity, life, look) = match weapon.flight {
             Flight::Beam => {
@@ -1244,7 +1249,9 @@ impl World {
                 }
                 let owner = &mut self.players[body.owner as usize];
                 let minutes = self.tick as f32 * DT / 60.0;
-                let seconds = (6.0 + 1.5 * minutes).min(40.0);
+                let gifts = self.teams[body.team as usize].gifts;
+                let seconds =
+                    (6.0 + 1.5 * minutes).min(40.0) * gifts.factor(Gift::Undying, mission::RESPAWN);
                 owner.respawn = Some(self.tick + (seconds * TICK_RATE as f32) as u32);
             }
             if body.kind == Kind::Core && self.winner.is_none() {

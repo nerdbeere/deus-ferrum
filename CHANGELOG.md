@@ -4,6 +4,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **A campaign to try out:** the first act of "The Last Ember" has three missions: a lane battle, a defense with turrets, and a war of armies. The saints speak during the missions. After each victory, you choose a gift for Kiln. The campaign is an experiment. You can switch it on in the settings under "Experiments".
+
 ## 0.9.1 (31 December 2026)
 
 ### New

@@ -1,7 +1,7 @@
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
 use hb_net::{Playout, Room, Start, connect};
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, DT, Kind, Mode, Skill};
+use hb_sim::{Command, DT, Gifts, Kind, Mission, MissionId, Mode, Skill};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -132,6 +132,27 @@ fn two_players_meet_and_play() {
     host.watch(|known, _| known.now.tick > tick + 30);
     host.change(LobbyChange::BackToLobby);
     host.lobby(|lobby| !lobby.is_playing);
+}
+
+#[test]
+fn a_mission_starts_with_its_own_rules() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut host = Player::join(&server, "Host");
+    let mission = Mission {
+        id: MissionId::Night,
+        gifts: Gifts(1),
+    };
+    host.change(LobbyChange::Commander {
+        slot: 0,
+        commander: Kind::Toll,
+    });
+    host.change(LobbyChange::Mission(mission));
+    host.lobby(|lobby| lobby.mission == Some(mission));
+    host.change(LobbyChange::Start);
+    let start = host.start();
+    assert_eq!(start.setup, mission.setup());
+    assert_eq!(start.names, ["Host", "Brood"]);
+    host.watch(|known, me| known.now.mission.is_some() && me.commander.is_some());
 }
 
 #[test]

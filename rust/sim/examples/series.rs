@@ -43,6 +43,7 @@ fn play(kinds: [Kind; 2], skills: [Skill; 2], round: u32) -> Outcome {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
+        mission: None,
         seats: seats.to_vec(),
     });
     for player in 0..2 {
@@ -99,6 +100,7 @@ fn play_rich(kind: Kind, round: u32, share: f32) -> (bool, u32) {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
+        mission: None,
         seats: seats.to_vec(),
     });
     // Bots replace the first order at once. Units in the way change all that follows.
@@ -235,6 +237,7 @@ fn play_teams(count: u32) {
                         map: MapId::TwoLanes,
                         fog: true,
                         rules: Default::default(),
+                        mission: None,
                         seats: seats.collect(),
                     });
                     while game.winner().is_none() && game.world.tick() < 35 * 60 * 30 {

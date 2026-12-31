@@ -134,6 +134,7 @@ fn bots_play_it_and_the_raised_march_on() {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
+        mission: None,
         seats: seats.collect(),
     });
     let mut used = [false; 4];
