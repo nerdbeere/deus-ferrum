@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.12.0 (31 December 2026)
+
 ### New
 
 - **Attacks of commanders that you can see and feel:** each commander winds up visibly, and the barrel flashes. Each has its own shot, which is larger and faster than before. A hit bursts in the color of the commander, with sparks and its own sound.

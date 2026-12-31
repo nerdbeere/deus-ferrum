@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.12.0 (31. Dezember 2026)
+
 ### Neu
 
 - **Angriffe von Kommandanten, die du siehst und spürst:** jeder Kommandant holt sichtbar aus, und die Mündung blitzt. Jeder hat seinen eigenen Schuss, größer und schneller als bisher. Ein Treffer zerspringt in der Farbe des Kommandanten, mit Funken und eigenem Klang.
