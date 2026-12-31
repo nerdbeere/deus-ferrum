@@ -4,7 +4,7 @@ Dark, epic and industrial: low brass, war drums, anvils, bells and a choir witho
 
 | File in `game/audio` | Where | Length |
 |---|---|---|
-| `overture.ogg` | Under the narrator when the game starts | 18.5 s |
+| `overture.ogg` | Under the narrator when the game starts | 22.5 s |
 | `hymn.ogg` | Menu, repeats | 114.5 s |
 | `battle.ogg` | Match, repeats. The website uses it for the trailer | 157.1 s, 72 bars at 110 bpm |
 
@@ -23,7 +23,7 @@ Then the game needs a different plan within 60 days. The source code of the game
 
 Never use the name of an artist, a song or an album in a prompt. The terms forbid it. All prompts start with: "Dark epic orchestral industrial score in D minor, crisp modern cinematic production".
 
-- **Overture:** the great hits must come at 4.2, 8.3 and 12.3 seconds. The voice starts at `VOICE_STARTS` in `game/ui/splash.gd`, so that each hit leads into a line. If the hits move, change `VOICE_STARTS` and `CUES`.
+- **Overture:** the great hits come at 4.2, 8.3, 12.3 and 16.3 seconds, and each brings a new picture. The second bar is there twice. If the hits move, change the times in `STORY` in `game/ui/splash.gd`.
 - **Menu:** begins and ends quietly. The last 3 seconds fade into the first 3.
 - **Battle:** steady, without a finale or a melody that draws attention. Cut it after a whole number of bars.
 - **Loudness:** -15 LUFS for the overture, -16 for the menu and -18 for the match.

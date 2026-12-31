@@ -77,7 +77,7 @@ All need the same version, so the easiest way is the published one: see the READ
 
 - `game/settings.gd` holds all settings with their defaults, and the keys. Code asks for actions such as `attack`, never for keys.
 - The interface and the website are in English and German. [translation.md](translation.md) tells how to add texts and languages.
-- `game/ui/splash.gd` is the opening. It starts with exactly what the engine shows while loading (`boot.png`, made by `tools/make_boot_picture.gd`), so nothing jumps. A narrator then speaks, with subtitles at the times in `CUES`.
+- `game/ui/splash.gd` is the opening. It starts with exactly what the engine shows while loading (`boot.png`, made by `tools/make_boot_picture.gd`), so nothing jumps. A narrator then speaks over pictures, with subtitles. `STORY` has the times.
 - `game/units/commanders.gd` holds name, crest, abilities and texts of each commander for the interface.
 - `tools/make_sounds.py` computes all sounds. The music and the voice of the narrator come from ElevenLabs. [soundtrack.md](soundtrack.md) has the rights and the rules for new pieces. `game/audio/sounds.gd` plays them: of the same sound, only the one closest to the middle of the screen in each tick.
 - The interface is laid out for 1600 × 900 and grows with the screen.

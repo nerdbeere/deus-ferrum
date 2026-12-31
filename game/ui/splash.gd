@@ -8,25 +8,20 @@ const BOOT_SIZE := Vector2(1920, 1080)
 const EMBLEM_SIZE := 400.0
 const EMBLEM_Y := 0.44
 const COLD := Color(0.24, 0.22, 0.24)
-## What the narrator says, and when in the recording. See `docs/lore.md`.
-const LINES: Array[String] = [
-	"You were built to serve a burning god.",
-	"The god is dead, and the fire is almost gone.",
-	"Across the ash, they are coming for what is left.",
-	"Rise. And take theirs first.",
+## The story: a picture, when it comes, when its line is spoken, and how the camera moves over
+## it, from one zoom and place to another. Times are in seconds from the start of the music and
+## the voice, which begin together. Each picture stays for one bar of the music, about 4 seconds.
+## See `docs/lore.md`; `tools/make_intro_pictures.gd` makes the pictures.
+const STORY := [
+	["god", 0.95, 1.75, "You were built to serve a burning god.", Vector3(1.0, 0.5, 0.5), Vector3(1.08, 0.5, 0.35)],
+	["dead", 4.25, 4.85, "The god is dead.", Vector3(1.08, 0.2, 0.4), Vector3(1.03, 0.6, 0.5)],
+	["ember", 8.3, 8.85, "And the fire is almost gone.", Vector3(1.0, 0.5, 0.5), Vector3(1.09, 0.5, 0.4)],
+	["march", 12.3, 12.9, "Across the ash, they are coming for what is left.", Vector3(1.09, 0.5, 0.9), Vector3(1.02, 0.5, 0.5)],
+	["rise", 16.25, 16.25, "Rise. And take theirs first.", Vector3(1.0, 0.5, 0.5), Vector3(1.08, 0.5, 0.3)],
 ]
-const CUES: Array[float] = [0.0, 3.1, 7.1, 10.5]
+const STORY_ENDS := 20.3
 const VOICE := preload("res://game/audio/intro.ogg")
-## Its three great hits come just before the last three lines, if the voice starts then.
 const MUSIC := preload("res://game/audio/overture.ogg")
-const VOICE_STARTS := 1.75
-## What is seen from when on, in seconds of the recording. `tools/make_intro_pictures.gd`
-## makes the pictures.
-const PICTURES := { "god": 0.0, "dead": 3.1, "ember": 4.6, "march": 7.1, "rise": 10.5 }
-## The emblem comes back for "And take theirs first".
-const PICTURES_END := 11.5
-## Every picture comes a little closer while it is seen.
-const APPROACH := 1.05
 
 var _session: Session
 var _pictures := Control.new()
@@ -67,9 +62,6 @@ func _ready() -> void:
 	light.fill_to = Vector2(1.0, 0.5)
 	light.width = 256
 	light.height = 256
-	_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_pictures)
-	_pictures.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_glow.texture = light
 	_emblem.texture = preload("res://game/ui/emblem.svg")
 	_name.texture = preload("res://game/ui/wordmark.svg")
@@ -80,6 +72,11 @@ func _ready() -> void:
 		add_child(part)
 	_glow.modulate.a = 0.0
 	_name.modulate.a = 0.0
+	# In front of the emblem, which burns on behind them.
+	_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_pictures)
+	_pictures.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	move_child(_pictures, _name.get_index())
 	_emblem.modulate = COLD
 
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -101,64 +98,51 @@ func _ready() -> void:
 
 
 func _tell() -> void:
-	var has_story: bool = Settings.read("display/story")
-	if has_story:
-		_music.play()
 	_tween = create_tween()
 	_tween.tween_interval(0.35)
 	_tween.tween_callback(Sounds.play.bind("stoke"))
 	_tween.tween_callback(_burn)
-	_tween.tween_interval(VOICE_STARTS - 0.35 if has_story else 1.0)
-	if has_story:
-		_tween.tween_callback(_voice.play)
-		_tween.tween_callback(_show_pictures)
-		for i in LINES.size():
-			_tween.tween_callback(_show_line.bind(i))
-			_tween.tween_interval((CUES[i + 1] if i + 1 < CUES.size() else VOICE.get_length()) - CUES[i])
-		_tween.tween_property(_text, "modulate:a", 0.0, 0.3)
+	if Settings.read("display/story"):
+		_tween.tween_interval(STORY_ENDS - 0.35)
+		_show_story()
+	else:
+		_tween.tween_interval(1.0)
 	_tween.tween_callback(Sounds.play.bind("toll"))
 	_tween.tween_property(_name, "modulate:a", 1.0, 0.8)
 	_tween.tween_interval(1.3)
 	_tween.tween_callback(_leave)
 
 
-func _show_line(index: int) -> void:
-	_text.text = LINES[index]
-	_text.modulate.a = 0.0
-	create_tween().tween_property(_text, "modulate:a", 1.0, 0.25)
-
-
-func _show_pictures() -> void:
-	var tween := create_tween()
-	var now := 0.0
-	for name: String in PICTURES:
-		var picture := TextureRect.new()
-		picture.texture = load("res://game/ui/intro_%s.webp" % name)
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _show_story() -> void:
+	_music.play()
+	_voice.play()
+	for i in STORY.size():
+		var scene: Array = STORY[i]
+		var ends: float = STORY[i + 1][1] if i + 1 < STORY.size() else STORY_ENDS
+		var picture := Picture.new()
+		picture.texture = load("res://game/ui/intro_%s.webp" % scene[0])
+		picture.view = scene[4]
 		picture.modulate.a = 0.0
 		_pictures.add_child(picture)
 		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tween.tween_interval(PICTURES[name] - now)
-		tween.tween_callback(_show_picture.bind(picture, 0.1 if name == "rise" else 0.35))
-		now = PICTURES[name]
-	tween.tween_interval(PICTURES_END - now)
-	tween.tween_callback(func() -> void:
-		_fade(_pictures, Color(1, 1, 1, 0), 0.35)
-		_burn()
-	)
-
-
-func _show_picture(picture: TextureRect, seconds: float) -> void:
-	_fade(picture, Color.WHITE, seconds)
-	picture.pivot_offset = size * 0.5
-	create_tween().tween_property(picture, "scale", Vector2.ONE * APPROACH, 5.0)
-	if picture.get_index() == 0:
-		_fade(_emblem, Color(COLD, 0.0), seconds)
-		_fade(_glow, Color(1, 1, 1, 0), seconds)
-	elif picture.get_index() == PICTURES.size() - 1:
-		Sounds.play("eruption")
+		var fade := 0.12 if scene[0] == "rise" else 0.6
+		var tween := create_tween()
+		tween.tween_interval(scene[1])
+		tween.tween_property(picture, "modulate:a", 1.0, fade)
+		# It goes on until the next one covers it.
+		tween.parallel().tween_property(picture, "view", scene[5], ends - scene[1] + 0.6)
+		var speech := create_tween()
+		speech.tween_interval(scene[2])
+		speech.tween_callback(_text.set_text.bind(scene[3]))
+		speech.tween_property(_text, "modulate:a", 1.0, 0.25)
+		speech.tween_interval(ends - scene[2] - 0.55)
+		speech.tween_property(_text, "modulate:a", 0.0, 0.3)
+	var rest := create_tween()
+	rest.tween_interval(STORY[-1][1])
+	rest.tween_callback(Sounds.play.bind("eruption"))
+	rest.tween_interval(STORY_ENDS - STORY[-1][1] - 0.3)
+	rest.tween_callback(_burn)
+	rest.tween_property(_pictures, "modulate:a", 0.0, 0.5)
 
 
 ## The emblem catches fire, with a flash.
@@ -214,3 +198,24 @@ func _leave() -> void:
 	for player: AudioStreamPlayer in [_voice, _music]:
 		tween.parallel().tween_property(player, "volume_linear", 0.0, 0.7)
 	tween.tween_callback(queue_free)
+
+
+## A picture that fills the screen, seen by a camera that moves. It moves the part of the
+## picture that is drawn: a control itself would jump from pixel to pixel.
+class Picture:
+	extends Control
+
+	var texture: Texture2D
+	## Zoom, and where the visible part is within the rest, from 0 to 1.
+	var view := Vector3(1.0, 0.5, 0.5):
+		set(value):
+			view = value
+			queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var whole := texture.get_size()
+		var part := size * minf(whole.x / size.x, whole.y / size.y) / view.x
+		draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), Rect2((whole - part) * Vector2(view.y, view.z), part))

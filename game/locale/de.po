@@ -313,8 +313,11 @@ msgstr "Der Schläfer zieht gegen uns"
 msgid "You were built to serve a burning god."
 msgstr "Du wurdest gebaut, um einem brennenden Gott zu dienen."
 
-msgid "The god is dead, and the fire is almost gone."
-msgstr "Der Gott ist tot, und das Feuer ist fast erloschen."
+msgid "The god is dead."
+msgstr "Der Gott ist tot."
+
+msgid "And the fire is almost gone."
+msgstr "Und das Feuer ist fast erloschen."
 
 msgid "Across the ash, they are coming for what is left."
 msgstr "Über die Asche kommen sie, um den Rest zu holen."

@@ -79,17 +79,17 @@ Each of them walked into the dying furnace. Each came out with an ember and with
 The narrator speaks this when the game starts. It must not answer anything from "What nobody knows".
 
 > You were built to serve a burning god.
-> The god is dead, and the fire is almost gone.
+> The god is dead. And the fire is almost gone.
 > Across the ash, they are coming for what is left.
 > Rise. And take theirs first.
 
 The voice is English in every language. The subtitles are translated:
 
 > Du wurdest gebaut, um einem brennenden Gott zu dienen.
-> Der Gott ist tot, und das Feuer ist fast erloschen.
+> Der Gott ist tot. Und das Feuer ist fast erloschen.
 > Über die Asche kommen sie, um den Rest zu holen.
 > Erhebe dich. Und nimm dir ihres zuerst.
 
-The recording is `game/audio/intro.ogg`. It comes from ElevenLabs: model `eleven_v4`, voice "Atlas - Deep, Gravelly Narrator" (`3YzGaTGef0x5PLEK9yGq`), with `[deep voice] [commanding]` before the text and `[pause]` between the lines. It has no echo. If you make a new recording, change `CUES` and `PICTURES` in `game/ui/splash.gd` to the new times.
+The recording is `game/audio/intro.ogg`. It comes from ElevenLabs: model `eleven_v4`, voice "Atlas - Deep, Gravelly Narrator" (`3YzGaTGef0x5PLEK9yGq`), with `[deep voice] [commanding]` before the text and `[pause]` between the lines. It has no echo. The file contains long pauses, so that each line has its own bar of the music. If you make a new recording, change the times in `STORY` in `game/ui/splash.gd`.
 
 `tools/make_intro_pictures.gd` makes the pictures from the models of the game. The halo of thorns is in each of them: burning, fallen, around the last ember, behind the enemy and behind the one who rises.

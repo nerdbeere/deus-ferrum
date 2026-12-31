@@ -3,7 +3,8 @@ extends SceneTree
 ##   godot --path . --script tools/make_intro_pictures.gd
 ## Each one is built around the halo of thorns from the emblem. They go to `game/ui`.
 
-const SIZE := Vector2i(1920, 1080)
+## Larger than most screens, because the opening moves closer.
+const SIZE := Vector2i(2560, 1440)
 const BRASS := Color(0.66, 0.42, 0.15)
 const COLD_BRASS := Color(0.24, 0.19, 0.15)
 const ASH := Color(0.10, 0.09, 0.10)
