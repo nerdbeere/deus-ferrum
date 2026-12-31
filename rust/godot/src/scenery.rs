@@ -1,17 +1,19 @@
-//! Where burnt trees, stones and ruins stand. Purely decorative: trees only grow where units cannot
-//! walk anyway, everything on open ground is small enough to step over.
+//! Where scrap, stones and dead foundries stand. Purely decorative: scrap only lies where units
+//! cannot walk anyway, everything on open ground is small enough to step over.
 
 use hb_sim::glam::Vec2;
 use hb_sim::maps::{Layout, SANCTUARY_RADIUS, WATER_LEVEL, noise};
 use hb_sim::{Ground, MARGIN};
 
-pub const PINE: usize = 0;
-pub const OAK: usize = 1;
-pub const BUSH: usize = 2;
+use crate::terrain::melt;
+
+pub const PIPE: usize = 0;
+pub const GIRDER: usize = 1;
+pub const CABLE: usize = 2;
 pub const TUFT: usize = 3;
 pub const STONE: usize = 4;
 pub const CRYSTAL: usize = 5;
-pub const RUIN: usize = 6;
+pub const WORKS: usize = 6;
 pub const KINDS: usize = 7;
 
 const STEP: f32 = 2.1;
@@ -31,10 +33,13 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             let dice = |k: f32| noise(cell + Vec2::new(k * 17.3, k * 5.9));
             let p = cell + Vec2::new(dice(1.0), dice(2.0)) * STEP * 0.9;
             let height = ground.height(p);
-            if height < WATER_LEVEL + 0.35 || sleepers.iter().any(|at| p.distance(*at) < 12.0) {
+            let land = layout.landscape(p);
+            if height < WATER_LEVEL + 0.35
+                || melt(&land, p) > -0.8
+                || sleepers.iter().any(|at| p.distance(*at) < 12.0)
+            {
                 continue;
             }
-            let land = layout.landscape(p);
             let chance = dice(3.0);
             let slope = |d: Vec2| (ground.height(p + d) - height).abs();
             let is_flat = slope(Vec2::X).max(slope(Vec2::Y)) < 0.7;
@@ -51,28 +56,25 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
                 continue;
             } else if land.forest > 0.4 {
                 if chance < 0.05 && hides_nobody {
-                    RUIN
+                    WORKS
                 } else if chance < 0.62 {
-                    PINE
+                    PIPE
                 } else if chance < 0.8 {
-                    OAK
+                    GIRDER
                 } else {
-                    BUSH
+                    CABLE
                 }
             } else if land.cliff > 0.0 {
                 match chance {
                     c if near_choke && height < 3.0 && c < 0.3 => CRYSTAL,
-                    c if height > 5.0 && is_flat && hides_nobody && c < 0.08 => RUIN,
-                    c if height > 5.0 && is_flat && c < 0.34 => PINE,
-                    c if height > 5.0 && is_flat && c < 0.42 => OAK,
-                    c if height > 5.0 && is_flat && c < 0.6 => BUSH,
+                    c if height > 5.0 && is_flat && hides_nobody && c < 0.032 => WORKS,
                     _ => continue,
                 }
             } else if land.shore > 0.5 {
                 match chance {
-                    c if land.shore < 6.0 && hides_nobody && c < 0.03 => RUIN,
-                    c if land.shore < 6.0 && c < 0.16 => OAK,
-                    c if land.shore < 6.0 && c < 0.24 => PINE,
+                    c if land.shore < 6.0 && hides_nobody && c < 0.02 => WORKS,
+                    c if land.shore < 6.0 && c < 0.16 => GIRDER,
+                    c if land.shore < 6.0 && c < 0.24 => PIPE,
                     c if c < 0.29 => STONE,
                     _ => continue,
                 }
@@ -84,12 +86,19 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
                     c if by_the_water && c < 0.6 => TUFT,
                     c if c < 0.24 => TUFT,
                     c if c < 0.25 => STONE,
-                    c if c > 0.993 => BUSH,
                     _ => continue,
                 }
             };
-            let size = 0.75 + dice(4.0) * 0.6;
-            let (sin, cos) = (dice(5.0) * std::f32::consts::TAU).sin_cos();
+            let size = match kind {
+                WORKS => 1.25 + dice(4.0) * 0.3,
+                _ => 0.75 + dice(4.0) * 0.6,
+            };
+            // The glowing side of a foundry faces the camera, more or less.
+            let turn = match kind {
+                WORKS => (dice(5.0) - 0.5) * 1.2,
+                _ => dice(5.0) * std::f32::consts::TAU,
+            };
+            let (sin, cos) = turn.sin_cos();
             let tint = 0.82 + dice(6.0) * 0.36;
             let warm = dice(7.0) * 0.14;
             out[kind].extend_from_slice(&[

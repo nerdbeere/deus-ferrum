@@ -75,16 +75,18 @@ The map is what the fire left behind. Every part of it also tells the player som
 
 | Place | Look | Meaning |
 |---|---|---|
-| Open ground | Black ash, cracked open here and there | Free to walk; the cracks are only decoration |
+| Open ground | The crust: matt plates of cold slag, still warm below in a few places | Free to walk; the gaps are only decoration |
 | Roads | Trodden bone dust | The way between the Cores |
-| Sanctuary | Worn slabs, brass and a broken halo above the tar | Heals its own and burns enemies, up to the ring of brass |
-| Water | Tar with a smouldering shore | Stops units, not shots |
-| Forest | Charred trees and thorns | Stops units and shots |
-| Cliffs | Gray rock with abandoned chapels, a light still on | Stop units and shots |
+| Sanctuary | Worn slabs, brass and a broken halo above the melt | Heals its own and burns enemies, up to the ring of brass |
+| Melt | Liquid metal that flows slowly, brightest at the shore, below the broken edge of the crust | Stops units, not shots |
+| Thickets | Tangles of torn pipes, girders and cable | Stop units and shots |
+| Rocks | Black slag glass that burst through the crust, with dead foundries between the blades | Stop units and shots |
 | Chokes | Ember crystals | Worth fighting for |
 | Core | Reliquary with spires in the team color | Defend it |
 
-Cracks never run across roads, bases or shores, so that they are not mistaken for a border or an attack.
+Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
+
+Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
 
 ## Type
 

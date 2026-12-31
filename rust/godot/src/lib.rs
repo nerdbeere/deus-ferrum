@@ -1,5 +1,6 @@
 //! Exposes the simulation to Godot. Map (x, y) is Godot (x, z).
 
+mod patterns;
 mod scenery;
 mod session;
 mod snapshot;
@@ -178,11 +179,11 @@ impl GameSim {
     const COMMANDER_SHOT: i64 = snapshot::COMMANDER_SHOT as i64;
 
     #[constant]
-    const PINE: i64 = scenery::PINE as i64;
+    const PIPE: i64 = scenery::PIPE as i64;
     #[constant]
-    const OAK: i64 = scenery::OAK as i64;
+    const GIRDER: i64 = scenery::GIRDER as i64;
     #[constant]
-    const BUSH: i64 = scenery::BUSH as i64;
+    const CABLE: i64 = scenery::CABLE as i64;
     #[constant]
     const TUFT: i64 = scenery::TUFT as i64;
     #[constant]
@@ -190,7 +191,7 @@ impl GameSim {
     #[constant]
     const CRYSTAL: i64 = scenery::CRYSTAL as i64;
     #[constant]
-    const RUIN: i64 = scenery::RUIN as i64;
+    const WORKS: i64 = scenery::WORKS as i64;
 
     /// Take over the latest tick. True if there was a new one.
     #[func]
@@ -489,6 +490,25 @@ impl GameSim {
             .flat_map(|height| height.to_le_bytes())
             .collect();
         PackedByteArray::from(bytes)
+    }
+
+    /// See `terrain::land_data`, in RGBAF format and as large as the heights.
+    #[func]
+    fn land_data(&self) -> PackedByteArray {
+        let layout = self.running.start.setup.map.layout();
+        PackedByteArray::from(terrain::land_data(layout, self.running.map.ground()))
+    }
+
+    /// See `patterns::plates`, in RGBA8 format.
+    #[func]
+    fn plates_data() -> PackedByteArray {
+        PackedByteArray::from(patterns::plates())
+    }
+
+    /// See `patterns::clouds`, in RGBA8 format.
+    #[func]
+    fn clouds_data() -> PackedByteArray {
+        PackedByteArray::from(patterns::clouds())
     }
 
     #[func]

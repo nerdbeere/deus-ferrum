@@ -90,6 +90,7 @@ func _ready() -> void:
 	_fog_texture = ImageTexture.create_from_image(_fog_image)
 	_scenery.build(sim, _fog_texture, Vector2(fog_size) * sim.map_size().x / fog_size.x)
 	_scenery.share_heights(_view.on_ground, sim)
+	_scenery.land.share(_view.units)
 	_places = _make_place_markers()
 
 	_hud.ability_clicked.connect(_aim)

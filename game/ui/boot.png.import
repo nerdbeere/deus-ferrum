@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mf44mpr4ngq1"
-valid=false
+path="res://.godot/imported/boot.png-d081583ff1517dae94fc5d7ea8b38412.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://game/ui/boot.png"
+dest_files=["res://.godot/imported/boot.png-d081583ff1517dae94fc5d7ea8b38412.ctex"]
 
 [params]
 

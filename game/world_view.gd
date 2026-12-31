@@ -22,12 +22,14 @@ var _icons: ShaderMaterial
 
 ## Materials that need the height of the terrain.
 var on_ground: Array[ShaderMaterial] = []
+## The one that catches the light of the melt.
+var units: ShaderMaterial
 
 
 func _ready() -> void:
-	var unit := _material(preload("res://game/shaders/unit.gdshader"))
+	units = _material(preload("res://game/shaders/unit.gdshader"))
 	for kind in UNIT_KINDS:
-		_add_layer(kind, UnitMeshes.build(kind), unit)
+		_add_layer(kind, UnitMeshes.build(kind), units)
 
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.88

@@ -13,6 +13,8 @@ shader_type spatial;
 //                  never glows
 // UV2:             hip height, stride
 
+#include "land.gdshaderinc"
+
 uniform float alpha = 1.0;
 uniform vec3 team_colors[3] : source_color;
 
@@ -160,6 +162,9 @@ void vertex() {
 	}
 	// Fired-up units and a hot commander glow at the seams.
 	glow += vec3(0.30, 0.07, 0.0) * heat * (paint == 0 ? 1.0 : 0.25);
+	// The melt lights up whoever stands at its shore, mostly from below.
+	vec2 at = MODEL_MATRIX[3].xz;
+	glow += (albedo * 1.6 + 0.02) * MELT_LIGHT * land_at(at).a * melt_flicker(at) * (1.2 - 0.6 * NORMAL.y);
 }
 
 void fragment() {

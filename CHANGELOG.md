@@ -4,6 +4,13 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New look
+
+- **The maps have a new look:** the ground is a crust of cold slag, broken into large plates. The mountains are black slag glass.
+- **The water is now molten metal.** It flows slowly and lights up the ground, the rocks and the units at its shore.
+- **Dead foundries replace the chapels and trees.** Look into the melt: old parts of the furnace lie there.
+- **Clear borders:** the melt begins where your units must stop. The edges of roads and bases are smooth.
+
 ### New
 
 - **German:** the game and the website are now also available in German. Both start in the language of your system. You can change it in the game under "Settings", and on the website in the menu.

@@ -1,9 +1,14 @@
 class_name SceneryView
 extends Node3D
-## Everything that does not move: terrain, tar, burnt trees, ruins and the main buildings.
+## Everything that does not move: the crust, the melt, slag glass, dead foundries and the main buildings.
 
 const CHAR := Color(0.15, 0.13, 0.135)
-const ASH := Color(0.33, 0.30, 0.30)
+const IRON := Color(0.235, 0.215, 0.225)
+const RUST := Color(0.31, 0.215, 0.175)
+const BRASS := Color(0.50, 0.35, 0.14)
+const HOT := Color(1.0, 0.42, 0.10)
+
+var land: Land
 
 var _fogged: Array[ShaderMaterial] = []
 var _ground: ShaderMaterial
@@ -12,47 +17,105 @@ var _sleeper: Node3D
 
 
 func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
-	var heights := _height_texture(sim)
-	var margin := sim.margin()
+	land = Land.new(sim)
 	var size := sim.map_size()
-	var area := Vector4(-margin, -margin, size.x + 2.0 * margin, size.y + 2.0 * margin)
 
 	_ground = ShaderMaterial.new()
 	_ground.shader = preload("res://game/shaders/terrain.gdshader")
+	_ground.set_shader_parameter("plates", Land.plates())
 	var terrain := ArrayMesh.new()
 	terrain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sim.terrain_arrays())
-	_add_mesh(terrain, _ground)
+	# Its shadows would show the triangles; the shader draws those of the rocks.
+	_add_mesh(terrain, _ground).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var water := ShaderMaterial.new()
-	water.shader = preload("res://game/shaders/water.gdshader")
+	var melt := ShaderMaterial.new()
+	melt.shader = preload("res://game/shaders/water.gdshader")
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(1500, 1300)
-	sea.subdivide_width = 250
-	sea.subdivide_depth = 216
-	var node := _add_mesh(sea, water)
-	node.position = Vector3(size.x * 0.5, sim.water_level(), size.y * 0.5)
+	var node := _add_mesh(sea, melt)
+	# A little lower than where the ground shows it, which is all that anybody can reach.
+	node.position = Vector3(size.x * 0.5, sim.water_level() - 0.05, size.y * 0.5)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var plants := ShaderMaterial.new()
 	plants.shader = preload("res://game/shaders/scenery.gdshader")
-	_add_scatter(sim.scenery(GameSim.PINE), _pine(), plants, true)
-	_add_scatter(sim.scenery(GameSim.OAK), _oak(), plants, true)
-	_add_scatter(sim.scenery(GameSim.BUSH), _bush(), plants, true)
+	_add_scatter(sim.scenery(GameSim.PIPE), _pipe(), plants, true)
+	_add_scatter(sim.scenery(GameSim.GIRDER), _girder(), plants, true)
+	_add_scatter(sim.scenery(GameSim.CABLE), _cable(), plants, true)
 	_add_scatter(sim.scenery(GameSim.TUFT), _tuft(), plants, false)
-	_add_scatter(sim.scenery(GameSim.STONE), _stone(), plants, true)
+	_add_scatter(sim.scenery(GameSim.STONE), _stone(), plants, false)
 	_add_scatter(sim.scenery(GameSim.CRYSTAL), _crystal(), plants, true)
-	_add_scatter(sim.scenery(GameSim.RUIN), _ruin(), plants, true)
+	var works: Array[ArrayMesh] = [_furnace(), _stacks(), _crane()]
+	var ruins := sim.scenery(GameSim.WORKS)
+	for kind in works.size():
+		# One after the other, so that neighbors differ.
+		var some := PackedFloat32Array()
+		for i in range(kind * 16, ruins.size(), works.size() * 16):
+			some.append_array(ruins.slice(i, i + 16))
+		_add_scatter(some, works[kind], plants, false)
 
-	_fogged = [_ground, plants]
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://game/shaders/glass.gdshader")
+	_add_mesh(SlagGlass.build(land, _places(ruins)), glass).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var relics := _always_lit()
+	relics.set_shader_parameter("melt_share", 0.7)
+	_add_mesh(Relics.build(land, sim.water_level()), relics).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_sparks(sim.water_level())
+
+	for material: ShaderMaterial in [_ground, melt]:
+		material.set_shader_parameter("clouds", Land.clouds())
+	for material: ShaderMaterial in [_ground, melt, glass, plants]:
+		land.share(material)
+	_fogged = [_ground, plants, glass]
 	for material: ShaderMaterial in _fogged:
 		material.set_shader_parameter("fog", fog)
 		material.set_shader_parameter("fog_extent", fog_extent)
-	set_heights(water, heights, area)
 	if sim.has_cores():
 		for side in 2:
 			_cores.append(_add_core(sim, side))
 			_add_sanctuary(sim, side)
 		_pave(sim)
+
+
+static func _places(buffer: PackedFloat32Array) -> PackedVector2Array:
+	var places := PackedVector2Array()
+	for i in range(0, buffer.size(), 16):
+		places.append(Vector2(buffer[i + 3], buffer[i + 11]))
+	return places
+
+
+## Over the pools and along the coast.
+func _add_sparks(level: float) -> void:
+	const COUNT := 420
+	var random := RandomNumberGenerator.new()
+	random.seed = 3
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 2.0
+	multimesh.mesh = quad
+	multimesh.instance_count = COUNT
+	var count := 0
+	for attempt in COUNT * 40:
+		var at := Vector2(random.randf_range(-20, land.size.x + 20), random.randf_range(-20, land.size.y + 20))
+		var depth := land.melt(at)
+		if depth < 0.3 or depth > 14.0:
+			continue
+		multimesh.set_instance_transform(count, Transform3D(Basis.IDENTITY, Vector3(at.x, level, at.y)))
+		multimesh.set_instance_custom_data(count, Color(random.randf_range(0.10, 0.24), random.randf(), random.randf_range(-1.5, 3.0), random.randf_range(0.07, 0.17)))
+		count += 1
+		if count == COUNT:
+			break
+	multimesh.visible_instance_count = count
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://game/shaders/spark.gdshader")
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multimesh
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 ## For shaders that include `ground.gdshaderinc`.
@@ -117,44 +180,55 @@ func _add_scatter(buffer: PackedFloat32Array, mesh: Mesh, material: Material, sh
 	add_child(node)
 
 
-## Charred trunk with what is left of its branches.
-static func _pine() -> ArrayMesh:
+## A pipe that was torn out of a wall, bent, with flanges and an open end.
+static func _pipe() -> ArrayMesh:
 	var mesh := LowPoly.new()
+	var foot := Vector3(0, -0.2, 0)
+	var knee := Vector3(0.25, 2.3, 0.1)
+	var tip := Vector3(1.35, 3.2, 0.35)
+	mesh.color = IRON
+	mesh.prism(LowPoly.at(foot, Vector3(3, 0, -6)), 6, 0.30, 0.28, 2.5)
+	mesh.beam(knee, tip, Vector2(0.48, 0.48), Vector2.ONE)
+	mesh.color = RUST
+	mesh.prism(LowPoly.at(Vector3(0.07, 0.75, 0.03), Vector3(3, 0, -6)), 6, 0.42, 0.42, 0.16)
+	mesh.prism(LowPoly.at(Vector3(0.23, 2.05, 0.09), Vector3(3, 0, -6)), 6, 0.42, 0.40, 0.42)
+	mesh.beam(tip, tip.lerp(knee, -0.14), Vector2(0.68, 0.68))
 	mesh.color = CHAR
-	mesh.prism(LowPoly.at(Vector3.ZERO, Vector3(2, 0, 3)), 5, 0.2, 0.0, 4.4)
-	for i in 7:
-		var angle := i * 137.5
-		var length := 1.25 - i * 0.13
-		var root := Vector3(-0.04 * i, 1.0 + i * 0.42, 0)
-		var tip := root + Vector3(length, -0.12 - 0.05 * (6 - i), 0).rotated(Vector3.UP, deg_to_rad(angle))
-		mesh.color = CHAR.lerp(ASH, i / 9.0)
-		mesh.beam(root, tip, Vector2(0.13, 0.13), Vector2.ZERO)
+	mesh.prism(LowPoly.at(Vector3(-0.55, -0.2, 0.4), Vector3(-9, 0, 12)), 6, 0.17, 0.16, 1.7)
 	return mesh.commit()
 
 
-## Dead crown that claws at the sky.
-static func _oak() -> ArrayMesh:
+## Twisted girders that still hold each other up.
+static func _girder() -> ArrayMesh:
 	var mesh := LowPoly.new()
+	var a := Vector3(-0.8, -0.2, 0.2)
+	var b := Vector3(0.75, 3.5, -0.1)
+	var c := Vector3(0.9, -0.2, -0.5)
+	var d := Vector3(-0.6, 2.7, 0.35)
+	mesh.color = IRON
+	mesh.beam(a, b, Vector2(0.34, 0.12))
+	mesh.beam(a + Vector3(0, 0, 0.36), b + Vector3(0, 0, 0.36), Vector2(0.34, 0.12))
 	mesh.color = CHAR
-	var fork := Vector3(0.1, 1.5, 0)
-	mesh.beam(Vector3.ZERO, fork, Vector2(0.42, 0.42), Vector2(0.7, 0.7))
-	for i in 4:
-		var turn := deg_to_rad(i * 95.0)
-		var elbow := fork + Vector3(0.75, 0.75 + 0.15 * i, 0).rotated(Vector3.UP, turn)
-		mesh.color = CHAR.lerp(ASH, i / 6.0)
-		mesh.beam(fork, elbow, Vector2(0.24, 0.24), Vector2(0.65, 0.65))
-		mesh.beam(elbow, elbow + Vector3(0.15, 1.15, 0.25).rotated(Vector3.UP, turn), Vector2(0.16, 0.16), Vector2.ZERO)
-		mesh.beam(elbow, elbow + Vector3(0.75, 0.4, -0.3).rotated(Vector3.UP, turn), Vector2(0.13, 0.13), Vector2.ZERO)
+	for k in 5:
+		# The lattice between its two sides.
+		var from := a.lerp(b, k / 5.0) + Vector3(0, 0, 0.36 * (k % 2))
+		mesh.beam(from, a.lerp(b, (k + 1) / 5.0) + Vector3(0, 0, 0.36 * ((k + 1) % 2)), Vector2(0.09, 0.09))
+	mesh.color = RUST
+	mesh.beam(c, d, Vector2(0.30, 0.30), Vector2(0.9, 0.9))
+	mesh.beam(d, d + Vector3(-0.9, -0.5, 0.3), Vector2(0.26, 0.26), Vector2(0.4, 0.4))
 	return mesh.commit()
 
 
-## Thorns.
-static func _bush() -> ArrayMesh:
+## Coils of cable with loose ends.
+static func _cable() -> ArrayMesh:
 	var mesh := LowPoly.new()
-	for i in 7:
-		var angle := deg_to_rad(i * 137.5)
-		mesh.color = CHAR.lerp(ASH, i / 8.0)
-		mesh.beam(Vector3.ZERO, Vector3(0.65 - i * 0.05, 0.45 + i * 0.08, 0).rotated(Vector3.UP, angle), Vector2(0.14, 0.14), Vector2.ZERO)
+	mesh.color = CHAR
+	mesh.hoop(LowPoly.at(Vector3(0, 0.18, 0), Vector3(8, 0, 5)), 0.62, Vector2(0.16, 0.16), 8)
+	mesh.color = IRON
+	mesh.hoop(LowPoly.at(Vector3(0.12, 0.36, 0.05), Vector3(-12, 40, 9)), 0.52, Vector2(0.14, 0.14), 8)
+	mesh.color = RUST
+	mesh.beam(Vector3(0.5, 0.3, 0), Vector3(0.95, 0.95, 0.35), Vector2(0.11, 0.11), Vector2(0.5, 0.5))
+	mesh.beam(Vector3(-0.45, 0.3, 0.2), Vector3(-0.6, 0.8, 0.7), Vector2(0.10, 0.10), Vector2(0.5, 0.5))
 	return mesh.commit()
 
 
@@ -192,24 +266,95 @@ static func _crystal() -> ArrayMesh:
 	return mesh.commit()
 
 
-## Abandoned chapel. A light still burns inside.
-static func _ruin() -> ArrayMesh:
+## The rock below a foundry, so that it stands on something between the blades.
+static func _add_mound(mesh: LowPoly) -> void:
+	mesh.color = Color(0.13, 0.12, 0.137)
+	mesh.prism(LowPoly.at(Vector3(0, -6.5, 0), Vector3(0, 15, 0)), 7, 3.6, 2.9, 5.9)
+
+
+## A blast furnace that went cold, except for what still glows behind its tap hole.
+static func _furnace() -> ArrayMesh:
 	var mesh := LowPoly.new()
-	var wall := Color(0.24, 0.22, 0.24)
-	mesh.color = wall
-	mesh.box(LowPoly.at(Vector3(0, 1.9, 0)), Vector3(1.9, 4.2, 1.9), Vector2(0.8, 0.8))
+	_add_mound(mesh)
 	mesh.color = CHAR
-	mesh.prism(LowPoly.at(Vector3(0, 4.0, 0)), 4, 1.18, 0.0, 3.6)
-	for i in 4:
-		var turn := Transform3D(Basis(Vector3.UP, i * PI / 2.0), Vector3.ZERO)
-		mesh.color = wall
-		mesh.uv = Vector2.ZERO
-		mesh.box(turn * LowPoly.at(Vector3(0.98, 1.2, 0.98)), Vector3(0.55, 2.9 - 0.5 * i, 0.55), Vector2(0.6, 0.6))
-		mesh.color = CHAR
-		mesh.prism(turn * LowPoly.at(Vector3(0.98, 2.6 - 0.25 * i, 0.98)), 4, 0.27, 0.0, 1.3)
-		mesh.uv = Vector2(0, 1)
-		mesh.color = Color(1.0, 0.42, 0.10)
-		mesh.box(turn * LowPoly.at(Vector3(0.80, 2.7, 0)), Vector3(0.16, 1.0, 0.26), Vector2(1, 0.4))
+	mesh.prism(LowPoly.at(Vector3(0, -1.0, 0)), 8, 1.9, 1.75, 1.8)
+	mesh.color = IRON
+	mesh.prism(LowPoly.at(Vector3(0, 0.8, 0)), 8, 1.35, 1.65, 1.3)
+	mesh.prism(LowPoly.at(Vector3(0, 2.1, 0)), 8, 1.65, 0.95, 3.1)
+	mesh.color = RUST
+	for band: Array in [[1.95, 1.74, 1.72], [3.2, 1.38, 1.33], [4.35, 1.14, 1.08]]:
+		mesh.prism(LowPoly.at(Vector3(0, band[0], 0)), 8, band[1], band[2], 0.22)
+	mesh.color = CHAR
+	mesh.prism(LowPoly.at(Vector3(0, 5.2, 0)), 8, 1.2, 0.8, 0.7)
+	# The pipe that fed it with air, and its stack.
+	mesh.color = IRON
+	mesh.prism(LowPoly.at(Vector3(-2.1, -1.0, -0.9)), 7, 0.62, 0.50, 7.6)
+	mesh.color = RUST
+	mesh.prism(LowPoly.at(Vector3(-2.1, 5.9, -0.9)), 7, 0.64, 0.64, 0.35)
+	mesh.beam(Vector3(-2.1, 4.6, -0.9), Vector3(-0.4, 5.5, -0.1), Vector2(0.6, 0.6))
+	mesh.color = BRASS
+	mesh.hoop(LowPoly.at(Vector3(0, 1.15, 0)), 1.95, Vector2(0.24, 0.24), 8)
+	# The tap hole, and the channel in front of it.
+	mesh.color = CHAR
+	mesh.box(LowPoly.at(Vector3(0, 0.55, 1.75), Vector3(12, 0, 0)), Vector3(1.0, 0.3, 1.9))
+	mesh.uv = Vector2(0, 1)
+	mesh.color = HOT
+	mesh.box(LowPoly.at(Vector3(0, 1.15, 1.40)), Vector3(0.62, 0.62, 0.35))
+	mesh.box(LowPoly.at(Vector3(0, 0.70, 1.80), Vector3(12, 0, 0)), Vector3(0.30, 0.10, 1.7))
+	return mesh.commit()
+
+
+## What is left of a row of smokestacks.
+static func _stacks() -> ArrayMesh:
+	var mesh := LowPoly.new()
+	_add_mound(mesh)
+	mesh.color = CHAR
+	mesh.box(LowPoly.at(Vector3(0, 0.3, 0)), Vector3(4.6, 2.6, 2.0), Vector2(0.94, 0.85))
+	for stack: Array in [[-1.5, 7.4, 0.0], [0.05, 5.0, 3.0], [1.55, 2.6, -5.0]]:
+		var place := LowPoly.at(Vector3(stack[0], 1.3, 0), Vector3(0, 0, stack[2]))
+		var height: float = stack[1]
+		mesh.color = IRON
+		mesh.prism(place, 8, 0.66, 0.50, height)
+		mesh.color = RUST
+		mesh.prism(place * LowPoly.at(Vector3(0, height * 0.45, 0)), 8, 0.66, 0.64, 0.24)
+		mesh.prism(place * LowPoly.at(Vector3(0, height - 0.1, 0)), 8, 0.60, 0.66, 0.4)
+		mesh.color = Color(0.05, 0.04, 0.045)
+		mesh.prism(place * LowPoly.at(Vector3(0, height + 0.3, 0)), 8, 0.46, 0.46, 0.03)
+	mesh.color = IRON
+	mesh.beam(Vector3(-2.2, 1.1, 1.05), Vector3(2.3, 0.7, 1.15), Vector2(0.42, 0.42))
+	mesh.uv = Vector2(0, 1)
+	mesh.color = HOT
+	mesh.box(LowPoly.at(Vector3(-0.75, 0.75, 0.94)), Vector3(0.75, 0.42, 0.16))
+	return mesh.commit()
+
+
+## A crane that still holds its ladle.
+static func _crane() -> ArrayMesh:
+	var mesh := LowPoly.new()
+	_add_mound(mesh)
+	mesh.color = CHAR
+	mesh.box(LowPoly.at(Vector3(-1.2, 0.0, 0)), Vector3(2.0, 2.2, 2.0), Vector2(0.85, 0.85))
+	mesh.color = IRON
+	var top := Vector3(-1.2, 6.4, 0)
+	for x: float in [-0.5, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			mesh.beam(Vector3(-1.2 + x, 1.0, z), top + Vector3(x, 0, z) * 0.6, Vector2(0.17, 0.17))
+	for k in 5:
+		var y := 1.3 + k * 1.0
+		var side := 1.0 if k % 2 == 0 else -1.0
+		mesh.beam(Vector3(-1.2 - 0.45 * side, y, 0.48), Vector3(-1.2 + 0.42 * side, y + 1.0, 0.44), Vector2(0.10, 0.10))
+	mesh.color = RUST
+	mesh.beam(top + Vector3(-1.7, -0.1, 0), top + Vector3(3.6, 0.35, 0), Vector2(0.42, 0.42), Vector2(0.7, 0.7))
+	mesh.box(LowPoly.at(top + Vector3(-1.7, -0.2, 0)), Vector3(0.9, 0.9, 1.0))
+	mesh.color = CHAR
+	mesh.beam(top + Vector3(3.2, 0.2, 0), top + Vector3(3.2, -2.5, 0), Vector2(0.10, 0.10))
+	mesh.color = IRON
+	mesh.prism(LowPoly.at(top + Vector3(3.2, -4.0, 0), Vector3(6, 0, 9)), 8, 0.62, 0.90, 1.4)
+	mesh.color = BRASS
+	mesh.prism(LowPoly.at(top + Vector3(3.05, -2.85, 0.05), Vector3(6, 0, 9)), 8, 0.96, 0.98, 0.2)
+	mesh.uv = Vector2(0, 0.8)
+	mesh.color = HOT
+	mesh.prism(LowPoly.at(top + Vector3(3.02, -2.68, 0.06), Vector3(6, 0, 9)), 8, 0.72, 0.72, 0.05)
 	return mesh.commit()
 
 
@@ -255,6 +400,8 @@ func _pave(sim: GameSim) -> void:
 		var at := sim.fountain(side)
 		places.append(Vector4(at.x, at.y, signf(sim.core(side).x - at.x), side))
 	_ground.set_shader_parameter("sanctuaries", places)
+	_ground.set_shader_parameter("core_places", PackedVector2Array([sim.core(0), sim.core(1)]))
+	_ground.set_shader_parameter("core_radius", 14.5)
 	_ground.set_shader_parameter("sanctuary_size", Vector2(sim.sanctuary_size().x, sim.fountain_radius()))
 	_ground.set_shader_parameter("sanctuary_colors", [WorldView.TEAM_COLORS[0], WorldView.TEAM_COLORS[1]])
 
@@ -365,13 +512,14 @@ func _add_sanctuary(sim: GameSim, side: int) -> void:
 	node.add_child(light)
 
 
-static func _always_lit() -> ShaderMaterial:
+func _always_lit() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://game/shaders/scenery.gdshader")
 	# Everybody knows where the bases are.
 	var white := Image.create_empty(1, 1, false, Image.FORMAT_R8)
 	white.fill(Color.WHITE)
 	material.set_shader_parameter("fog", ImageTexture.create_from_image(white))
+	land.share(material)
 	return material
 
 
