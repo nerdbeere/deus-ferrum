@@ -48,7 +48,7 @@ All need the same version, so the easiest way is the published one: see the READ
   - **Commanders and units:** `tools/pages.py` makes their pages. Numbers come from the simulation (`cargo run -p hb-sim --example catalog`), names and texts from `commanders.gd` and `hud.gd`. What only the website says is in `site/texts.json`. A new unit or commander needs an entry there, or the release stops before anything is published.
   - **Numbers of an ability** are listed in `FACTS`, next to the constants in the file of its commander.
   - Between two releases, the website keeps the numbers of the published version and their German texts. It reads them from its own `data/catalog.json`.
-  - **Films and pictures:** `tools/media.py` takes them in the real game with `tools/film.gd`, cuts them and leaves them in `build/media`. This happens on its own when models, shaders or scenery changed, takes 10 to 20 minutes, and needs Godot, ffmpeg and cwebp. They are only kept on `gh-pages`.
+  - **Films and pictures:** `tools/media.py` makes them, cuts them and puts them in `build/media`. `tools/cinema.gd` films staged scenes picture by picture: the opening, the army and each saint. `tools/film.gd` films places and battles in the real game. This happens on its own when models, shaders or scenery changed. It takes about 7 minutes, and needs Godot, ffmpeg and cwebp. They are only kept on `gh-pages`.
   - To look at it: `python3 tools/media.py && python3 tools/website.py build/site && python3 -m http.server --directory build/site`.
 - `tools/build_mac.sh` builds the macOS app on this computer.
 - The apps are not registered with Apple or Microsoft, so both systems warn at the first start. Avoiding that needs a paid developer account.
