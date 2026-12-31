@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.9.0 (31 December 2026)
+
 ### New
 
 - **A new website:** it has moving pictures from the game, a new menu and a language menu.

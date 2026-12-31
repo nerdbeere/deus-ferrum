@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.9.0 (31. Dezember 2026)
+
 ### Neu
 
 - **Eine neue Website:** sie hat bewegte Bilder aus dem Spiel, ein neues Menü und eine Sprachauswahl.
