@@ -4,14 +4,17 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
-## 0.9.0 (31 December 2026)
-
 ### New
 
 - **A new website:** it has moving pictures from the game, a new menu and a language menu.
 - **The story on the website:** read about the furnace, the night, the saints and the war.
 - **A page about the technology:** send 5,000 units through a demo in your browser.
 - **A unit database:** you can search, sort and compare all units. Each unit has its own page, which shows how it does against other units.
+
+## 0.9.0 (31 December 2026)
+
+### New
+
 - **One button for multiplayer:** select "Online" or "LAN" at the top, then create a game or join one. In the lobby, the host can change between online and LAN. The map, the bots and the commanders stay the same.
 - **A new look for all abilities:** each commander has its own colors and shapes. You can see the area of each ability, and if it helps allies or hurts enemies.
 - **A larger cursor:** it has brighter colors and a dark outline. You can change its size in the settings under "Display".

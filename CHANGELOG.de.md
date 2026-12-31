@@ -4,14 +4,17 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
-## 0.9.0 (31. Dezember 2026)
-
 ### Neu
 
 - **Eine neue Website:** sie hat bewegte Bilder aus dem Spiel, ein neues Menü und eine Sprachauswahl.
 - **Die Geschichte auf der Website:** lies über den Ofen, die Nacht, die Heiligen und den Krieg.
 - **Eine Seite über die Technik:** schicke 5.000 Einheiten durch eine Demo in deinem Browser.
 - **Eine Einheiten-Datenbank:** du kannst alle Einheiten suchen, sortieren und vergleichen. Jede Einheit hat eine eigene Seite. Sie zeigt, wie die Einheit gegen andere abschneidet.
+
+## 0.9.0 (31. Dezember 2026)
+
+### Neu
+
 - **Ein Knopf für Mehrspieler:** wähle oben „Online“ oder „LAN“, dann erstelle ein Spiel oder tritt einem bei. In der Lobby kann der Host zwischen Online und LAN wechseln. Karte, Bots und Kommandanten bleiben gleich.
 - **Alle Fähigkeiten sehen neu aus:** jeder Kommandant hat eigene Farben und Formen. Du siehst den Bereich jeder Fähigkeit und ob sie Verbündeten hilft oder Feinden schadet.
 - **Ein größerer Mauszeiger:** er hat hellere Farben und einen dunklen Rand. Du kannst seine Größe in den Einstellungen unter „Anzeige“ ändern.
