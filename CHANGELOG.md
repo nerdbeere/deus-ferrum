@@ -13,6 +13,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### Changed
 
+- **Bots play Barrow, Paragon and Kiln better:** Barrow learns Devour first, and Paragon and Kiln stay longer on the lane. Kiln also looks for fights only if it is sure to win them.
 - **Large battles need less from your graphics card:** the game now draws only the units in the picture. In a battle with 5,000 units, the graphics card needed about a quarter to almost half less time for each frame in our test.
 - **The server can run more matches at once:** when players steer their commanders with the mouse button held, a match needs about half the computing time.
 

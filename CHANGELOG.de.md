@@ -13,6 +13,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Geändert
 
+- **Bots spielen Barrow, Paragon und Kiln besser:** Barrow lernt Verschlingen zuerst, und Paragon und Kiln bleiben länger auf der Lane. Kiln sucht außerdem nur Kämpfe, die er sicher gewinnt.
 - **Große Schlachten fordern deine Grafikkarte weniger:** das Spiel zeichnet jetzt nur die Einheiten im Bild. In einer Schlacht mit 5.000 Einheiten brauchte die Grafikkarte in unserem Test für jedes Bild etwa ein Viertel bis fast die Hälfte weniger Zeit.
 - **Der Server schafft mehr Matches gleichzeitig:** wenn Spieler ihren Kommandanten mit gehaltener Maustaste steuern, braucht ein Match etwa die halbe Rechenzeit.
 

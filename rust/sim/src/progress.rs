@@ -123,7 +123,8 @@ impl World {
 
     /// Factor on the damage, healing or duration of an ability; 1 at its first rank.
     pub fn ability_power(&self, player: usize, slot: usize) -> f32 {
-        self.players[player].progress.power(slot)
+        let player = &self.players[player];
+        player.progress.power(slot) * player.strength.abilities[slot]
     }
 
     /// Health that this unit can have at most.
@@ -131,7 +132,8 @@ impl World {
         let body = &self.bodies[i];
         let health = body.kind.stats().health;
         if body.kind.is_commander() {
-            health * self.players[body.owner as usize].progress.health()
+            let owner = &self.players[body.owner as usize];
+            health * owner.progress.health() * owner.strength.health
         } else {
             health * self.tier_bonus(i, crate::works::TIER_HEALTH)
         }
@@ -203,7 +205,8 @@ impl World {
         if let Some(i) = self.find(id)
             && self.units[i].health > 0.0
         {
-            self.units[i].health += gained * self.bodies[i].kind.stats().health;
+            let strength = self.players[player].strength.health;
+            self.units[i].health += gained * self.bodies[i].kind.stats().health * strength;
             let (p, team) = (self.position[i], self.bodies[i].team);
             self.effect(EffectKind::Stoke, p, 0.4, 6.0, team);
         }

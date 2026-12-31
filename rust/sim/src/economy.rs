@@ -6,6 +6,7 @@ use crate::kinds::Kind;
 use crate::mission::{self, Gift, Gifts};
 use crate::progress::Progress;
 use crate::stats::Tally;
+use crate::trial::{Plan, Strength};
 use crate::world::{DT, UnitId, World};
 use glam::Vec2;
 use std::collections::VecDeque;
@@ -47,6 +48,9 @@ pub(crate) struct Player {
     pub income: f32,
     pub reclaimed: f32,
     pub max_units: usize,
+    pub strength: Strength,
+    /// Of bots.
+    pub plan: Plan,
 }
 
 impl Player {
@@ -63,6 +67,8 @@ impl Player {
             income: INCOME[0],
             reclaimed: 0.0,
             max_units: 1000,
+            strength: Strength::default(),
+            plan: Plan::default(),
         }
     }
 }
@@ -232,7 +238,8 @@ impl World {
                 self.reclaiming.push((player as u8, wreck.position));
             }
             let worth = gifts.factor(Gift::Thrift, mission::WORTH);
-            self.earn_reclaimed(player, metal * worth);
+            let strength = self.players[player].strength.metal;
+            self.earn_reclaimed(player, metal * worth * strength);
         }
         self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
     }

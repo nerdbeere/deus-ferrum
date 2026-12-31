@@ -8,6 +8,7 @@ use crate::maps::MapId;
 use crate::maps::SANCTUARY_RADIUS;
 use crate::mission::{Mission, MissionId, MissionView, Script};
 use crate::progress::Progress;
+use crate::trial::Plan;
 use crate::works::crew;
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -293,6 +294,7 @@ impl Match {
             // Players decide themselves whom to attack.
             world.players[player].hero.auto_attack = seat.bot.is_some();
             world.players[player].hero.skill = seat.bot.unwrap_or_default();
+            world.players[player].plan = Plan::of(seat.commander);
             world.spawn_commander(player);
         }
         // In a defense, the script leads the enemy.

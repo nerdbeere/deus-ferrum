@@ -331,6 +331,11 @@ impl Combat {
         }
     }
 
+    pub fn seed(&mut self, seed: u32) {
+        // Neighbors have to differ in all bits, and 0 would stay 0.
+        self.random = seed.wrapping_mul(0x9E37_79B9).rotate_left(13) ^ 0x5BD1_E995 | 1;
+    }
+
     /// From -1 to 1.
     pub fn random(&mut self) -> f32 {
         self.random ^= self.random << 13;
@@ -963,9 +968,10 @@ impl World {
                 (velocity, 0.0, 5.0, Look::Judgement)
             }
             Flight::Homing(speed) => {
-                let player = &mut self.players[self.bodies[i].owner as usize];
-                let hero = &mut player.hero;
-                power = hero.power() * player.progress.damage();
+                let owner = self.bodies[i].owner as usize;
+                power = self.attack_power(owner);
+                let hero = &mut self.players[owner].hero;
+                power *= hero.power();
                 hero.attacked();
                 jumps = hero.discharge();
                 let look = match hero.kind {
@@ -1080,20 +1086,19 @@ impl World {
             }
             return true;
         }
+        let mut power = shot.power;
+        if shot.look == Look::Bell && !self.bodies[target].kind.is_mobile() {
+            power *= AGAINST_BUILDINGS;
+        }
         self.hit(
             goal,
             Some(target as u32),
             shot.weapon,
-            1.0,
+            power,
             shot.team,
             shot.cause,
         );
-        let mut damage = shot.weapon.damage * shot.power;
-        if shot.look == Look::Bell && !self.bodies[target].kind.is_mobile() {
-            damage *= AGAINST_BUILDINGS;
-        }
-        let extra = damage - shot.weapon.damage;
-        self.combat.damage.push((target as u32, extra, shot.cause));
+        let damage = shot.weapon.damage * power;
         if shot.jumps > 0 {
             self.jump(target, shot.jumps, damage, shot.cause);
         }

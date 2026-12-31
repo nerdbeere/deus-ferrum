@@ -23,14 +23,6 @@ const MIX: [Kind; 12] = [
     Kind::Artillery,
 ];
 
-/// The works it improves in Lanes matches, one after the other.
-const WORKS: [Kind; 4] = [
-    Kind::BotWorks,
-    Kind::TankWorks,
-    Kind::AirWorks,
-    Kind::TankWorks,
-];
-
 /// How well a bot plays.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Skill {
@@ -149,7 +141,8 @@ impl Bot {
         let team = world.players[self.player].team as usize;
         let p = world.position(id);
         let health = world.health(id);
-        let caution = world.players[self.player].hero.skill.habits().caution;
+        let me = &world.players[self.player];
+        let caution = me.hero.skill.habits().caution * me.plan.caution;
         self.is_retreating = health < if self.is_retreating { 0.85 } else { caution };
         if self.is_retreating {
             // Take the short way if nobody is near.
@@ -202,7 +195,8 @@ impl Bot {
             .min_by(|a, b| a.distance(goal).total_cmp(&b.distance(goal)));
         let target = match front {
             Some(front) => {
-                let back = distance_to_front(world.kind(id));
+                let plan = &world.players[self.player].plan;
+                let back = distance_to_front(world.kind(id)) * plan.distance;
                 front + (world.map().base(team) - front).clamp_length_max(back)
             }
             // Alone, wait at the middle of the lane.
@@ -231,16 +225,28 @@ impl Bot {
 
     /// Spend points on abilities and metal on works.
     fn improve(&mut self, world: &mut World) {
-        // First each ability once, then the strongest.
-        for slot in 0..4 {
-            if world.progress(self.player).ranks[slot] == 0 {
-                world.learn(self.player, slot);
+        let plan = world.players[self.player].plan;
+        let first = plan.first;
+        if !plan.is_focused {
+            // Each ability once.
+            let others = (0..4).filter(|&slot| slot != first);
+            for slot in std::iter::once(first).chain(others) {
+                if world.progress(self.player).ranks[slot] == 0 {
+                    world.learn(self.player, slot);
+                }
             }
         }
-        for slot in [3, 0, 2, 1] {
+        let others = [2, 1, 0].into_iter().filter(|&slot| slot != first);
+        let next = |world: &World| {
+            let progress = world.progress(self.player);
+            let new = others.clone().filter(|&slot| progress.ranks[slot] == 0);
+            let mut order = [3, first].into_iter().chain(new).chain(others.clone());
+            order.find(|&slot| progress.can_learn(slot))
+        };
+        while let Some(slot) = next(world) {
             world.learn(self.player, slot);
         }
-        let wanted = WORKS[self.made % WORKS.len()];
+        let wanted = plan.works[self.made % plan.works.len()];
         let works: Vec<UnitId> = world.works_of(self.player).collect();
         let is_wanted = |&&id: &&UnitId| world.kind(id) == wanted;
         let next = works.iter().find(is_wanted).copied();

@@ -129,10 +129,10 @@ impl World {
             let ready = ready
                 .filter(|&(&left, rank)| left <= 0.5 && rank > 0)
                 .count() as f32;
-            let mine = attack(kind) * hero.power().max(1.0) * progress.damage();
+            let mine = attack(kind) * hero.power().max(1.0) * self.attack_power(player);
             to_kill = foe.health / (mine * (1.0 + READY * ready));
             let owner = self.owner(foe.id) as usize;
-            let theirs = attack(self.kind(foe.id)) * self.players[owner].progress.damage();
+            let theirs = attack(self.kind(foe.id)) * self.attack_power(owner);
             // Nobody knows what the other one has ready.
             let mut danger = theirs * (1.0 + READY * 2.0);
             for (k, body) in self.bodies.iter().enumerate() {
@@ -150,7 +150,7 @@ impl World {
                     danger += 600.0;
                 }
             }
-            to_die = self.toughness(id) / danger;
+            to_die = self.toughness(id) / danger * self.players[player].plan.nerve;
         }
         Some(Scene {
             id,

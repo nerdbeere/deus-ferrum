@@ -217,23 +217,40 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Bots against each other
 
-252 matches one against one, each pair of commanders six times on each side (`cargo run --release -p hb-sim --example series -- 6`), and 120 matches three against three (`-- 120 teams`):
+`cargo run --release -p hb-sim --example balance -- <experiment> <matches> [seed]` lets bots play against each other. Each match has its own seed, so no match is there two times. Without that, many matches were copies, and results looked more exact than they were. Use another seed at the end to see if a result was only luck.
 
-| Commander | Wins 1v1 | Wins 3v3 |
-|---|---:|---:|
-| Barrow | 72% | 68% |
-| Shrike | 61% | 31% |
-| Tempest | 56% | 47% |
-| Toll | 50% | 41% |
-| Paragon | 39% | 54% |
-| Kiln | 39% | 43% |
-| Brood | 33% | 67% |
+| Experiment | Matches | Question |
+|---|---:|---|
+| `duels` | 588 | Who is too strong, against whom, and on which map? |
+| `levers` | 1,470 | What does 10% more health, attack, metal or power of one ability change? |
+| `plans` | 1,176 | Is a commander weak, or does its bot play it badly? |
+| `tuned` | 700 | Are the plans of the bots in `Plan::of` better than the usual one? |
+| `teams`, `pairs` | 420 | Who helps a team of three or two, and who fits together? |
+| `levels` | 588 | Is a commander strong only with good players? |
+| `skills` | 294 | Does the better bot win? |
 
-By chance, the shares can be off by about 12 percent points in 1v1 and 10 in 3v3. The 3v3 shares are from 0.9.0, when all commanders had all abilities from the start. Barrow won 64% in 1v1 then: it depends less on its abilities, so it gains most from the slow start.
+`levers` and `plans` change many things at the same time and by chance. A model then tells the effects apart, so each match answers all questions.
+
+588 duels after 0.10.0, on all three maps. "Chance" is against the average of the other commanders. In 19 of 20 cases, the real value is not more than 9 points away; for one map it is up to 14.
+
+| Commander | Chance | Ironway | Twin Rivers | Twin Chokes | Metal lead at minute 8 |
+|---|---:|---:|---:|---:|---:|
+| Barrow | 75% | 71% | 85% | 69% | +1,631 |
+| Shrike | 66% | 54% | 67% | 75% | +286 |
+| Brood | 53% | 25% | 77% | 56% | +672 |
+| Paragon | 51% | 52% | 50% | 50% | −77 |
+| Tempest | 39% | 50% | 23% | 46% | −456 |
+| Toll | 33% | 56% | 21% | 25% | −1,197 |
+| Kiln | 32% | 42% | 27% | 29% | −802 |
+
+- **Metal decides, not the fight:** 10% more metal wins about 11 more of 100 matches, 10% more health about 3, and 10% more attack none that we can measure. To make a commander stronger or weaker, change how well it collects metal.
+- **Both sides of the maps are fair:** the west wins 50%.
+- **Bots play Barrow, Paragon and Kiln with a plan of their own.** Against the usual plan, it wins 71%, 61% and 56%. The table is from before that, so Barrow is stronger today.
+- **Only air works is a bad plan:** it costs 21 points. Only bot works costs 12, only tank works nothing.
 
 ### Kiln and its Eruption
 
-96 matches of Kiln against all others (`-- 8 Kiln`), both with the bots of 0.9.1, but still with all abilities from the start:
+96 matches of Kiln against all others both with the bots of 0.9.1, but still with all abilities from the start:
 
 | | 0.9.0 numbers | Now |
 |---|---:|---:|
@@ -245,18 +262,7 @@ The shares can be off by about 10 percent points. A smaller area and a longer co
 
 ### Levels of bots
 
-All bots have the same strength and the same metal. They differ in `Habits` in `rust/sim/src/bot.rs`: reaction, overlooked dangers, error of aim, pauses, and how they spend metal. With the same commander on both sides (`-- 14 skills`), Normal beats Easy in 77% of the matches, Hard beats Normal in 65%, and Hard beats Easy in 84%.
-
-### How much metal decides
-
-Two equal commanders, but one finds more metal (`-- 16 metal 0.9`). The share of matches that this commander wins:
-
-| More metal | 0.7.2 | Now |
-|---|---:|---:|
-| 20% | 71% | 65% |
-| 90% | 79% | 88% |
-
-The shares can be off by about 9 percent points. A match takes 13 minutes on average; in 0.7.2 it took 19.
+All bots have the same strength and the same metal. They differ in `Habits` in `rust/sim/src/bot.rs`: reaction, overlooked dangers, error of aim, pauses, and how they spend metal. With the same commander on both sides (`skills`), Normal beats Easy in 77% of the matches, Hard beats Normal in 65%, and Hard beats Easy in 84%.
 
 ## Supporting structures
 
@@ -344,9 +350,7 @@ All of them also gain 40% health per level.
 
 ### Numbers for balancing
 
-Every finished match is added to `matches.csv` in the folder of the game's settings: one line per player with casts and damage by ability. The example `lanes` prints the same for a match between bots, and `series` plays every pair of commanders and shows what decides matches.
-
-The last series, 42 matches 1v1 between bots: whoever is ahead in metal at minute 8 wins 31 of them. Barrow (12 of 12), Paragon and Kiln win most, Shrike (2) and Tempest (0) hardly ever, although Shrike kills most. Between runs, these numbers change by about 5.
+Every finished match is added to `matches.csv` in the folder of the game's settings: one line per player with casts and damage by ability. The example `lanes` prints the same for a match between bots.
 
 ### The end
 

@@ -173,7 +173,7 @@ impl World {
         } else {
             1.0
         };
-        self.progress(player).damage() * swarm
+        self.attack_power(player) * swarm
     }
 
     pub(crate) fn clutch(&mut self, player: usize, i: usize) {
