@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "hb-godot"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "godot",
  "hb-net",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "hb-net"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "getrandom 0.3.4",
  "hb-sim",
@@ -273,14 +273,14 @@ dependencies = [
 
 [[package]]
 name = "hb-server"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "hb-net",
 ]
 
 [[package]]
 name = "hb-sim"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "glam",
  "rayon",
