@@ -2,7 +2,7 @@
 //! endian) and its content in postcard format.
 
 use hb_sim::view::{PlayerView, TeamUpdate};
-use hb_sim::{Command, Kind, MapId, Mode, Rules, Setup};
+use hb_sim::{Command, Kind, MapId, Mode, Rules, Setup, Skill};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read};
@@ -63,6 +63,8 @@ pub struct Slot {
     pub commander: Kind,
     /// Which connection plays here; `None` for a bot.
     pub client: Option<u32>,
+    /// How well a bot plays here.
+    pub skill: Skill,
 }
 
 /// What is agreed on before a match.
@@ -96,8 +98,16 @@ pub enum LobbyChange {
     Fog(bool),
     Turrets(bool),
     RepairPads(bool),
+    StartLevel(u8),
     Open(bool),
-    AddBot(u8),
+    AddBot {
+        team: u8,
+        skill: Skill,
+    },
+    Skill {
+        slot: u8,
+        skill: Skill,
+    },
     Remove(u8),
     Start,
     /// End the match for everyone.

@@ -187,7 +187,10 @@ func _write_tooltips() -> void:
 	if _commander:
 		_passive_name = tr(_commander.passive.tip).get_slice("\n", 0).get_slice(" (", 0)
 	for i in _learn.size():
-		_learn[i].tooltip_text = tr("Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)") % Settings.key_label("ability_%d" % (i + 1))
+		var tip := tr("Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)")
+		if _abilities[i].is_locked:
+			tip = tr("Learn this ability (Ctrl + %s)")
+		_learn[i].tooltip_text = tip % Settings.key_label("ability_%d" % (i + 1))
 	for kind in _items:
 		var more := ""
 		if kind in PRODUCTS:
@@ -225,9 +228,13 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		if _has_works:
 			button.rank = sim.rank(i)
 			button.max_rank = sim.max_rank(i)
-			button.is_locked = button.rank == 0
+			if button.is_locked != (button.rank == 0):
+				button.is_locked = button.rank == 0
+				_write_tooltips()
+			button.caption = str(sim.learn_level(i)) if button.is_locked and sim.learn_level(i) > sim.commander_level() else ""
 			_learn[i].visible = sim.can_learn(i)
 	if _has_works:
+		_advice.text = "Choose your first ability" if _abilities.all(func(button: SkillButton) -> bool: return button.is_locked) else "Learn or improve an ability"
 		_advice.visible = is_alive and _learn.any(func(button: Button) -> bool: return button.visible)
 		_level.text = tr("Level %d") % sim.commander_level()
 		_experience_share = sim.experience()
@@ -384,7 +391,10 @@ func use_item(index: int) -> void:
 
 
 func toggle_menu() -> void:
-	if not _result or not _result.visible:
+	if _result:
+		# The match is over: there is only the result to go back to.
+		_result.show()
+	else:
 		_menu.close_settings()
 		_menu.visible = not _menu.visible
 
@@ -425,7 +435,8 @@ func show_build_menu(shown: bool) -> void:
 
 
 func is_build_menu_open() -> bool:
-	return _structure_row.visible
+	# In Lanes the works are always there.
+	return _structure_row.visible and not _has_works
 
 
 func show_drag_box(rect: Rect2) -> void:
@@ -504,7 +515,7 @@ func _add_commander_panel() -> void:
 	column.add_child(_charge)
 	if _has_works:
 		_advice = _label(18)
-		_advice.text = "New level: improve an ability"
+		_advice.text = "Learn or improve an ability"
 		_advice.add_theme_font_override("font", Style.BOLD_FONT)
 		_advice.add_theme_color_override("font_color", Style.WHITE_HEAT)
 		add_child(_advice)
@@ -841,7 +852,8 @@ func _show_result(sim: GameSim) -> void:
 	], _statistics if sim.has_cores() else null)
 	_add_overlay(_result)
 	_result.closed.connect(_result.hide)
-	Sounds.play("triumph" if has_won else "toll")
+	Sounds.play("victory" if has_won else "defeat")
+	Sounds.music("hymn")
 	# In front of the result, below its buttons.
 	_voice.move_to_front()
 	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)

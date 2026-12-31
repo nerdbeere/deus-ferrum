@@ -114,7 +114,7 @@ static STATS: [Stats; 23] = [
     Stats {
         radius: 1.4,
         height: 4.2,
-        health: 9000.0,
+        health: 10400.0,
         speed: 7.8,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -126,7 +126,7 @@ static STATS: [Stats; 23] = [
             range: 21.0,
             min_range: 0.0,
             reload: 0.55,
-            damage: 195.0,
+            damage: 235.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(48.0),

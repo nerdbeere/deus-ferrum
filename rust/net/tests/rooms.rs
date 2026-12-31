@@ -2,8 +2,8 @@ use hb_net::{
     ClientMessage, Lobby, LobbyChange, Options, Receiver, Room, Sender, ServerMessage, VERSION,
     connect, list_rooms, serve,
 };
-use hb_sim::Kind;
 use hb_sim::view::{Known, PlayerView};
+use hb_sim::{Kind, Skill};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -167,7 +167,10 @@ fn the_list_shows_open_rooms_and_says_when_they_play() {
         (rooms[0].host.as_str(), &rooms[0].code),
         ("Open", &open.code)
     );
-    open.change(LobbyChange::AddBot(1));
+    open.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
     open.lobby(|lobby| lobby.slots.len() == 2);
     open.change(LobbyChange::Start);
     open.lobby(|lobby| lobby.is_playing);
@@ -232,7 +235,10 @@ fn after_a_lost_connection_the_player_goes_on_with_the_same_commander() {
     anna.lobby(|lobby| lobby.slots.len() == 2);
     // On the same side, so that the new beginning concerns both.
     anna.change(LobbyChange::Team { slot: 1, team: 0 });
-    anna.change(LobbyChange::AddBot(1));
+    anna.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
     let commander = Kind::Shrike;
     ben.change(LobbyChange::Commander { slot: 1, commander });
     let is_ready = |lobby: &Lobby| lobby.slots.len() == 3 && lobby.slots[1].commander == commander;
@@ -394,7 +400,10 @@ fn the_page_closes_rooms_and_keeps_new_ones_away() {
     let nonsense = ask(&online, "POST /rooms/NOPE/close", FROM_PAGE);
     assert!(nonsense.starts_with("HTTP/1.1 404"));
     // Nobody else was disturbed.
-    ben.change(LobbyChange::AddBot(1));
+    ben.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
     while !matches!(ben.receiver.receive().unwrap(), ServerMessage::Lobby(l) if l.slots.iter().any(|s| s.client.is_none()))
     {
     }
@@ -404,7 +413,10 @@ fn the_page_closes_rooms_and_keeps_new_ones_away() {
 fn who_is_kicked_from_a_match_cannot_return_to_it() {
     let online = Online::start(1);
     let mut anna = Player::enter(&online, "Anna", Room::New { is_open: false }).unwrap();
-    anna.change(LobbyChange::AddBot(1));
+    anna.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
     anna.change(LobbyChange::Start);
     assert!(sees(&online, "\"is_playing\":true"));
     let kick = format!("POST /rooms/{}/kick/{}", anna.code, anna.you);
@@ -422,7 +434,10 @@ fn bots_make_room_for_people_but_people_do_not() {
     let online = Online::start(1);
     let mut anna = Player::enter(&online, "Anna", NEW).unwrap();
     for team in [0, 0, 0, 0, 1, 1, 1, 1, 1] {
-        anna.change(LobbyChange::AddBot(team));
+        anna.change(LobbyChange::AddBot {
+            team,
+            skill: Skill::Hard,
+        });
     }
     anna.lobby(|lobby| lobby.slots.len() == 10);
     let enter = |name: &str| Player::enter(&online, name, Room::Code(anna.code.clone()));
@@ -483,7 +498,10 @@ mod updates {
 
     fn in_match(online: &Online, name: &str) -> Player {
         let mut player = Player::enter(online, name, NEW).unwrap();
-        player.change(LobbyChange::AddBot(1));
+        player.change(LobbyChange::AddBot {
+            team: 1,
+            skill: Skill::Hard,
+        });
         player.lobby(|lobby| lobby.slots.len() == 2);
         player.change(LobbyChange::Start);
         player.play(&mut Known::default(), 5);

@@ -106,11 +106,11 @@ Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an en
 
 | | Cooldown | Range | Effect |
 |---|---:|---:|---|
-| Attack | 0.55 s | 21 m | 195 damage |
+| Attack | 0.55 s | 21 m | 235 damage |
 | Q Slag Shot | 4 s | 30 m | 300 damage, burst radius 4.5 m |
-| W Stoke | 12 s | 15 m around | 2,200 shield; allies move 25% and fire 50% faster for 5 s |
-| E Piston Dash | 7 s | 14 m | 220 damage |
-| R Eruption | 40 s | 38 m | 1,580 damage within 10 m after 0.9 s, then lava for 4 s |
+| W Stoke | 12 s | 15 m around | 3,000 shield; allies move 25% and fire 50% faster for 5 s |
+| E Piston Dash | 7 s | 14 m | 320 damage |
+| R Eruption | 45 s | 38 m | 1,580 damage within 8 m after 0.9 s, then lava for 4 s; 50% of the damage to the units of a wave |
 
 Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
@@ -221,15 +221,31 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Commander | Wins 1v1 | Wins 3v3 |
 |---|---:|---:|
-| Barrow | 64% | 68% |
-| Tempest | 63% | 47% |
-| Brood | 47% | 67% |
-| Toll | 46% | 41% |
-| Paragon | 44% | 54% |
-| Kiln | 43% | 43% |
-| Shrike | 43% | 31% |
+| Barrow | 72% | 68% |
+| Shrike | 61% | 31% |
+| Tempest | 56% | 47% |
+| Toll | 50% | 41% |
+| Paragon | 39% | 54% |
+| Kiln | 39% | 43% |
+| Brood | 33% | 67% |
 
-By chance, the shares can be off by about 12 percent points in 1v1 and 10 in 3v3.
+By chance, the shares can be off by about 12 percent points in 1v1 and 10 in 3v3. The 3v3 shares are from 0.9.0, when all commanders had all abilities from the start. Barrow won 64% in 1v1 then: it depends less on its abilities, so it gains most from the slow start.
+
+### Kiln and its Eruption
+
+96 matches of Kiln against all others (`-- 8 Kiln`), both with the bots of 0.9.1, but still with all abilities from the start:
+
+| | 0.9.0 numbers | Now |
+|---|---:|---:|
+| Wins | 31% | 36% |
+| Damage of Eruption in a match | 355k | 229k |
+| Damage to waves in a match | 1,109k | 1,013k |
+
+The shares can be off by about 10 percent points. A smaller area and a longer cooldown count more than less damage: small units die either way.
+
+### Levels of bots
+
+All bots have the same strength and the same metal. They differ in `Habits` in `rust/sim/src/bot.rs`: reaction, overlooked dangers, error of aim, pauses, and how they spend metal. With the same commander on both sides (`-- 14 skills`), Normal beats Easy in 77% of the matches, Hard beats Normal in 65%, and Hard beats Easy in 84%.
 
 ### How much metal decides
 
@@ -298,7 +314,7 @@ Everyone starts with one of each, at level 0. Each level adds one crew to every 
 - A commander gains experience from every enemy that dies within 42 m: its metal price, or 140 + 35 per level for a commander. With company, everyone gets less, but together 30% more for each one. A fallen bastion gives 140 to the whole team.
 - From level n to the next it takes 150 + 100n. The highest level is 12.
 - Each level gives 7% health, 6% attack damage and one point.
-- A point makes an ability 22% stronger and its cooldown 8% shorter. Q, W and E have four ranks; R has three, from level 6 and 11.
+- A commander starts with one point and no abilities. The first point for an ability teaches it, each further one makes it 22% stronger and its cooldown 8% shorter. Q, W and E have four ranks. R has three, from level 6, 9 and 12.
 
 ### The fountain
 

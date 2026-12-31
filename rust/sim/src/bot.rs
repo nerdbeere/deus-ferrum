@@ -5,6 +5,7 @@ use crate::hero::BASE_RADIUS;
 use crate::kinds::Kind;
 use crate::world::{TICK_RATE, UnitId, World};
 use glam::Vec2;
+use serde::{Deserialize, Serialize};
 
 /// What its factories make, over and over.
 const MIX: [Kind; 12] = [
@@ -29,6 +30,72 @@ const WORKS: [Kind; 4] = [
     Kind::AirWorks,
     Kind::TankWorks,
 ];
+
+/// How well a bot plays.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum Skill {
+    Easy,
+    #[default]
+    Normal,
+    Hard,
+}
+
+/// What makes the difference between the levels. All bots have the same strength and metal.
+pub(crate) struct Habits {
+    /// Seconds until it does something about a danger, and how often it is much too late.
+    pub reaction: f32,
+    pub misses: f32,
+    /// Error of its abilities in meters, and how much of the way of a target it foresees.
+    pub error: f32,
+    pub foresight: f32,
+    /// Seconds between two abilities.
+    pub pause: f32,
+    /// Moves between two attacks.
+    pub moves: bool,
+    /// Goes home below this health.
+    pub caution: f32,
+    /// Metal it wants to have before it improves its works, as a multiple of the price.
+    pub thrift: f32,
+}
+
+impl Skill {
+    pub const ALL: [Skill; 3] = [Skill::Easy, Skill::Normal, Skill::Hard];
+
+    pub(crate) fn habits(self) -> Habits {
+        match self {
+            Skill::Easy => Habits {
+                reaction: 0.8,
+                misses: 0.7,
+                error: 3.5,
+                foresight: 0.0,
+                pause: 4.0,
+                moves: false,
+                caution: 0.2,
+                thrift: 2.6,
+            },
+            Skill::Normal => Habits {
+                reaction: 0.5,
+                misses: 0.5,
+                error: 2.2,
+                foresight: 0.35,
+                pause: 2.2,
+                moves: true,
+                caution: 0.27,
+                thrift: 1.7,
+            },
+            Skill::Hard => Habits {
+                reaction: 0.28,
+                misses: 0.2,
+                error: 0.4,
+                foresight: 0.8,
+                pause: 0.3,
+                moves: true,
+                caution: 0.32,
+                thrift: 1.0,
+            },
+        }
+    }
+}
 
 pub(crate) struct Bot {
     pub player: usize,
@@ -82,7 +149,8 @@ impl Bot {
         let team = world.players[self.player].team as usize;
         let p = world.position(id);
         let health = world.health(id);
-        self.is_retreating = health < if self.is_retreating { 0.85 } else { 0.35 };
+        let caution = world.players[self.player].hero.skill.habits().caution;
+        self.is_retreating = health < if self.is_retreating { 0.85 } else { caution };
         if self.is_retreating {
             // Take the short way if nobody is near.
             let is_far = p.distance(world.home(team)) > 60.0;
@@ -163,6 +231,12 @@ impl Bot {
 
     /// Spend points on abilities and metal on works.
     fn improve(&mut self, world: &mut World) {
+        // First each ability once, then the strongest.
+        for slot in 0..4 {
+            if world.progress(self.player).ranks[slot] == 0 {
+                world.learn(self.player, slot);
+            }
+        }
         for slot in [3, 0, 2, 1] {
             world.learn(self.player, slot);
         }
@@ -173,7 +247,12 @@ impl Bot {
         // At its best already: take whatever is left.
         let next = next.filter(|&id| world.upgrade_price(id).is_some());
         let next = next.or_else(|| works.into_iter().min_by_key(|&id| world.tier(id)));
-        if let Some(id) = next {
+        let thrift = world.players[self.player].hero.skill.habits().thrift;
+        let can_spare = |&id: &UnitId| {
+            let price = world.upgrade_price(id);
+            price.is_some_and(|price| world.metal(self.player) >= price * thrift)
+        };
+        if let Some(id) = next.filter(can_spare) {
             let before = world.tier(id);
             world.upgrade(self.player, id);
             self.made += (world.tier(id) != before) as usize;

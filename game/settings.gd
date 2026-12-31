@@ -10,6 +10,8 @@ const DEFAULTS := {
 	"online/is_lan": false,
 	## A name from `Commanders`.
 	"player/commander": "Kiln",
+	## How well new bots play: 0 is easy, 2 is hard.
+	"player/bot_skill": 1,
 	## A key from `Language.NAMES`, or empty for the one of the system.
 	"display/language": "",
 	## Whether the narrator speaks at every start.

@@ -1,14 +1,14 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::{Known, Observer, PlayerView};
 use hb_sim::{
-    Command, Kind, Map, MapId, Match, Mode, Rules, Seat, Setup, TICK_RATE, UnitId, World,
+    Command, Kind, Map, MapId, Match, Mode, Rules, Seat, Setup, Skill, TICK_RATE, UnitId, World,
 };
 
 fn setup(mode: Mode, map: MapId, per_team: usize, is_bot: bool) -> Setup {
     let seats = (0..per_team * 2).map(|i| Seat {
         team: (i % 2) as u8,
         commander: Kind::COMMANDERS[i / 2 % 2],
-        is_bot,
+        bot: is_bot.then_some(Skill::Hard),
     });
     Setup {
         mode,
@@ -336,6 +336,11 @@ fn losing_the_core_ends_the_match() {
     game.apply(0, order);
     run(&mut game, 60.0);
     assert_eq!(game.winner(), Some(0));
+    // Behind the result, everything stands still.
+    let end = game.world.tick();
+    assert!(game.is_over());
+    run(&mut game, 5.0);
+    assert_eq!(game.world.tick(), end);
 }
 
 /// Destroys all bastions of the eastern team that are at most `reach` away from its Core.
@@ -493,6 +498,7 @@ fn rules_decide_what_can_be_built() {
         setup.rules = Rules {
             turrets,
             repair_pads,
+            ..Rules::default()
         };
         let mut game = Match::new(setup);
         run(&mut game, 0.1);

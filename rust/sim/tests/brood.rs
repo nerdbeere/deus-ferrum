@@ -1,5 +1,7 @@
 use hb_sim::glam::{Vec2, vec2};
-use hb_sim::{Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, TICK_RATE, UnitId, World};
+use hb_sim::{
+    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, TICK_RATE, UnitId, World,
+};
 
 fn open_field() -> World {
     World::new(Map::new(160, 80, |_| false, |_| 0.0))
@@ -21,7 +23,7 @@ fn bots_use_everything_but_the_escape(kind: Kind) {
     let seats = seats.map(|(team, commander)| Seat {
         team: team as u8,
         commander,
-        is_bot: true,
+        bot: Some(Skill::Hard),
     });
     let mut game = Match::new(Setup {
         mode: Mode::Lanes,

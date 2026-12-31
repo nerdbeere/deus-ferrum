@@ -9,6 +9,11 @@ enum State { IDLE, DOWNLOADING, READY, FAILED }
 
 const MANIFEST := "https://github.com/nerdbeere/deus-ferrum/releases/latest/download/latest.json"
 const FOLDER := "user://update"
+## The version that was installed last. If it is still not here at the next start, something
+## is wrong with this computer, and the player may play without it.
+const TRIED := "user://update_tried.txt"
+## A download without a new byte for this many seconds has failed.
+const PATIENCE := 20.0
 
 ## Waits for the game to end, swaps the app and starts it again if wanted.
 ## Arguments: process, installed app, new app, "restart" or "stay".
@@ -53,6 +58,9 @@ var problem := ""
 
 var _request: HTTPRequest
 var _size := 0
+var _bytes := 0
+var _silence := 0.0
+var _was_tried := false
 ## The unpacked new app: the bundle on macOS, a folder on Windows.
 var _new_app := ""
 
@@ -80,6 +88,23 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if state == State.READY:
 		_start_installer(false)
+
+
+## Matches need the new version, so nobody starts one until it is there.
+func blocks_playing() -> bool:
+	return state in [State.DOWNLOADING, State.READY] and not _was_tried
+
+
+func _process(delta: float) -> void:
+	if state != State.DOWNLOADING or not _request:
+		return
+	var bytes := _request.get_downloaded_bytes()
+	_silence = _silence + delta if bytes == _bytes else 0.0
+	_bytes = bytes
+	if _silence > PATIENCE:
+		_silence = 0.0
+		_request.cancel_request()
+		_request.request_completed.emit(HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray(), PackedByteArray())
 
 
 func progress() -> float:
@@ -128,6 +153,7 @@ func _update(address: String) -> void:
 	version = manifest.version
 	if not is_newer(version, current_version()):
 		return
+	_was_tried = FileAccess.get_file_as_string(TRIED) == version if FileAccess.file_exists(TRIED) else false
 	if not _can_replace_app():
 		_fail(tr("Version %s is out. Move the game to your Applications folder, then it updates itself.") % version)
 		return
@@ -210,6 +236,9 @@ func _unpack(archive: String) -> void:
 
 func _start_installer(restart: bool) -> void:
 	var then := "restart" if restart else "stay"
+	var tried := FileAccess.open(TRIED, FileAccess.WRITE)
+	tried.store_string(version)
+	tried.close()
 	var process := str(OS.get_process_id())
 	if OS.get_name() == "macOS":
 		OS.create_process("/bin/sh", ["-c", INSTALL_MAC, "install", process, _app(), _new_app, then])

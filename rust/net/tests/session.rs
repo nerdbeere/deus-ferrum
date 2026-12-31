@@ -1,7 +1,7 @@
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
 use hb_net::{Playout, Room, Start, connect};
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, DT, Kind, Mode};
+use hb_sim::{Command, DT, Kind, Mode, Skill};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -80,9 +80,18 @@ fn two_players_meet_and_play() {
     // Only the host decides.
     guest.change(LobbyChange::Mode(Mode::Rts));
     guest.change(LobbyChange::Start);
-    guest.change(LobbyChange::AddBot(0));
-    host.change(LobbyChange::AddBot(0));
-    host.change(LobbyChange::AddBot(1));
+    guest.change(LobbyChange::AddBot {
+        team: 0,
+        skill: Skill::Hard,
+    });
+    host.change(LobbyChange::AddBot {
+        team: 0,
+        skill: Skill::Hard,
+    });
+    host.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
     let lobby = host.lobby(|lobby| lobby.slots.len() == 4);
     assert_eq!(lobby.mode, Mode::Lanes);
     // Everybody picks their own commander, and only that.
@@ -129,7 +138,10 @@ fn two_players_meet_and_play() {
 fn latecomers_are_refused_with_a_reason() {
     let server = Server::start(false, Mode::Rts).unwrap();
     let mut host = Player::join(&server, "Host");
-    host.change(LobbyChange::AddBot(1));
+    host.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
     host.lobby(|lobby| lobby.slots.len() == 2);
     host.change(LobbyChange::Start);
     host.start();

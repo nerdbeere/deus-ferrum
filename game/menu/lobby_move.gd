@@ -65,7 +65,7 @@ func _prepare(lobby: Dictionary) -> void:
 	_next.set_team(place, _me.team)
 	_next.set_commander(place, _me.commander)
 	for i in _bots.size():
-		_next.add_bot(_bots[i].team)
+		_next.add_bot(_bots[i].team, _bots[i].skill)
 		_next.set_commander(lobby.slots.size() + i, _bots[i].commander)
 
 

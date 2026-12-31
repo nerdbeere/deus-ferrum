@@ -4,7 +4,7 @@
 //! One player per room is real, the others are bots, which cost the server more.
 
 use hb_net::{ClientMessage, LobbyChange, Room, ServerMessage, connect};
-use hb_sim::{MapId, Mode};
+use hb_sim::{MapId, Mode, Skill};
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
@@ -32,7 +32,10 @@ fn play(address: SocketAddr, per_team: usize, time: Duration) -> Report {
     change(LobbyChange::Mode(Mode::Lanes));
     change(LobbyChange::Map(MapId::TwoLanes));
     for i in 1..per_team * 2 {
-        change(LobbyChange::AddBot((i % 2) as u8));
+        change(LobbyChange::AddBot {
+            team: (i % 2) as u8,
+            skill: Skill::Hard,
+        });
     }
     change(LobbyChange::Start);
     let start = Instant::now();

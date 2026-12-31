@@ -20,7 +20,7 @@ fn start(mode: Mode, mine: Kind, other: Kind) -> Match {
     let seat = |team, commander| Seat {
         team,
         commander,
-        is_bot: false,
+        bot: None,
     };
     let mut game = Match::new(Setup {
         mode,
@@ -271,6 +271,7 @@ fn statistics_tell_who_did_what() {
     };
     game.apply(0, command);
     let at = game.world.position(foe);
+    game.world.learn(0, 0);
     game.world.cast(id, Ability::Lance, at);
     let mut left = 60.0;
     while game.world.is_alive(foe) && left > 0.0 {
@@ -297,7 +298,7 @@ fn the_sanctuary_is_large_and_cannot_be_left_into_the_sea() {
         let seat = |i: u8| Seat {
             team: i % 2,
             commander: Kind::COMMANDERS[i as usize % 7],
-            is_bot: false,
+            bot: None,
         };
         let mut game = Match::new(Setup {
             mode: Mode::Lanes,

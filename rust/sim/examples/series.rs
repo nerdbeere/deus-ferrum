@@ -1,6 +1,7 @@
 //! Plays every pair of commanders against each other and prints what decides matches:
 //! cargo run --release -p hb-sim --example series -- <rounds> [commander]
 //!
+//! `-- <rounds> skills` lets every commander play itself, on two levels of the bots.
 //! `-- <matches> teams` plays three against three instead.
 //! `-- <rounds> metal <share>` gives one of two equal commanders this much more metal.
 //!
@@ -8,7 +9,7 @@
 
 use hb_sim::glam::Vec2;
 use hb_sim::view::PlayerView;
-use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup, Tally};
+use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup, Skill, Tally};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -31,11 +32,11 @@ struct Outcome {
     absent: [f32; 2],
 }
 
-fn play(kinds: [Kind; 2], round: u32) -> Outcome {
+fn play(kinds: [Kind; 2], skills: [Skill; 2], round: u32) -> Outcome {
     let seats = [0, 1].map(|team| Seat {
         team: team as u8,
         commander: kinds[team],
-        is_bot: true,
+        bot: Some(skills[team]),
     });
     let mut game = Match::new(Setup {
         mode: Mode::Lanes,
@@ -91,7 +92,7 @@ fn play_rich(kind: Kind, round: u32, share: f32) -> (bool, u32) {
     let seats = [0, 1].map(|team| Seat {
         team,
         commander: kind,
-        is_bot: true,
+        bot: Some(Skill::Hard),
     });
     let mut game = Match::new(Setup {
         mode: Mode::Lanes,
@@ -167,6 +168,42 @@ fn compare_metal(rounds: u32, share: f32) {
     );
 }
 
+/// How often the better bot wins, with the same commander on both sides.
+fn play_skills(rounds: u32) {
+    for skills in [
+        [Skill::Easy, Skill::Normal],
+        [Skill::Normal, Skill::Hard],
+        [Skill::Easy, Skill::Hard],
+    ] {
+        let matches = Kind::COMMANDERS.map(|kind| (0..rounds).map(move |round| (kind, round)));
+        let matches: Vec<(Kind, u32)> = matches.into_iter().flatten().collect();
+        let (next, wins) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+        std::thread::scope(|scope| {
+            for _ in 0..threads {
+                scope.spawn(|| {
+                    while let Some(&(kind, round)) =
+                        matches.get(next.fetch_add(1, Ordering::Relaxed))
+                    {
+                        // Both sides in turn.
+                        let side = round as usize % 2;
+                        let seats = [skills[side], skills[1 - side]];
+                        let is_won = play([kind; 2], seats, round).winner == Some(1 - side);
+                        wins.fetch_add(is_won as usize, Ordering::Relaxed);
+                    }
+                });
+            }
+        });
+        let wins = wins.into_inner();
+        println!(
+            "{:?} beats {:?}: {wins} of {}",
+            skills[1],
+            skills[0],
+            matches.len()
+        );
+    }
+}
+
 /// Three against three with mixed teams: who helps a team most?
 fn play_teams(count: u32) {
     let kinds = Kind::COMMANDERS;
@@ -191,7 +228,7 @@ fn play_teams(count: u32) {
                     let seats = (0..6).map(|n| Seat {
                         team: n as u8 % 2,
                         commander: kinds[order[n]],
-                        is_bot: true,
+                        bot: Some(Skill::Hard),
                     });
                     let mut game = Match::new(Setup {
                         mode: Mode::Lanes,
@@ -239,6 +276,10 @@ fn main() {
         let number = |n| std::env::args().nth(n).and_then(|n| n.parse::<f32>().ok());
         return compare_metal(number(1).unwrap_or(6.0) as u32, number(3).unwrap_or(0.5));
     }
+    if std::env::args().nth(2).as_deref() == Some("skills") {
+        let rounds = std::env::args().nth(1).and_then(|n| n.parse().ok());
+        return play_skills(rounds.unwrap_or(4));
+    }
     let kinds = Kind::COMMANDERS;
     let pairs = kinds
         .iter()
@@ -264,7 +305,7 @@ fn main() {
         for _ in 0..threads {
             scope.spawn(|| {
                 while let Some(&(pair, round)) = matches.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let outcome = play(pair, round);
+                    let outcome = play(pair, [Skill::Hard; 2], round);
                     results.lock().unwrap().push(outcome);
                 }
             });

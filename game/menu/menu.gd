@@ -3,6 +3,8 @@ extends Control
 ## Title screen: play alone, host, find and join matches, settings; and the lobby.
 
 const MAX_PER_TEAM := 5
+const SKILLS: Array[String] = ["Easy", "Normal", "Hard"]
+const SKILL_TIP := "Easy: the bot reacts late and aims badly.\nNormal: the bot makes mistakes, like most people.\nHard: the bot dodges and aims well."
 
 var session: Session
 var updater: Updater
@@ -23,6 +25,10 @@ var _select := CommanderSelect.new()
 var _solo_choice := { "map": 0, "fog": true, "size": 1 }
 var _size_label: Label
 var _kind := KindSwitch.new()
+var _skills: Array[Button] = []
+var _progress := ProgressBar.new()
+var _update_text: Label
+var _update_now: Button
 var _online := OnlinePage.new()
 var _lan := LanPage.new()
 
@@ -63,6 +69,7 @@ func _ready() -> void:
 	_add_page("multiplayer", "Multiplayer", _build_multiplayer())
 	_add_page("settings", "Settings", SettingsPage.new())
 	_add_page("licenses", "Licenses", _build_licenses())
+	_add_page("update", "A new version", _build_update())
 	_add_page("lobby", "Before the match", _build_lobby(), true)
 	_message = Style.label("", 17, Style.WHITE_HEAT)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -99,8 +106,16 @@ func _process(_delta: float) -> void:
 	_home.visible = not is_in_lobby
 	for entry in _entries.values():
 		entry.disabled = is_waiting
+	var is_blocked := updater.blocks_playing()
+	for name: String in ["solo", "multiplayer"]:
+		_entries[name].disabled = is_waiting or is_blocked
 	if is_in_lobby != (_page == "lobby"):
 		_open("lobby" if is_in_lobby else "")
+	if is_blocked and _page in ["", "solo", "multiplayer"]:
+		_select.hide()
+		_open("update")
+	elif _page == "update" and not is_blocked:
+		_open("")
 	if phase == Session.IN_LOBBY:
 		_follow_move()
 		_update_lobby()
@@ -118,10 +133,11 @@ func _process(_delta: float) -> void:
 
 	if updater.state == Updater.State.DOWNLOADING:
 		_update_label.text = tr("Downloading version %s  %d%%") % [updater.version, roundi(updater.progress() * 100.0)]
+		_progress.value = updater.progress()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _select.visible and event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby"]:
+	if not _select.visible and event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby", "update"]:
 		_open("")
 		get_viewport().set_input_as_handled()
 
@@ -184,6 +200,13 @@ func _build_home() -> void:
 	_home.add_child(_hint)
 
 
+## Takes all the room that is left in a row.
+func _wide_gap() -> Control:
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return gap
+
+
 func _add_entry(name: String, text: String, hint: String, action: Callable) -> void:
 	var entry := Style.entry(text, 38, action)
 	entry.mouse_entered.connect(func() -> void: _hint.text = hint)
@@ -215,9 +238,21 @@ func _build_solo() -> Control:
 	_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(_size_label)
 	row.add_child(Style.button("+", _change_size.bind(1)))
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(space)
+	var bots := Style.label("Bots", 16)
+	bots.tooltip_text = SKILL_TIP
+	bots.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.add_child(_wide_gap())
+	row.add_child(bots)
+	for i in SKILLS.size():
+		var skill := Style.button(SKILLS[i], _choose_skill.bind(i))
+		skill.toggle_mode = true
+		skill.tooltip_text = SKILL_TIP
+		row.add_child(skill)
+		_skills.append(skill)
+	row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	row.add_child(_wide_gap())
 	var battle := Style.button("Endless battle", _start_battle)
 	battle.tooltip_text = "5,000 units that never stop fighting, to test the engine."
 	row.add_child(battle)
@@ -233,6 +268,11 @@ func _choose_solo(value: Variant, what: String) -> void:
 	_show_solo()
 
 
+func _choose_skill(skill: int) -> void:
+	Settings.write("player/bot_skill", skill)
+	_show_solo()
+
+
 func _change_size(by: int) -> void:
 	_solo_choice.size = clampi(_solo_choice.size + by, 1, MAX_PER_TEAM)
 	_show_solo()
@@ -241,6 +281,8 @@ func _change_size(by: int) -> void:
 func _show_solo() -> void:
 	_solo_commander.display(Commanders.preferred())
 	_solo.display(_solo_choice, true)
+	for i in _skills.size():
+		_skills[i].set_pressed_no_signal(i == Settings.read("player/bot_skill"))
 	_size_label.text = tr("%d vs %d") % [_solo_choice.size, _solo_choice.size]
 
 
@@ -391,6 +433,16 @@ func _build_notice() -> Control:
 	return _notice
 
 
+func _add_bot(team: int) -> void:
+	session.add_bot(team, Settings.read("player/bot_skill"))
+
+
+## The next level for this bot, and for those that come after it.
+func _change_skill(index: int, skill: int) -> void:
+	Settings.write("player/bot_skill", skill)
+	session.set_skill(index, skill)
+
+
 ## As many on both sides, and at least one.
 func _fill_with_bots() -> void:
 	var sizes := [0, 0]
@@ -398,7 +450,7 @@ func _fill_with_bots() -> void:
 		sizes[slot.team] += 1
 	for team in 2:
 		for i in maxi(sizes.max(), 1) - sizes[team]:
-			session.add_bot(team)
+			_add_bot(team)
 
 
 func _update_lobby() -> void:
@@ -431,16 +483,18 @@ func _update_lobby() -> void:
 	if may_change:
 		for team in 2:
 			if sizes[team] < MAX_PER_TEAM:
-				_teams[team].add_child(Style.button("+ Bot", session.add_bot.bind(team)))
+				_teams[team].add_child(Style.button("+ Bot", _add_bot.bind(team)))
 	_lobby_options.display(lobby, may_change)
 	_lobby_commander.display(Commanders.preferred())
 	_show_access(lobby)
 	_show_notice(lobby)
 	_fill.visible = is_host
 	_fill.disabled = not may_change or sizes[0] == sizes[1]
-	_start.disabled = not may_change or not lobby.can_start
+	_start.disabled = not may_change or not lobby.can_start or updater.blocks_playing()
 	_start.text = "Start" if is_host else "The host starts"
-	if not lobby.can_start:
+	if is_host and updater.blocks_playing():
+		_lobby_hint.text = tr("Version %s is out. Install it before you start a match.") % updater.version
+	elif not lobby.can_start:
 		_lobby_hint.text = "Both sides need at least one player. Bots count."
 	elif is_host:
 		_lobby_hint.text = "When you are ready, start the match." if lobby.is_alone else "When all players are here, start the match."
@@ -553,9 +607,9 @@ func _prepare_quick_start(lobby: Dictionary, sizes: Array) -> void:
 	elif lobby.fog != _quick_start.fog:
 		session.set_fog(_quick_start.fog)
 	elif sizes[1] < _quick_start.size:
-		session.add_bot(1)
+		_add_bot(1)
 	elif sizes[0] < _quick_start.size:
-		session.add_bot(0)
+		_add_bot(0)
 	else:
 		session.start()
 
@@ -576,6 +630,13 @@ func _slot(index: int, slot: Dictionary, is_host: bool) -> Control:
 	var label := Style.name(slot.name, 18, Style.WHITE_HEAT if slot.is_me else Style.BONE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
+	if slot.is_bot and is_host:
+		var skill := Style.button(SKILLS[slot.skill], _change_skill.bind(index, (slot.skill + 1) % SKILLS.size()))
+		skill.tooltip_text = SKILL_TIP
+		skill.add_theme_font_size_override("font_size", 13)
+		row.add_child(skill)
+	elif slot.is_bot:
+		row.add_child(Style.label(SKILLS[slot.skill], 13, Style.BRASS))
 	if slot.is_host:
 		row.add_child(Style.label("host", 13, Style.BRASS))
 	if is_host or slot.is_me and _move == null:
@@ -629,7 +690,33 @@ func _add_corner() -> void:
 	_show_update()
 
 
+func _build_update() -> Control:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(480, 0)
+	column.add_theme_constant_override("separation", 14)
+	_update_text = Style.label("", 18)
+	_update_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_text.custom_minimum_size = Vector2(480, 0)
+	column.add_child(_update_text)
+	_progress.max_value = 1.0
+	_progress.step = 0.001
+	_progress.custom_minimum_size = Vector2(0, 26)
+	column.add_child(_progress)
+	_update_now = Style.button("Restart to update", func() -> void: updater.install(true))
+	column.add_child(_update_now)
+	return column
+
+
 func _show_update() -> void:
+	# The lobby has to know as well.
+	_shown_lobby = {}
+	var is_ready := updater.state == Updater.State.READY
+	_progress.visible = not is_ready
+	_update_now.visible = is_ready
+	if is_ready:
+		_update_text.text = tr("Version %s is ready. Restart the game to install it. Then you can play.") % updater.version
+	else:
+		_update_text.text = tr("The game downloads version %s. You can play when it is installed.") % updater.version
 	_update_button.visible = updater.state == Updater.State.READY
 	if updater.state == Updater.State.READY:
 		_update_label.text = tr("Version %s is ready") % updater.version

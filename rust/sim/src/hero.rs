@@ -5,6 +5,7 @@
 //! its attacks faster and explosive for a while.
 
 use crate::barrow::{AVALANCHE_EMPTY, AVALANCHE_FULL, FULL_LOAD, Hook, STAMPEDE_SECONDS};
+use crate::bot::Skill;
 use crate::brood::{HIVE_SECONDS, NURSED_RECOVERY};
 use crate::catalog::{Fact, Facts};
 use crate::combat::{
@@ -185,7 +186,7 @@ impl Ability {
             Ability::SlagShot => (4.0, 30.0, 1.5),
             Ability::Stoke => (12.0, 0.0, 15.0),
             Ability::PistonDash => (7.0, 14.0, 2.6),
-            Ability::Eruption => (40.0, 38.0, 10.0),
+            Ability::Eruption => (45.0, 38.0, 8.0),
             Ability::Hook => (9.0, 24.0, 1.2),
             Ability::Devour => (14.0, 0.0, 12.0),
             Ability::Stampede => (11.0, 0.0, 4.6),
@@ -239,11 +240,13 @@ const SLAG_SPEED: f32 = 44.0;
 const SLAG_DAMAGE: f32 = 300.0;
 const SLAG_BURST: f32 = 4.5;
 const STOKE_SECONDS: f32 = 5.0;
-const STOKE_SHIELD: f32 = 2200.0;
+const STOKE_SHIELD: f32 = 3000.0;
 const DASH_SPEED: f32 = 46.0;
-const DASH_DAMAGE: f32 = 220.0;
+const DASH_DAMAGE: f32 = 320.0;
 pub(crate) const ERUPTION_DELAY: f32 = 0.9;
 const ERUPTION_DAMAGE: f32 = 1580.0;
+/// Instead of `AGAINST_WAVES`: it must not wipe out a whole wave alone.
+pub(crate) const ERUPTION_AGAINST_WAVES: f32 = 0.5;
 const LAVA_DAMAGE: f32 = 140.0;
 /// Of the burning ground that a slag shot and an eruption leave.
 const SLAG_LAVA_SECONDS: f32 = 2.5;
@@ -275,6 +278,7 @@ pub(crate) const FACTS: Facts = [
     &[Fact::new("Damage", DASH_DAMAGE, "").grows()],
     &[
         Fact::new("Damage", ERUPTION_DAMAGE, "").grows(),
+        Fact::share("Against the units of a wave", ERUPTION_AGAINST_WAVES),
         Fact::new("Erupts after", ERUPTION_DELAY, "s"),
         Fact::new("Lava, damage per second", LAVA_DAMAGE, "").grows(),
         Fact::new("Lava lasts", ERUPTION_LAVA_SECONDS, "s"),
@@ -345,6 +349,11 @@ pub(crate) struct Hero {
     pub auto_attack: bool,
     /// Its last order was to attack.
     pub is_engaged: bool,
+    /// Of bots: how well it plays, how long it has seen something dangerous coming, and how
+    /// long it takes to do something about it this time.
+    pub skill: Skill,
+    pub alert: f32,
+    pub notice: f32,
     /// Of bots: the fight decides where it goes, not the lane.
     pub is_in_fight: bool,
     /// Seconds until it is home, or 0 when it is not on its way.
@@ -381,6 +390,9 @@ impl Hero {
             plan: None,
             auto_attack: true,
             is_engaged: false,
+            skill: Skill::default(),
+            alert: 0.0,
+            notice: 0.0,
             is_in_fight: false,
             recall: 0.0,
         }
@@ -567,7 +579,8 @@ impl World {
         let hero = &mut self.players[owner as usize].hero;
         let slot = ability.slot();
         let is_own = hero.kind == self.bodies[i].kind && Ability::of(hero.kind).contains(&ability);
-        if !is_own || hero.cooldowns[slot] > 0.0 {
+        let is_learned = self.players[owner as usize].progress.ranks[slot] > 0;
+        if !is_own || !is_learned || self.players[owner as usize].hero.cooldowns[slot] > 0.0 {
             return;
         }
         let victim = self.find_victim(i, target);

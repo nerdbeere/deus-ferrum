@@ -168,8 +168,20 @@ msgstr "Rückkehr  %s"
 msgid "Not enough metal"
 msgstr "Nicht genug Metall"
 
-msgid "This ability cannot be improved now"
-msgstr "Du kannst diese Fähigkeit jetzt nicht verbessern"
+msgid "Learn this ability first: Ctrl + %s"
+msgstr "Lerne diese Fähigkeit zuerst: Strg + %s"
+
+msgid "You can learn this from level %d"
+msgstr "Du kannst das ab Stufe %d lernen"
+
+msgid "You get a point with the next level"
+msgstr "Mit der nächsten Stufe bekommst du einen Punkt"
+
+msgid "Learn this ability (Ctrl + %s)"
+msgstr "Lerne diese Fähigkeit (Strg + %s)"
+
+msgid "Choose your first ability"
+msgstr "Wähle deine erste Fähigkeit"
 
 msgid "Build a factory first (%s)"
 msgstr "Baue zuerst eine Fabrik (%s)"
@@ -183,8 +195,8 @@ msgstr "Hier ist kein Platz"
 msgid "Its bastions protect it"
 msgstr "Seine Bastionen schützen ihn"
 
-msgid "Level %d: improve an ability"
-msgstr "Stufe %d: Verbessere eine Fähigkeit"
+msgid "Level %d: learn or improve an ability"
+msgstr "Stufe %d: Lerne oder verbessere eine Fähigkeit"
 
 # --------------------------------------------------------------------- announcements
 
@@ -333,8 +345,8 @@ msgstr "Niederlage"
 msgid "Nothing is forgiven."
 msgstr "Nichts wird vergeben."
 
-msgid "Keep watching"
-msgstr "Weiter zusehen"
+msgid "Look at the battlefield"
+msgstr "Schlachtfeld ansehen"
 
 msgid "End the match for all"
 msgstr "Match für alle beenden"
@@ -459,6 +471,30 @@ msgid "Version %s could not be unpacked."
 msgstr "Das Spiel konnte Version %s nicht entpacken."
 
 # ---------------------------------------------------------------- playing alone, lobby
+
+msgid "Bots"
+msgstr "Bots"
+
+msgid "Easy"
+msgstr "Leicht"
+
+msgid "Hard"
+msgstr "Schwer"
+
+msgid "Easy: the bot reacts late and aims badly.\nNormal: the bot makes mistakes, like most people.\nHard: the bot dodges and aims well."
+msgstr "Leicht: der Bot reagiert spät und zielt schlecht.\nNormal: der Bot macht Fehler wie die meisten Menschen.\nSchwer: der Bot weicht gut aus und zielt gut."
+
+msgid "A new version"
+msgstr "Eine neue Version"
+
+msgid "Version %s is out. Install it before you start a match."
+msgstr "Version %s ist da. Installiere sie, bevor du ein Match startest."
+
+msgid "Version %s is ready. Restart the game to install it. Then you can play."
+msgstr "Version %s ist bereit. Starte das Spiel neu, um sie zu installieren. Danach kannst du spielen."
+
+msgid "The game downloads version %s. You can play when it is installed."
+msgstr "Das Spiel lädt Version %s herunter. Du kannst spielen, wenn sie installiert ist."
 
 msgid "Players per side"
 msgstr "Spieler pro Seite"
@@ -1303,8 +1339,8 @@ msgstr "Brich auf einer Lane durch. Zerstöre dann beide Bastionen am feindliche
 msgid "Experience\nEnemies that die near your commander fill this bar. A full bar is a new level."
 msgstr "Erfahrung\nGegner, die in der Nähe deines Kommandanten sterben, füllen diesen Balken.\nEin voller Balken ist eine neue Stufe."
 
-msgid "New level: improve an ability"
-msgstr "Neue Stufe: Verbessere eine Fähigkeit"
+msgid "Learn or improve an ability"
+msgstr "Lerne oder verbessere eine Fähigkeit"
 
 msgid "The two bastions at a Core protect it. When both have fallen, the Core is open\nuntil one of them returns. Whoever destroys the enemy Core wins."
 msgstr "Die zwei Bastionen am Kern schützen ihn. Wenn beide gefallen sind, liegt der Kern offen,\nbis eine von ihnen zurückkehrt. Wer den feindlichen Kern zerstört, gewinnt."

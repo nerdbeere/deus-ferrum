@@ -3,7 +3,7 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::PlayerView;
 use hb_sim::{
-    ARMY, Ability, Command, DT, Kind, MapId, Match, Mode, Seat, Setup, UnitId, WORKS, World,
+    ARMY, Ability, Command, DT, Kind, MapId, Match, Mode, Seat, Setup, Skill, UnitId, WORKS, World,
     max_tier,
 };
 
@@ -11,7 +11,7 @@ fn game(mode: Mode, is_bot: bool) -> Match {
     let seat = |team| Seat {
         team,
         commander: Kind::Kiln,
-        is_bot,
+        bot: is_bot.then_some(Skill::Hard),
     };
     let mut game = Match::new(Setup {
         mode,
@@ -81,14 +81,16 @@ fn enemies_that_die_nearby_make_a_commander_stronger() {
     );
     assert_eq!(game.world.progress(1).level, 1, "far away");
 
-    assert_eq!(after.progress.points(), 1);
+    assert_eq!(after.progress.points(), 2, "one from the start");
+    let at = game.world.position(me) + vec2(10.0, 0.0);
+    game.world.cast(me, Ability::SlagShot, at);
+    assert_eq!(game.world.cooldowns(0)[0], 0.0, "not learned yet");
     game.apply(0, Command::Learn { slot: 3 });
-    assert_eq!(game.world.progress(0).ranks, [1; 4], "too early");
+    assert_eq!(game.world.progress(0).ranks, [0; 4], "too early");
     game.apply(0, Command::Learn { slot: 0 });
     game.apply(0, Command::Learn { slot: 0 });
     game.apply(0, Command::Learn { slot: 200 });
-    assert_eq!(game.world.progress(0).ranks, [2, 1, 1, 1]);
-    let at = game.world.position(me) + vec2(10.0, 0.0);
+    assert_eq!(game.world.progress(0).ranks, [2, 0, 0, 0]);
     game.world.cast(me, Ability::SlagShot, at);
     assert!(game.world.cooldowns(0)[0] < Ability::SlagShot.cooldown());
 }
@@ -166,7 +168,7 @@ fn everyone_starts_with_cold_works_and_nothing_can_be_built() {
         let seat = |i: u8| Seat {
             team: i % 2,
             commander: Kind::Kiln,
-            is_bot: false,
+            bot: None,
         };
         let mut game = Match::new(Setup {
             mode: Mode::Lanes,

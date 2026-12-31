@@ -25,6 +25,12 @@ const MOVE_GREEN := Color(0.45, 1.0, 0.5)
 const ALARM_PAUSE := 25.0
 const RECLAIM_CLINK := 0.3
 const ULTIMATE := 3
+## Part of the health in one tick that hurts, and the health at which the heart is heard.
+const HEAVY_HIT := 0.025
+const WEAK := 0.25
+const HEARTBEAT := 1.1
+## Only abilities that take longer than this tell when they are ready.
+const LONG_COOLDOWN := 15.0
 
 var sim: GameSim
 var session: Session
@@ -73,6 +79,9 @@ var _sleeper := { "wait": 1.0, "claim": 0.0, "side": 0 }
 var _is_burning_out := false
 var _core_alarm := 0.0
 var _clink := 0.0
+var _health := 0.0
+var _heart := 0.0
+var _was_ready := [true, true, true, true]
 var _marker_tween: Tween
 var _fog_image: Image
 var _fog_texture: ImageTexture
@@ -186,7 +195,8 @@ func _after_tick() -> void:
 			_hud.announce("Your commander has fallen", tr("They will rise in %d") % ceili(sim.respawn_seconds()), "toll", Style.EMBER)
 			_speak("fall")
 	_commander_was_alive = is_alive
-	Sounds.hear(sim.heard(), _camera.focus)
+	Sounds.hear(sim.heard(), _camera.focus, sim.unit_position(sim.commander(), 1.0) if is_alive else Vector3.INF)
+	_listen_to_body()
 	_report_changes()
 
 
@@ -196,12 +206,29 @@ func _speak(moment: String, delay := 0.0) -> void:
 		_hud.speak(sim, moment, delay)
 
 
+## The own commander: heavy hits, little health, an ability that is ready again.
+func _listen_to_body() -> void:
+	var health := sim.commander_health() if sim.commander() >= 0 else 0.0
+	if sim.commander() >= 0 and _health - health > HEAVY_HIT:
+		Sounds.play("hurt")
+	_health = health
+	_heart -= 1.0 / 30.0
+	if health > 0.0 and health < WEAK and _heart <= 0.0:
+		_heart = HEARTBEAT
+		Sounds.play("heartbeat")
+	for i in 4:
+		var is_ready := sim.cooldown(i) <= 0.0
+		if is_ready and not _was_ready[i] and sim.full_cooldown(i) > LONG_COOLDOWN and sim.commander() >= 0:
+			Sounds.play("cooled")
+		_was_ready[i] = is_ready
+
+
 ## Tell the player about everything important that is different now.
 func _report_changes() -> void:
 	if sim.bastions(1) < _bastions[1]:
-		_hud.announce("An enemy bastion falls", "The way is open.", "triumph", Style.WHITE_HEAT)
+		_hud.announce("An enemy bastion falls", "The way is open.", "fall", Style.WHITE_HEAT)
 	if sim.bastions(0) < _bastions[0]:
-		_hud.announce("We have lost a bastion", "Hold the next one.", "toll", Style.EMBER)
+		_hud.announce("We have lost a bastion", "Hold the next one.", "fall", Style.EMBER)
 	_bastions = [sim.bastions(0), sim.bastions(1)]
 
 	for side in 2:
@@ -267,7 +294,7 @@ func _report_changes() -> void:
 	var is_returning := sim.recall_left() > 0.0
 	if _was_returning and not is_returning and sim.commander() >= 0 and _commander_place(1.0).distance_to(sim.fountain(0)) < sim.fountain_radius():
 		_camera.jump_to(_commander_place(1.0))
-		Sounds.play_at("cloak", sim.unit_position(sim.commander(), 1.0))
+		Sounds.play_at("home", sim.unit_position(sim.commander(), 1.0))
 	_was_returning = is_returning
 	# It may be changed in the middle of a match.
 	if Settings.read("controls/auto_attack") != _auto_attack:
@@ -284,12 +311,13 @@ func _report_changes() -> void:
 		_speak("ultimate")
 	_ultimate_wait = sim.cooldown(ULTIMATE)
 	if sim.kills() > _kills:
+		Sounds.play("kill")
 		_speak("kill", 0.4)
 	_kills = sim.kills()
 
 	if sim.commander_level() > _level:
 		_level = sim.commander_level()
-		_hud.say(tr("Level %d: improve an ability") % _level, "triumph")
+		_hud.say(tr("Level %d: learn or improve an ability") % _level, "level_up")
 	if sim.has_works():
 		var works := sim.works(GameSim.BOT_WORKS) + sim.works(GameSim.TANK_WORKS) + sim.works(GameSim.AIR_WORKS)
 		if works > _works:
@@ -399,7 +427,17 @@ func _learn(ability: int) -> void:
 		sim.learn(ability)
 		Sounds.play("place")
 	elif sim.has_works():
-		_hud.say("This ability cannot be improved now")
+		_explain_lock(ability)
+
+
+func _explain_lock(ability: int) -> void:
+	var level := sim.learn_level(ability)
+	if sim.can_learn(ability):
+		_hud.say(tr("Learn this ability first: Ctrl + %s") % Settings.key_label("ability_%d" % (ability + 1)))
+	elif level > sim.commander_level():
+		_hud.say(tr("You can learn this from level %d") % level)
+	else:
+		_hud.say("You get a point with the next level")
 
 
 func _press_ability(ability: int, is_pressed: bool) -> void:
@@ -630,6 +668,9 @@ func _visible_ground() -> PackedVector2Array:
 func _aim(ability: int) -> void:
 	if sim.commander() < 0:
 		return
+	if sim.rank(ability) == 0:
+		_explain_lock(ability)
+		return
 	if sim.cooldown(ability) > 0.0:
 		Sounds.play("deny")
 		return
@@ -640,9 +681,7 @@ func _aim(ability: int) -> void:
 
 func _cast() -> void:
 	sim.cast(_ability, _ground_at(_mouse()))
-	var sound: String = Commanders.of(sim.commander_kind()).abilities[_ability].sound
-	if sound != "":
-		Sounds.play_at(sound, sim.unit_position(sim.commander(), 1.0))
+	Sounds.play_commander(sim.commander_kind(), str(_ability + 1), sim.unit_position(sim.commander(), 1.0), true)
 	# Follow-up steering would walk back out of a dash.
 	if sim.ability_aim(_ability) in [GameSim.AIM_DASH, GameSim.AIM_LEAP]:
 		_steer_wait = maxf(_steer_wait, 0.35) if _steer_wait != INF else INF

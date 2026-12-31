@@ -304,7 +304,7 @@ class Pages:
             f'<a href="{other["id"].lower()}.html"{" aria-current=page" if other is unit else ""}><img src="{up}images/crests/{other["id"].lower()}.svg" alt="" width="34" height="48">{escape(other["name"])}</a>'
             for other in self.commanders
         )
-        against_waves = t("Every level gives one point to improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
+        against_waves = t("Every level gives one point to learn or improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
         body = f"""<main id="content" class="commander" style="--own: {unit['color']}">
 	<nav class="others" aria-label="{t("All commanders")}">{others}</nav>
 	<section class="first">
@@ -398,8 +398,8 @@ class Pages:
         pairs += self.fact_rows(ability["facts"], ranks)
         later = ""
         if slot == 3:
-            second, third = self.catalog["ultimate_levels"]
-            later = f'<p class="dim">{t("Rank 2 from level {second}, rank 3 from level {third}.").format(second=second, third=third)}</p>'
+            first, second, third = self.catalog["ultimate_levels"]
+            later = f'<p class="dim">{t("From level {first}. Rank 2 from level {second}, rank 3 from level {third}.").format(first=first, second=second, third=third)}</p>'
         return f"""<article class="ability">
 	<img src="{up}media/icons/{unit['id'].lower()}_{slot + 1}.webp" alt="" width="72" height="72" loading="lazy">
 	<div><p class="role"><kbd>{KEYS[slot]}</kbd> {t("Ultimate" if slot == 3 else AIMS[ability['aim']])}</p><h3>{escape(t(ability['name']))}</h3><p>{escape(t(ability['text']))}</p>{later}</div>

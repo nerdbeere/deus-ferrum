@@ -1,11 +1,12 @@
 //! A match: how it starts, what players may do, and what each mode adds to the world.
 
 use crate::battle::Battle;
-use crate::bot::{Bot, closest_lane, lane_distance};
+use crate::bot::{Bot, Skill, closest_lane, lane_distance};
 use crate::hero::Ability;
 use crate::kinds::Kind;
 use crate::maps::MapId;
 use crate::maps::SANCTUARY_RADIUS;
+use crate::progress::Progress;
 use crate::works::crew;
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -23,11 +24,15 @@ pub enum Mode {
     Battle,
 }
 
+/// Ticks between the end of a match and its standstill: the Core bursts in this time.
+const FINALE: u32 = TICK_RATE * 2;
+
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Seat {
     pub team: u8,
     pub commander: Kind,
-    pub is_bot: bool,
+    /// How well the computer plays here; `None` for a person.
+    pub bot: Option<Skill>,
 }
 
 /// What commanders may build besides works and factories.
@@ -35,6 +40,8 @@ pub struct Seat {
 pub struct Rules {
     pub turrets: bool,
     pub repair_pads: bool,
+    /// Level of the commanders in Lanes at the start.
+    pub start_level: u8,
 }
 
 impl Default for Rules {
@@ -42,6 +49,7 @@ impl Default for Rules {
         Self {
             turrets: true,
             repair_pads: true,
+            start_level: 1,
         }
     }
 }
@@ -209,6 +217,8 @@ pub struct Match {
     pub world: World,
     setup: Setup,
     bots: Vec<Bot>,
+    /// Ticks since the match was decided.
+    finale: u32,
     /// Per team, from its own side.
     lanes: [Vec<Vec<Vec2>>; 2],
     waves: Waves,
@@ -236,6 +246,9 @@ impl Match {
                 Mode::Battle => (400.0, 8.0),
             };
             player.max_units = if players > 2 { 500 } else { 1000 };
+            if setup.mode == Mode::Lanes && i < players {
+                player.progress = Progress::at_level(setup.rules.start_level);
+            }
         }
         let mut guards = Vec::new();
         if setup.mode != Mode::Battle {
@@ -266,10 +279,11 @@ impl Match {
                 world.players[player].hero.kind = seat.commander;
             }
             // Players decide themselves whom to attack.
-            world.players[player].hero.auto_attack = seat.is_bot;
+            world.players[player].hero.auto_attack = seat.bot.is_some();
+            world.players[player].hero.skill = seat.bot.unwrap_or_default();
             world.spawn_commander(player);
         }
-        let bots = (0..players).filter(|&i| setup.seats[i].is_bot);
+        let bots = (0..players).filter(|&i| setup.seats[i].bot.is_some());
         let bastion = Kind::Bastion.stats().radius;
         if setup.mode == Mode::Lanes {
             world.place_sleeper(layout.side_gaps());
@@ -285,6 +299,7 @@ impl Match {
         Self {
             guards,
             bots: bots.map(|player| Bot::new(&world, player)).collect(),
+            finale: 0,
             waves: Waves {
                 change: [vec![0.0; lanes[0].len()], vec![0.0; lanes[1].len()]],
                 ..Waves::default()
@@ -314,8 +329,8 @@ impl Match {
 
     /// Let the computer play for someone who left.
     pub fn replace_by_bot(&mut self, player: usize) {
-        if !self.setup.seats[player].is_bot {
-            self.setup.seats[player].is_bot = true;
+        if self.setup.seats[player].bot.is_none() {
+            self.setup.seats[player].bot = Some(Skill::default());
             self.world.players[player].hero.auto_attack = true;
             self.bots.push(Bot::new(&self.world, player));
         }
@@ -323,12 +338,21 @@ impl Match {
 
     /// The player is back.
     pub fn replace_bot(&mut self, player: usize) {
-        self.setup.seats[player].is_bot = false;
+        self.setup.seats[player].bot = None;
         self.world.players[player].hero.auto_attack = false;
         self.bots.retain(|bot| bot.player != player);
     }
 
+    /// The match is decided, and the Core had its time to burst. Nothing happens any more.
+    pub fn is_over(&self) -> bool {
+        self.finale >= FINALE
+    }
+
     pub fn step(&mut self) {
+        if self.is_over() {
+            return;
+        }
+        self.finale += self.winner().is_some() as u32;
         if self.winner().is_none() {
             match self.setup.mode {
                 Mode::Lanes => {

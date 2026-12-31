@@ -3,47 +3,37 @@ extends Node
 ## Plays all sounds, the voices of the saints and the music. `tools/make_sounds.py` makes the
 ## sounds; the voices and the music are described in `docs/soundtrack.md`.
 
-const STREAMS := {
-	"gun": preload("res://game/audio/gun.wav"),
-	"cannon": preload("res://game/audio/cannon.wav"),
-	"rocket": preload("res://game/audio/rocket.wav"),
-	"mortar": preload("res://game/audio/mortar.wav"),
-	"hammer_shot": preload("res://game/audio/hammer_shot.wav"),
-	"crash": preload("res://game/audio/crash.wav"),
-	"explosion": preload("res://game/audio/explosion.wav"),
-	"explosion_big": preload("res://game/audio/explosion_big.wav"),
-	"slag": preload("res://game/audio/slag.wav"),
-	"stoke": preload("res://game/audio/stoke.wav"),
-	"dash": preload("res://game/audio/dash.wav"),
-	"lance": preload("res://game/audio/lance.wav"),
-	"judgement": preload("res://game/audio/judgement.wav"),
-	"hunted": preload("res://game/audio/hunted.wav"),
-	"cloak": preload("res://game/audio/cloak.wav"),
-	"eruption": preload("res://game/audio/eruption.wav"),
-	"meltdown": preload("res://game/audio/meltdown.wav"),
-	"reclaim": preload("res://game/audio/reclaim.wav"),
-	"hover": preload("res://game/audio/hover.wav"),
-	"click": preload("res://game/audio/click.wav"),
-	"order": preload("res://game/audio/order.wav"),
-	"deny": preload("res://game/audio/deny.wav"),
-	"ready": preload("res://game/audio/ready.wav"),
-	"place": preload("res://game/audio/place.wav"),
-	"horn": preload("res://game/audio/horn.wav"),
-	"toll": preload("res://game/audio/toll.wav"),
-	"triumph": preload("res://game/audio/triumph.wav"),
-	"alarm": preload("res://game/audio/alarm.wav"),
+const FOLDER := "res://game/audio/"
+const MUSIC := {
 	"hymn": preload("res://game/audio/hymn.ogg"),
 	"battle": preload("res://game/audio/battle.ogg"),
 }
 const BUSES := { "World": "sound/world", "Interface": "sound/interface", "Voices": "sound/voices", "Music": "sound/music" }
 ## In a big battle, the same sound again within this many seconds adds nothing.
 const PAUSE := 0.055
-const VOICES := 28
+const VOICES := 36
 const FADE := 2.5
+## Commanders come first: when all voices are busy, they take one from the others.
+enum Rank { CROWD, WORLD, COMMANDER }
+## How loud a sound of the world is, if not 0.8, and what matters more than the crowd.
+const VOLUMES := { "gun": 0.4, "explosion_big": 0.9, "judgement": 1.0, "eruption": 1.0, "fall": 1.0 }
+const LOUD: Array[String] = ["explosion_big", "judgement", "eruption"]
+## A battle fades from the background within this many seconds.
+const WAR_FADE := 5.0
 
 static var _self: Sounds
 
+## Every sound with its versions, by name.
+static var _streams: Dictionary[String, Array] = {}
+
 var _voices: Array[AudioStreamPlayer3D] = []
+var _ranks: PackedInt32Array
+var _started: PackedFloat64Array
+var _ambience := AudioStreamPlayer.new()
+var _war := AudioStreamPlayer.new()
+## From 0 to 1: how much is fought at the moment.
+var _heat := 0.0
+var _distance_filter := AudioEffectLowPassFilter.new()
 var _interface: AudioStreamPlayer
 var _speaker := AudioStreamPlayer.new()
 var _music: Array[AudioStreamPlayer] = []
@@ -59,6 +49,15 @@ func _ready() -> void:
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	# Hundreds of explosions must not overdrive the speakers.
 	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("World"), _distance_filter)
+	# The music makes room for a loud battle.
+	var duck := AudioEffectCompressor.new()
+	duck.sidechain = "World"
+	duck.threshold = -26.0
+	duck.ratio = 2.5
+	duck.attack_us = 30000.0
+	duck.release_ms = 900.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), duck)
 	for i in VOICES:
 		var voice := AudioStreamPlayer3D.new()
 		voice.bus = "World"
@@ -66,6 +65,14 @@ func _ready() -> void:
 		voice.max_db = 0.0
 		add_child(voice)
 		_voices.append(voice)
+	_ranks.resize(VOICES)
+	_started.resize(VOICES)
+	for player: AudioStreamPlayer in [_ambience, _war]:
+		player.stream = _find("ambience" if player == _ambience else "war")
+		(player.stream as AudioStreamOggVorbis).loop = true
+		player.bus = "World"
+		player.volume_linear = 0.0
+		add_child(player)
 	_interface = AudioStreamPlayer.new()
 	_interface.bus = "Interface"
 	_interface.stream = AudioStreamPolyphonic.new()
@@ -79,8 +86,8 @@ func _ready() -> void:
 		player.volume_linear = 0.0
 		add_child(player)
 		_music.append(player)
-	for name: String in ["hymn", "battle"]:
-		(STREAMS[name] as AudioStreamOggVorbis).loop = true
+	for track: String in MUSIC:
+		(MUSIC[track] as AudioStreamOggVorbis).loop = true
 	add_child(_listener)
 	apply_volumes()
 
@@ -93,7 +100,7 @@ func _exit_tree() -> void:
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
-	for player in _music:
+	for player: AudioStreamPlayer in _music + [_ambience, _war]:
 		player.stop()
 		player.stream = null
 
@@ -101,10 +108,34 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	for i in 2:
 		var player := _music[i]
-		var wanted := 1.0 if player.stream and _track != "" and player.stream == STREAMS[_track] else 0.0
+		var wanted := 1.0 if player.stream and _track != "" and player.stream == MUSIC[_track] else 0.0
 		player.volume_linear = move_toward(player.volume_linear, wanted, delta / FADE)
 		if player.playing and player.volume_linear == 0.0:
 			player.stop()
+	# Wind and far guns belong to a match.
+	_heat = move_toward(_heat, 0.0, delta / WAR_FADE)
+	var is_match := _track == "battle"
+	_follow(_ambience, 0.5 if is_match else 0.0, delta)
+	_follow(_war, _heat * 0.55 if is_match else 0.0, delta)
+
+
+static func _follow(player: AudioStreamPlayer, volume: float, delta: float) -> void:
+	player.volume_linear = move_toward(player.volume_linear, volume, delta * 0.4)
+	if player.volume_linear > 0.0 and not player.playing:
+		player.play()
+	elif player.volume_linear == 0.0 and player.playing:
+		player.stop()
+
+
+## One of the versions of a sound.
+static func _find(name: String) -> AudioStream:
+	if not _streams.has(name):
+		var versions: Array[AudioStream] = []
+		for ending: String in [".wav", ".ogg", "_2.wav", "_3.wav"]:
+			if ResourceLoader.exists(FOLDER + name + ending):
+				versions.append(load(FOLDER + name + ending))
+		_streams[name] = versions
+	return _streams[name].pick_random()
 
 
 func _notification(what: int) -> void:
@@ -131,7 +162,7 @@ static func _curve(value: float) -> float:
 static func play(name: String) -> void:
 	if _self:
 		var playback: AudioStreamPlaybackPolyphonic = _self._interface.get_stream_playback()
-		playback.play_stream(STREAMS[name])
+		playback.play_stream(_find(name))
 
 
 ## A line of a saint. Only one speaks at a time, so this ends the line before it.
@@ -147,21 +178,41 @@ static func is_speaking(line: AudioStream = null) -> bool:
 
 
 ## A sound in the world, with a little variation.
-static func play_at(name: String, place: Vector3, volume := 1.0) -> void:
+static func play_at(name: String, place: Vector3, volume := 1.0, rank := Rank.WORLD) -> void:
 	if not _self:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _self._last.get(name, -1.0) < PAUSE:
 		return
-	for voice in _self._voices:
-		if not voice.playing:
-			_self._last[name] = now
-			voice.stream = STREAMS[name]
-			voice.position = place
-			voice.volume_linear = volume
-			voice.pitch_scale = randf_range(0.9, 1.1)
-			voice.play()
-			return
+	var index := _self._free_voice(rank)
+	if index < 0:
+		return
+	_self._last[name] = now
+	_self._ranks[index] = rank
+	_self._started[index] = now
+	var voice := _self._voices[index]
+	voice.stream = _find(name)
+	voice.position = place
+	voice.volume_linear = volume
+	voice.pitch_scale = randf_range(0.95, 1.05)
+	voice.play()
+
+
+## A silent voice, or else the oldest one of a lower rank.
+func _free_voice(rank: Rank) -> int:
+	var oldest := -1
+	for i in VOICES:
+		if not _voices[i].playing:
+			return i
+		if _ranks[i] < rank and (oldest < 0 or _started[i] < _started[oldest]):
+			oldest = i
+	return oldest
+
+
+## An attack or an ability of a commander: `what` is "shot", or 1 to 4.
+static func play_commander(kind: int, what: String, place: Vector3, is_own: bool) -> void:
+	var name: String = Commanders.of(kind).name.to_lower()
+	play_at("%s_%s" % [name, what], place, 1.0 if is_own else 0.75, Rank.COMMANDER)
 
 
 ## Fade over to another piece; empty for silence.
@@ -173,7 +224,7 @@ static func music(track: String) -> void:
 		return
 	var players := _self._music
 	var player := players[0] if players[0].volume_linear < players[1].volume_linear else players[1]
-	player.stream = STREAMS[track]
+	player.stream = MUSIC[track]
 	player.play()
 
 
@@ -183,20 +234,33 @@ static func listen_from(camera: RtsCamera) -> void:
 		_self._listener.make_current()
 		var focus := Vector3(camera.focus.x, 0, camera.focus.y)
 		_self._listener.global_transform = Transform3D(camera.global_basis, focus + Vector3(0, camera.distance * 0.45, 0))
+		# From high above, a battle sounds dull.
+		_self._distance_filter.cutoff_hz = remap(clampf(camera.distance, 40.0, 160.0), 40.0, 160.0, 20000.0, 3500.0)
 
 
 ## Everything that starts to make a noise in this tick. Of each sound, only the one
-## closest to the middle of the screen.
-static func hear(heard: PackedFloat32Array, focus: Vector2) -> void:
+## closest to the middle of the screen. The own commander at `own` makes its noise itself.
+static func hear(heard: PackedFloat32Array, focus: Vector2, own: Vector3) -> void:
 	var closest := {}
 	for i in range(0, heard.size(), 5):
+		var kind := int(heard[i])
 		var place := Vector3(heard[i + 1], heard[i + 2], heard[i + 3])
-		var sound := _name_of(int(heard[i]), heard[i + 4])
+		if kind >= GameSim.COMMANDER_SHOT:
+			var is_own := Vector2(place.x, place.z).distance_to(Vector2(own.x, own.z)) < 1.0
+			if kind == GameSim.COMMANDER_SHOT:
+				play_commander(int(heard[i + 4]), "shot", place, is_own)
+			elif not is_own:
+				play_commander(int(heard[i + 4]), str(kind - GameSim.COMMANDER_CAST + 1), place, false)
+			continue
+		var sound := _name_of(kind, heard[i + 4])
 		var distance := Vector2(place.x, place.z).distance_squared_to(focus)
 		if sound != "" and (not closest.has(sound) or distance < closest[sound][0]):
 			closest[sound] = [distance, place]
+	if _self:
+		@warning_ignore("integer_division")
+		_self._heat = minf(_self._heat + heard.size() / 5 * 0.006, 1.0)
 	for sound: String in closest:
-		play_at(sound, closest[sound][1], 0.45 if sound == "gun" else 0.8)
+		play_at(sound, closest[sound][1], VOLUMES.get(sound, 0.8), Rank.WORLD if sound in LOUD else Rank.CROWD)
 
 
 static func _name_of(kind: int, size: float) -> String:
@@ -221,6 +285,4 @@ static func _name_of(kind: int, size: float) -> String:
 			return "explosion_big" if size > 2.8 else "place"
 		GameSim.ERUPTION:
 			return "eruption"
-		GameSim.COMMANDER_SHOT:
-			return "hammer_shot"
 	return ""

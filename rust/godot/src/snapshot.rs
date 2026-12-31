@@ -134,7 +134,9 @@ pub struct Snapshot {
 }
 
 /// Kind of noise for the attack of a commander, after those of `EffectKind`.
-pub const COMMANDER_SHOT: u8 = 20;
+pub const COMMANDER_SHOT: u8 = 200;
+/// The same for its four abilities.
+pub const COMMANDER_CAST: u8 = COMMANDER_SHOT + 1;
 
 impl Snapshot {
     pub fn unit(&self, id: UnitId) -> Option<&UnitState> {
@@ -227,20 +229,14 @@ fn helps(kind: EffectKind) -> bool {
     )
 }
 
-/// The kind of noise of an ability, and the factor for its size.
+/// The kind of noise where an ability hits, and the factor for its size. The use of an ability
+/// has its own sound, see `COMMANDER_CAST`.
 fn noise(kind: EffectKind) -> (EffectKind, f32) {
     match kind {
         EffectKind::Slag => (EffectKind::Explosion, 0.8),
         EffectKind::Verdict | EffectKind::Discharge => (EffectKind::Explosion, 0.5),
         EffectKind::Avalanche | EffectKind::Dive => (EffectKind::Crash, 1.0),
         EffectKind::Pounce | EffectKind::Skitter | EffectKind::Knell => (EffectKind::Crash, 0.7),
-        EffectKind::Forge
-        | EffectKind::Hunt
-        | EffectKind::Advance
-        | EffectKind::Miracle
-        | EffectKind::Static
-        | EffectKind::Peal
-        | EffectKind::Swarm => (EffectKind::Stoke, 1.0),
         _ => (kind, 1.0),
     }
 }
@@ -1376,15 +1372,20 @@ fn heard(known: &Known, ground: &Ground) -> Vec<(u8, Vec3, f32)> {
         let (kind, size) = noise(e.kind);
         (kind as u8, e.position.get(), e.size() * size)
     });
-    let heroes = known.now.heroes.iter();
-    let attacks = heroes
-        .filter(|hero| hero.since_attack < NEW)
-        .filter_map(|hero| {
-            let p = known.unit(hero.unit)?.position.get();
-            let place = Vec3::new(p.x, ground.height(p), p.y);
-            Some((COMMANDER_SHOT, place, 1.0))
-        });
-    effects.chain(attacks).collect()
+    let heroes = known.now.heroes.iter().filter_map(|hero| {
+        let unit = known.unit(hero.unit)?;
+        let p = unit.position.get();
+        let place = Vec3::new(p.x, ground.height(p), p.y);
+        Some((hero, unit.kind as u8 as f32, place))
+    });
+    let attacks = heroes.clone();
+    let attacks = attacks
+        .filter(|(hero, _, _)| hero.since_attack < NEW)
+        .map(|(_, kind, place)| (COMMANDER_SHOT, place, kind));
+    let casts = heroes
+        .filter(|(hero, _, _)| hero.since_cast == 1)
+        .map(|(hero, kind, place)| (COMMANDER_CAST + hero.last_cast, place, kind));
+    effects.chain(attacks).chain(casts).collect()
 }
 
 fn wrap(angle: f32) -> f32 {

@@ -12,6 +12,8 @@ extends SceneTree
 
 const FPS := 30.0
 const FLOATS := 20
+## At the start, so that the commanders know all abilities.
+const LEVEL := 6
 
 
 func _initialize() -> void:
@@ -97,12 +99,15 @@ class Stage extends Node:
 		if lobby.map != map:
 			session.set_map(map)
 			return
+		if lobby.start_level != LEVEL:
+			session.set_start_level(LEVEL)
+			return
 		if lobby.fog:
 			session.set_fog(false)
 			return
 		for team: int in [1, 0]:
 			if counts[team] < per_team:
-				session.add_bot(team)
+				session.add_bot(team, 2)
 				return
 		var bot := 0
 		for i in slots.size():
@@ -287,6 +292,7 @@ class PlaceFilm extends Film:
 			hide_marks()
 			begin()
 			# The shield keeps it alive for the length of the film.
+			sim.learn(1)
 			sim.cast(1, at)
 		if seconds() > 7.5:
 			finish()

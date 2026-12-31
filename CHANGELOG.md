@@ -6,10 +6,23 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### New
 
+- **Three levels for bots:** choose "Easy", "Normal" or "Hard" before the match. In a lobby, the host can give each bot its own level. Bots now make mistakes: they react late, overlook dangers and miss with their abilities.
+- **New sounds:** each commander has its own sounds for its attack and its four abilities. You now also hear the abilities of allies and enemies. Heavy hits, low health, a kill and a new level have their own sounds. Wind and distant guns fill the background.
 - **A new website:** it has moving pictures from the game, a new menu and a language menu.
 - **The story on the website:** read about the furnace, the night, the saints and the war.
 - **A page about the technology:** send 5,000 units through a demo in your browser.
 - **A unit database:** you can search, sort and compare all units. Each unit has its own page, which shows how it does against other units.
+
+### Changed
+
+- **You learn your abilities one by one:** you start with one ability of your choice, and each level gives you one more point. You can learn the ultimate (R) from level 6 and improve it at levels 9 and 12.
+- **Kiln clears waves more slowly with Eruption (R):** the area is smaller, the ability takes 45 seconds to come back, not 40, and it does less damage to the units of a wave. In exchange, Kiln has more health, a stronger shield and a stronger attack.
+- **The match stops when it is decided:** the Core bursts, then nothing moves behind the result.
+- **A new version comes first:** while the game downloads a new version, the menu shows the progress. You can start a match when the version is installed.
+
+### Fixed
+
+- **The Esc key opens the menu during a match again.**
 
 ## 0.9.0 (31 December 2026)
 

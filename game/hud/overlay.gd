@@ -53,7 +53,7 @@ static func create_result(is_host: bool, has_won: bool, facts: Array, table: Con
 		table.show()
 		overlay._column.add_child(table)
 	overlay._add_space(12)
-	overlay._add_entry("Keep watching", overlay.closed.emit)
+	overlay._add_entry("Look at the battlefield", overlay.closed.emit)
 	overlay._add_exits()
 	overlay.modulate.a = 0.0
 	overlay.ready.connect(func() -> void:

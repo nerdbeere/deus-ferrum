@@ -1,7 +1,7 @@
 //! How much a match sends to each client: `cargo run --release -p hb-net --example traffic`
 
 use hb_sim::view::{Observer, PlayerView};
-use hb_sim::{Kind, MapId, Match, Mode, Seat, Setup, TICK_RATE};
+use hb_sim::{Kind, MapId, Match, Mode, Seat, Setup, Skill, TICK_RATE};
 
 fn main() {
     let cases = [
@@ -13,7 +13,7 @@ fn main() {
         let seats = (0..per_team * 2).map(|i| Seat {
             team: i % 2,
             commander: Kind::COMMANDERS[i as usize / 2 % 2],
-            is_bot: true,
+            bot: Some(Skill::Hard),
         });
         let mut game = Match::new(Setup {
             mode,

@@ -12,7 +12,7 @@ use hb_net::{
     Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, Kind, Map, MapId, Mode};
+use hb_sim::{Command, Kind, Map, MapId, Mode, Skill};
 use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -329,6 +329,7 @@ impl Session {
                     "team": slot.team as i64,
                     "commander": slot.commander as i64,
                     "is_bot": slot.client.is_none(),
+                    "skill": slot.skill as i64,
                     "is_me": slot.client == Some(state.me),
                     "is_host": slot.client == Some(lobby.host),
                 }
@@ -340,6 +341,7 @@ impl Session {
             "fog": lobby.fog,
             "turrets": lobby.rules.turrets,
             "repair_pads": lobby.rules.repair_pads,
+            "start_level": lobby.rules.start_level as i64,
             "is_host": lobby.host == state.me,
             "code": state.code.as_str(),
             "is_alone": self.is_alone,
@@ -419,14 +421,28 @@ impl Session {
         self.change(LobbyChange::Turrets(on));
     }
 
+    /// Level of the commanders at the start, for films and tests.
+    #[func]
+    fn set_start_level(&self, level: i64) {
+        self.change(LobbyChange::StartLevel(level.clamp(1, 12) as u8));
+    }
+
     #[func]
     fn set_repair_pads(&self, on: bool) {
         self.change(LobbyChange::RepairPads(on));
     }
 
     #[func]
-    fn add_bot(&self, team: i64) {
-        self.change(LobbyChange::AddBot(team as u8));
+    fn add_bot(&self, team: i64, skill: i64) {
+        let (team, skill) = (team as u8, skill_from(skill));
+        self.change(LobbyChange::AddBot { team, skill });
+    }
+
+    /// How well a bot plays: 0 is easy, 2 is hard.
+    #[func]
+    fn set_skill(&self, slot: i64, skill: i64) {
+        let (slot, skill) = (slot as u8, skill_from(skill));
+        self.change(LobbyChange::Skill { slot, skill });
     }
 
     #[func]
@@ -443,6 +459,10 @@ impl Session {
     fn back_to_lobby(&self) {
         self.change(LobbyChange::BackToLobby);
     }
+}
+
+fn skill_from(skill: i64) -> Skill {
+    Skill::ALL[skill.clamp(0, 2) as usize]
 }
 
 fn mode_from(mode: i64) -> Mode {

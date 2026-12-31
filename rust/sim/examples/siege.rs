@@ -1,7 +1,7 @@
 //! How the end of a match goes, from the first lane without bastions until the Core falls:
 //! cargo run --release -p hb-sim --example siege -- <matches> <players per team>
 
-use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup};
+use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup, Skill};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -28,7 +28,7 @@ fn play(k: usize, per_team: usize) -> Siege {
     let seats = (0..per_team * 2).map(|n| Seat {
         team: n as u8 % 2,
         commander: kinds[n % kinds.len()],
-        is_bot: true,
+        bot: Some(Skill::Hard),
     });
     let map = if k.is_multiple_of(2) {
         MapId::OneLane

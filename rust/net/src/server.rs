@@ -8,7 +8,7 @@ use crate::pack::Packer;
 use crate::protocol::*;
 use crate::rooms::random;
 use hb_sim::view::{Observer, PlayerView};
-use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Rules, Seat, Setup};
+use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Rules, Seat, Setup, Skill};
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -394,7 +394,9 @@ impl Hall {
                 self.drop_lost();
             }
             let player = key.and_then(|key| {
-                let away = &self.game.as_ref()?.away;
+                // Nothing is sent any more once it is over.
+                let game = self.game.as_ref().filter(|game| !game.running.is_over())?;
+                let away = &game.away;
                 let is_it = |away: &Option<(u64, String)>| {
                     away.as_ref().is_some_and(|(other, _)| *other == key)
                 };
@@ -503,6 +505,7 @@ impl Hall {
             team,
             commander: Kind::Kiln,
             client: Some(id),
+            skill: Skill::default(),
         });
         self.publish_lobby();
         Ok(())
@@ -529,6 +532,7 @@ impl Hall {
             team: seat.team,
             commander: seat.commander,
             client: Some(id),
+            skill: Skill::default(),
         });
         self.publish_lobby();
         let start = message(&ServerMessage::Start(Start {
@@ -643,7 +647,8 @@ impl Hall {
             LobbyChange::Turrets(on) if is_host => self.lobby.rules.turrets = on,
             LobbyChange::Open(on) if is_host => self.lobby.is_open = on,
             LobbyChange::RepairPads(on) if is_host => self.lobby.rules.repair_pads = on,
-            LobbyChange::AddBot(team) if is_host && has_room(team) => {
+            LobbyChange::StartLevel(level) if is_host => self.lobby.rules.start_level = level,
+            LobbyChange::AddBot { team, skill } if is_host && has_room(team) => {
                 // Whichever is played least so far, for variety.
                 let slots = &self.lobby.slots;
                 let played = |kind: Kind| slots.iter().filter(|s| s.commander == kind).count();
@@ -656,7 +661,13 @@ impl Hall {
                     team,
                     commander,
                     client: None,
+                    skill,
                 });
+            }
+            LobbyChange::Skill { slot, skill } if is_host => {
+                if let Some(slot) = self.lobby.slots.get_mut(slot as usize) {
+                    slot.skill = skill;
+                }
             }
             LobbyChange::Remove(slot) if is_host => {
                 let slot = slot as usize;
@@ -697,7 +708,7 @@ impl Hall {
                 .map(|slot| Seat {
                     team: slot.team,
                     commander: slot.commander,
-                    is_bot: slot.client.is_none(),
+                    bot: slot.client.is_none().then_some(slot.skill),
                 })
                 .collect(),
         };
@@ -739,7 +750,8 @@ impl Hall {
         let Some(game) = &mut self.game else { return };
         let now = Instant::now();
         let tick = Duration::from_secs_f32(DT);
-        if now < game.due {
+        // The players look at the result. Everything stands still.
+        if now < game.due || game.running.is_over() {
             return;
         }
         game.due += tick;

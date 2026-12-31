@@ -511,7 +511,7 @@ impl Observer {
                     },
                     is_melting_down: world.is_melting_down(player),
                     since_attack: world.since_actions(player).1.min(10.0),
-                    since_cast: (world.since_actions(player).0 / DT).min(255.0) as u8,
+                    since_cast: (world.since_actions(player).0 / DT).round().min(255.0) as u8,
                     last_cast: world.last_cast(player),
                     height: world.leap_height(player),
                 });

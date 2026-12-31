@@ -6,10 +6,23 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Neu
 
+- **Drei Stufen für Bots:** wähle vor dem Match „Leicht“, „Normal“ oder „Schwer“. In einer Lobby kann der Host jedem Bot eine eigene Stufe geben. Bots machen jetzt Fehler: sie reagieren spät, übersehen Gefahren und treffen mit ihren Fähigkeiten daneben.
+- **Neue Klänge:** jeder Kommandant hat eigene Klänge für seinen Angriff und seine vier Fähigkeiten. Du hörst jetzt auch die Fähigkeiten von Verbündeten und Feinden. Schwere Treffer, wenig Leben, ein Sieg im Duell und eine neue Stufe haben eigene Klänge. Im Hintergrund hörst du Wind und ferne Geschütze.
 - **Eine neue Website:** sie hat bewegte Bilder aus dem Spiel, ein neues Menü und eine Sprachauswahl.
 - **Die Geschichte auf der Website:** lies über den Ofen, die Nacht, die Heiligen und den Krieg.
 - **Eine Seite über die Technik:** schicke 5.000 Einheiten durch eine Demo in deinem Browser.
 - **Eine Einheiten-Datenbank:** du kannst alle Einheiten suchen, sortieren und vergleichen. Jede Einheit hat eine eigene Seite. Sie zeigt, wie die Einheit gegen andere abschneidet.
+
+### Geändert
+
+- **Du lernst deine Fähigkeiten nacheinander:** du beginnst mit einer Fähigkeit deiner Wahl, und jede Stufe gibt dir einen weiteren Punkt. Die ultimative Fähigkeit (R) lernst du ab Stufe 6 und verbesserst sie auf Stufe 9 und 12.
+- **Kiln räumt Wellen mit der Eruption (R) langsamer ab:** der Bereich ist kleiner, die Abklingzeit beträgt 45 statt 40 Sekunden, und Einheiten einer Welle erleiden weniger Schaden. Dafür hat Kiln mehr Leben, einen stärkeren Schild und einen stärkeren Angriff.
+- **Das Match hält an, wenn es entschieden ist:** der Kern birst, danach bewegt sich hinter dem Ergebnis nichts mehr.
+- **Eine neue Version kommt zuerst:** während das Spiel eine neue Version herunterlädt, zeigt das Menü den Fortschritt. Du kannst ein Match starten, wenn die Version installiert ist.
+
+### Behoben
+
+- **Die Esc-Taste öffnet im Match wieder das Menü.**
 
 ## 0.9.0 (31. Dezember 2026)
 

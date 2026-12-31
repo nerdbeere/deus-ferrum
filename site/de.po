@@ -177,8 +177,8 @@ msgstr "Auf Stufe"
 msgid "Abilities"
 msgstr "Fähigkeiten"
 
-msgid "Every level gives one point to improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores."
-msgstr "Jede Stufe gibt einen Punkt, mit dem du eine Fähigkeit verbesserst. Mehrere Werte gelten für Rang 1, 2 und so weiter. In Lanes machen Fähigkeiten nur gegen Kommandanten den vollen Schaden. Alle anderen erleiden {percent}%, Bastionen und Kerne nichts."
+msgid "Every level gives one point to learn or improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores."
+msgstr "Jede Stufe gibt einen Punkt, mit dem du eine Fähigkeit lernst oder verbesserst. Mehrere Werte gelten für Rang 1, 2 und so weiter. In Lanes machen Fähigkeiten nur gegen Kommandanten den vollen Schaden. Alle anderen erleiden {percent}%, Bastionen und Kerne nichts."
 
 msgid "How to play {name}"
 msgstr "So spielst du {name}"
@@ -216,8 +216,8 @@ msgstr "Gezielt: ein Ort"
 msgid "Aimed: a place to land"
 msgstr "Gezielt: ein Ort zum Landen"
 
-msgid "Rank 2 from level {second}, rank 3 from level {third}."
-msgstr "Rang 2 ab Stufe {second}, Rang 3 ab Stufe {third}."
+msgid "From level {first}. Rank 2 from level {second}, rank 3 from level {third}."
+msgstr "Ab Stufe {first}. Rang 2 ab Stufe {second}, Rang 3 ab Stufe {third}."
 
 msgid "{low} to {high}"
 msgstr "{low} bis {high}"
@@ -635,6 +635,9 @@ msgstr "Jeder im Umkreis"
 
 msgid "Enemies move slower"
 msgstr "Feinde laufen langsamer"
+
+msgid "Against the units of a wave"
+msgstr "Gegen die Einheiten einer Welle"
 
 msgid "Erupts after"
 msgstr "Bricht aus nach"

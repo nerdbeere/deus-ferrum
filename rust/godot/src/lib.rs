@@ -179,6 +179,8 @@ impl GameSim {
     const CRASH: i64 = EffectKind::Crash as i64;
     #[constant]
     const COMMANDER_SHOT: i64 = snapshot::COMMANDER_SHOT as i64;
+    #[constant]
+    const COMMANDER_CAST: i64 = snapshot::COMMANDER_CAST as i64;
 
     #[constant]
     const PIPE: i64 = scenery::PIPE as i64;
@@ -298,7 +300,8 @@ impl GameSim {
     }
 
     /// What starts to make a noise in this tick. Five numbers each: kind (see
-    /// `EffectKind` and `COMMANDER_SHOT`), place and size.
+    /// `EffectKind`, `COMMANDER_SHOT` and `COMMANDER_CAST`), place and size; for commanders
+    /// their kind instead of the size.
     #[func]
     fn heard(&self) -> PackedFloat32Array {
         let heard = self.snapshot.heard.iter();
@@ -810,7 +813,7 @@ impl GameSim {
                 "name": start.names[player].as_str(),
                 "side": (seat.team != self.team()) as i64,
                 "is_me": player == start.you as usize,
-                "is_bot": seat.is_bot,
+                "is_bot": seat.bot.is_some(),
                 "commander": seat.commander as i64,
                 "level": stats.level as i64,
                 "works": stats.works as i64,
@@ -872,6 +875,16 @@ impl GameSim {
     #[func]
     fn max_rank(&self, ability: i64) -> i64 {
         MAX_RANKS[ability as usize] as i64
+    }
+
+    /// Level from which the next rank of this ability can be learned; 0 for all but the ultimate.
+    #[func]
+    fn learn_level(&self, ability: i64) -> i64 {
+        let rank = self.rank(ability) as usize;
+        match hb_sim::ULTIMATE_LEVELS.get(rank) {
+            Some(&level) if ability == 3 => level as i64,
+            _ => 0,
+        }
     }
 
     #[func]

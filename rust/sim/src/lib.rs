@@ -35,6 +35,7 @@ mod world;
 
 pub use bastion::{Lock, MAX_WARMTH};
 pub use battle::Battle;
+pub use bot::Skill;
 pub use combat::{
     AGAINST_WAVES, Beam, COMMANDER_REGENERATION, Effect, EffectKind, Look, Projectile,
 };

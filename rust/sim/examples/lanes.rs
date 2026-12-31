@@ -4,7 +4,7 @@
 //! Idle players are in the eastern team and do nothing.
 
 use hb_sim::view::PlayerView;
-use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup};
+use hb_sim::{DT, Kind, MapId, Match, Mode, Seat, Setup, Skill};
 use std::time::Instant;
 
 fn main() {
@@ -17,7 +17,7 @@ fn main() {
     let seats = (0..per_team * 2).map(|i| Seat {
         team: (i % 2) as u8,
         commander: Kind::COMMANDERS[(i / 2 + i % 2) % Kind::COMMANDERS.len()],
-        is_bot: i % 2 == 0 || i / 2 >= idle,
+        bot: (i % 2 == 0 || i / 2 >= idle).then_some(Skill::Hard),
     });
     let mut game = Match::new(Setup {
         mode: Mode::Lanes,

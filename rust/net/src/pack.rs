@@ -195,13 +195,13 @@ impl Unpacker {
 mod tests {
     use super::*;
     use hb_sim::view::{Known, Observer};
-    use hb_sim::{Kind, MapId, Match, Mode, Rules, Seat, Setup};
+    use hb_sim::{Kind, MapId, Match, Mode, Rules, Seat, Setup, Skill};
 
     fn a_match() -> Match {
         let seats = (0..4).map(|i| Seat {
             team: i % 2,
             commander: Kind::COMMANDERS[i as usize],
-            is_bot: true,
+            bot: Some(Skill::Hard),
         });
         Match::new(Setup {
             mode: Mode::Lanes,

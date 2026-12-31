@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 pub const MAX_LEVEL: u8 = 12;
 /// Highest rank of the abilities on Q, W, E and R.
 pub const MAX_RANKS: [u8; 4] = [4, 4, 4, 3];
-/// Levels at which the ultimate can get its second and third rank.
-pub const ULTIMATE_LEVELS: [u8; 2] = [6, 11];
+/// Levels at which the ultimate can get its first, second and third rank.
+pub const ULTIMATE_LEVELS: [u8; 3] = [6, 9, 12];
 
 /// Per level, as a part of the first level's value.
 const HEALTH_PER_LEVEL: f32 = 0.07;
@@ -40,9 +40,11 @@ pub struct Progress {
     pub level: u8,
     /// Since the last level.
     pub xp: f32,
+    /// 0 means that the ability is not learned yet.
     pub ranks: [u8; 4],
 }
 
+/// Without levels, a commander knows all abilities.
 impl Default for Progress {
     fn default() -> Self {
         Self {
@@ -54,16 +56,25 @@ impl Default for Progress {
 }
 
 impl Progress {
+    /// With levels, it starts without abilities. Each level gives one point, also the first.
+    pub fn at_level(level: u8) -> Self {
+        Self {
+            level: level.clamp(1, MAX_LEVEL),
+            xp: 0.0,
+            ranks: [0; 4],
+        }
+    }
+
     /// Points that are not spent yet.
     pub fn points(&self) -> u8 {
-        self.level - 1 - self.ranks.iter().map(|rank| rank - 1).sum::<u8>()
+        self.level.saturating_sub(self.ranks.iter().sum())
     }
 
     pub fn can_learn(&self, slot: usize) -> bool {
         let rank = self.ranks[slot];
         self.points() > 0
             && rank < MAX_RANKS[slot]
-            && (slot < 3 || self.level >= ULTIMATE_LEVELS[rank as usize - 1])
+            && (slot < 3 || self.level >= ULTIMATE_LEVELS[rank as usize])
     }
 
     /// How far it is to the next level, from 0 to 1.
@@ -86,11 +97,11 @@ impl Progress {
 
     /// Factors on what an ability does and on its cooldown.
     pub fn power(&self, slot: usize) -> f32 {
-        1.0 + POWER_PER_RANK * (self.ranks[slot] - 1) as f32
+        1.0 + POWER_PER_RANK * self.ranks[slot].saturating_sub(1) as f32
     }
 
     pub fn cooldown(&self, slot: usize) -> f32 {
-        1.0 - COOLDOWN_PER_RANK * (self.ranks[slot] - 1) as f32
+        1.0 - COOLDOWN_PER_RANK * self.ranks[slot].saturating_sub(1) as f32
     }
 
     /// Returns how many levels that was.
@@ -205,21 +216,29 @@ mod tests {
     use crate::hero::Ability;
 
     #[test]
-    fn every_level_gives_a_point_and_the_last_ones_fill_all_ranks() {
-        let mut progress = Progress::default();
-        assert!(!progress.can_learn(0));
-        assert_eq!(progress.gain(needed(1) + 1.0), 1);
+    fn it_starts_with_one_ability_and_gets_the_ultimate_at_level_6() {
+        let mut progress = Progress::at_level(1);
         assert_eq!(progress.points(), 1);
-        assert!(progress.can_learn(0) && !progress.can_learn(3), "too early");
-        progress.gain(1e6);
-        assert_eq!((progress.level, progress.points()), (MAX_LEVEL, 11));
-        for (slot, most) in MAX_RANKS.into_iter().enumerate() {
-            while progress.can_learn(slot) {
-                progress.ranks[slot] += 1;
-            }
-            assert_eq!(progress.ranks[slot], most);
+        assert!((0..3).all(|slot| progress.can_learn(slot)));
+        assert!(!progress.can_learn(3));
+        progress.ranks[1] = 1;
+        assert!(!(0..4).any(|slot| progress.can_learn(slot)));
+        while progress.level < 5 {
+            progress.gain(needed(progress.level));
         }
-        assert_eq!(progress.points(), 0);
+        assert_eq!(progress.points(), 4);
+        assert!(!progress.can_learn(3), "too early");
+        progress.gain(needed(5));
+        assert!(progress.can_learn(3));
+        progress.ranks[3] = 1;
+        assert!(!progress.can_learn(3), "the next rank comes later");
+        progress.gain(1e6);
+        for _ in 0..2 {
+            assert!(progress.can_learn(3));
+            progress.ranks[3] += 1;
+        }
+        assert!(!progress.can_learn(3));
+        assert_eq!((progress.level, progress.points()), (MAX_LEVEL, 8));
     }
 
     #[test]

@@ -6,6 +6,7 @@
 
 use crate::economy::WRECK_SECONDS;
 use crate::grid::Grid;
+use crate::hero::{Ability, ERUPTION_AGAINST_WAVES};
 use crate::kinds::*;
 use crate::paragon::Fallen;
 use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
@@ -391,6 +392,16 @@ pub fn radar_offset(id: UnitId, tick: u32) -> Vec2 {
 }
 
 impl World {
+    /// Part of the damage that an ability does to the units of a wave.
+    fn against_waves(&self, cause: Cause) -> f32 {
+        let kind = self.players[cause.player as usize].hero.kind;
+        if kind == Kind::Kiln && cause.part as usize == Ability::Eruption.slot() {
+            ERUPTION_AGAINST_WAVES
+        } else {
+            AGAINST_WAVES
+        }
+    }
+
     pub fn projectiles(&self) -> &[Projectile] {
         &self.combat.projectiles
     }
@@ -1189,7 +1200,7 @@ impl World {
                 amount
             };
             let amount = if is_crowd && cause.is_ability() {
-                amount * AGAINST_WAVES
+                amount * self.against_waves(cause)
             } else {
                 amount
             };

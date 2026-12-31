@@ -50,6 +50,8 @@ static func theme() -> Theme:
 		_theme.set_stylebox("slider", type, _track(Color(SOOT, 0.9)))
 		_theme.set_stylebox("grabber_area", type, _track(BRASS))
 		_theme.set_stylebox("grabber_area_highlight", type, _track(EMBER))
+	_theme.set_stylebox("background", "ProgressBar", _track(Color(SOOT, 0.9)))
+	_theme.set_stylebox("fill", "ProgressBar", _track(EMBER))
 	_theme.set_stylebox("panel", "PopupMenu", panel(6))
 	_theme.set_color("font_color", "PopupMenu", BONE)
 	_theme.set_color("font_hover_color", "PopupMenu", WHITE_HEAT)

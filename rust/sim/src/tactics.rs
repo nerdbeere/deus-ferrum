@@ -2,15 +2,16 @@
 //! what they dodge, and where their abilities go. They only know what their team sees, and
 //! need a moment to react.
 
+use crate::bot::Habits;
 use crate::hero::{Ability, Aim, ZoneKind};
 use crate::kinds::Kind;
-use crate::world::{TICK_RATE, UnitId, World};
+use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 
 /// Ticks between two decisions.
 const INTERVAL: u32 = 3;
-/// Seconds until something new on the ground is noticed.
-const REACTION: f32 = 0.25;
+/// How much longer it takes when a danger was overlooked at first.
+const OVERLOOKED: f32 = 4.0;
 /// Units this close to an attacked commander, and this close to the attacker, join in.
 const HELPERS: f32 = 24.0;
 const HELPERS_REACH: f32 = 25.0;
@@ -123,8 +124,11 @@ impl World {
         let (mut to_kill, mut to_die) = (f32::INFINITY, f32::INFINITY);
         if let Some(foe) = &foe {
             let hero = &self.players[player].hero;
-            let ready = hero.cooldowns.iter().filter(|&&left| left <= 0.5).count() as f32;
             let progress = &self.players[player].progress;
+            let ready = hero.cooldowns.iter().zip(progress.ranks);
+            let ready = ready
+                .filter(|&(&left, rank)| left <= 0.5 && rank > 0)
+                .count() as f32;
             let mine = attack(kind) * hero.power().max(1.0) * progress.damage();
             to_kill = foe.health / (mine * (1.0 + READY * ready));
             let owner = self.owner(foe.id) as usize;
@@ -178,7 +182,7 @@ impl World {
                     | ZoneKind::Lava
             );
             let out = zone.radius + radius + 0.8;
-            if is_harmful && zone.age > REACTION && zone.position.distance(p) < out {
+            if is_harmful && zone.position.distance(p) < out {
                 let way = (p - zone.position).normalize_or(self.homeward(scene));
                 return Some(zone.position + way * (out + 2.0));
             }
@@ -202,6 +206,34 @@ impl World {
         None
     }
 
+    /// Nobody sees every danger at once, and some only when it is too late.
+    fn react(&mut self, scene: &Scene) -> Option<Vec2> {
+        let way = self.escape(scene);
+        let hero = &mut self.players[scene.player].hero;
+        if way.is_none() {
+            hero.alert = 0.0;
+            return None;
+        }
+        if hero.alert == 0.0 {
+            let habits = hero.skill.habits();
+            let is_overlooked = self.combat.random() * 0.5 + 0.5 < habits.misses;
+            hero.notice = habits.reaction * if is_overlooked { OVERLOOKED } else { 1.0 };
+        }
+        hero.alert += INTERVAL as f32 * DT;
+        way.filter(|_| hero.alert > hero.notice)
+    }
+
+    fn habits(&self, scene: &Scene) -> Habits {
+        self.players[scene.player].hero.skill.habits()
+    }
+
+    /// Cast with the error of a human hand.
+    fn cast_roughly(&mut self, scene: &Scene, ability: Ability, at: Vec2) {
+        let error = self.habits(scene).error;
+        let off = Vec2::new(self.combat.random(), self.combat.random()) * error;
+        self.cast(scene.id, ability, at + off);
+    }
+
     fn homeward(&self, scene: &Scene) -> Vec2 {
         (self.home(scene.team as usize) - scene.place).normalize_or(Vec2::X)
     }
@@ -212,9 +244,10 @@ impl World {
         let (p, reach) = (scene.place, ability.range());
         let is_line = ability.aim() == Aim::Line;
         let radius = ability.radius() + if is_line { 1.0 } else { 0.5 };
+        let foresight = self.habits(scene).foresight;
         let foe = scene.foe.as_ref().map(|foe| {
             let delay = if is_line { foe.distance * delay } else { delay };
-            (foe.place + foe.way * delay * 0.8, WORTH)
+            (foe.place + foe.way * delay * foresight, WORTH)
         });
         let value = |at: Vec2| {
             let hits = |q: Vec2| {
@@ -243,19 +276,25 @@ impl World {
 
     /// Cast at the best place if that is worth it.
     fn cast_at_best(&mut self, scene: &Scene, ability: Ability, delay: f32, worth: f32) -> bool {
-        if self.players[scene.player].hero.cooldowns[ability.slot()] > 0.0 {
+        let player = &self.players[scene.player];
+        if player.hero.cooldowns[ability.slot()] > 0.0 || player.progress.ranks[ability.slot()] == 0
+        {
             return false;
         }
         let Some((at, value)) = self.best_place(scene, ability, delay) else {
             return false;
         };
         if value >= worth {
-            self.cast(scene.id, ability, at);
+            self.cast_roughly(scene, ability, at);
         }
         value >= worth
     }
 
     fn use_abilities(&mut self, scene: &Scene, is_leaving: bool) {
+        let since_cast = self.players[scene.player].hero.since_cast;
+        if since_cast < self.habits(scene).pause && !is_leaving {
+            return;
+        }
         let (id, p) = (scene.id, scene.place);
         let home = p + self.homeward(scene) * 18.0;
         let is_hit = self.seconds_since_hit(id) < 0.6;
@@ -303,8 +342,9 @@ impl World {
                     && let Some(foe) = scene.foe_within(Ability::Hook.range() - 1.0)
                     && foe.distance > 7.0
                 {
-                    let at = foe.place + foe.way * foe.distance / 42.0;
-                    self.cast(id, Ability::Hook, at);
+                    let lead = self.habits(scene).foresight / 0.8;
+                    let at = foe.place + foe.way * lead * foe.distance / 42.0;
+                    self.cast_roughly(scene, Ability::Hook, at);
                 }
                 if is_leaving && is_close(26.0) || chases(30.0) || scene.count(p, 9.0) >= 5 {
                     self.cast(id, Ability::Stampede, p);
@@ -436,7 +476,7 @@ impl World {
             return true;
         }
         let (id, p) = (scene.id, scene.place);
-        if let Some(place) = self.escape(&scene) {
+        if let Some(place) = self.react(&scene) {
             self.order_move(&[id], place, false);
             return true;
         }
@@ -470,7 +510,10 @@ impl World {
         let reload = weapon.map_or(1.0, |weapon| weapon.reload);
         let since = self.players[player].hero.since_attack;
         // Time to walk between two attacks. Toll has to stand.
-        let has_time = since > 0.05 && since < reload - 0.3 && scene.kind != Kind::Toll;
+        let has_time = self.habits(&scene).moves
+            && since > 0.05
+            && since < reload - 0.3
+            && scene.kind != Kind::Toll;
         let is_finish = foe.share < 0.3 && scene.to_kill < scene.to_die * 1.5;
         if (scene.is_good() || is_finish) && foe.distance < scene.range + 14.0 {
             let goal = crate::bot::careful(self, id, foe.place);
