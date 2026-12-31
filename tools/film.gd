@@ -25,6 +25,7 @@ func _initialize() -> void:
 		Settings._values[setting] = false
 	Settings._values["display/shadows"] = 2
 	root.msaa_3d = Viewport.MSAA_4X
+	process_frame.connect(func() -> void: _draw_covered.call_deferred(true))
 	match words[0]:
 		"pictures":
 			root.add_child(Studio.new(words[1]))
@@ -36,6 +37,15 @@ func _initialize() -> void:
 			root.add_child(MarchFilm.new(words[1]))
 		"battle":
 			root.add_child(BattleFilm.new(words[1]))
+
+
+## Godot does not draw a window that others cover completely, and the film would stand still.
+func _draw_covered(is_early: bool) -> void:
+	if is_early:
+		# After everything else that was put off, such as moving the camera.
+		_draw_covered.call_deferred(false)
+	elif not DisplayServer.window_can_draw():
+		RenderingServer.force_draw(false, 1.0 / FPS)
 
 
 ## Hosts a match and starts it as soon as everything is set up.
@@ -184,6 +194,8 @@ class CommanderFilm extends Film:
 	var _wait := 0.0
 	var _next := 0
 	var _has_cast := false
+	## On the way home, or back to full health there.
+	var _is_hurt := false
 	var _enemies := PackedVector2Array()
 	var _side := 1.0
 
@@ -204,9 +216,12 @@ class CommanderFilm extends Film:
 		if id < 0:
 			_drop_take()
 			_enemies.clear()
+			_is_hurt = false
 			return
 		var p := game._commander_place(sim.alpha())
 		var ability := _order()[_next]
+		var health := sim.commander_health()
+		_is_hurt = first < 0 and health < (0.9 if _is_hurt else 0.5)
 		_wait -= delta
 		if _wait <= 0.0:
 			_wait = 0.3
@@ -222,7 +237,7 @@ class CommanderFilm extends Film:
 				is_free = is_free and bastion.distance_to(p) > 16.0
 			# Better a hidden film than none.
 			is_free = is_free or sim.seconds() > 150.0
-			if is_free and close > 7 and sim.commander_health() > 0.4 and _is_ready(ability):
+			if is_free and close > 7 and not _is_hurt and _is_ready(ability):
 				begin()
 			return
 		if not _has_cast and seconds() >= BEFORE:
@@ -268,6 +283,9 @@ class CommanderFilm extends Film:
 
 	## Stay a little behind the own front, and fight.
 	func _move(id: int, p: Vector2) -> void:
+		if _is_hurt:
+			sim.order_move([id], sim.fountain(0), false, false)
+			return
 		var middle := sim.map_size() * 0.5
 		var nearest := Vector2.INF
 		for place in _enemies:
