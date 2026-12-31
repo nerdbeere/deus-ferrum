@@ -5,9 +5,10 @@ class_name ColossusMesh
 
 static func build() -> Rig:
 	var rig := Rig.new()
-	rig.gait = Vector4(1.2, 0.64, 0.75, 0.10)
-	var body := rig.bone(0, Vector3(0, 2.5, 0))
-	var torso := rig.bone(body, Vector3(0, 2.7, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.05 })
+	rig.gait = Vector4(1.2, 0.56, 0.75, 0.14)
+	rig.weight = Vector4(0.18, 0.05, 0.03, 0.06)
+	var body := rig.bone(0, Vector3(0, 2.5, 0), { "attack": 0.03, "jolt": -0.02 })
+	var torso := rig.bone(body, Vector3(0, 2.7, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.07, "late": 0.03 })
 	for side: float in [-1.0, 1.0]:
 		_leg(rig, side)
 	_hips(rig, body)
@@ -84,7 +85,7 @@ static func _nave(rig: Rig, torso: int) -> void:
 
 
 static func _mask(rig: Rig, torso: int) -> void:
-	var head := rig.bone(torso, Vector3(0.75, 4.35, 0), { "idle": 0.05, "rate": 0.6 })
+	var head := rig.bone(torso, Vector3(0.75, 4.35, 0), { "idle": 0.05, "rate": 0.6, "late": 0.06, "jolt": -0.05 })
 	rig.on(head, Rig.STEEL)
 	rig.beam(Vector3(0.86, 4.98, 0), Vector3(1.30, 3.92, 0), Vector2(0.42, 0.72), Vector2(0.55, 0.35))
 	rig.on(head, Rig.HOLE)

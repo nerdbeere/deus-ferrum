@@ -4,88 +4,212 @@ extends Control
 ## added to a table that a spreadsheet can open, to compare commanders over many matches.
 
 const LOG := "user://matches.csv"
-const ROW := 30.0
-const HEAD := 46.0
-## Title, width, and whether a bar shows how large it is compared to the others.
+## The server counts once per second.
+const PAUSE := 250
+const NAME_WIDTH := 204.0
+const EDGE := 14.0
+const HEAD := 42.0
+const FOOT := 32.0
+const ROW := 32.0
+## With only a few players.
+const TALL_ROW := 44.0
+const FEW := 4
+## Between the teams, and between groups of columns.
+const GAP := 12.0
+## Title and width. What decides a match comes first, and larger than the rest.
 const COLUMNS := [
-	["", 34], ["", 128], ["Level", 44], ["K / D / A", 76], ["Units", 48], ["Towers", 52], ["Sleeper", 54], ["Metal", 54], ["Works", 48],
-	["Q", 58], ["W", 58], ["E", 58], ["R", 58], ["Attack", 62], ["Drones", 58], ["Army", 58], ["Damage", 70],
-	["Duels", 66], ["Buildings", 68], ["Taken", 62], ["Healed", 62],
+	["Level", 66], ["K / D / A", 124], ["Units", 74], ["Metal", 82], ["Damage", 92],
+	["Q", 54], ["W", 54], ["E", 54], ["R", 54], ["Attack", 60], ["Drones", 60], ["Army", 58],
+	["Duels", 60], ["Buildings", 72], ["Taken", 60], ["Healed", 60],
+	["Towers", 56], ["Sleeper", 66], ["Works", 54],
 ]
-const FIRST_DAMAGE := 9
+const MAIN := 5
+## The first columns of the groups after that.
+const GROUPS: Array[int] = [5, 12, 16]
+const KDA := 1
+const PARTS := 5
+const LAST_PART := 11
+## These are counted, not measured.
+const COUNTS: Array[int] = [0, 2, 16, 17, 18]
 ## Left out as long as nobody has any.
-const OPTIONAL: Array[int] = [14, 15]
+const OPTIONAL: Array[int] = [10, 11]
+## Part of the time in which one row counts up, when the table arrives.
+const COUNTING := 0.55
 
+## As the server sent it, and ordered by team.
+var _answer: Array = []
 var _rows: Array = []
+## One number for each column, for each row.
+var _values: Array[PackedFloat64Array] = []
+## The highest number of each column, or -1 if nobody stands out.
+var _best: PackedFloat64Array
+var _most := 1.0
 var _shown: Array[int] = []
+var _next_read := 0
+var _panel := Style.panel(8)
+## How much of the table has arrived, from 0 to 1.
+var _arrived := 1.0:
+	set(value):
+		_arrived = value
+		queue_redraw()
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_panel.bg_color.a = 0.97
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
+
+
+## Call this as often as you like while the table is visible.
 func display(sim: GameSim) -> void:
-	_rows = sim.statistics()
-	_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.side < b.side)
-	_shown.clear()
-	var width := 28.0
-	for i in COLUMNS.size():
-		if i not in OPTIONAL or _rows.any(func(row: Dictionary) -> bool: return row.damage[i - FIRST_DAMAGE] > 0.0):
-			_shown.append(i)
-			width += COLUMNS[i][1]
-	custom_minimum_size = Vector2(width, HEAD + ROW * _rows.size() + 48.0)
+	if Time.get_ticks_msec() < _next_read:
+		return
+	_next_read = Time.get_ticks_msec() + PAUSE
+	var answer: Array = sim.statistics()
+	if answer != _answer:
+		_answer = answer
+		_read()
 	if not get_parent() is Container:
 		size = custom_minimum_size
 		position = ((get_parent_area_size() - size) * 0.5).max(Vector2.ZERO)
+
+
+func _read() -> void:
+	_rows = _answer.filter(func(row: Dictionary) -> bool: return row.side == 0) + _answer.filter(func(row: Dictionary) -> bool: return row.side != 0)
+	_values.clear()
+	_most = 1.0
+	for row: Dictionary in _rows:
+		var values: PackedFloat64Array = [row.level, float(row.kills + row.assists) / maxi(row.deaths, 1), row.units, row.reclaimed, 0.0]
+		for part: float in row.damage:
+			values.append(part)
+			values[MAIN - 1] += part
+			_most = maxf(_most, part)
+		values.append_array([row.to_commanders, row.to_buildings, row.taken, row.healed, row.bastions, row.sleepers, row.works])
+		_values.append(values)
+	_shown.clear()
+	_best.clear()
+	var width := EDGE * 2.0 + NAME_WIDTH
+	for i in COLUMNS.size():
+		var column := _values.map(func(values: PackedFloat64Array) -> float: return values[i])
+		_best.append(column.max() if column.max() > column.min() else -1.0)
+		if i not in OPTIONAL or column.max() > 0.0:
+			_shown.append(i)
+			width += COLUMNS[i][1] + (GAP if i in GROUPS else 0.0)
+	custom_minimum_size = Vector2(width, HEAD + _row_height() * _rows.size() + GAP + FOOT)
 	queue_redraw()
 
 
+func _row_height() -> float:
+	return TALL_ROW if _rows.size() <= FEW else ROW
+
+
+## The rows arrive one after another, and their numbers count up.
+func arrive(delay: float, seconds: float) -> Tween:
+	_arrived = 0.0
+	var tween := create_tween()
+	tween.tween_property(self, "_arrived", 1.0, seconds).set_delay(delay)
+	return tween
+
+
 func _draw() -> void:
-	draw_style_box(Style.panel(8), Rect2(Vector2.ZERO, size))
-	var x := 14.0
+	draw_style_box(_panel, Rect2(Vector2.ZERO, size))
+	var x := EDGE + NAME_WIDTH
 	for i in _shown:
-		_text(tr(COLUMNS[i][0]), x, 30.0, COLUMNS[i][1], Style.BRASS.lightened(0.2), 13)
+		if i in GROUPS:
+			draw_rect(Rect2(x + GAP * 0.5, 14, 1, size.y - FOOT - 18), Color(Style.BRASS, 0.35))
+			x += GAP
+		if i < MAIN:
+			_text(Style.BOLD_FONT, tr(COLUMNS[i][0]), x, 28.0, COLUMNS[i][1], Style.BONE, 16)
+		else:
+			_text(Style.TEXT_FONT, tr(COLUMNS[i][0]), x, 28.0, COLUMNS[i][1], Style.DIM, 14)
 		x += COLUMNS[i][1]
-	var most := 1.0
-	for row: Dictionary in _rows:
-		for part: float in row.damage:
-			most = maxf(most, part)
 	var y := HEAD
 	for i in _rows.size():
-		var row: Dictionary = _rows[i]
-		if i > 0 and row.side != _rows[i - 1].side:
-			y += 12.0
-		_draw_row(row, y, most)
-		y += ROW
-	_text(tr("Every finished match is saved in matches.csv."), 14.0, size.y - 12.0, size.x - 28.0, Color(Style.BONE, 0.6), 13)
+		if i > 0 and _rows[i].side != _rows[i - 1].side:
+			y += GAP
+		var begins := (1.0 - COUNTING) * i / maxi(_rows.size() - 1, 1)
+		var share := clampf((_arrived - begins) / COUNTING, 0.0, 1.0)
+		if share > 0.0:
+			_draw_row(i, y, 1.0 - pow(1.0 - share, 3.0))
+		y += _row_height()
+	_text(Style.TEXT_FONT, tr("Every finished match is saved in matches.csv."), EDGE, size.y - 11.0, size.x - EDGE * 2.0, Color(Style.BONE, 0.5), 13)
 
 
-func _draw_row(row: Dictionary, y: float, most: float) -> void:
-	var color: Color = WorldView.TEAM_COLORS[row.side]
-	draw_rect(Rect2(10, y, size.x - 20, ROW - 3), Color(color, 0.22 if row.is_me else 0.09))
-	draw_texture_rect(Commanders.of(row.commander).crest, Rect2(17, y + 1, 21, 25), false)
-	var damage: PackedFloat32Array = row.damage
-	var total := 0.0
-	for part in damage:
-		total += part
-	var cells := [
-		"", tr("%s (bot)") % Commanders.of(row.commander).name if row.is_bot else row.name, str(row.level), "%d / %d / %d" % [row.kills, row.deaths, row.assists], str(row.units), str(row.bastions), str(row.sleepers), short(row.reclaimed), str(row.works),
-	]
-	for part in damage:
-		cells.append(short(part) if part > 0.0 else "-")
-	cells.append_array([short(total), short(row.to_commanders), short(row.to_buildings), short(row.taken), short(row.healed)])
-	var x := 14.0
+## `share` is how much of it has arrived.
+func _draw_row(index: int, y: float, share: float) -> void:
+	var row: Dictionary = _rows[index]
+	var height := _row_height() - 3.0
+	var alpha := minf(share * 2.0, 1.0)
+	var color := Color(WorldView.TEAM_COLORS[row.side], alpha)
+	draw_set_transform(Vector2(-24.0 * (1.0 - share), 0))
+	var back := Rect2(EDGE - 4.0, y, size.x - EDGE * 2.0 + 8.0, height)
+	draw_rect(back, Color(color, 0.1 * alpha))
+	if row.is_me:
+		draw_rect(back, Color(Style.BONE, 0.16 * alpha))
+		draw_rect(back, Color(Style.WHITE_HEAT, 0.8 * alpha), false, 1.5)
+	draw_rect(Rect2(back.position, Vector2(5, height)), color)
+	var middle := y + height * 0.5
+	var crest: Texture2D = Commanders.of(row.commander).crest
+	var crest_size := Vector2(crest.get_size()) * (height - 5.0) / crest.get_height()
+	draw_texture_rect(crest, Rect2(Vector2(EDGE + 22.0, middle) - crest_size * 0.5, crest_size), false, Color(1, 1, 1, alpha))
+	var ink := Color(Style.BONE, alpha * (1.0 if row.is_me else 0.85))
+	var name_ := TextLine.new()
+	name_.add_string(tr("%s (bot)") % Commanders.of(row.commander).name if row.is_bot else row.name, Style.BOLD_FONT, 19)
+	name_.width = NAME_WIDTH - 48.0
+	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_.draw(get_canvas_item(), Vector2(EDGE + 42.0, middle - name_.get_size().y * 0.5), Color(Color.WHITE, alpha) if row.is_me else ink)
+
+	var x := EDGE + NAME_WIDTH
 	for i in _shown:
+		if i in GROUPS:
+			x += GAP
 		var width: float = COLUMNS[i][1]
-		var part := i - FIRST_DAMAGE
-		if part >= 0 and part < damage.size():
-			draw_rect(Rect2(x + 4, y + ROW - 8, (width - 8) * damage[part] / most, 3), Style.EMBER)
-		_text(cells[i], x, y + 18.0, width, Style.WHITE_HEAT if row.is_me else Style.BONE, 15, HORIZONTAL_ALIGNMENT_LEFT if i == 1 else HORIZONTAL_ALIGNMENT_CENTER)
+		var value := _values[index][i]
+		var is_best := value == _best[i]
+		var text := short(value * share)
+		if i == KDA:
+			text = "%d / %d / %d" % [roundi(row.kills * share), roundi(row.deaths * share), roundi(row.assists * share)]
+		elif i in COUNTS:
+			text = str(roundi(value * share))
+		var shade := Color(Style.WHITE_HEAT, alpha) if is_best else ink
+		# Nothing to see here.
+		if value == 0.0 and i != KDA:
+			shade.a *= 0.35
+		if i < MAIN:
+			_text(Style.BOLD_FONT, text, x, middle + 8.0, width, shade, 22)
+		else:
+			_text(Style.BOLD_FONT if is_best else Style.TEXT_FONT, text, x, middle + 5.5, width, shade if is_best else Color(shade, shade.a * 0.85), 16)
+		if i >= PARTS and i <= LAST_PART:
+			# How large it is compared to all others.
+			var bar := (width - 10.0) * value * share / _most
+			draw_rect(Rect2(x + (width - bar) * 0.5, y + height - 4.0, bar, 2.0), Color(Style.WHITE_HEAT if is_best else Style.BRASS, alpha))
+		elif is_best:
+			draw_colored_polygon([Vector2(x + width * 0.5 - 5.0, y), Vector2(x + width * 0.5 + 5.0, y), Vector2(x + width * 0.5, y + 4.5)], Color(Style.WHITE_HEAT, alpha))
 		x += width
+	draw_set_transform(Vector2.ZERO)
 
 
-func _text(text: String, x: float, y: float, width: float, color: Color, font_size: int, alignment := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	draw_string(Style.TEXT_FONT, Vector2(x, y), text, alignment, width, font_size, color)
+func _text(font: Font, text: String, x: float, y: float, width: float, color: Color, font_size: int) -> void:
+	draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)
+
+
+## What the player did, for the top of the result.
+static func own_facts(sim: GameSim) -> Array:
+	for row: Dictionary in sim.statistics():
+		if row.is_me:
+			var damage := 0.0
+			for part: float in row.damage:
+				damage += part
+			return [
+				["K / D / A", "%d / %d / %d" % [row.kills, row.deaths, row.assists]], ["Units", str(row.units)],
+				["Metal", short(row.reclaimed)], ["Damage", short(damage)],
+			]
+	return []
 
 
 ## 950, 4.2k, 38k.

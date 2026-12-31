@@ -1,7 +1,10 @@
 class_name Splash
 extends Control
 ## Opening: the emblem that the engine shows while loading catches fire. Then the narrator
-## speaks over pictures, and the name appears. Any key or click skips it.
+## speaks over pictures, and the name appears. Any key or click skips it. At the end, the name
+## goes to its place in the menu.
+
+signal left
 
 ## Where the emblem is in `boot.png`, which `tools/make_boot_picture.gd` makes from these.
 const BOOT_SIZE := Vector2(1920, 1080)
@@ -24,6 +27,10 @@ const VOICE := preload("res://game/audio/intro.ogg")
 const MUSIC := preload("res://game/audio/overture.ogg")
 
 var _session: Session
+## The name in the menu.
+var _logo: TextureRect
+## Everything but the name.
+var _stage := Control.new()
 var _pictures := Control.new()
 var _emblem := TextureRect.new()
 var _glow := TextureRect.new()
@@ -32,12 +39,12 @@ var _text := Style.label("", 30)
 var _voice := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
 var _tween: Tween
-var _is_leaving := false
 
 
-static func create(session: Session) -> Splash:
+static func create(session: Session, logo: TextureRect) -> Splash:
 	var splash := Splash.new()
 	splash._session = session
+	splash._logo = logo
 	return splash
 
 
@@ -46,10 +53,13 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var back := ColorRect.new()
 	back.color = Style.SOOT
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(back)
+	_stage.add_child(back)
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var gradient := Gradient.new()
@@ -69,14 +79,15 @@ func _ready() -> void:
 		part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(part)
+	_stage.add_child(_glow)
+	_stage.add_child(_emblem)
 	_glow.modulate.a = 0.0
 	_name.modulate.a = 0.0
 	# In front of the emblem, which burns on behind them.
 	_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_pictures)
+	_stage.add_child(_pictures)
 	_pictures.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	move_child(_pictures, _name.get_index())
+	add_child(_name)
 	_emblem.modulate = COLD
 
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -85,7 +96,7 @@ func _ready() -> void:
 	_text.add_theme_constant_override("outline_size", 10)
 	_text.add_theme_color_override("font_outline_color", Style.SOOT)
 	_text.modulate.a = 0.0
-	add_child(_text)
+	_stage.add_child(_text)
 	_voice.bus = "Interface"
 	_voice.stream = VOICE
 	add_child(_voice)
@@ -187,17 +198,29 @@ func _arrange() -> void:
 
 
 func _leave() -> void:
-	if _is_leaving:
-		return
-	_is_leaving = true
+	# The menu gets the next click.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process_input(false)
 	_tween.kill()
 	Sounds.music("hymn")
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.7)
+	left.emit()
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_stage, "modulate:a", 0.0, 0.7)
 	for player: AudioStreamPlayer in [_voice, _music]:
-		tween.parallel().tween_property(player, "volume_linear", 0.0, 0.7)
-	tween.tween_callback(queue_free)
+		tween.tween_property(player, "volume_linear", 0.0, 0.7)
+	if Settings.read("player/name") == "":
+		# The question for the name covers the menu.
+		tween.tween_property(_name, "modulate:a", 0.0, 0.3)
+	else:
+		_logo.self_modulate.a = 0.0
+		var place := _logo.get_global_rect()
+		tween.tween_property(_name, "modulate:a", 1.0, 0.25)
+		tween.tween_property(_name, "position", place.position, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(_name, "size", place.size, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.chain().tween_callback(func() -> void:
+		_logo.self_modulate.a = 1.0
+		queue_free()
+	)
 
 
 ## A picture that fills the screen, seen by a camera that moves. It moves the part of the

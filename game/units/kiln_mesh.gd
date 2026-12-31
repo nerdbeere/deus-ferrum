@@ -9,9 +9,14 @@ const SIZE := 1.2
 
 static func build() -> Rig:
 	var rig := Rig.new(SIZE)
-	rig.gait = Vector4(1.1, 0.64, 0.55, 0.22)
-	var body := rig.bone(0, Vector3(0, 1.7, 0), { "cast": Vector4(0.06, 0.10, -0.34, -0.30), "attack": 0.05, "idle": 0.012 })
-	var torso := rig.bone(body, Vector3(0, 1.95, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.10, "pump": 0.025, "rate": 1.3 })
+	# It stamps its way, and swings its whole weight into every order.
+	rig.gait = Vector4(1.1, 0.52, 0.62, 0.22)
+	rig.weight = Vector4(0.16, 0.05, 0.07, 0.07)
+	rig.temper = Vector4(0.09, 2.6, 0.10, 0.36)
+	var body := rig.bone(0, Vector3(0, 1.7, 0), { "cast": Vector4(0.14, 0.12, -0.32, -0.26), "attack": 0.06, "idle": 0.012, "jolt": -0.025 })
+	var torso := rig.bone(body, Vector3(0, 1.95, 0), {
+		"axis": Vector3.UP, "aims": true, "walk": 0.13, "pump": 0.025, "rate": 1.3, "cast": Vector4(-0.24, 0, 0.12, -0.22), "attack": -0.05, "late": 0.02,
+	})
 	for side: float in [-1.0, 1.0]:
 		_leg(rig, side)
 	_hips(rig, body)
@@ -32,7 +37,7 @@ static func _leg(rig: Rig, side: float) -> void:
 	var hip := Vector3(0.0, 1.72, side * 0.66)
 	var knee := Vector3(0.24, 1.02, side * 0.74)
 	var foot := Vector3(-0.02, 0.0, side * 0.78)
-	var leg := rig.leg(hip, knee, foot + Vector3(0, 0.3, 0), 0.0 if side < 0.0 else 0.5)
+	var leg := rig.leg(hip, knee, foot + Vector3(0, 0.3, 0), 0.0 if side < 0.0 else 0.5, 0.6 if side < 0.0 else 0.0, 3)
 	rig.on_leg(leg, Rig.THIGH, Rig.IRON)
 	rig.tube(hip + Vector3(0, 0.12, 0), knee, 0.36, 0.30)
 	rig.on_leg(leg, Rig.THIGH, Rig.TEAM)
@@ -105,7 +110,7 @@ static func _doors(rig: Rig, torso: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		var hinge := Vector3(1.32, 2.62, side * 0.60)
 		var leaf := rig.bone(torso, hinge, {
-			"axis": Vector3.UP, "charge": side * 1.7, "cast": Vector4(0.5, 1.9, 0.2, 1.9) * side, "attack": side * 0.25,
+			"axis": Vector3.UP, "charge": side * 1.7, "cast": Vector4(0.5, 1.6, 0.2, 1.6) * side, "attack": side * 0.25, "late": 0.04, "loose": 0.2,
 		})
 		rig.on(leaf, Rig.IRON)
 		rig.box(LowPoly.at(hinge + Vector3(0.05, 0, -side * 0.29)), Vector3(0.13, 1.06, 0.57), Vector2(1, 0.9))
@@ -126,7 +131,7 @@ static func _crucible(rig: Rig, torso: int) -> void:
 		rig.joint(Vector3(-0.62, 4.02, side * 1.30), 0.27, 0.34)
 		rig.on(torso, Rig.STEEL)
 	var pot := rig.bone(torso, Vector3(-0.62, 4.02, 0), {
-		"idle": 0.035, "walk": 0.07, "rate": 1.1, "cast": Vector4(-0.12, -0.14, 0.30, -0.42), "attack": -0.05,
+		"idle": 0.035, "walk": 0.07, "rate": 1.1, "cast": Vector4(-0.16, -0.14, 0.26, -0.34), "attack": -0.07, "late": 0.09, "loose": 0.45, "jolt": 0.03, "brace": -0.12,
 	})
 	var place := LowPoly.at(Vector3(-0.62, 3.40, 0), Vector3(0, 0, -7))
 	rig.on(pot, Rig.IRON)
@@ -201,10 +206,10 @@ static func _shoulder(rig: Rig, torso: int, side: float) -> void:
 
 static func _cannon(rig: Rig, torso: int) -> void:
 	var z := 1.78
-	var arm := rig.bone(torso, Vector3(0.05, 2.95, z), { "cast": Vector4(0.16, 0.30, -0.35, 0.35), "walk": -0.07, "attack": 0.10 })
+	var arm := rig.bone(torso, Vector3(0.05, 2.95, z), { "cast": Vector4(0.22, 0.30, -0.35, 0.35), "walk": -0.09, "attack": 0.10, "late": 0.03, "loose": 0.15 })
 	rig.on(arm, Rig.IRON)
 	rig.tube(Vector3(0.05, 3.0, z), Vector3(0.0, 2.25, z), 0.27)
-	var barrel := rig.bone(arm, Vector3(0, 2.1, z), { "way": Vector3.RIGHT, "pull": -0.42, "push": Vector4(-0.62, 0, 0, 0) })
+	var barrel := rig.bone(arm, Vector3(0, 2.1, z), { "way": Vector3.RIGHT, "pull": -0.42, "push": Vector4(-0.75, 0, 0, 0) })
 	var forward := func(x: float) -> Transform3D: return LowPoly.at(Vector3(x, 2.10, z), Rig.FORWARD)
 	rig.on(barrel, Rig.IRON)
 	rig.prism(forward.call(-0.70), 10, 0.40, 0.56, 0.55)
@@ -228,9 +233,11 @@ static func _cannon(rig: Rig, torso: int) -> void:
 ## Its fist is the head of a steam hammer.
 static func _hammer(rig: Rig, torso: int) -> void:
 	var z := -1.86
-	var arm := rig.bone(torso, Vector3(0.05, 3.0, z), { "cast": Vector4(-0.45, 0.70, -1.15, 1.15), "walk": 0.30, "attack": 0.45, "idle": 0.02 })
+	var arm := rig.bone(torso, Vector3(0.05, 3.0, z), {
+		"cast": Vector4(-0.45, 0.70, -1.05, 1.15), "attack": 0.40, "walk": 0.34, "idle": 0.02, "late": 0.04, "loose": 0.12, "jolt": -0.05, "brace": 0.15,
+	})
 	var elbow := Vector3(-0.05, 2.20, z)
-	var fore := rig.bone(arm, elbow, { "cast": Vector4(0.25, 0.75, 0.45, 0.10), "walk": 0.10, "attack": 0.35 })
+	var fore := rig.bone(arm, elbow, { "cast": Vector4(0.25, 0.75, 0.45, 0.10), "walk": 0.14, "attack": 0.35, "late": 0.08, "loose": 0.25, "jolt": -0.04 })
 	rig.on(arm, Rig.IRON)
 	rig.tube(Vector3(0.05, 3.0, z), elbow, 0.26, 0.24)
 	rig.on(arm, Rig.BRASS)

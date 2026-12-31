@@ -4,6 +4,22 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **The choice of commanders has a stage:** each commander stands in a dark hall, in the light of its own color. If you point at an ability, the commander shows it. When you lock in, the halo catches fire.
+- **Victory and defeat have more weight:** you see the Core fall, then the title strikes. Your own numbers count up. A click or a key shows everything at once. From the battlefield, you can go back to the result.
+- **You can read the table of statistics:** level, kills, units, metal and damage are large and come first. The best value of each column has a mark.
+- **The interface shows what changes:** lost health leaves a trail. An ability shines for a moment when it is ready. The metal counts to its new value. A white ring on the minimap marks your commander.
+- **You learn abilities with one click:** the buttons to learn do not cover the abilities any more. A click on a locked ability also learns it.
+- **Commanders move with more weight:** they lean into each step, wind up before a blow and swing back after it. Bells, banners and chains follow later. Each commander has its own tempo.
+- **The menus are clearer:** pages glide in, and the keyboard shows where it is. The settings are in groups and have switches. In the lobby, you see who joins, changes sides or leaves.
+- **Soot closes over the picture** before and after each match.
+
+### Fixed
+
+- **A key that waits for your input:** if you leave the settings, the game does not wait for a key any more.
+- **Large interface:** at 115% and 130%, the choice of commanders fits on the screen.
+
 ## 0.12.0 (31 December 2026)
 
 ### New

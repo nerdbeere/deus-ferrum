@@ -8,10 +8,15 @@ const BELL := Vector3(-0.15, 5.15, 0)
 
 static func build() -> Rig:
 	var rig := Rig.new(KilnMesh.SIZE)
-	rig.gait = Vector4(0.66, 0.72, 0.36, 0.09)
+	# Slow to begin and slow to end. The tower rocks, and the bell answers late.
+	rig.gait = Vector4(0.66, 0.68, 0.40, 0.09)
+	rig.weight = Vector4(0.11, 0.035, 0.02, 0.03)
+	rig.temper = Vector4(0.12, 3.4, 0.05, 0.46)
 	# The charge says how far it is dug in.
-	var body := rig.bone(0, Vector3(0, 1.4, 0), { "rise": -0.42, "cast": Vector4(0.03, 0, -0.06, 0.05), "attack": 0.05 })
-	var torso := rig.bone(body, Vector3(0, 1.8, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.03 })
+	var body := rig.bone(0, Vector3(0, 1.4, 0), {
+		"rise": -0.42, "cast": Vector4(0.09, -0.07, -0.05, 0.11), "push": Vector4(-0.12, 0, 0, -0.12), "attack": 0.05, "jolt": -0.012,
+	})
+	var torso := rig.bone(body, Vector3(0, 1.8, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.03, "cast": Vector4(-0.09, 0, 0, -0.11), "attack": -0.03, "late": 0.02 })
 	for side: float in [-1.0, 1.0]:
 		for along: float in [-1.0, 1.0]:
 			_leg(rig, side, along)
@@ -31,7 +36,7 @@ static func _leg(rig: Rig, side: float, along: float) -> void:
 	var foot := Vector3(along * 1.32, 0.30, side * 1.32)
 	# One at a time, as one moves a cupboard.
 	var phase := fposmod((0.0 if along > 0.0 else 0.25) + (0.5 if side > 0.0 else 0.0), 1.0)
-	var leg := rig.leg(hip, knee, foot, phase)
+	var leg := rig.leg(hip, knee, foot, phase, 0.4, 2)
 	var turn := Vector3(0, -45 * side * along, 0)
 	rig.on_leg(leg, Rig.THIGH, Rig.COLD)
 	rig.beam(hip, knee, Vector2(0.52, 0.52), Vector2(0.9, 0.9))
@@ -88,7 +93,7 @@ static func _hull(rig: Rig, body: int, torso: int) -> void:
 
 ## Bowed under the weight.
 static func _mask(rig: Rig, torso: int) -> void:
-	var head := rig.bone(torso, Vector3(0.75, 2.6, 0), { "idle": 0.05, "rate": 0.5, "cast": Vector4(-0.25, 0.2, 0, -0.4) })
+	var head := rig.bone(torso, Vector3(0.75, 2.6, 0), { "idle": 0.05, "rate": 0.5, "cast": Vector4(-0.25, 0.2, 0, -0.4), "late": 0.06, "jolt": -0.04 })
 	rig.on(head, Rig.STEEL)
 	rig.beam(Vector3(0.82, 2.86, 0), Vector3(1.16, 1.86, 0), Vector2(0.28, 0.62), Vector2(0.6, 0.4))
 	rig.on(head, Rig.HOLE)
@@ -125,7 +130,10 @@ static func _belfry(rig: Rig, torso: int) -> void:
 ## Its relic. The crack never closed, and its ember shines through it.
 static func _bell(rig: Rig, torso: int) -> void:
 	var hinge := Vector3(-0.15, 5.55, 0)
-	var bell := rig.bone(torso, hinge, { "cast": Vector4(0.55, 0.95, -0.4, 1.15), "attack": 0.40, "walk": 0.13, "idle": 0.05, "rate": 1.05 })
+	var bell := rig.bone(torso, hinge, {
+		"cast": Vector4(0.55, 0.95, -0.4, 1.15), "attack": 0.40, "walk": 0.13, "idle": 0.05, "rate": 1.05,
+		"late": 0.07, "loose": 0.35, "jolt": 0.05, "brace": 0.25,
+	})
 	rig.on(bell, Rig.COLD)
 	rig.tube(hinge - Vector3(0, 0, 0.95), hinge + Vector3(0, 0, 0.95), 0.12, -1.0, 6)
 	rig.beam(hinge, hinge - Vector3(0, 0.36, 0), Vector2(0.34, 0.34))
@@ -141,7 +149,7 @@ static func _bell(rig: Rig, torso: int) -> void:
 	var crack: Array[Vector3] = [Vector3(0.99, -1.40, 0.10), Vector3(0.79, -1.10, -0.06), Vector3(0.71, -0.78, 0.09), Vector3(0.60, -0.42, -0.04), Vector3(0.44, -0.18, 0.05)]
 	for i in 4:
 		rig.beam(BELL + crack[i], BELL + crack[i + 1], Vector2(0.09, 0.15 - i * 0.02), Vector2(1, 0.8))
-	var clapper := rig.bone(bell, BELL + Vector3(0, -0.5, 0), { "cast": Vector4(-0.9, -1.4, 0.6, -1.6), "attack": -0.7, "walk": -0.2 })
+	var clapper := rig.bone(bell, BELL + Vector3(0, -0.5, 0), { "cast": Vector4(-0.9, -1.4, 0.6, -1.6), "attack": -0.7, "walk": -0.2, "late": 0.11, "loose": 0.4, "brace": 0.3 })
 	rig.on(clapper, Rig.STEEL)
 	rig.tube(BELL + Vector3(0, -0.6, 0), BELL + Vector3(0, -1.5, 0), 0.07, -1.0, 6)
 	rig.prism(LowPoly.at(BELL + Vector3(0, -1.72, 0)), 8, 0.14, 0.24, 0.30)
@@ -151,7 +159,7 @@ static func _bell(rig: Rig, torso: int) -> void:
 static func _gun(rig: Rig, torso: int) -> void:
 	var z := 1.62
 	var root := Vector3(-0.1, 2.35, z)
-	var mount := rig.bone(torso, root, { "charge": 0.16, "cast": Vector4(0.10, 0, 0, 0.25) })
+	var mount := rig.bone(torso, root, { "charge": 0.16, "cast": Vector4(0.10, 0, 0, 0.25), "attack": 0.03, "late": 0.02, "jolt": -0.015 })
 	rig.on(torso, Rig.COLD)
 	rig.beam(Vector3(-0.1, 2.35, 0.6), Vector3(-0.1, 2.35, z - 0.55), Vector2(0.66, 0.66))
 	rig.on(torso, Rig.BRASS)

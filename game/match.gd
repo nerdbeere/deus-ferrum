@@ -58,6 +58,7 @@ var _line_is_new := false
 var _line_mesh := ImmediateMesh.new()
 var _steer_wait := INF
 var _follow := false
+var _has_ended := false
 var _commander_was_alive := true
 ## What was true in the last tick, to notice changes.
 var _bastions := [0, 0]
@@ -224,6 +225,16 @@ func _after_tick() -> void:
 	_listen_to_body()
 	_report_changes()
 	_hud.watch()
+	if sim.result() != 0 and not _has_ended:
+		_has_ended = true
+		_show_fallen_core()
+
+
+## Everybody sees how the match ends. A mission can end in another way.
+func _show_fallen_core() -> void:
+	_follow = false
+	if sim.has_cores() and sim.mission() < 0:
+		_camera.jump_to(sim.core(1 if sim.result() > 0 else 0))
 
 
 ## The last word is about the result, which the interface shows.

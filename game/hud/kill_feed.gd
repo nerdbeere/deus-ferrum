@@ -6,6 +6,7 @@ extends VBoxContainer
 const ROWS := 6
 const SHOWN := 9.0
 const FADE := 0.7
+const GLIDE := 0.25
 const NAME_WIDTH := 118.0
 ## Parts of the damage after the four abilities, see `rust/sim/src/stats.rs`.
 const DRONES := 5
@@ -22,11 +23,10 @@ func _init() -> void:
 
 func add(kill: Dictionary) -> void:
 	if get_child_count() >= ROWS:
-		var oldest := get_child(0)
-		remove_child(oldest)
-		oldest.queue_free()
+		_drop(get_child(0))
 	var row := _row(kill)
 	add_child(row)
+	_slide(row, Vector2(56, 0))
 	# It flares up, then it cools down.
 	row.modulate = Color(2.4, 2.0, 1.5, 0.0)
 	var tween := row.create_tween()
@@ -34,7 +34,29 @@ func add(kill: Dictionary) -> void:
 	tween.tween_property(row, "modulate", Color.WHITE, 0.5)
 	tween.tween_interval(SHOWN)
 	tween.tween_property(row, "modulate:a", 0.0, FADE)
-	tween.tween_callback(row.queue_free)
+	tween.tween_callback(_drop.bind(row))
+
+
+## The rows below it move up.
+func _drop(row: Control) -> void:
+	var height := row.get_combined_minimum_size().y + get_theme_constant("separation")
+	for i in range(row.get_index() + 1, get_child_count()):
+		_slide(get_child(i), Vector2(0, height))
+	remove_child(row)
+	row.queue_free()
+
+
+## A row glides to its place from so far away, and from where it is now.
+static func _slide(row: Control, way: Vector2) -> void:
+	row.offset_transform_enabled = true
+	row.offset_transform_visual_only = true
+	row.offset_transform_position += way
+	if row.has_meta("slide"):
+		var last: Tween = row.get_meta("slide")
+		last.kill()
+	var tween := row.create_tween()
+	tween.tween_property(row, "offset_transform_position", Vector2.ZERO, GLIDE).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	row.set_meta("slide", tween)
 
 
 func _row(kill: Dictionary) -> Control:
@@ -43,7 +65,7 @@ func _row(kill: Dictionary) -> Control:
 	panel.theme = Style.theme()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var box := Style.box(Color(Style.SOOT.lerp(_color(kill.slayer), 0.16), 0.86), Color(Style.WHITE_HEAT if is_mine else Style.BRASS, 0.95 if is_mine else 0.4), 2 if is_mine else 1, 6)
+	var box := Style.box(Color(Style.SOOT.lerp(_color(kill.slayer), 0.16), 0.92), Color(Style.WHITE_HEAT if is_mine else Style.BRASS, 0.95 if is_mine else 0.4), 2 if is_mine else 1, 6)
 	box.corner_detail = 1
 	box.content_margin_left = 10
 	box.content_margin_right = 10
@@ -92,7 +114,6 @@ static func _weapon(kill: Dictionary) -> SkillButton:
 	weapon.accent = accent
 	weapon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	weapon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	weapon.set_process(false)
 	return weapon
 
 

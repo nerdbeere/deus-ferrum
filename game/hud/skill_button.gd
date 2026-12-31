@@ -9,28 +9,97 @@ signal taken_back
 enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, SIEGE, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, UPGRADE, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
+const FLASH := 0.5
+const GLINT := 0.45
 
 var symbol: Symbol
 ## Action in `Settings` that does the same, or empty.
 var action := ""
-var caption := ""
 var accent := Color(1.0, 0.55, 0.15)
-var is_active := false
+# The button is drawn again only when one of these changes, and shows what the change means.
+var caption := "":
+	set(value):
+		if value != caption:
+			queue_redraw()
+		caption = value
+var is_active := false:
+	set(value):
+		if value != is_active:
+			queue_redraw()
+		is_active = value
 ## 0 when ready, 1 right after use.
-var cooldown := 0.0
-var seconds_left := 0.0
+var cooldown := 0.0:
+	set(value):
+		if value == cooldown:
+			return
+		var was_ready := cooldown <= 0.0
+		cooldown = value
+		queue_redraw()
+		if was_ready:
+			_sink()
+			flash(accent)
+		elif value <= 0.0:
+			_finish()
+var seconds_left := 0.0:
+	set(value):
+		if value != seconds_left:
+			queue_redraw()
+		seconds_left = value
 ## How far an ability is improved; nothing is shown for a highest rank of 0.
-var rank := 0
-var max_rank := 0
-var is_disabled := false
+var rank := 0:
+	set(value):
+		if value == rank:
+			return
+		if value > rank:
+			Motion.pulse(self)
+			flash(Style.WHITE_HEAT)
+		rank = value
+		queue_redraw()
+var max_rank := 0:
+	set(value):
+		if value != max_rank:
+			queue_redraw()
+		max_rank = value
+var is_disabled := false:
+	set(value):
+		if value == is_disabled:
+			return
+		is_disabled = value
+		queue_redraw()
+		if not value and cooldown <= 0.0 and not is_locked:
+			glint()
 ## Not learned yet.
-var is_locked := false
-## Of works.
-var level := 0
+var is_locked := false:
+	set(value):
+		if value != is_locked:
+			queue_redraw()
+		is_locked = value
+## A point can be spent on it now.
+var is_learnable := false:
+	set(value):
+		if value != is_learnable:
+			queue_redraw()
+		is_learnable = value
+## Level of the commander from which it can be learned, or 0 if that does not matter now.
+var needed_level := 0:
+	set(value):
+		if value != needed_level:
+			queue_redraw()
+		needed_level = value
 ## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
-var picture := 0
+var picture := 0:
+	set(value):
+		if value != picture:
+			queue_redraw()
+		picture = value
 
 var _hovered := false
+## Light that cools down, from 1 to 0.
+var _flash := 0.0
+var _flash_color := Color.WHITE
+var _flash_tween: Tween
+## How far a band of light has run across the button, from 0 to 1.
+var _glint := 1.0
 
 
 static func create(symbol_: Symbol, action_: String, tip: String, size_ := 64.0) -> SkillButton:
@@ -52,18 +121,75 @@ static func create_for(kind: int, action_: String, tip: String, size_: float) ->
 func _ready() -> void:
 	mouse_entered.connect(func() -> void:
 		_hovered = true
+		queue_redraw()
 		Sounds.play("hover")
 	)
-	mouse_exited.connect(func() -> void: _hovered = false)
+	mouse_exited.connect(func() -> void:
+		_hovered = false
+		queue_redraw()
+	)
 
 
-func _process(_delta: float) -> void:
+## The name of a key can depend on the language.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
+
+
+## The answer to a click and to the key: the button sinks, or it refuses.
+func push() -> void:
+	var can_learn := is_locked and is_learnable
+	if not can_learn and (is_disabled or is_locked or cooldown > 0.0):
+		Motion.refuse(self)
+		flash(Style.EMBER)
+	else:
+		_sink()
+
+
+## The button stands for something else now, so nothing has changed.
+func calm() -> void:
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash = 0.0
+	_glint = 1.0
+	Motion.settle(self)
 	queue_redraw()
+
+
+## As deep for a wide button as for a small one.
+func _sink() -> void:
+	Motion.pulse(self, -7.0 / size.x)
+
+
+## The cooldown is over.
+func _finish() -> void:
+	if not is_disabled and not is_locked:
+		glint()
+
+
+## Light for something that has just changed.
+func flash(color: Color) -> void:
+	_flash_color = color
+	_glint = 1.0
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_method(func(value: float) -> void:
+		_flash = value
+		queue_redraw()
+	, 1.0, 0.0, FLASH).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## It can be used again: light runs across it once.
+func glint() -> void:
+	flash(Style.WHITE_HEAT)
+	_flash_tween.parallel().tween_method(func(value: float) -> void: _glint = value, 0.0, 1.0, GLINT).set_trans(Tween.TRANS_SINE)
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
+			push()
 			pressed.emit()
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
@@ -74,27 +200,38 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	var ready := cooldown <= 0.0 and not is_disabled and not is_locked
-	var back := accent.darkened(0.68) if ready else Color("1d1c21")
+	# What can be learned now keeps its colors, but not the bright frame.
+	var is_offered := is_locked and is_learnable
+	var back := accent.darkened(0.68) if ready else accent.darkened(0.82) if is_offered else Color("1d1c21")
 	draw_plate(area, back.lightened(0.10) if _hovered else back, Color.TRANSPARENT, 0.0)
 	draw_set_transform(size * 0.5, 0.0, size / 68.0)
-	_draw_symbol(INK if ready else Color(0.5, 0.5, 0.52), accent if ready else Color(0.4, 0.4, 0.42))
+	if ready:
+		_draw_symbol(INK, accent)
+	elif is_offered:
+		_draw_symbol(INK.darkened(0.12), accent.darkened(0.12))
+	else:
+		_draw_symbol(Color(0.5, 0.5, 0.52), Color(0.4, 0.4, 0.42))
 	draw_set_transform(Vector2.ZERO)
 	if cooldown > 0.0:
 		_draw_wipe()
 	var border := Style.WHITE_HEAT if is_active else accent if ready else Color(0.32, 0.31, 0.34)
+	if _hovered and not is_active:
+		border = border.lightened(0.35)
 	draw_plate(area, Color.TRANSPARENT, border, 3.0 if is_active else 2.0)
-	if is_locked:
-		_draw_lock()
+	_draw_light(area)
 	var font := Style.BOLD_FONT
 	_draw_key(Vector2(3, size.y - 19))
-	if not is_locked:
+	if is_locked:
+		_draw_lock()
+	else:
 		for i in max_rank:
 			var place := Rect2(size.x - 10.0 - 8.0 * (max_rank - 1 - i), size.y - 11.0, 6.0, 6.0)
 			draw_rect(place.grow(1.0), Color(0, 0, 0, 0.7))
 			draw_rect(place, Style.WHITE_HEAT if i < rank else Color(0.3, 0.29, 0.3))
-	if caption != "":
-		draw_string_outline(font, Vector2(0, 15), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 13, 4, Color.BLACK)
-		draw_string(font, Vector2(0, 15), caption, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 13, INK)
+	var note := tr("Level %d") % needed_level if needed_level > 0 else caption
+	if note != "":
+		draw_string_outline(font, Vector2(0, 16), note, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14, 5, Color.BLACK)
+		draw_string(font, Vector2(0, 16), note, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14, INK)
 	if seconds_left > 0.05:
 		var text := "%.1f" % seconds_left if seconds_left < 1.0 else str(ceili(seconds_left))
 		draw_string_outline(font, Vector2(0, size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, 6, Color.BLACK)
@@ -111,28 +248,44 @@ func _draw_key(at: Vector2) -> void:
 	draw_string(Style.BOLD_FONT, at + Vector2(0, 13), key, HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color.WHITE)
 
 
+## In the corner, so that one sees what it locks.
 func _draw_lock() -> void:
-	var middle := size * 0.5 + Vector2(0, 2)
-	draw_circle(middle, 17, Color(0, 0, 0, 0.72))
-	draw_arc(middle + Vector2(0, -4), 5.0, PI, TAU, 12, Style.BONE, 2.5)
-	draw_rect(Rect2(middle + Vector2(-7.5, -4), Vector2(15, 11)), Style.BONE)
+	var middle := size - Vector2(13, 12)
+	draw_rect(Rect2(middle - Vector2(10, 11), Vector2(20, 20)), Color(0, 0, 0, 0.82))
+	draw_arc(middle + Vector2(0, -2), 3.8, PI, TAU, 10, Style.BONE, 2.0)
+	draw_rect(Rect2(middle + Vector2(-6, -2), Vector2(12, 8)), Style.BONE)
+
+
+func _draw_light(area: Rect2) -> void:
+	if _flash <= 0.0:
+		return
+	draw_plate(area, Color(_flash_color, 0.4 * _flash), Color(_flash_color, _flash), 3.0)
+	if _glint < 1.0:
+		const LEAN := 14.0
+		var x := lerpf(-LEAN * 2.0, area.size.x + LEAN, _glint)
+		var band: PackedVector2Array = [Vector2(x + LEAN, 0), Vector2(x + LEAN * 2.0, 0), Vector2(x, area.size.y), Vector2(x - LEAN, area.size.y)]
+		for part in Geometry2D.intersect_polygons(band, _outline(area.grow(-2.0))):
+			draw_colored_polygon(part, Color(1.0, 0.95, 0.85, 0.55))
 
 
 ## Iron with cut corners.
 func draw_plate(area: Rect2, fill: Color, border: Color, width: float) -> void:
-	const CUT := 6.0
-	area = area.grow(-width * 0.5)
-	var a := area.position
-	var b := area.end
-	var points: PackedVector2Array = [
-		Vector2(a.x + CUT, a.y), Vector2(b.x - CUT, a.y), Vector2(b.x, a.y + CUT), Vector2(b.x, b.y - CUT),
-		Vector2(b.x - CUT, b.y), Vector2(a.x + CUT, b.y), Vector2(a.x, b.y - CUT), Vector2(a.x, a.y + CUT),
-	]
+	var points := _outline(area.grow(-width * 0.5))
 	if fill.a > 0.0:
 		draw_colored_polygon(points, fill)
 	if width > 0.0:
 		points.append(points[0])
 		draw_polyline(points, border, width, true)
+
+
+static func _outline(area: Rect2) -> PackedVector2Array:
+	const CUT := 6.0
+	var a := area.position
+	var b := area.end
+	return [
+		Vector2(a.x + CUT, a.y), Vector2(b.x - CUT, a.y), Vector2(b.x, a.y + CUT), Vector2(b.x, b.y - CUT),
+		Vector2(b.x - CUT, b.y), Vector2(a.x + CUT, b.y), Vector2(a.x, b.y - CUT), Vector2(a.x, a.y + CUT),
+	]
 
 
 ## A bar of metal: the sign for its price everywhere.
@@ -157,6 +310,7 @@ func _draw_wipe() -> void:
 		var way := Vector2.from_angle(angle)
 		points.append(middle + way * (middle.x - 3.0) / maxf(absf(way.x), absf(way.y)))
 	draw_colored_polygon(points, Color(0, 0, 0, 0.62))
+	draw_line(middle, points[1], Color(Style.BONE, 0.6), 1.5, true)
 
 
 func _shape(points: PackedVector2Array, color: Color) -> void:

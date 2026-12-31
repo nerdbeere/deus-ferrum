@@ -11,6 +11,8 @@ var _match: Match
 var _walk: Walk
 var _updater := Updater.new()
 var _curtain := ColorRect.new()
+var _curtain_material := ShaderMaterial.new()
+var _curtain_tween: Tween
 var _is_switching := false
 var _status := DiscordStatus.new()
 
@@ -32,12 +34,20 @@ func _ready() -> void:
 	var front := CanvasLayer.new()
 	front.layer = 10
 	add_child(front)
-	_curtain.color = Style.SOOT
+	_curtain_material.shader = preload("res://game/shaders/curtain.gdshader")
+	_curtain_material.set_shader_parameter("soot", Style.SOOT)
+	_curtain_material.set_shader_parameter("blood", Style.DRIED_BLOOD)
+	_curtain_material.set_shader_parameter("ember", Style.EMBER)
+	_curtain_material.set_shader_parameter("white_heat", Style.WHITE_HEAT)
+	_curtain_material.set_shader_parameter("closed", 0.0)
+	_curtain.material = _curtain_material
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	front.add_child(_curtain)
 	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_curtain.color.a = 0.0
-	front.add_child(Splash.create(session))
+	_curtain.hide()
+	var splash := Splash.create(session, _menu.logo())
+	splash.left.connect(_menu.arrive.bind(0.2))
+	front.add_child(splash)
 
 
 func _process(_delta: float) -> void:
@@ -82,6 +92,8 @@ func _end_match() -> void:
 	_match.queue_free()
 	_match = null
 	_menu.show()
+	# The curtain opens from the middle, and the entries are at the edge.
+	_menu.arrive(0.3)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	Sounds.music("hymn")
@@ -115,12 +127,18 @@ func _end_walk(is_done: bool) -> void:
 	if is_done:
 		Campaign.next = ["walked", 0]
 	_menu.show()
+	_menu.arrive(0.3)
 	Sounds.music("hymn")
 	_move_curtain(0.0, CURTAIN_UP)
 	_is_switching = false
 
 
-func _move_curtain(alpha: float, seconds: float) -> Tween:
-	var tween := create_tween()
-	tween.tween_property(_curtain, "color:a", alpha, seconds)
-	return tween
+func _move_curtain(closed: float, seconds: float) -> Tween:
+	if _curtain_tween:
+		_curtain_tween.kill()
+	_curtain.show()
+	_curtain_tween = create_tween()
+	_curtain_tween.tween_property(_curtain_material, "shader_parameter/closed", closed, seconds)
+	if closed == 0.0:
+		_curtain_tween.tween_callback(_curtain.hide)
+	return _curtain_tween

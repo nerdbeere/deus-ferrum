@@ -10,7 +10,8 @@ const MAX_PER_TEAM := 5
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard"]
 const SKILL_TIP := "Easy: the bot reacts late and aims badly.\nNormal: the bot makes mistakes, like most people.\nHard: the bot dodges and aims well."
 const SIDES := ["West", "East"]
-const PLACE_HEIGHT := 66.0
+## How unlikely it is that somebody left or joined, compared with a change of side or level.
+const LEFT_OR_JOINED := 3
 
 var session: Session
 var updater: Updater
@@ -20,12 +21,19 @@ var server: Callable
 var _about := Style.label("", 19, Style.BRASS.lightened(0.25))
 var _kind := KindSwitch.new()
 var _options: MatchOptions
-var _map_picture := TextureRect.new()
+## The second one is the map before, while it fades.
+var _map_pictures: Array[TextureRect] = [TextureRect.new(), TextureRect.new()]
 var _map_name := Style.title("", 34)
 var _side_titles: Array[Label] = []
 var _side_counts: Array[Label] = []
 var _side_frames: Array[PanelContainer] = []
-var _teams: Array[VBoxContainer] = []
+var _field: Control
+## The free places of both sides. Each has a frame, in which a `LobbyPlace` covers it.
+var _free: Array[Array] = [[], []]
+## Who is in the lobby, in the order of the server.
+var _people: Array[LobbyPlace] = []
+## Where the host clicked to add a bot, until the bot comes.
+var _asked_seats: Array[Array] = [[], []]
 var _start: Button
 var _fill: Button
 var _leave: Button
@@ -36,7 +44,8 @@ var _access_title := Style.label("", 16, Color(Style.BONE, 0.65))
 var _access_key := Style.label("", 34, Style.WHITE_HEAT)
 var _access_hint := Style.label("", 15, Color(Style.BONE, 0.65))
 var _copy: Button
-var _public := CheckBox.new()
+var _copied: Tween
+var _public := ToggleSwitch.new()
 ## Replaces the access during a move between online and LAN. Shows a question or the status.
 var _notice := HBoxContainer.new()
 var _notice_text := Style.label("", 17, Style.WHITE_HEAT)
@@ -47,6 +56,7 @@ var _is_asking := false
 var _move: LobbyMove
 var _move_error := ""
 var _shown := {}
+var _map := 0
 
 
 func _ready() -> void:
@@ -71,11 +81,26 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 26)
 	page.add_child(row)
 	row.add_child(_build_side(0))
-	row.add_child(_build_field())
+	_field = _build_field()
+	row.add_child(_field)
 	row.add_child(_build_side(1))
 	page.add_child(_build_foot())
 	for part: Control in [_kind, _access, _notice]:
 		part.hide()
+
+
+## The next lobby has nothing to do with the one that was here.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() and is_node_ready():
+		_shown = {}
+		for person in _people:
+			person.queue_free()
+		_people.clear()
+		for team in 2:
+			_asked_seats[team].clear()
+			for free: Button in _free[team]:
+				Motion.settle(free)
+				free.show()
 
 
 func _build_head() -> Control:
@@ -115,7 +140,25 @@ func _build_side(team: int) -> Control:
 	places.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	places.add_theme_constant_override("separation", 8)
 	column.add_child(places)
-	_teams.append(places)
+	for i in MAX_PER_TEAM:
+		places.add_child(_build_seat(team, i))
+	return frame
+
+
+func _build_seat(team: int, seat: int) -> Control:
+	var frame := MarginContainer.new()
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var free := Style.button("", _add_bot.bind(team, seat))
+	free.custom_minimum_size = Vector2(0, LobbyPlace.HEIGHT)
+	free.add_theme_font_size_override("font_size", 17)
+	for color: String in ["font_color", "font_disabled_color"]:
+		free.add_theme_color_override(color, Color(Style.BONE, 0.42))
+	var plain := _plate(Color(Style.SOOT, 0.25), Color(Style.BONE, 0.1), 1, 8)
+	free.add_theme_stylebox_override("normal", plain)
+	free.add_theme_stylebox_override("disabled", plain)
+	free.add_theme_stylebox_override("hover", _plate(Color(Style.IRON, 0.7), Style.BRASS, 1, 8))
+	frame.add_child(free)
+	_free[team].append(free)
 	return frame
 
 
@@ -128,16 +171,19 @@ func _build_field() -> Control:
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_theme_stylebox_override("panel", _plate(Color(Style.SOOT, 0.82), Color(Style.BRASS, 0.8), 1, 10))
 	column.add_child(frame)
-	_map_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_map_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_map_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_map_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_picture.custom_minimum_size = Vector2(0, 170)
-	_map_picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var pictures := MarginContainer.new()
+	pictures.custom_minimum_size = Vector2(0, 170)
+	pictures.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for map_picture in _map_pictures:
+		map_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		map_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		map_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		map_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pictures.add_child(map_picture)
 	var picture := VBoxContainer.new()
 	picture.add_theme_constant_override("separation", 2)
 	frame.add_child(picture)
-	picture.add_child(_map_picture)
+	picture.add_child(pictures)
 	_map_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	picture.add_child(_map_name)
 	var choice := PanelContainer.new()
@@ -157,7 +203,8 @@ func _build_foot() -> Control:
 	_leave.custom_minimum_size = Vector2(150, 58)
 	foot.add_child(_leave)
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Next to the button that it is about.
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.custom_minimum_size = Vector2(300, 0)
 	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -170,6 +217,7 @@ func _build_foot() -> Control:
 	_start.custom_minimum_size = Vector2(300, 58)
 	_start.add_theme_font_size_override("font_size", 28)
 	_start.add_theme_stylebox_override("disabled", Style.box(Color(Style.IRON, 0.8), Color(Style.BRASS, 0.3), 1, 2))
+	_start.gui_input.connect(_refuse_start)
 	foot.add_child(_start)
 	return foot
 
@@ -179,12 +227,8 @@ func _build_access() -> Control:
 	_access.add_theme_constant_override("separation", 14)
 	_access.add_child(_access_title)
 	_access.add_child(_access_key)
-	_copy = Style.button("Copy", func() -> void:
-		DisplayServer.clipboard_set(_access_key.text)
-		_copy.text = "Copied"
-		get_tree().create_timer(1.5).timeout.connect(func() -> void: _copy.text = "Copy")
-	)
-	_copy.custom_minimum_size = Vector2(80, 0)
+	_copy = Style.button("Copy", _copy_access)
+	_copy.custom_minimum_size = Vector2(100, 36)
 	_copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_access.add_child(_copy)
 	_access_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -225,9 +269,11 @@ func refresh() -> void:
 ## Call this every frame while the lobby is open.
 func update(lobby: Dictionary) -> void:
 	_follow_move()
-	_map_picture.texture = MatchOptions.picture(lobby.map)
 	if lobby == _shown:
+		_map_pictures[0].texture = MatchOptions.picture(lobby.map)
 		return
+	var is_new := _people.is_empty()
+	_show_map(lobby.map, not is_new and lobby.map != _map)
 	_shown = lobby
 	var is_host: bool = lobby.is_host
 	# If the other people left, the question is not necessary.
@@ -242,24 +288,26 @@ func update(lobby: Dictionary) -> void:
 			own = slot.team
 	for team in 2:
 		_show_side(team, team == own, sizes[team])
-		for child in _teams[team].get_children():
-			_teams[team].remove_child(child)
-			child.queue_free()
-	for i: int in lobby.slots.size():
+	_show_people(lobby.slots, is_new)
+	for i in _people.size():
 		var slot: Dictionary = lobby.slots[i]
-		_teams[slot.team].add_child(_place(i, slot, may_change, slot.team == own))
-	for team in 2:
-		for i in MAX_PER_TEAM - sizes[team]:
-			_teams[team].add_child(_free_place(team, may_change))
-	_map_name.text = session.map_names()[lobby.map]
+		_people[i].index = i
+		_people[i].display(slot, may_change, _move == null and sizes[1 - slot.team] < MAX_PER_TEAM, slot.team == own)
+	for free: Button in _free[0] + _free[1]:
+		free.text = "+  Add a bot" if may_change else "Free"
+		free.disabled = not may_change
 	_options.display(lobby, may_change)
 	_about.text = "%s   ·   %s" % [tr("%d vs %d") % sizes, tr("Fog of war") if lobby.fog else tr("Everybody sees everything")]
 	_show_access(lobby)
 	_show_notice(lobby)
 	_fill.visible = is_host
 	_fill.disabled = not may_change or sizes[0] == sizes[1] and sizes[0] > 0
+	var could_start := not _start.disabled
 	_start.disabled = not may_change or not lobby.can_start or updater.blocks_playing()
+	if not is_new and not _start.disabled and not could_start:
+		Motion.pulse(_start, 0.05)
 	_start.text = "Start" if is_host else "The host starts"
+	_hint.add_theme_color_override("font_color", Style.WHITE_HEAT if _start.disabled and is_host else Color(Style.BONE, 0.8))
 	if is_host and updater.blocks_playing():
 		_hint.text = tr("Version %s is out. Install it before you start a match.") % updater.version
 	elif not lobby.can_start:
@@ -268,6 +316,108 @@ func update(lobby: Dictionary) -> void:
 		_hint.text = "After the start, everybody chooses a commander."
 	else:
 		_hint.text = "Waiting for the host. After the start, everybody chooses a commander."
+	if is_new:
+		Motion.enter(_side_frames[0], Motion.FROM_LEFT)
+		Motion.enter(_side_frames[1], Motion.FROM_RIGHT)
+		Motion.enter(_field, Motion.FROM_BELOW)
+
+
+func _show_map(map: int, is_change: bool) -> void:
+	_map = map
+	if is_change:
+		_map_pictures.reverse()
+		Motion.leave(_map_pictures[1], Vector2.ZERO, Motion.LONG)
+		Motion.enter(_map_pictures[0], Vector2.ZERO)
+		Motion.enter(_map_name, Motion.FROM_BELOW * 0.5, 0.0, Motion.SHORT)
+	_map_pictures[0].texture = MatchOptions.picture(map)
+	_map_name.text = session.map_names()[map]
+
+
+## Give each person and bot a place. Only those move for whom something is different.
+func _show_people(slots: Array, is_new: bool) -> void:
+	var next := _find_again(slots)
+	for person in _people:
+		if person not in next:
+			person.retire()
+			_set_free(person)
+	# Those who change sides first make room for each other.
+	var movers := range(slots.size()).filter(func(i: int) -> bool: return next[i] and next[i].slot.team != slots[i].team)
+	for i: int in movers:
+		_set_free(next[i])
+	for i: int in movers:
+		var before := next[i].get_parent_control().global_position
+		_take_seat(next[i], slots[i].team)
+		next[i].travel(before, next[i].get_parent_control().global_position)
+	for i in slots.size():
+		if not next[i]:
+			next[i] = LobbyPlace.create(session)
+			next[i].slot = slots[i]
+			_take_seat(next[i], slots[i].team)
+			if not is_new:
+				next[i].arrive()
+	_people = next
+
+
+## Who of the last lobby has which slot now, or null for somebody new. The server only sends
+## the list, and all bots have the same name. The explanation with the fewest changes is right.
+func _find_again(slots: Array) -> Array[LobbyPlace]:
+	# The effort to explain everything from a person and a slot on.
+	var efforts: Array[PackedInt32Array] = []
+	efforts.resize(_people.size() + 1)
+	for i in range(_people.size(), -1, -1):
+		efforts[i].resize(slots.size() + 1)
+		for k in range(slots.size(), -1, -1):
+			var effort := 0 if i == _people.size() and k == slots.size() else 1000
+			if i < _people.size():
+				effort = mini(effort, efforts[i + 1][k] + (1 if _people[i].is_dismissed else LEFT_OR_JOINED))
+			if k < slots.size():
+				effort = mini(effort, efforts[i][k + 1] + LEFT_OR_JOINED)
+			if i < _people.size() and k < slots.size():
+				effort = mini(effort, efforts[i + 1][k + 1] + _difference(_people[i].slot, slots[k]))
+			efforts[i][k] = effort
+	var result: Array[LobbyPlace] = []
+	var i := 0
+	while result.size() < slots.size():
+		var k := result.size()
+		if i < _people.size() and efforts[i][k] == efforts[i + 1][k + 1] + _difference(_people[i].slot, slots[k]):
+			result.append(_people[i])
+			i += 1
+		elif efforts[i][k] == efforts[i][k + 1] + LEFT_OR_JOINED:
+			result.append(null)
+		else:
+			i += 1
+	return result
+
+
+static func _difference(before: Dictionary, now: Dictionary) -> int:
+	if before.name != now.name or before.is_bot != now.is_bot or before.is_me != now.is_me:
+		return 1000
+	return int(before.team != now.team) + int(before.skill != now.skill)
+
+
+func _set_free(place: LobbyPlace) -> void:
+	Motion.enter(_free[place.slot.team][place.seat], Vector2.ZERO, 0.0, Motion.SHORT)
+
+
+## The place where the host clicked, or else the first free one.
+func _take_seat(place: LobbyPlace, team: int) -> void:
+	var is_free := func(seat: int) -> bool: return _free[team][seat].visible
+	var seats: Array = (_asked_seats[team] + range(MAX_PER_TEAM)).filter(is_free)
+	place.seat = seats[0]
+	_asked_seats[team].erase(place.seat)
+	var free: Button = _free[team][place.seat]
+	free.hide()
+	if place.is_inside_tree():
+		place.reparent(free.get_parent())
+	else:
+		free.get_parent().add_child(place)
+
+
+## Says again why the match cannot start.
+func _refuse_start(event: InputEvent) -> void:
+	if _start.disabled and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Sounds.play("deny")
+		Motion.refuse(_hint)
 
 
 ## Own is blue and enemy is red, as in the match.
@@ -282,92 +432,12 @@ func _show_side(team: int, is_own: bool, count: int) -> void:
 	_side_frames[team].add_theme_stylebox_override("panel", plate)
 	_side_titles[team].text = SIDES[team]
 	_side_titles[team].add_theme_color_override("font_color", color.lerp(Style.BONE, 0.55))
-	_side_counts[team].text = "%d / %d" % [count, MAX_PER_TEAM]
-
-
-func _place(index: int, slot: Dictionary, may_change: bool, is_own: bool) -> Control:
-	var color := side_color(is_own)
-	var plate := PanelContainer.new()
-	plate.custom_minimum_size = Vector2(0, PLACE_HEIGHT)
-	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var box := _plate(Color(Style.IRON, 0.85), Style.WHITE_HEAT if slot.is_me else Color(color, 0.45), 1, 8)
-	box.content_margin_left = 12
-	plate.add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	plate.add_child(row)
-	row.add_child(_sign(slot.is_bot, color))
-	var texts := VBoxContainer.new()
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	texts.add_theme_constant_override("separation", -3)
-	row.add_child(texts)
-	texts.add_child(Style.name(slot.name, 22, Style.WHITE_HEAT if slot.is_me else Style.BONE))
-	var about := "Player"
-	if slot.is_bot:
-		about = SKILLS[slot.skill]
-	elif slot.is_host:
-		about = "Host"
-	if slot.is_bot and may_change:
-		var skill := _tool(SKILLS[slot.skill], _change_skill.bind(index, (slot.skill + 1) % SKILLS.size()), SKILL_TIP)
-		skill.custom_minimum_size.x = 76
-		row.add_child(skill)
-	else:
-		texts.add_child(Style.label(about, 15, Style.BRASS.lightened(0.15) if slot.is_host else Style.DIM))
-	if may_change or slot.is_me and _move == null:
-		row.add_child(_tool(">" if slot.team == 0 else "<", session.set_team.bind(index, 1 - slot.team), "Switch sides"))
-	if may_change and not slot.is_me:
-		row.add_child(_tool("x", session.remove.bind(index), "Remove"))
-	return plate
-
-
-func _tool(text: String, action: Callable, tip: String) -> Button:
-	var button := Style.button(text, action)
-	button.tooltip_text = tip
-	button.custom_minimum_size = Vector2(36, 36)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 15)
-	return button
-
-
-func _free_place(team: int, may_change: bool) -> Control:
-	var text := "+  Add a bot" if may_change else "Free"
-	var button := Style.button(text, _add_bot.bind(team))
-	button.custom_minimum_size = Vector2(0, PLACE_HEIGHT)
-	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	button.disabled = not may_change
-	button.add_theme_font_size_override("font_size", 17)
-	button.add_theme_color_override("font_color", Color(Style.BONE, 0.5))
-	var plain := _plate(Color(Style.SOOT, 0.35), Color(Style.BONE, 0.14), 1, 8)
-	button.add_theme_stylebox_override("normal", plain)
-	button.add_theme_stylebox_override("disabled", plain)
-	button.add_theme_stylebox_override("hover", _plate(Color(Style.IRON, 0.7), Style.BRASS, 1, 8))
-	return button
-
-
-## A mask for a person, a cog for a bot.
-func _sign(is_bot: bool, color: Color) -> Control:
-	var picture := Control.new()
-	picture.custom_minimum_size = Vector2(40, 40)
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	picture.draw.connect(func() -> void:
-		var middle := picture.size / 2.0
-		if is_bot:
-			for i in 8:
-				var way := Vector2.from_angle(TAU * i / 8.0)
-				picture.draw_line(middle + way * 9.0, middle + way * 17.0, Style.DIM, 6.0)
-			picture.draw_circle(middle, 12.0, Style.DIM)
-			picture.draw_circle(middle, 5.0, Style.SOOT)
-			return
-		var mask: PackedVector2Array = [Vector2(-13, -11), Vector2(0, -18), Vector2(13, -11), Vector2(11, 6), Vector2(0, 19), Vector2(-11, 6)]
-		for i in mask.size():
-			mask[i] += middle
-		picture.draw_colored_polygon(mask, color)
-		for side: float in [-1.0, 1.0]:
-			picture.draw_colored_polygon([middle + Vector2(side * 2, -1), middle + Vector2(side * 10, -6), middle + Vector2(side * 8, 1)], Style.WHITE_HEAT)
-	)
-	return picture
+	var text := "%d / %d" % [count, MAX_PER_TEAM]
+	if _side_counts[team].text != text:
+		_side_counts[team].text = text
+		Motion.pulse(_side_counts[team])
+	# A side without anybody is the reason why nobody can start.
+	_side_counts[team].add_theme_color_override("font_color", Style.WHITE_HEAT if count == 0 else Style.DIM)
 
 
 static func _plate(fill: Color, border: Color, width: int, margin: float) -> StyleBoxFlat:
@@ -378,14 +448,9 @@ static func _plate(fill: Color, border: Color, width: int, margin: float) -> Sty
 	return box
 
 
-func _add_bot(team: int) -> void:
+func _add_bot(team: int, seat: int) -> void:
+	_asked_seats[team].append(seat)
 	session.add_bot(team, Settings.read("player/bot_skill"))
-
-
-## The next level for this bot, and for those that come after it.
-func _change_skill(index: int, skill: int) -> void:
-	Settings.write("player/bot_skill", skill)
-	session.set_skill(index, skill)
 
 
 ## As many on both sides, and at least one.
@@ -395,7 +460,22 @@ func _fill_with_bots() -> void:
 		sizes[slot.team] += 1
 	for team in 2:
 		for i in maxi(sizes.max(), 1) - sizes[team]:
-			_add_bot(team)
+			session.add_bot(team, Settings.read("player/bot_skill"))
+
+
+func _copy_access() -> void:
+	DisplayServer.clipboard_set(_access_key.text)
+	_copy.text = "Copied"
+	_copy.add_theme_color_override("font_color", Style.WHITE_HEAT)
+	Motion.pulse(_access_key, 0.08)
+	if _copied:
+		_copied.kill()
+	_copied = create_tween()
+	_copied.tween_interval(1.5)
+	_copied.tween_callback(func() -> void:
+		_copy.text = "Copy"
+		_copy.remove_theme_color_override("font_color")
+	)
 
 
 func _show_access(lobby: Dictionary) -> void:
@@ -485,8 +565,11 @@ func _follow_move() -> void:
 
 func _show_notice(lobby: Dictionary) -> void:
 	var is_lan: bool = lobby.code == ""
+	var was_quiet := not _notice.visible
 	_notice.visible = _is_asking or _move != null or _move_error != ""
 	_access.visible = not _notice.visible and not lobby.is_alone
+	if was_quiet and _notice.visible:
+		Motion.enter(_notice, Motion.FROM_LEFT, 0.0, Motion.SHORT)
 	_notice_yes.visible = _is_asking
 	if _is_asking:
 		var others := LobbyMove.count_others(lobby)

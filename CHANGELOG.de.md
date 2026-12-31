@@ -4,6 +4,22 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Geändert
+
+- **Die Wahl der Kommandanten hat eine Bühne:** Jeder Kommandant steht in einer dunklen Halle, im Licht seiner eigenen Farbe. Wenn du auf eine Fähigkeit zeigst, führt er sie vor. Wenn du dich festlegst, fängt der Heiligenschein Feuer.
+- **Sieg und Niederlage haben mehr Gewicht:** Du siehst den Kern fallen, dann schlägt der Titel ein. Deine eigenen Zahlen zählen hoch. Ein Klick oder eine Taste zeigt alles sofort. Vom Schlachtfeld kommst du zum Ergebnis zurück.
+- **Du kannst die Tabelle der Statistik lesen:** Stufe, Kills, Einheiten, Metall und Schaden sind groß und stehen vorn. Der beste Wert jeder Spalte ist markiert.
+- **Die Oberfläche zeigt, was sich ändert:** Verlorenes Leben hinterlässt eine Spur. Eine Fähigkeit leuchtet kurz auf, wenn sie bereit ist. Das Metall zählt zu seinem neuen Wert. Ein weißer Ring auf der Minikarte markiert deinen Kommandanten.
+- **Du lernst Fähigkeiten mit einem Klick:** Die Knöpfe zum Lernen verdecken die Fähigkeiten nicht mehr. Auch ein Klick auf eine gesperrte Fähigkeit lernt sie.
+- **Kommandanten bewegen sich mit mehr Gewicht:** Sie lehnen sich in jeden Schritt, holen vor einem Schlag aus und schwingen danach zurück. Glocken, Banner und Ketten folgen später. Jeder Kommandant hat sein eigenes Tempo.
+- **Die Menüs sind klarer:** Seiten gleiten herein, und du siehst, wo die Tastatur steht. Die Einstellungen sind in Gruppen geordnet und haben Schalter. In der Lobby siehst du, wer dazukommt, die Seite wechselt oder geht.
+- **Ruß schließt sich über dem Bild,** vor und nach jedem Match.
+
+### Behoben
+
+- **Eine Taste, die auf deine Eingabe wartet:** Wenn du die Einstellungen verlässt, wartet das Spiel nicht mehr auf eine Taste.
+- **Große Oberfläche:** Bei 115 % und 130 % passt die Wahl der Kommandanten auf den Bildschirm.
+
 ## 0.12.0 (31. Dezember 2026)
 
 ### Neu

@@ -32,6 +32,10 @@ const FORWARD := Vector3(0, 0, -90)
 
 ## Half a step, share of the time on the ground, height of a step, bobbing.
 var gait := Vector4(1.1, 0.6, 0.5, 0.1)
+## Over the foot that carries it, roll to that side, lean into a walk, shift at rest.
+var weight := Vector4.ZERO
+## Seconds until a blow lands, wind-up before it, swing beyond it, seconds until it goes back.
+var temper := Vector4.ZERO
 var hover := 0.0
 
 var _hangs := Vector2.ZERO
@@ -44,7 +48,7 @@ var _feet: Array[Vector4] = []
 func _init(scale := 1.0) -> void:
 	super()
 	frame = Transform3D(Basis.from_scale(Vector3.ONE * scale), Vector3.ZERO)
-	for array: String in ["pivot", "axis", "cast", "turn", "way", "push", "slide"]:
+	for array: String in ["pivot", "axis", "cast", "turn", "way", "push", "slide", "feel"]:
 		_arrays[array] = []
 		_put(array, 0, Vector4.ZERO)
 	_arrays.axis[0] = Vector4(0, 1, 0, 0)
@@ -55,6 +59,9 @@ func _init(scale := 1.0) -> void:
 ##   attack, charge, idle, walk (radians)
 ##   way, push (meters for each ability), pull (attack), rise (charge), pump (idle)
 ##   rate (speed at rest), aims (turns with the weapon)
+##   late (seconds behind the body), loose (swings that much further after a blow)
+##   jolt (radians with each foot that lands), brace (swings so far when a walk starts or ends;
+##   positive for what hangs, negative for what stands)
 func bone(parent: int, pivot: Vector3, moves := {}) -> int:
 	var i: int = _arrays.pivot.size()
 	var scale := frame.basis.get_scale().x
@@ -68,13 +75,15 @@ func bone(parent: int, pivot: Vector3, moves := {}) -> int:
 	_put("way", i, Vector4(way.x, way.y, way.z, moves.get("rate", 1.6)))
 	_put("push", i, moves.get("push", Vector4.ZERO))
 	_put("slide", i, Vector4(moves.get("pull", 0.0), moves.get("rise", 0.0), moves.get("pump", 0.0), 1.0 if moves.get("aims", false) else 0.0))
+	_put("feel", i, Vector4(moves.get("late", 0.0), moves.get("loose", 0.0), moves.get("jolt", 0.0), moves.get("brace", 0.0)))
 	return i
 
 
-## `phase` is its place in the walk cycle, from 0 to 1.
-func leg(hip: Vector3, knee: Vector3, foot: Vector3, phase: float) -> int:
+## `phase` is its place in the walk cycle, from 0 to 1. It stamps from this height when it uses
+## the ability `slot`.
+func leg(hip: Vector3, knee: Vector3, foot: Vector3, phase: float, stamp := 0.0, slot := 0) -> int:
 	var scale := frame.basis.get_scale().x
-	for joint_: Array in [[_hips, hip, phase], [_knees, knee, 0.0], [_feet, foot, 0.0]]:
+	for joint_: Array in [[_hips, hip, phase], [_knees, knee, stamp], [_feet, foot, slot]]:
 		var at: Vector3 = joint_[1] * scale
 		joint_[0].append(Vector4(at.x, at.y, at.z, joint_[2]))
 	return _hips.size() - 1
@@ -118,6 +127,8 @@ func dress(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("leg_knee", _filled(_knees, LEGS))
 	material.set_shader_parameter("leg_foot", _filled(_feet, LEGS))
 	material.set_shader_parameter("gait", gait)
+	material.set_shader_parameter("weight", weight)
+	material.set_shader_parameter("temper", temper)
 	material.set_shader_parameter("hover", hover)
 
 

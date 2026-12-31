@@ -1169,9 +1169,6 @@ msgstr "Bereit"
 msgid "Choose your commander"
 msgstr "Wähle deinen Kommandanten"
 
-msgid "against"
-msgstr "gegen"
-
 msgid "Strengthens allies"
 msgstr "Stärkt Verbündete"
 
@@ -2111,6 +2108,30 @@ msgid "%d player still chooses"
 msgid_plural "%d players still choose"
 msgstr[0] "%d Spieler wählt noch"
 msgstr[1] "%d Spieler wählen noch"
+
+msgid "Commander"
+msgstr "Kommandant"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "Interface and cursor"
+msgstr "Oberfläche und Mauszeiger"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Back to the result (Esc)"
+msgstr "Zurück zum Ergebnis (Esc)"
 
 msgid "This is the last day of God. Nobody knows it yet. Walk to the fire."
 msgstr "Dies ist der letzte Tag des Gottes. Noch weiß es niemand. Geh zum Feuer."

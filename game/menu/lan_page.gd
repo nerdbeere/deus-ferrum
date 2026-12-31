@@ -15,6 +15,7 @@ var _list := GameList.new()
 ## What the list shows now.
 var _shown := []
 var _wait := 0.0
+var _is_chosen := visible
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func _ready() -> void:
 
 	add_child(Style.heading("Games in your network"))
 	add_child(_list)
+	_list.say("There are no games in your network yet. The search continues.", true)
 
 	row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -41,6 +43,14 @@ func _ready() -> void:
 	_address.text_submitted.connect(func(_text: String) -> void: _join_address())
 	row.add_child(_address)
 	row.add_child(_join)
+
+
+## The other side of the switch was visible before: this one glides in.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible != _is_chosen:
+		_is_chosen = visible
+		if is_visible_in_tree():
+			Motion.enter(self, Motion.FROM_RIGHT, 0.0, Motion.SHORT)
 
 
 func _process(delta: float) -> void:
@@ -57,22 +67,19 @@ func _join_address() -> void:
 
 func _update() -> void:
 	var is_busy := session.phase() == Session.CONNECTING
-	_create.disabled = is_busy
-	_join.disabled = is_busy
 	var games := session.search()
 	# A new list during a click would ignore the click.
-	var wanted := [games, is_busy, TranslationServer.get_locale()]
+	var around := [is_busy, TranslationServer.get_locale()]
+	var wanted := [games, around]
 	if wanted == _shown or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return
 	_shown = wanted
-	_list.clear()
-	for game: Dictionary in games:
-		_add_game(game, is_busy)
-	if games.is_empty():
-		_list.say("There are no games in your network yet. The search continues.")
+	_create.disabled = is_busy
+	_join.disabled = is_busy
+	_list.show_games(games, "address", around, _panel.bind(is_busy))
 
 
-func _add_game(game: Dictionary, is_busy: bool) -> void:
+func _panel(game: Dictionary, is_busy: bool) -> Control:
 	var end: Control
 	if game.is_playing:
 		end = Style.label("Fighting", 17, Color(Style.BONE, 0.6))
@@ -84,4 +91,4 @@ func _add_game(game: Dictionary, is_busy: bool) -> void:
 		end = button
 	var people := Style.label(tr_n("%d player", "%d players", game.players) % game.players, 17)
 	var address: String = game.address.trim_suffix(":%d" % Session.PORT)
-	_list.add_game([GameList.host(game.host, address), people], end, end is Label)
+	return GameList.panel([GameList.host(game.host, address), people], end, end is Label)

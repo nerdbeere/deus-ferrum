@@ -44,6 +44,9 @@ void vertex() {
 	float amount = float((packed >> 9) & 31) / 31.0;
 	float heat = float((packed >> 14) & 31) / 31.0;
 	float recoil = float((packed >> 19) & 15) / 15.0;
+	// It fades by a ninth in each tick, see `snapshot.rs`.
+	recoil = recoil > 0.0 ? min(recoil + remaining * 0.11, 1.0) : 0.0;
+	float kick = recoil * recoil;
 	float condition = floor(COLOR.g / 2000.0);
 	tint = vec3(0.0);
 	if (condition == 2.0) {
@@ -66,23 +69,26 @@ void vertex() {
 		// The hind wings follow the front ones.
 		VERTEX.y += sin(TIME * 34.0 + INSTANCE_CUSTOM.x * 9.0 + MODEL_MATRIX[3].x * 2.0 + VERTEX.x * 1.6) * abs(VERTEX.z) * 0.17;
 	}
-	if (part > 2.5 && part < 3.5) {
-		VERTEX.x -= recoil * recoil * 0.45;
-	}
 	if (part > 1.5 && part < 3.5) {
+		// The gun jumps back, and a moment later all that carries it leans.
+		VERTEX.x -= part > 2.5 ? kick * 0.45 : 0.0;
+		VERTEX.x -= kick * (1.0 - recoil) * 0.6 * VERTEX.y;
 		float aim = COLOR.b + COLOR.a * remaining;
 		VERTEX.xz = rotate(VERTEX.xz, aim);
 		NORMAL.xz = rotate(NORMAL.xz, aim);
 	}
 	if (stride > 0.0) {
+		float s = sin(phase);
+		float c = cos(phase);
 		if (abs(part) == 1.0) {
 			float reach = clamp(1.0 - VERTEX.y / hip, 0.0, 1.0);
-			VERTEX.x += part * sin(phase) * stride * reach * amount;
-			VERTEX.y += max(part * cos(phase), 0.0) * stride * 0.45 * reach * amount;
+			// Nearly even speed, so that the foot on the ground does not slide.
+			VERTEX.x += part * s * (0.6 + 0.4 * s * s) * stride * reach * amount;
+			VERTEX.y += max(part * c, 0.0) * stride * 0.45 * reach * amount;
 		} else {
-			// Bob, sway and lean into the run.
-			VERTEX.y += abs(cos(phase)) * stride * 0.12 * amount;
-			VERTEX.z += sin(phase) * stride * 0.05 * amount * VERTEX.y / hip;
+			// Bob, lean over the leg that stands, and lean into the run.
+			VERTEX.y += abs(c) * stride * 0.12 * amount;
+			VERTEX.z -= c * stride * 0.10 * amount * VERTEX.y / hip;
 			VERTEX.x += max(VERTEX.y - hip, 0.0) * 0.09 * amount;
 		}
 	}

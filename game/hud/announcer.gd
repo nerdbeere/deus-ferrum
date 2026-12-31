@@ -8,7 +8,9 @@ const SHOWN := 3.0
 const SHOWN_KILL := 1.8
 ## If more news wait, nothing stays longer than this.
 const HURRY := 1.3
-const FADE := 0.3
+const FADE := 0.18
+## A kill falls into its place in this time.
+const FALL := 0.12
 const CREST := 74.0
 
 var _queue: Array[Dictionary] = []
@@ -18,7 +20,7 @@ var _banner := Banner.new()
 var _slayer := Medal.create({}, CREST)
 var _victim := Medal.create({}, CREST)
 var _title := Style.title("", 34)
-var _text := Style.label("", 17, Color(Style.BONE, 0.85))
+var _text := Style.label("", 18, Color(Style.BONE, 0.9))
 var _tween: Tween
 
 
@@ -52,15 +54,28 @@ func announce_kill(news: Dictionary) -> void:
 
 
 func _add(news: Dictionary) -> void:
+	# A longer combo says everything about the shorter one, so it takes its place.
+	if news.has("kill") and news.kill.combo > 1:
+		# News about the player stay, for example their own death.
+		var is_shorter := func(other: Dictionary) -> bool:
+			return other.has("kill") and other.kill.slayer == news.kill.slayer and (news.is_mine or not other.is_mine)
+		_queue = _queue.filter(func(other: Dictionary) -> bool: return not is_shorter.call(other))
+		if is_shorter.call(_now):
+			_show(news)
+			return
 	# In a hurry, older news lose their turn: first the kills of others.
 	while _queue.size() >= 2:
-		var kill := _queue.find_custom(func(waiting: Dictionary) -> bool: return waiting.has("kill") and not waiting.is_mine)
-		_queue.remove_at(maxi(kill, 0))
+		var least := _queue.find_custom(func(waiting: Dictionary) -> bool: return waiting.has("kill") and not waiting.is_mine)
+		if least < 0:
+			least = _queue.find_custom(_is_about_others)
+		_queue.remove_at(maxi(least, 0))
 	# What the player did, or suffered, cannot wait.
-	if news.get("is_mine", false):
-		_queue.push_front(news)
-	else:
-		_queue.append(news)
+	var place := -1 if _is_about_others(news) else _queue.find_custom(_is_about_others)
+	_queue.insert(place if place >= 0 else _queue.size(), news)
+
+
+static func _is_about_others(news: Dictionary) -> bool:
+	return not news.get("is_mine", false)
 
 
 func _process(delta: float) -> void:
@@ -103,21 +118,26 @@ func _show(news: Dictionary) -> void:
 		_victim.show_who(news.kill.victim, true)
 	if news.sound != "":
 		Sounds.play(news.sound, news.get("pitch", 1.0))
-	_banner.present(is_kill, WorldView.TEAM_COLORS[news.kill.slayer.side] if is_kill else Style.BRASS)
+	_banner.present(is_kill, WorldView.TEAM_COLORS[news.kill.slayer.side] if is_kill else Style.BRASS if news.color == Style.BONE else news.color)
 
-	var tween := _restart_tween()
+	_banner.modulate = Color(Color.WHITE, _banner.modulate.a)
 	if not is_kill:
+		if _tween:
+			_tween.kill()
 		_banner.scale = Vector2.ONE
-		_banner.modulate = Color(1, 1, 1, 0)
-		tween.tween_property(_banner, "modulate:a", 1.0, 0.25)
+		Motion.enter(_banner, Motion.FROM_ABOVE, 0.0, 0.3)
 		return
-	# It strikes like a hammer, and glows for a moment.
-	_banner.scale = Vector2.ONE * (1.5 if is_great else 1.25)
-	_banner.modulate = Color(2.6, 2.1, 1.5, 0.01)
-	tween.tween_property(_banner, "modulate:a", 1.0, 0.08)
-	tween.parallel().tween_property(_banner, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(_banner, "sweep", 1.0, 0.45).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_banner, "modulate", Color.WHITE, 0.35)
+	# It falls like a hammer. The blow throws the light to both sides and glows for a moment.
+	var alpha := _banner.modulate.a
+	Motion.settle(_banner)
+	_banner.scale = Vector2.ONE * (1.7 if is_great else 1.35)
+	# It stays visible if one kill takes the place of another.
+	_banner.modulate.a = maxf(alpha, 0.01)
+	var tween := _restart_tween()
+	tween.tween_property(_banner, "modulate:a", 1.0, FALL)
+	tween.parallel().tween_property(_banner, "scale", Vector2.ONE, FALL).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(_banner, "modulate", Color.WHITE, 0.4).from(Color(2.6, 2.1, 1.5))
+	tween.parallel().tween_property(_banner, "sweep", 1.0, 0.4).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 
 
 ## A plate for news, or a band of light that runs out to both sides for kills.
@@ -137,16 +157,26 @@ class Banner extends PanelContainer:
 		resized.connect(func() -> void: pivot_offset = size * 0.5)
 
 	func present(is_band: bool, color: Color) -> void:
+		# The light stays if one kill takes the place of another.
+		if not _is_band or modulate.a < 0.5:
+			sweep = 0.0
 		_is_band = is_band
 		_color = color
-		sweep = 0.0 if is_band else 1.0
-		var box: StyleBox = StyleBoxEmpty.new() if is_band else Style.panel(10)
+		var box: StyleBox = StyleBoxEmpty.new() if is_band else _plate()
 		box.content_margin_left = 34
 		box.content_margin_right = 34
 		box.content_margin_top = 10
 		box.content_margin_bottom = 10
 		add_theme_stylebox_override("panel", box)
 		reset_size()
+
+	func _plate() -> StyleBox:
+		var plate := Style.panel(10)
+		plate.bg_color.a = 0.94
+		plate.border_color = _color
+		plate.shadow_color = Color(0, 0, 0, 0.35)
+		plate.shadow_size = 8
+		return plate
 
 	func _draw() -> void:
 		if not _is_band:

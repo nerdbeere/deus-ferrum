@@ -9,12 +9,21 @@ var session: Session
 var updater: Updater
 
 var _home: Control
+var _logo := TextureRect.new()
 var _entries: Dictionary[String, Button] = {}
+var _nails: Dictionary[String, Nail] = {}
 var _hint: Label
+var _corner := HBoxContainer.new()
+var _licenses: Button
+## Only at the first start, until the player has a name.
+var _name_prompt: NamePrompt
 ## The panel on the right side; only one is visible.
 var _pages: Dictionary[String, Control] = {}
 var _page := ""
-var _message: Label
+## The plate at the bottom: what the player waits for, or what went wrong.
+var _notice := PanelContainer.new()
+var _message := Style.label("", 21)
+var _said := ""
 var _update_label: Label
 var _update_button: Button
 
@@ -44,11 +53,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_backdrop)
 	_build_home()
-	_add_page("solo", "Go to war", _build_solo())
-	_add_page("multiplayer", "Multiplayer", _build_multiplayer())
-	_add_page("settings", "Settings", SettingsPage.new())
-	_add_page("licenses", "Licenses", _build_licenses())
-	_add_page("update", "A new version", _build_update())
 	_lobby.session = session
 	_lobby.updater = updater
 	_lobby.server = _online.address
@@ -56,12 +60,15 @@ func _ready() -> void:
 	add_child(_lobby)
 	_pages.lobby = _lobby
 	_lobby.hide()
-	_message = Style.label("", 17, Style.WHITE_HEAT)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_message)
-	_message.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
-	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_add_page("solo", "Go to war", _build_solo())
+	_add_page("multiplayer", "Multiplayer", _build_multiplayer())
+	_add_page("settings", "Settings", SettingsPage.new())
+	_add_page("licenses", "Licenses", _build_licenses())
+	_add_page("update", "A new version", _build_update())
+	_add_notice()
 	_add_corner()
+	# A page covers it if the interface is large.
+	move_child(_corner, _lobby.get_index() + 1)
 	_select.session = session
 	add_child(_select)
 	add_child(_campaign)
@@ -69,7 +76,12 @@ func _ready() -> void:
 	_campaign.started.connect(_start_mission)
 	_campaign.walk_started.connect(walk_started.emit)
 	if Settings.read("player/name") == "":
-		add_child(NamePrompt.new())
+		_name_prompt = NamePrompt.new()
+		_name_prompt.finished.connect(func() -> void:
+			_name_prompt = null
+			arrive(0.1)
+		)
+		add_child(_name_prompt)
 
 
 ## Texts that are put together do not follow a new language on their own.
@@ -79,6 +91,24 @@ func _notification(what: int) -> void:
 		_lobby.refresh()
 		_show_solo()
 		_show_update()
+		_message.text = Language.from_server(_said)
+
+
+## The logo and the entries come one after another: after the opening, a match or the lobby.
+func arrive(delay := 0.0) -> void:
+	if _name_prompt:
+		_name_prompt.arrive()
+		return
+	Motion.enter(_logo, Motion.FROM_ABOVE, delay)
+	Motion.enter_all(_entries.values(), Vector2(-44, 0), delay + 0.05)
+	Motion.enter(_corner, Motion.FROM_ABOVE, delay + 0.1)
+	if _pages.get(_page) is PagePanel:
+		_pages[_page].arrive(delay)
+
+
+## Where the name of the game is.
+func logo() -> TextureRect:
+	return _logo
 
 
 func _process(_delta: float) -> void:
@@ -88,7 +118,9 @@ func _process(_delta: float) -> void:
 		_quick_start = {}
 		_shown_lobby = {}
 		_lobby.stop_move()
-		_select.hide()
+		# The curtain has covered the selection when the menu is hidden.
+		if not visible:
+			_select.hide()
 		return
 	if not is_visible_in_tree():
 		return
@@ -103,7 +135,8 @@ func _process(_delta: float) -> void:
 	var is_choosing: bool = lobby.get("is_choosing", false)
 	var is_in_lobby := phase == Session.IN_LOBBY and _quick_start.is_empty()
 	_home.visible = not is_in_lobby
-	_backdrop.set_view("lobby" if is_in_lobby else "menu", 0.5 if is_in_lobby else 0.0)
+	_licenses.visible = not is_in_lobby
+	_backdrop.set_view("lobby" if is_in_lobby else "menu", 0.5 if is_in_lobby else 0.0 if _page == "" else 0.3)
 	# The selection covers all of it.
 	_backdrop.visible = not _select.visible
 	for entry in _entries.values():
@@ -136,9 +169,11 @@ func _process(_delta: float) -> void:
 		if phase == Session.OFFLINE:
 			_quick_start = {}
 	if session.is_returning():
-		_message.text = "The connection was lost. Going back into the match ..."
+		_say("The connection was lost. Going back into the match ...", true)
+	elif is_waiting and not is_choosing:
+		_say("One moment ...", false)
 	else:
-		_message.text = "One moment ..." if is_waiting and not is_choosing else Language.from_server(session.error())
+		_say(session.error(), true)
 
 	if updater.state == Updater.State.DOWNLOADING:
 		_update_label.text = tr("Downloading version %s  %d%%") % [updater.version, roundi(updater.progress() * 100.0)]
@@ -146,9 +181,19 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _select.visible and not _campaign.visible and event.is_action_pressed("ui_cancel") and is_visible_in_tree() and _page not in ["", "lobby", "update"]:
+	if _select.visible or _campaign.visible or not is_visible_in_tree():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if event.is_action_pressed("ui_cancel") and _page not in ["", "lobby", "update"]:
+		# The keyboard goes back to where it came from.
+		if focus and _entries.has(_page) and _pages[_page].is_ancestor_of(focus):
+			_entries[_page].grab_focus(not focus.has_focus(true))
 		_open("")
-		get_viewport().set_input_as_handled()
+	elif not focus and _home.visible and (event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_focus_next")):
+		_home.find_next_valid_focus().grab_focus()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 # ----------------------------------------------------------------------- pages
@@ -157,33 +202,63 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Show a page; the open one closes when it is chosen again.
 func _open(page: String) -> void:
 	page = "" if page == _page and page != "lobby" else page
+	var before: Control = _pages.get(_page)
 	_page = page
-	for name in _pages:
-		_pages[name].visible = name == page
-	for name in _entries:
-		_entries[name].add_theme_color_override("font_color", Style.EMBER if name == page else Style.DIM)
-	if page == "":
-		return
-	var panel := _pages[page]
-	panel.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
+	for name in _nails:
+		_nails[name].is_driven = name == page
+	if page in ["", "lobby"]:
+		if before:
+			if before is PagePanel:
+				Motion.leave(before, Motion.FROM_RIGHT)
+			else:
+				Motion.leave(before, Vector2.ZERO, Motion.QUICK)
+		if page == "lobby":
+			Motion.enter(_lobby, Vector2.ZERO, 0.0, Motion.SHORT)
+	else:
+		_pages[page].open(before as PagePanel)
 
 
 func _add_page(name: String, title: String, content: Control) -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Style.panel(20))
+	var panel := PagePanel.create(title, content, name != "update")
+	panel.closed.connect(_open.bind(""))
 	add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	panel.add_child(column)
-	column.add_child(Style.title(title, 38))
-	column.add_child(content)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 44)
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	panel.hide()
 	_pages[name] = panel
+
+
+func _add_notice() -> void:
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.custom_minimum_size = Vector2(420, 0)
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.add_child(_message)
+	add_child(_notice)
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 34)
+	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_notice.hide()
+
+
+## Nothing if `text` is empty.
+func _say(text: String, is_problem: bool) -> void:
+	if text == _said:
+		return
+	_said = text
+	if text == "":
+		Motion.leave(_notice, Motion.FROM_BELOW)
+		return
+	_message.text = Language.from_server(text)
+	_message.add_theme_color_override("font_color", Style.WHITE_HEAT if is_problem else Style.BONE)
+	var plate := Style.panel(12)
+	plate.content_margin_left = 28
+	plate.content_margin_right = 28
+	plate.bg_color.a = 0.96
+	if is_problem:
+		plate.border_color = Style.EMBER
+		plate.set_border_width_all(2)
+		Motion.pulse(_notice, 0.08)
+	_notice.add_theme_stylebox_override("panel", plate)
+	# A short wait needs no words.
+	Motion.enter(_notice, Motion.FROM_BELOW, 0.0 if is_problem else 0.15)
 
 
 func _build_home() -> void:
@@ -191,22 +266,25 @@ func _build_home() -> void:
 	_home.add_theme_constant_override("separation", 0)
 	add_child(_home)
 	_home.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 46)
-	_home.custom_minimum_size = Vector2(380, 0)
-	var logo := TextureRect.new()
-	logo.texture = preload("res://game/ui/wordmark.svg")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.custom_minimum_size = Vector2(380, 74)
-	_home.add_child(logo)
-	_home.add_child(_gap(30))
+	_home.custom_minimum_size = Vector2(466, 0)
+	_home.visibility_changed.connect(func() -> void:
+		if _home.is_visible_in_tree():
+			arrive(Motion.QUICK)
+	)
+	_logo.texture = preload("res://game/ui/wordmark.svg")
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.custom_minimum_size = Vector2(466, 92)
+	_home.add_child(_logo)
+	_home.add_child(_gap(34))
 	_add_entry("campaign", "Campaign", "Follow Kiln through the war for the last embers.", _open_campaign)
 	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
 	_add_entry("multiplayer", "Multiplayer", "Play with other people, online or in your own network.", _open.bind("multiplayer"))
 	_add_entry("settings", "Settings", "Your name, display, sound and controls.", _open.bind("settings"))
 	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
 	_entries.campaign.visible = Settings.read("experiments/campaign")
-	_home.add_child(_gap(8))
-	_hint = Style.label("", 16, Color(Style.BONE, 0.65))
+	_home.add_child(_gap(14))
+	_hint = Style.label("", 19, Color(Style.BONE, 0.85))
 	_hint.custom_minimum_size = Vector2(0, 26)
 	_home.add_child(_hint)
 
@@ -219,11 +297,17 @@ func _wide_gap() -> Control:
 
 
 func _add_entry(name: String, text: String, hint: String, action: Callable) -> void:
-	var entry := Style.entry(text, 38, action)
-	entry.mouse_entered.connect(func() -> void: _hint.text = hint)
-	entry.mouse_exited.connect(func() -> void: _hint.text = "")
+	var entry := Style.entry(text, 44, action)
 	_home.add_child(entry)
 	_entries[name] = entry
+	_nails[name] = Nail.add_to(entry)
+	_nails[name].lit.connect(func(is_on: bool) -> void:
+		if is_on:
+			_hint.text = hint
+			Motion.enter(_hint, Vector2(-14, 0), 0.0, Motion.SHORT)
+		elif _hint.text == hint:
+			Motion.leave(_hint)
+	)
 
 
 # ---------------------------------------------------------------------- campaign
@@ -377,20 +461,19 @@ func _prepare_quick_start(lobby: Dictionary) -> void:
 
 
 func _add_corner() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	add_child(row)
-	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
-	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_update_label = Style.label("", 14, Color(Style.BONE, 0.6))
-	row.add_child(_update_label)
+	_corner.add_theme_constant_override("separation", 10)
+	add_child(_corner)
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_update_label = Style.label("", 15, Color(Style.BONE, 0.7))
+	_corner.add_child(_update_label)
 	_update_button = Style.button("", func() -> void: updater.install(true))
 	_update_button.hide()
-	row.add_child(_update_button)
-	var licenses := Style.button("Licenses", _open.bind("licenses"))
-	licenses.flat = true
-	licenses.add_theme_font_size_override("font_size", 14)
-	row.add_child(licenses)
+	_corner.add_child(_update_button)
+	_licenses = Style.button("Licenses", _open.bind("licenses"))
+	_licenses.flat = true
+	_licenses.add_theme_font_size_override("font_size", 15)
+	_corner.add_child(_licenses)
 	updater.changed.connect(_show_update)
 	_show_update()
 
@@ -421,8 +504,10 @@ func _show_update() -> void:
 		_update_text.text = tr("Version %s is ready. Restart the game to install it. Then you can play.") % updater.version
 	else:
 		_update_text.text = tr("The game downloads version %s. You can play when it is installed.") % updater.version
-	_update_button.visible = updater.state == Updater.State.READY
-	if updater.state == Updater.State.READY:
+	if is_ready and not _update_button.visible:
+		Motion.enter(_update_button, Motion.FROM_RIGHT)
+	_update_button.visible = is_ready
+	if is_ready:
 		_update_label.text = tr("Version %s is ready") % updater.version
 		_update_button.text = "Restart to update"
 		_update_button.tooltip_text = "Otherwise it is installed when you quit."
@@ -448,9 +533,3 @@ static func _gap(height: float) -> Control:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, height)
 	return gap
-
-
-static func _clear(container: Container) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()

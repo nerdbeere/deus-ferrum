@@ -10,7 +10,7 @@ static func build() -> Rig:
 	var rig := Rig.new()
 	var body := rig.bone(0, Vector3.ZERO)
 	var neck := rig.bone(body, Vector3(0, 5.8, 0), { "axis": Vector3.UP, "aims": true })
-	var head := rig.bone(neck, HEAD, { "idle": 0.03, "rate": 0.6, "attack": 0.14 })
+	var head := rig.bone(neck, HEAD, { "idle": 0.03, "rate": 0.6, "attack": 0.14, "loose": 0.35 })
 	_pillar(rig, body)
 	_neck(rig, neck)
 	_mask(rig, head)

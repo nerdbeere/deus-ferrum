@@ -7,9 +7,12 @@ class_name TempestMesh
 static func build() -> Rig:
 	var rig := Rig.new(KilnMesh.SIZE)
 	rig.gait = Vector4(1.1, 0.6, 0.0, 0.0)
-	rig.hover = 0.22
-	var body := rig.bone(0, Vector3(0, 2.5, 0), { "cast": Vector4(-0.10, 0.06, -0.45, 0.16), "push": Vector4(0, 0.25, 0.1, 1.0), "idle": 0.035, "rate": 1.9 })
-	var torso := rig.bone(body, Vector3(0, 2.5, 0), { "axis": Vector3.UP, "aims": true })
+	# It strikes before one sees it, and shakes long after.
+	rig.hover = 0.20
+	rig.weight = Vector4(0.14, 0.06, 0.18, 0.12)
+	rig.temper = Vector4(0.06, 0.9, 0.22, 0.24)
+	var body := rig.bone(0, Vector3(0, 2.5, 0), { "cast": Vector4(0.16, 0.06, -0.42, 0.16), "push": Vector4(0, 0.25, 0.1, 0.5), "attack": 0.04, "idle": 0.035, "rate": 1.9 })
+	var torso := rig.bone(body, Vector3(0, 2.5, 0), { "axis": Vector3.UP, "aims": true, "cast": Vector4(-0.3, 0, 0, 0), "attack": -0.08, "late": 0.01, "loose": 0.1 })
 	_storm(rig, torso)
 	_cage(rig, torso)
 	_mask(rig, torso)
@@ -97,7 +100,7 @@ static func _mask(rig: Rig, torso: int) -> void:
 ## The broken ring of its crest: an iron hoop, torn open in front.
 static func _ring(rig: Rig, torso: int) -> void:
 	var middle := Vector3(0, 2.92, 0)
-	var ring := rig.bone(torso, middle, { "axis": Vector3(0.25, 1, 0.12), "spin": -0.7, "cast": Vector4(1.0, 3.0, 0.5, 5.0), "idle": 0.1, "rate": 2.7 })
+	var ring := rig.bone(torso, middle, { "axis": Vector3(0.25, 1, 0.12), "spin": -0.7, "cast": Vector4(1.0, 3.0, 0.5, 5.0), "attack": -0.15, "idle": 0.1, "rate": 2.7, "late": 0.04 })
 	var tilt := Basis(Vector3(1, 0, 0.4).normalized(), 0.24)
 	for i in 16:
 		if i in [0, 1, 9]:
@@ -117,6 +120,7 @@ static func _arm(rig: Rig, torso: int, side: float) -> void:
 	var gun := side > 0.0
 	var arm := rig.bone(torso, Vector3(0, 3.3, z), {
 		"cast": Vector4(0.25, 0.9, -0.5, 1.5) if gun else Vector4(1.1, 0.9, -0.7, 1.5), "attack": 0.12, "idle": 0.07, "pump": 0.08, "rate": 2.3 + side * 0.4,
+		"late": 0.02 if gun else 0.05, "loose": 0.2, "brace": 0.15,
 	})
 	rig.on(arm, Rig.TEAM)
 	rig.box(LowPoly.at(Vector3(0, 3.52, z), Vector3(side * 16, 0, 0)), Vector3(0.96, 0.34, 0.72), Vector2(0.65, 0.65))
@@ -155,7 +159,10 @@ static func _chain(rig: Rig, body: int, i: int) -> void:
 	var turn := Basis(Vector3.UP, PI / 4.0 + i * PI / 2.0)
 	var top := turn * Vector3(0.62, 2.05, 0)
 	var length: float = [2.0, 1.55, 1.75, 1.35][i]
-	var swing := rig.bone(body, top, { "axis": Vector3.BACK, "idle": 0.13, "rate": 1.3 + i * 0.17, "cast": Vector4(-0.3, -0.7, -0.9, -1.0), "walk": 0.12 })
+	var swing := rig.bone(body, top, {
+		"axis": Vector3.BACK, "cast": Vector4(-0.3, -0.7, -0.9, -1.0), "attack": -0.14, "walk": 0.12, "idle": 0.13, "rate": 1.3 + i * 0.17,
+		"late": 0.06 + i * 0.015, "loose": 0.5, "brace": 0.4,
+	})
 	var links := 6
 	var last := top
 	for k in links:

@@ -52,6 +52,14 @@ static func theme() -> Theme:
 		_theme.set_stylebox("grabber_area_highlight", type, _track(EMBER))
 	_theme.set_stylebox("background", "ProgressBar", _track(Color(SOOT, 0.9)))
 	_theme.set_stylebox("fill", "ProgressBar", _track(EMBER))
+	# A narrow bar, and a shadow where the content goes on.
+	for state: String in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+		var color := Color(BONE, 0.08) if state.begins_with("scroll") else (Color(BRASS, 0.8) if state == "grabber" else WHITE_HEAT)
+		var bar := box(color, Color.TRANSPARENT, 0, 0)
+		bar.content_margin_left = 3
+		bar.content_margin_right = 3
+		_theme.set_stylebox(state, "VScrollBar", bar)
+	_theme.set_color("scroll_hint_vertical_color", "ScrollContainer", SOOT)
 	_theme.set_stylebox("panel", "PopupMenu", panel(6))
 	_theme.set_color("font_color", "PopupMenu", BONE)
 	_theme.set_color("font_hover_color", "PopupMenu", WHITE_HEAT)
@@ -122,7 +130,7 @@ static func button(text: String, action: Callable) -> Button:
 	result.text = text
 	if action.is_valid():
 		result.pressed.connect(action)
-	_add_sounds(result)
+	_bring_to_life(result)
 	return result
 
 
@@ -139,12 +147,13 @@ static func primary(text: String, action: Callable) -> Button:
 	return result
 
 
-static func _add_sounds(button: BaseButton) -> void:
+static func _bring_to_life(button: BaseButton) -> void:
 	button.mouse_entered.connect(func() -> void:
 		if not button.disabled:
 			Sounds.play("hover")
 	)
 	button.pressed.connect(Sounds.play.bind("click"))
+	Motion.press(button)
 
 
 ## Large entry of a menu: no box, it glows when the mouse is over it.
@@ -167,7 +176,7 @@ static func entry(text: String, size: int, action: Callable) -> Button:
 
 ## Text in capitals above a group of things.
 static func heading(text: String) -> Label:
-	var result := label(text, 13, BRASS)
+	var result := label(text, 15, BRASS)
 	result.uppercase = true
 	result.add_theme_font_override("font", BOLD_FONT)
 	return result

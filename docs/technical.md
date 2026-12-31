@@ -45,6 +45,13 @@ After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Netw
 - **Client:** `tools/bench.gd` measures frames in a battle with 5,000 units. The start of the file has the command. With `parts`, it shows what each part of the picture costs.
 - Compare two versions on the same computer, one directly after the other. Other programs change the result.
 
+### Interface
+
+- `game/ui/style.gd` has the colors, fonts and boxes. `game/ui/motion.gd` has the movements. Use both, so that all screens look and move alike.
+- `Motion` moves `offset_transform_*` of a control, never its position. So it also works inside of containers.
+- A movement never blocks the input. If something interrupts a movement, the control must still end at its place.
+- `tools/ui_tour.gd` opens each screen of the real game and saves a picture, or a strip of pictures of its first second. Use it after each change of the interface, in English and German.
+
 ### Playing on several computers
 
 All need the same version, so the easiest way is the published one: see the README. The host refuses players with another version.

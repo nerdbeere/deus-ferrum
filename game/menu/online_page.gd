@@ -13,7 +13,7 @@ const PICTURE_SIZE := Vector2(74, 46)
 var session: Session
 
 var _create := Style.primary("Create online game", func() -> void: create.emit(address(), _public.button_pressed))
-var _public := CheckBox.new()
+var _public := ToggleSwitch.new()
 var _public_hint := Style.label("", 15, Color(Style.BONE, 0.65))
 var _play := Style.button("Quick play", _play_now)
 var _hint := Style.label("", 15, Color(Style.BONE, 0.65))
@@ -21,14 +21,16 @@ var _code := LineEdit.new()
 var _join := Style.button("Join", _join_code)
 var _list := GameList.new()
 var _light := Panel.new()
+var _light_box := Style.box(Style.DIM, Color.TRANSPARENT, 0, 5)
 var _status := Style.label("", 15, Color(Style.BONE, 0.65))
 var _server := LineEdit.new()
-var _other := CheckBox.new()
+var _other := ToggleSwitch.new()
 
 var _rooms: Array = []
 ## What the list shows now.
 var _shown := []
 var _wait := 0.0
+var _is_chosen := visible
 
 
 func _ready() -> void:
@@ -66,6 +68,8 @@ func _ready() -> void:
 
 	row = _row(8)
 	_light.custom_minimum_size = Vector2(9, 9)
+	_light_box.corner_detail = 1
+	_light.add_theme_stylebox_override("panel", _light_box)
 	_light.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_light)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -88,6 +92,14 @@ func _ready() -> void:
 	_server.visible = _other.button_pressed
 	row.add_child(_other)
 	row.add_child(_server)
+
+
+## The other side of the switch was visible before: this one glides in.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible != _is_chosen:
+		_is_chosen = visible
+		if is_visible_in_tree():
+			Motion.enter(self, Motion.FROM_LEFT, 0.0, Motion.SHORT)
 
 
 func _process(delta: float) -> void:
@@ -129,8 +141,14 @@ static func _can_join(room: Dictionary) -> bool:
 
 func _update() -> void:
 	var answer := session.rooms(address())
-	_rooms = answer.rooms
 	var is_busy := session.phase() == Session.CONNECTING
+	var around := [is_busy, MatchOptions.pictures().size(), TranslationServer.get_locale()]
+	var wanted := [answer, around]
+	# A new list during a click would ignore the click.
+	if wanted == _shown or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	_shown = wanted
+	_rooms = answer.rooms
 	for button: Button in [_play, _create]:
 		button.disabled = is_busy or not answer.is_known
 	_join.disabled = is_busy
@@ -144,29 +162,21 @@ func _update() -> void:
 		_status.text = "Connecting ..."
 	else:
 		_status.text = tr("%s online   %d ms") % [_people(answer.people), answer.ping]
-	_light.add_theme_stylebox_override("panel", Style.box(color, Color.TRANSPARENT, 0, 5))
+	_light_box.bg_color = color
 
 	var joinable := _rooms.filter(_can_join)
 	_hint.text = "Opens a new public game." if joinable.is_empty() else tr("Joins the game of %s.") % joinable[0].host
 
-	# Rebuilding the list in the middle of a click would swallow it.
-	var pictures := MatchOptions.pictures().size()
-	var wanted := [_rooms, answer.is_known, answer.error, pictures, is_busy, TranslationServer.get_locale()]
-	if wanted == _shown or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		return
-	_shown = wanted
-	_list.clear()
-	for room: Dictionary in _rooms:
-		_add_room(room, is_busy)
+	_list.show_games(_rooms, "code", around, _panel.bind(is_busy))
 	if answer.error != "":
-		_list.say(tr(Language.from_server(answer.error)) + "\n" + tr("LAN games work without the internet."))
+		_list.say(tr(Language.from_server(answer.error)) + "\n" + tr("LAN games work without the internet."), false)
 	elif not answer.is_known:
-		_list.say("Wait for the server ...")
-	elif _rooms.is_empty():
-		_list.say("There are no public games now. If you create one, other players see it here.")
+		_list.say("Wait for the server ...", true)
+	else:
+		_list.say("There are no public games now. If you create one, other players see it here.", true)
 
 
-func _add_room(room: Dictionary, is_busy: bool) -> void:
+func _panel(room: Dictionary, is_busy: bool) -> Control:
 	var picture := TextureRect.new()
 	picture.custom_minimum_size = PICTURE_SIZE
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -187,7 +197,7 @@ func _add_room(room: Dictionary, is_busy: bool) -> void:
 		var button := Style.button("Join", func() -> void: join.emit(address(), room.code))
 		button.disabled = is_busy
 		end = button
-	_list.add_game([picture, GameList.host(room.host, session.map_names()[room.map]), people], end, room.is_playing)
+	return GameList.panel([picture, GameList.host(room.host, session.map_names()[room.map]), people], end, room.is_playing)
 
 
 func _row(separation: int) -> HBoxContainer:

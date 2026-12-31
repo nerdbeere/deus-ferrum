@@ -6,10 +6,15 @@ class_name BroodMesh
 
 static func build() -> Rig:
 	var rig := Rig.new(KilnMesh.SIZE)
-	rig.gait = Vector4(0.62, 0.70, 0.40, 0.07)
+	# The legs hurry, the body glides, and the lids rattle on it.
+	rig.gait = Vector4(0.62, 0.66, 0.46, 0.06)
+	rig.weight = Vector4(0.07, 0.025, 0.04, 0.06)
+	rig.temper = Vector4(0.08, 2.0, 0.12, 0.34)
 	# With every birth it jerks.
-	var body := rig.bone(0, Vector3(0, 1.3, 0), { "cast": Vector4(0.10, 0.16, -0.14, 0.22), "push": Vector4(0.12, -0.20, -0.15, 0.30), "idle": 0.012, "rate": 1.1, "pump": 0.03 })
-	var torso := rig.bone(body, Vector3(0.6, 1.6, 0), { "axis": Vector3.UP, "aims": true })
+	var body := rig.bone(0, Vector3(0, 1.3, 0), {
+		"cast": Vector4(0.10, 0.16, -0.14, 0.22), "push": Vector4(0.12, -0.20, -0.15, 0.30), "attack": 0.025, "idle": 0.012, "rate": 1.1, "pump": 0.03,
+	})
+	var torso := rig.bone(body, Vector3(0.6, 1.6, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.05, "late": 0.02 })
 	for side: float in [-1.0, 1.0]:
 		for i in 4:
 			_leg(rig, side, i)
@@ -28,7 +33,7 @@ static func _leg(rig: Rig, side: float, i: int) -> void:
 	var hip := Vector3(spread * 0.85, 1.25, side * 0.52)
 	var knee := Vector3(spread * 1.25, 2.05, side * (1.52 - absf(spread) * 0.16))
 	var foot := Vector3(spread * 1.62, 0.06, side * (2.15 - absf(spread) * 0.20))
-	var leg := rig.leg(hip, knee, foot, fposmod(i * 0.25 + (0.5 if side > 0.0 else 0.0), 1.0))
+	var leg := rig.leg(hip, knee, foot, fposmod(i * 0.25 + (0.5 if side > 0.0 else 0.0), 1.0), 0.7 if i == 0 else 0.0, 2)
 	rig.on_leg(leg, Rig.THIGH, Rig.COLD)
 	rig.beam(hip, knee, Vector2(0.26, 0.26), Vector2(0.85, 0.85))
 	rig.on_leg(leg, Rig.THIGH, Rig.TEAM)
@@ -81,7 +86,10 @@ static func _moulds(rig: Rig, body: int) -> void:
 			# Lids open to give birth: two always stand open, all of them for its last ability.
 			var ajar: float = [0.0, 1.75, 0.35, 1.95, 1.6, 0.0][kind]
 			var casts := Vector4(1.2 if kind == 0 else 0.0, 1.3 if kind in [0, 2, 5] else 0.0, 0.0, maxf(1.7 - ajar, 0.0))
-			var lid := rig.bone(body, hinge, { "axis": Vector3.RIGHT, "cast": casts * side, "idle": 0.03 * side, "rate": 1.4 + kind * 0.3 })
+			var lid := rig.bone(body, hinge, {
+				"axis": Vector3.RIGHT, "cast": casts * side, "idle": 0.03 * side, "rate": 1.4 + kind * 0.3,
+				"late": 0.015 * kind, "loose": 0.12, "jolt": 0.06 * side, "brace": 0.08 * side,
+			})
 			var shut := LowPoly.at(hinge, Vector3(side * (12 + rad_to_deg(ajar)), 0, 0)) * LowPoly.at(Vector3(0, 0.08, side * 0.42))
 			rig.on(lid, Rig.TEAM)
 			rig.box(shut, Vector3(0.74, 0.20, 0.84), Vector2(0.72, 0.74))
@@ -94,7 +102,7 @@ static func _moulds(rig: Rig, body: int) -> void:
 ## Its ember burns in a small pot behind the shield, and feeds the moulds.
 static func _crucible(rig: Rig, body: int) -> void:
 	var middle := Vector3(0.62, 2.0, 0)
-	var pot := rig.bone(body, middle + Vector3(0, 0.2, 0), { "cast": Vector4(0.35, 0.5, 0, 0.7), "idle": 0.04, "walk": 0.06 })
+	var pot := rig.bone(body, middle + Vector3(0, 0.2, 0), { "cast": Vector4(0.35, 0.5, 0.2, 0.7), "idle": 0.04, "walk": 0.06, "late": 0.07, "loose": 0.3, "jolt": 0.04, "brace": -0.12 })
 	rig.on(body, Rig.STEEL)
 	for side: float in [-1.0, 1.0]:
 		rig.beam(Vector3(0.62, 1.4, side * 0.60), Vector3(0.62, 2.28, side * 0.62), Vector2(0.24, 0.16))
@@ -108,7 +116,7 @@ static func _crucible(rig: Rig, body: int) -> void:
 
 ## A low, wide front. It looks through a slit in it.
 static func _shield(rig: Rig, torso: int) -> void:
-	var front := rig.bone(torso, Vector3(1.2, 1.5, 0), { "cast": Vector4(0.10, -0.25, -0.15, 0.18), "attack": 0.03, "idle": 0.02 })
+	var front := rig.bone(torso, Vector3(1.2, 1.5, 0), { "cast": Vector4(0.10, -0.25, 0.10, 0.18), "attack": 0.03, "idle": 0.02, "late": 0.03, "jolt": -0.02 })
 	for side: float in [-1.0, 1.0]:
 		rig.on(front, Rig.COLD)
 		rig.beam(Vector3(0.9, 1.35, side * 0.4), Vector3(1.45, 1.40, side * 0.5), Vector2(0.24, 0.24))
@@ -129,7 +137,7 @@ static func _shield(rig: Rig, torso: int) -> void:
 
 static func _needle(rig: Rig, torso: int) -> void:
 	var z := 1.12
-	var arm := rig.bone(torso, Vector3(0.5, 2.1, z), { "way": Vector3.RIGHT, "pull": -0.35, "cast": Vector4(0.2, 0, 0, 0.4) })
+	var arm := rig.bone(torso, Vector3(0.5, 2.1, z), { "way": Vector3.RIGHT, "pull": -0.35, "cast": Vector4(0.2, 0, 0, 0.4), "late": 0.02 })
 	rig.on(torso, Rig.COLD)
 	rig.beam(Vector3(0.6, 1.6, 0.5), Vector3(0.5, 2.1, z), Vector2(0.28, 0.28))
 	rig.on(arm, Rig.TEAM)
@@ -147,7 +155,9 @@ static func _needle(rig: Rig, torso: int) -> void:
 static func _tongs(rig: Rig, torso: int) -> void:
 	var z := -1.12
 	var elbow := Vector3(1.05, 2.35, z)
-	var arm := rig.bone(torso, Vector3(0.5, 2.1, z), { "cast": Vector4(0.9, 1.6, 0.3, 1.0), "walk": 0.06, "idle": 0.06, "rate": 0.9 })
+	var arm := rig.bone(torso, Vector3(0.5, 2.1, z), {
+		"cast": Vector4(0.9, 1.6, 0.3, 1.0), "attack": 0.08, "walk": 0.06, "idle": 0.06, "rate": 0.9, "late": 0.05, "loose": 0.15, "jolt": -0.04,
+	})
 	rig.on(torso, Rig.COLD)
 	rig.beam(Vector3(0.6, 1.6, -0.5), Vector3(0.5, 2.1, z), Vector2(0.28, 0.28))
 	rig.on(arm, Rig.COLD)
@@ -155,7 +165,7 @@ static func _tongs(rig: Rig, torso: int) -> void:
 	rig.on(arm, Rig.BRASS)
 	rig.joint(elbow, 0.17, 0.32)
 	for side: float in [-1.0, 1.0]:
-		var jaw := rig.bone(arm, elbow, { "axis": Vector3.UP, "cast": Vector4(-0.5, -0.4, 0, -0.5) * side, "idle": 0.04 * side })
+		var jaw := rig.bone(arm, elbow, { "axis": Vector3.UP, "cast": Vector4(-0.5, -0.4, 0, -0.5) * side, "idle": 0.04 * side, "late": 0.09, "loose": 0.2 })
 		rig.on(jaw, Rig.STEEL)
 		var bend := Vector3(1.50, 2.12, z + side * 0.30)
 		rig.beam(elbow, bend, Vector2(0.13, 0.13))

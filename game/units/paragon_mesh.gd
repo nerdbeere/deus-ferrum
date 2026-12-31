@@ -6,9 +6,14 @@ class_name ParagonMesh
 
 static func build() -> Rig:
 	var rig := Rig.new(KilnMesh.SIZE)
-	rig.gait = Vector4(1.1, 0.62, 0.42, 0.10)
-	var body := rig.bone(0, Vector3(0, 1.95, 0), { "cast": Vector4(0.05, -0.10, -0.12, 0.08), "push": Vector4(0, -0.22, 0, 0.0) })
-	var torso := rig.bone(body, Vector3(0, 2.2, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.05, "pump": 0.02, "rate": 1.2 })
+	# It walks upright, as in a procession, and never hurries a gesture.
+	rig.gait = Vector4(1.1, 0.51, 0.50, 0.17)
+	rig.weight = Vector4(0.07, 0.015, 0.02, 0.05)
+	rig.temper = Vector4(0.08, 1.5, 0.03, 0.50)
+	var body := rig.bone(0, Vector3(0, 1.95, 0), { "cast": Vector4(-0.07, -0.10, -0.18, 0.10), "push": Vector4(0, -0.10, 0, 0.0), "attack": 0.02 })
+	var torso := rig.bone(body, Vector3(0, 2.2, 0), {
+		"axis": Vector3.UP, "aims": true, "walk": 0.07, "pump": 0.02, "rate": 1.2, "cast": Vector4(0.24, -0.18, -0.25, 0), "attack": -0.05, "late": 0.02,
+	})
 	for side: float in [-1.0, 1.0]:
 		_leg(rig, side)
 	_skirt(rig, body)
@@ -28,7 +33,7 @@ static func _leg(rig: Rig, side: float) -> void:
 	var hip := Vector3(0.0, 1.95, side * 0.36)
 	var knee := Vector3(0.20, 1.12, side * 0.42)
 	var foot := Vector3(-0.04, 0.22, side * 0.46)
-	var leg := rig.leg(hip, knee, foot, 0.0 if side < 0.0 else 0.5)
+	var leg := rig.leg(hip, knee, foot, 0.0 if side < 0.0 else 0.5, 0.4 if side < 0.0 else 0.0, 1)
 	rig.on_leg(leg, Rig.THIGH, Rig.COLD)
 	rig.tube(hip, knee, 0.25, 0.20)
 	rig.on_leg(leg, Rig.SHIN, Rig.BURNT)
@@ -83,7 +88,9 @@ static func _trunk(rig: Rig, torso: int) -> void:
 
 ## A bucket helmet with a grate: no face.
 static func _head(rig: Rig, torso: int) -> void:
-	var head := rig.bone(torso, Vector3(0.08, 3.75, 0), { "axis": Vector3.UP, "idle": 0.09, "rate": 0.5 })
+	# It bows when it gives an order, and looks up for the miracle.
+	var nod := rig.bone(torso, Vector3(0.08, 3.75, 0), { "cast": Vector4(-0.22, -0.30, -0.12, 0.30), "late": 0.06, "jolt": -0.03 })
+	var head := rig.bone(nod, Vector3(0.08, 3.75, 0), { "axis": Vector3.UP, "idle": 0.09, "rate": 0.5 })
 	rig.on(head, Rig.POLISHED)
 	rig.prism(LowPoly.at(Vector3(0.10, 3.70, 0), Vector3(0, 22.5, 0)), 8, 0.32, 0.36, 0.66)
 	rig.on(head, Rig.STEEL)
@@ -104,7 +111,7 @@ static func _head(rig: Rig, torso: int) -> void:
 ## A wheel of thorns that turns slowly. For its miracle it rises and blazes.
 static func _halo(rig: Rig, torso: int) -> void:
 	var middle := Vector3(-0.50, 4.20, 0)
-	var lift := rig.bone(torso, middle, { "push": Vector4(0.15, 0, 0, 0.75), "pump": 0.04, "rate": 0.9 })
+	var lift := rig.bone(torso, middle, { "push": Vector4(0.15, 0, 0, 0.75), "pump": 0.04, "rate": 0.9, "late": 0.07, "loose": 0.12, "brace": -0.08 })
 	var halo := rig.bone(lift, middle, { "axis": Vector3.RIGHT, "spin": 0.25, "cast": Vector4(0.6, 0, 0, 3.0) })
 	var place := LowPoly.at(middle, Vector3(0, 0, 90))
 	rig.on(halo, Rig.BRASS)
@@ -145,7 +152,9 @@ static func _cape(rig: Rig, torso: int) -> void:
 ## Its relic. A furnace with its fire, sewn in brass.
 static func _banner(rig: Rig, torso: int) -> void:
 	var z := 0.98
-	var pole := rig.bone(torso, Vector3(-0.72, 2.8, z), { "cast": Vector4(-0.10, 0, -0.30, 0.10), "walk": 0.04, "idle": 0.015 })
+	var pole := rig.bone(torso, Vector3(-0.72, 2.8, z), {
+		"cast": Vector4(-0.12, 0.08, -0.26, 0.10), "attack": 0.02, "walk": 0.03, "idle": 0.015, "late": 0.08, "loose": 0.3, "jolt": 0.03, "brace": -0.09,
+	})
 	rig.on(torso, Rig.COLD)
 	rig.beam(Vector3(-0.4, 3.0, 0.4), Vector3(-0.72, 3.0, z), Vector2(0.2, 0.2))
 	rig.on(pole, Rig.COLD)
@@ -180,11 +189,11 @@ static func _banner(rig: Rig, torso: int) -> void:
 ## For its shield wall it goes down like a gate.
 static func _shield(rig: Rig, torso: int) -> void:
 	var elbow := Vector3(-0.15, 2.5, -1.22)
-	var arm := rig.bone(torso, Vector3(0, 3.25, -1.12), { "axis": Vector3.UP, "cast": Vector4(0.12, -0.55, 0.0, 0.35), "walk": 0.06 })
+	var arm := rig.bone(torso, Vector3(0, 3.25, -1.12), { "axis": Vector3.UP, "cast": Vector4(0.12, -0.55, 0.0, 0.35), "walk": 0.06, "late": 0.02 })
 	rig.on(arm, Rig.COLD)
 	rig.tube(Vector3(0, 3.25, -1.12), elbow, 0.18)
 	rig.tube(elbow, Vector3(0.7, 2.4, -1.25), 0.17)
-	var gate := rig.bone(arm, Vector3(0.8, 2.3, -1.3), { "push": Vector4(0.1, -0.42, 0.25, 0.3), "attack": 0.02 })
+	var gate := rig.bone(arm, Vector3(0.8, 2.3, -1.3), { "push": Vector4(0.1, -0.22, 0.25, 0.3), "attack": 0.02, "jolt": -0.02 })
 	var whole := rig.frame
 	rig.frame = whole * LowPoly.at(Vector3(0.86, 2.2, -1.32), Vector3(0, 14, 0))
 	rig.on(gate, Rig.STEEL)
@@ -211,13 +220,13 @@ static func _shield(rig: Rig, torso: int) -> void:
 static func _scepter(rig: Rig, torso: int) -> void:
 	var z := 1.34
 	var elbow := Vector3(-0.3, 2.5, z)
-	var arm := rig.bone(torso, Vector3(0, 3.25, 1.14), { "cast": Vector4(1.35, 0.1, 0.45, 1.7), "walk": -0.10, "attack": 0.06 })
+	var arm := rig.bone(torso, Vector3(0, 3.25, 1.14), { "cast": Vector4(1.35, 0.1, 0.45, 1.7), "walk": -0.10, "attack": 0.06, "late": 0.02 })
 	rig.on(arm, Rig.COLD)
 	rig.tube(Vector3(0, 3.25, 1.14), elbow, 0.18)
 	rig.tube(elbow, Vector3(0.45, 2.38, z), 0.17)
 	rig.on(arm, Rig.POLISHED)
 	rig.beam(elbow + Vector3(-0.05, 0.10, 0.06), Vector3(0.35, 2.5, z + 0.05), Vector2(0.3, 0.4), Vector2(0.8, 0.8))
-	var staff := rig.bone(arm, Vector3(0.45, 2.36, z), { "way": Vector3.RIGHT, "pull": -0.35, "cast": Vector4(-0.3, 0, 0, -0.4) })
+	var staff := rig.bone(arm, Vector3(0.45, 2.36, z), { "way": Vector3.RIGHT, "pull": -0.35, "cast": Vector4(-0.3, 0, 0, -0.4), "late": 0.05, "loose": 0.15 })
 	rig.on(staff, Rig.STEEL)
 	rig.tube(Vector3(-0.9, 2.3, z), Vector3(1.9, 2.42, z), 0.075, -1.0, 6)
 	rig.on(staff, Rig.BRASS)

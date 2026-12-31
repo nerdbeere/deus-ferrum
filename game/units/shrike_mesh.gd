@@ -6,11 +6,16 @@ class_name ShrikeMesh
 
 static func build() -> Rig:
 	var rig := Rig.new(KilnMesh.SIZE)
-	rig.gait = Vector4(1.1, 0.56, 0.62, 0.12)
+	# At rest only its head moves. It runs low, and nothing about it swings for long.
+	rig.gait = Vector4(1.1, 0.5, 0.74, 0.12)
+	rig.weight = Vector4(0.05, 0.02, 0.15, 0.0)
+	rig.temper = Vector4(0.07, 1.2, 0.04, 0.46)
 	var body := rig.bone(0, Vector3(0, 2.2, 0), {
-		"cast": Vector4(-0.12, -0.10, -0.42, -0.20), "push": Vector4(-0.10, -0.55, -0.35, -0.25), "attack": -0.05,
+		"cast": Vector4(-0.20, -0.10, -0.42, -0.20), "push": Vector4(-0.16, -0.50, -0.35, -0.25), "attack": 0.05,
 	})
-	var torso := rig.bone(body, Vector3(0, 2.4, 0), { "axis": Vector3.UP, "aims": true, "walk": 0.09 })
+	var torso := rig.bone(body, Vector3(0, 2.4, 0), {
+		"axis": Vector3.UP, "aims": true, "walk": 0.10, "cast": Vector4(0.22, 0, 0, -0.12), "attack": -0.09, "late": 0.01,
+	})
 	for side: float in [-1.0, 1.0]:
 		_leg(rig, side)
 	_trunk(rig, body, torso)
@@ -117,7 +122,8 @@ static func _thorns(rig: Rig, torso: int) -> void:
 		var out := Vector3(0, tip.z, 0) if absf(tip.z) > 0.6 else Vector3.BACK
 		# They fold down for the hunt and rise for the verdict.
 		var thorn := rig.bone(torso, root, {
-			"axis": Vector3.BACK, "cast": Vector4(0.10, 0.55, 0.42, -0.34), "idle": 0.012, "rate": 0.8, "attack": 0.05,
+			"axis": Vector3.BACK, "cast": Vector4(0.14, 0.55, 0.42, -0.34), "attack": 0.05,
+			"late": 0.03 + 0.012 * i, "loose": 0.25, "jolt": 0.05, "brace": -0.10,
 		})
 		var bend := root.lerp(tip, 0.5) + Vector3(-0.26, -0.04, out.z * 0.02)
 		rig.on(thorn, Rig.COLD)
@@ -140,7 +146,7 @@ static func _lance(rig: Rig, torso: int) -> void:
 	var z := 1.12
 	var elbow := Vector3(-0.42, 2.80, z)
 	# Drawn back for the thrust; for the verdict it holds the lance level and still.
-	var arm := rig.bone(torso, Vector3(0, 3.42, z), { "walk": -0.05, "cast": Vector4(0, 0.35, -0.25, 0.10) })
+	var arm := rig.bone(torso, Vector3(0, 3.42, z), { "walk": -0.05, "cast": Vector4(0.06, 0.35, 0.34, 0.10), "late": 0.01 })
 	rig.on(arm, Rig.COLD)
 	rig.tube(Vector3(0.0, 3.42, z), elbow, 0.16, 0.13, 6)
 	rig.tube(elbow, Vector3(0.22, 2.62, z), 0.13, 0.15, 6)
@@ -172,7 +178,7 @@ static func _hook(rig: Rig, torso: int) -> void:
 	var z := -1.12
 	var elbow := Vector3(-0.38, 2.75, z)
 	var wrist := Vector3(0.30, 2.42, z)
-	var arm := rig.bone(torso, Vector3(0, 3.42, z), { "walk": 0.22, "cast": Vector4(-0.6, 0.45, -0.9, -0.5), "attack": -0.10 })
+	var arm := rig.bone(torso, Vector3(0, 3.42, z), { "walk": 0.26, "cast": Vector4(-0.6, 0.45, -0.9, -0.5), "attack": -0.12, "late": 0.05, "loose": 0.2, "brace": 0.15 })
 	rig.on(arm, Rig.COLD)
 	rig.tube(Vector3(0.0, 3.42, z), elbow, 0.16, 0.13, 6)
 	rig.tube(elbow, wrist, 0.14, 0.17, 6)

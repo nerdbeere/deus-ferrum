@@ -18,7 +18,7 @@ NOT_TEXTS = {
     "Kiln", "Barrow", "Shrike", "Paragon", "Tempest", "Toll", "Brood",
     "English", "Deutsch", "Cmd", "ABCDE", "VSync", "Godot Engine\n\n",
     # For the engine and the system.
-    "World", "Interface", "Voices", "Music", "macOS", "Windows",
+    "World", "Interface", "Voices", "macOS", "Windows",
     "PirataOne", "BarlowCondensed", "Bypass", "Hidden",
 }
 # Files whose literals are never shown.
