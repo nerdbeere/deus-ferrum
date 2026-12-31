@@ -2111,3 +2111,127 @@ msgid "%d player still chooses"
 msgid_plural "%d players still choose"
 msgstr[0] "%d Spieler wählt noch"
 msgstr[1] "%d Spieler wählen noch"
+
+msgid "This is the last day of God. Nobody knows it yet. Walk to the fire."
+msgstr "Dies ist der letzte Tag des Gottes. Noch weiß es niemand. Geh zum Feuer."
+
+msgid "The fire is hungry. I have never let it wait."
+msgstr "Das Feuer hat Hunger. Ich ließ es nie warten."
+
+msgid "I struck the bell for the morning. It gave no sound."
+msgstr "Ich schlug die Glocke zum Morgen. Sie blieb stumm."
+
+msgid "They come out of the moulds cold. Oda is cold. Bring us fire."
+msgstr "Sie kommen kalt aus den Formen. Oda ist kalt. Bring uns Feuer."
+
+msgid "The light sinks. It has never sunk before."
+msgstr "Das Licht sinkt. Noch nie ist es gesunken."
+
+msgid "The god only sleeps. You will wake it. Thank you."
+msgstr "Der Gott schläft nur. Du wirst ihn wecken. Danke."
+
+msgid "Engine after engine stops where it stands. Do not stop."
+msgstr "Maschine um Maschine bleibt stehen. Bleib nicht stehen."
+
+msgid "I guard this door. Nothing leaves it unseen."
+msgstr "Ich bewache dieses Tor. Nichts verlässt es ungesehen."
+
+msgid "That is no fire, that is, listen, it pulls, it wants to be free."
+msgstr "Das ist kein Feuer, das ist, hör doch, es zerrt, es will frei sein."
+
+msgid "The fire is dead."
+msgstr "Das Feuer ist tot."
+
+msgid "One ember still burns in the ash. Take it."
+msgstr "Eine Glut brennt noch in der Asche. Nimm sie."
+
+msgid "It burns through my hands. I will not let go."
+msgstr "Sie brennt sich durch meine Hände. Ich lasse nicht los."
+
+msgid "The sky is gone. This is the only light in the world. Carry it out."
+msgstr "Der Himmel ist fort. Dies ist das einzige Licht der Welt. Trag es hinaus."
+
+msgid "A shadow left the fire. I saw it. Now I see you."
+msgstr "Ein Schatten verließ das Feuer. Ich sah ihn. Jetzt sehe ich dich."
+
+msgid "They wake where the light falls. They follow it."
+msgstr "Wohin das Licht fällt, erwachen sie. Sie folgen ihm."
+
+msgid "The ember sinks. It eats iron. The fallen are iron."
+msgstr "Die Glut sinkt. Sie frisst Eisen. Die Gefallenen sind Eisen."
+
+msgid "I came to bury them. You burn them. Go, then. Go."
+msgstr "Ich kam, um sie zu begraben. Du verbrennst sie. Dann geh. Geh."
+
+msgid "The guard still stands in line. Paragon has gone into the fire."
+msgstr "Die Garde steht noch in Reih und Glied. Paragon ging ins Feuer."
+
+msgid "The young lie where Brood left them. One of them has wings."
+msgstr "Die Jungen liegen, wo Brood sie ließ. Eines hat Flügel."
+
+msgid "Stay in the light, Oda."
+msgstr "Bleib im Licht, Oda."
+
+msgid "The ember is almost out. One of them steps into it. Nobody gave the order."
+msgstr "Die Glut ist fast erloschen. Eine von ihnen tritt hinein. Niemand gab den Befehl."
+
+msgid "Everything is fuel."
+msgstr "Alles brennt."
+
+msgid "Then Oda flew into the fire."
+msgstr "Dann flog Oda ins Feuer."
+
+msgid "Ten thousand stand on the plain, and all of them are dark. Raise the ember."
+msgstr "Zehntausend stehen auf der Ebene, und alle sind dunkel. Heb die Glut empor."
+
+msgid "Rise. All of you. Rise."
+msgstr "Erhebt euch. Ihr alle. Erhebt euch."
+
+msgid "The Furnace"
+msgstr "Der Ofen"
+
+msgid "The night the fire died"
+msgstr "Die Nacht, in der das Feuer starb"
+
+msgid "Walk into the furnace and carry the ember out. Nobody fights here. Decide how many follow you."
+msgstr "Geh in den Ofen und trag die Glut hinaus. Hier kämpft niemand. Entscheide, wie viele dir folgen."
+
+msgid "Walk again"
+msgstr "Noch einmal gehen"
+
+msgid "Walk"
+msgstr "Losgehen"
+
+msgid "The fire waits for you."
+msgstr "Das Feuer wartet auf dich."
+
+msgid "Walk on"
+msgstr "Weitergehen"
+
+msgid "Hold the right mouse button and Kiln walks there. The arrow keys work too."
+msgstr "Halte die rechte Maustaste gedrückt, und Kiln geht dorthin. Du kannst auch die Pfeiltasten benutzen."
+
+msgid "Go to the ember."
+msgstr "Geh zur Glut."
+
+msgid "The light goes down. Wrecks feed it."
+msgstr "Das Licht wird schwächer. Wracks geben ihm Nahrung."
+
+msgid "Kiln came out alone."
+msgstr "Kiln kam allein heraus."
+
+msgid "Oda flies."
+msgstr "Oda fliegt."
+
+msgid "Oda does not fly."
+msgstr "Oda fliegt nicht."
+
+msgid "%d engine followed Kiln out of the furnace."
+msgid_plural "%d engines followed Kiln out of the furnace."
+msgstr[0] "%d Maschine folgte Kiln aus dem Ofen."
+msgstr[1] "%d Maschinen folgten Kiln aus dem Ofen."
+
+msgid "%d went into the ember."
+msgid_plural "%d went into the ember."
+msgstr[0] "%d ging in die Glut."
+msgstr[1] "%d gingen in die Glut."

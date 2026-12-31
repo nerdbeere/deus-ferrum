@@ -8,6 +8,7 @@ var session := Session.new()
 
 var _menu: Menu
 var _match: Match
+var _walk: Walk
 var _updater := Updater.new()
 var _curtain := ColorRect.new()
 var _is_switching := false
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_menu = Menu.new()
 	_menu.session = session
 	_menu.updater = _updater
+	_menu.walk_started.connect(_start_walk)
 	add_child(_menu)
 	add_child(_updater)
 	# Tests run in a window, and nobody has to see them in a profile.
@@ -82,6 +84,37 @@ func _end_match() -> void:
 	_menu.show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	Sounds.music("hymn")
+	_move_curtain(0.0, CURTAIN_UP)
+	_is_switching = false
+
+
+## A level without a match.
+func _start_walk() -> void:
+	if _is_switching or _walk or _match:
+		return
+	_is_switching = true
+	await _move_curtain(1.0, CURTAIN_DOWN).finished
+	_walk = Walk.new()
+	add_child(_walk)
+	_walk.ended.connect(_end_walk)
+	_menu.hide()
+	for i in 3:
+		await get_tree().process_frame
+	_move_curtain(0.0, CURTAIN_UP)
+	_is_switching = false
+
+
+func _end_walk(is_done: bool) -> void:
+	if _is_switching:
+		return
+	_is_switching = true
+	await _move_curtain(1.0, CURTAIN_DOWN).finished
+	_walk.queue_free()
+	_walk = null
+	if is_done:
+		Campaign.next = ["walked", 0]
+	_menu.show()
 	Sounds.music("hymn")
 	_move_curtain(0.0, CURTAIN_UP)
 	_is_switching = false

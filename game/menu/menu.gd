@@ -3,6 +3,8 @@ extends Control
 ## Title screen: play alone, host, find and join matches, settings. `LobbyPage` and
 ## `CommanderSelect` come after that.
 
+signal walk_started
+
 var session: Session
 var updater: Updater
 
@@ -65,6 +67,7 @@ func _ready() -> void:
 	add_child(_campaign)
 	_campaign.hide()
 	_campaign.started.connect(_start_mission)
+	_campaign.walk_started.connect(walk_started.emit)
 	if Settings.read("player/name") == "":
 		add_child(NamePrompt.new())
 

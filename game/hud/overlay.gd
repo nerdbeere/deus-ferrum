@@ -25,6 +25,17 @@ static func create_menu(is_host: bool) -> Overlay:
 	return overlay
 
 
+## The menu of a level that waits for the player.
+static func create_pause() -> Overlay:
+	var overlay := Overlay.new()
+	overlay._build(Color(Style.SOOT, 0.72))
+	overlay._add_title("Halt", Style.BONE, "The fire waits for you.")
+	overlay._add_entry("Walk on", overlay.closed.emit)
+	overlay._add_entry("Settings", overlay._toggle_settings)
+	overlay._add_exits()
+	return overlay
+
+
 ## `table` is shown below the facts, if there is one.
 static func create_result(is_host: bool, has_won: bool, facts: Array, table: Control) -> Overlay:
 	var overlay := Overlay.new()

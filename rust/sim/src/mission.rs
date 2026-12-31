@@ -109,6 +109,8 @@ const FORD_BASTIONS: f32 = 0.65;
 const FORD_CORE: f32 = 0.6;
 /// Metal per second that Barrow gets from its Core.
 const BARROW_INCOME: f32 = 6.5;
+/// The same for Kiln, who has fewer wrecks to live on.
+const KILN_INCOME: f32 = 10.0;
 
 impl MissionId {
     pub fn enemy(self) -> Kind {
@@ -204,6 +206,7 @@ impl Mission {
                 world.players[0].progress = veteran(8, [3, 3, 2, 3]);
                 world.players[enemy].progress = veteran(6, [3, 2, 2, 2]);
                 world.players[enemy].income = BARROW_INCOME;
+                world.players[0].income = KILN_INCOME;
                 let base = world.map().base(0);
                 for (k, kind) in [Kind::Bot; 12]
                     .into_iter()

@@ -34,6 +34,7 @@ Each kind of play comes back in every act, with a new twist.
 
 | | Mission | Enemy | Kind | What is new |
 |---|---|---|---|---|
+| **0** | The Furnace | Nobody | Walk | The night the fire died. No army and no fight, only an ember that burns down |
 | **1** | The Ford | Paragon | Lane battle | Waves, bastions, abilities, the duel with a saint |
 | **2** | The Long Night | Brood | Defense | Turrets, repair pads, eight waves on two lanes, a saint as the last enemy |
 | **3** | The Cold Foundry | Barrow | War of armies | Factories, armies, wrecks as the only large source of metal |
@@ -45,6 +46,12 @@ Each kind of play comes back in every act, with a new twist.
 | **9** | The Choice | The cold | All three | Hold the Core, raise the army, march to the furnace |
 
 ### Act one: The Gathering
+
+**The Furnace.** The last day of the god. Kiln walks to the furnace, past those who will be saints tomorrow: Toll at the silent bell, Brood with the cold young, Paragon with the guard, Shrike at the door, Tempest in chains. In front of Kiln, the fire dies. Kiln takes the last ember and carries it out, through a world without light.
+
+The way out asks the question of the campaign without a word about it. Engines wake where the light falls, and they follow. The more there are, the faster the ember burns down. Wrecks feed it. If it is almost out, one of the followers steps into it, and nobody gave the order. On the plain, the ember wakes the ten thousand.
+
+Oda, the young one with wings, is the Oda that Brood calls in the second mission. The game counts who came out, and whether Oda did.
 
 **1. The Ford.** Kiln fell here in the morning, and Paragon has crossed the river. Kiln breaks the two bastions on the road and takes the ember. The faithful do not flee. They stand in their ranks until the cold takes them. Paragon burns on in Kiln: "You doubt, Kiln. We will correct that."
 
@@ -91,8 +98,10 @@ The narrator tells both in the same tone. The game does not say which one was ri
 | Story, lines, pictures, saved progress | `game/campaign/campaign.gd` |
 | Who speaks when, and the goals | `game/campaign/director.gd` |
 | Pictures with voice | `game/campaign/story.gd` |
+| The walk: rules, lines, camera | `game/campaign/walk.gd` |
+| The road, the furnace and the plain | `game/campaign/walk_stage.gd` |
 | Screen of the campaign | `game/campaign/campaign_page.gd` |
 
-- **Voices:** English in every language, with subtitles. The narrator is the one of the opening, and the saints have the same machine voices as in a match. `tools/make_voices.py ford night foundry prologue fallen lost` makes the recordings, see [soundtrack.md](soundtrack.md).
+- **Voices:** English in every language, with subtitles. The narrator is the one of the opening, and the saints have the same machine voices as in a match. `tools/make_voices.py walk ford night foundry prologue fallen lost` makes the recordings, see [soundtrack.md](soundtrack.md).
 - **Pictures:** `tools/make_campaign_pictures.gd` makes them from the models of the game.
 - **Length and difficulty:** `cargo run --release -p hb-sim --example campaign -- 1` plays a mission without a person. With version 0.10.0, a simple player needs about 4, 5 and 3 minutes for the three missions. Without an army that stays together, the third one takes much longer.

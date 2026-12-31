@@ -13,6 +13,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Der Host startet, dann wählen alle:** du wählst deinen Kommandanten nach dem Start des Matches, auch wenn du allein spielst. Du siehst, was die anderen wählen. Wenn andere warten, hast du 60 Sekunden.
 - **Das Menü zeigt ein lebendes Bild:** das Heer des toten Gottes marschiert an deinem letzten Kommandanten vorbei.
 - **Eine neue Lobby:** sie füllt den Bildschirm. Sie zeigt beide Seiten mit ihren freien Plätzen und dazwischen die Karte.
+- **Die Kampagne hat einen neuen Anfang:** In „Der Ofen“ gehst du durch die Nacht, in der das Feuer starb. Du trägst die letzte Glut aus dem Ofen. Ihr Licht weckt die Maschinen am Weg, und sie folgen dir. Wracks geben der Glut Nahrung. Dein Weg entscheidet, wie viele Maschinen herauskommen. Die Kampagne ist ein Experiment. Du schaltest sie in den Einstellungen unter „Experimente“ ein.
 
 ### Geändert
 

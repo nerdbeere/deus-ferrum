@@ -4,9 +4,14 @@ extends Control
 ## tells the story around the missions, and lets the player choose the gifts.
 
 signal started(mission: int)
+signal walk_started
+
+## Stands for the walk, in place of the number of a mission.
+const WALK := -1
 
 var _mission := 0
 var _picture := TextureRect.new()
+var _walk: Button
 var _entries: Array[Button] = []
 var _kind := Style.heading("")
 var _title := Style.title("", 58, Style.WHITE_HEAT)
@@ -65,6 +70,8 @@ func _build_list() -> void:
 	column.add_child(Style.title("The Last Ember", 54))
 	column.add_child(_gap(20))
 	column.add_child(Style.heading("Act one: The Gathering"))
+	_walk = Style.entry(Campaign.WALK.title, 34, _choose.bind(WALK))
+	column.add_child(_walk)
 	for i in Campaign.MISSIONS.size():
 		var entry := Style.entry(Campaign.MISSIONS[i].title, 34, _choose.bind(i))
 		column.add_child(entry)
@@ -149,9 +156,9 @@ func open() -> void:
 	_mission = 0
 	while _mission < Campaign.MISSIONS.size() - 1 and Campaign.is_won(_mission):
 		_mission += 1
+	if not Campaign.has_walked() and not Campaign.is_won(0):
+		_mission = WALK
 	_show()
-	if not Campaign.has_heard_prologue():
-		_tell_prologue()
 
 
 ## Back from a match: fight it again, or hear how it ends.
@@ -160,6 +167,9 @@ func go_on(what: String, mission: int) -> void:
 	_show()
 	if what == "retry":
 		started.emit(mission)
+	elif what == "walked":
+		Campaign.hear_prologue()
+		_tell(Campaign.PROLOGUE.slice(Campaign.AFTER_WALK))
 	else:
 		_tell(Campaign.MISSIONS[mission].outro)
 
@@ -176,8 +186,16 @@ func _tell(scenes: Array) -> Story:
 
 
 func _march() -> void:
+	if _mission == WALK:
+		walk_started.emit()
+		return
 	var mission := _mission
-	_tell(Campaign.MISSIONS[mission].intro).ended.connect(func() -> void: started.emit(mission))
+	var scenes: Array = Campaign.MISSIONS[mission].intro
+	if not Campaign.has_heard_prologue():
+		# Without the walk, the story begins here.
+		Campaign.hear_prologue()
+		scenes = Campaign.PROLOGUE + scenes
+	_tell(scenes).ended.connect(func() -> void: started.emit(mission))
 
 
 func _choose(mission: int) -> void:
@@ -191,8 +209,10 @@ func _choose_gift(choice: int) -> void:
 
 
 func _show() -> void:
-	var mission: Dictionary = Campaign.MISSIONS[_mission]
-	var is_won := Campaign.is_won(_mission)
+	var is_walk := _mission == WALK
+	var mission: Dictionary = Campaign.WALK if is_walk else Campaign.MISSIONS[_mission]
+	var is_won := not is_walk and Campaign.is_won(_mission)
+	_walk.add_theme_color_override("font_color", Style.EMBER if is_walk else Style.BONE if Campaign.has_walked() else Style.DIM)
 	for i in _entries.size():
 		_entries[i].disabled = not Campaign.is_open(i)
 		_entries[i].add_theme_color_override("font_color", Style.EMBER if i == _mission else Style.BONE if Campaign.is_won(i) else Style.DIM)
@@ -200,11 +220,18 @@ func _show() -> void:
 	_picture.texture = Campaign.picture(mission.picture)
 	_kind.text = mission.kind
 	_title.text = mission.title
-	_crest.texture = Commanders.of(mission.enemy).crest
-	_enemy.text = tr("Against %s") % tr(Commanders.of(mission.enemy).title)
+	_crest.texture = Commanders.of(GameSim.KILN if is_walk else mission.enemy).crest
+	_enemy.text = tr(Commanders.of(GameSim.KILN).title) if is_walk else tr("Against %s") % tr(Commanders.of(mission.enemy).title)
 	_about.text = mission.about
 	_gift_heading.visible = is_won
 	_gifts.visible = is_won
+	_continue.visible = is_walk and Campaign.has_walked()
+	if is_walk:
+		if Campaign.has_walked():
+			var saved := Campaign.walk_saved()
+			_about.text = tr(mission.about) + "\n" + (tr_n("%d engine followed Kiln out of the furnace.", "%d engines followed Kiln out of the furnace.", saved) % saved)
+		_start.text = "Walk again" if Campaign.has_walked() else "Walk"
+		return
 	var chosen := Campaign.gift(_mission)
 	_gift_heading.text = "Choose what the ember gives to Kiln" if chosen < 0 else "The gift of the ember. It works in every mission."
 	for i in 2:

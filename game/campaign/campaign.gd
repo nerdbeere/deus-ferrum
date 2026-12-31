@@ -19,6 +19,32 @@ const LINES := {
 	"prologue_8": ["narrator", "To save one people, Kiln must let another go cold."],
 	"prologue_9": ["kiln", "Then let them go cold. March."],
 
+	"walk_day": ["narrator", "This is the last day of God. Nobody knows it yet. Walk to the fire."],
+	"walk_hungry": ["kiln", "The fire is hungry. I have never let it wait."],
+	"walk_bell": ["toll", "I struck the bell for the morning. It gave no sound."],
+	"walk_young": ["brood", "They come out of the moulds cold. Oda is cold. Bring us fire."],
+	"walk_sinks": ["narrator", "The light sinks. It has never sunk before."],
+	"walk_sleep": ["paragon", "The god only sleeps. You will wake it. Thank you."],
+	"walk_stop": ["narrator", "Engine after engine stops where it stands. Do not stop."],
+	"walk_guard": ["shrike", "I guard this door. Nothing leaves it unseen."],
+	"walk_storm": ["tempest", "That is no fire, that is, listen, it pulls, it wants to be free."],
+	"walk_dead": ["narrator", "The fire is dead."],
+	"walk_ember": ["narrator", "One ember still burns in the ash. Take it."],
+	"walk_take": ["kiln", "It burns through my hands. I will not let go."],
+	"walk_out": ["narrator", "The sky is gone. This is the only light in the world. Carry it out."],
+	"walk_shadow": ["shrike", "A shadow left the fire. I saw it. Now I see you."],
+	"walk_wake": ["narrator", "They wake where the light falls. They follow it."],
+	"walk_iron": ["narrator", "The ember sinks. It eats iron. The fallen are iron."],
+	"walk_bury": ["barrow", "I came to bury them. You burn them. Go, then. Go."],
+	"walk_gate": ["narrator", "The guard still stands in line. Paragon has gone into the fire."],
+	"walk_moulds": ["narrator", "The young lie where Brood left them. One of them has wings."],
+	"walk_oda": ["kiln", "Stay in the light, Oda."],
+	"walk_first": ["narrator", "The ember is almost out. One of them steps into it. Nobody gave the order."],
+	"walk_fuel": ["kiln", "Everything is fuel."],
+	"walk_oda_burns": ["narrator", "Then Oda flew into the fire."],
+	"walk_plain": ["narrator", "Ten thousand stand on the plain, and all of them are dark. Raise the ember."],
+	"walk_rise": ["kiln", "Rise. All of you. Rise."],
+
 	"ford_brief_1": ["narrator", "The ford is burning. Kiln fell there this morning, and the line fell with them."],
 	"ford_brief_2": ["narrator", "Now Kiln has risen, and Paragon is already across the river. Take back the ford. Then take Paragon's fire."],
 	"ford_brief_3": ["paragon", "The god lives. You will kneel. Thank you."],
@@ -84,6 +110,17 @@ const PROLOGUE := [
 	["story_faithful", "prologue_8", Vector3(1.0, 0.3, 0.5), Vector3(1.08, 0.7, 0.5)],
 	["intro_rise", "prologue_9", Vector3(1.0, 0.5, 0.5), Vector3(1.08, 0.5, 0.3)],
 ]
+
+## The parts of the prologue that the walk does not show.
+const AFTER_WALK := 5
+
+## The first level. It is no match, see `Walk`.
+const WALK := {
+	"title": "The Furnace",
+	"kind": "The night the fire died",
+	"about": "Walk into the furnace and carry the ember out. Nobody fights here. Decide how many follow you.",
+	"picture": "story_feed",
+}
 
 const MISSIONS := [
 	{
@@ -159,7 +196,8 @@ const GIFTS := [
 	["Nothing wasted", "Wrecks give you 30% more metal."],
 ]
 
-## What the menu does as soon as it is visible again: "retry" or "outro", and the mission.
+## What the menu does as soon as it is visible again: "retry", "outro" or "walked", and the
+## mission.
 static var next: Array = []
 
 static var _file: ConfigFile
@@ -194,6 +232,21 @@ static func has_heard_prologue() -> bool:
 
 static func hear_prologue() -> void:
 	_write("story", "prologue", true)
+
+
+static func has_walked() -> bool:
+	return _saved().get_value("walk", "done", false)
+
+
+## Remember who came out of the furnace: how many, and whether Oda did.
+static func finish_walk(saved: int, has_oda: bool) -> void:
+	_write("walk", "done", true)
+	_write("walk", "saved", saved)
+	_write("walk", "oda", has_oda)
+
+
+static func walk_saved() -> int:
+	return _saved().get_value("walk", "saved", 0)
 
 
 static func is_won(mission: int) -> bool:

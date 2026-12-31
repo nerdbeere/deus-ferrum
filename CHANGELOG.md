@@ -13,6 +13,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **The host starts, then everybody chooses:** you choose your commander after the start of the match, also when you play alone. You see what the others choose. If other people wait, you have 60 seconds.
 - **The menu shows a living picture:** the host of the dead god marches past your last commander.
 - **A new lobby:** it fills the screen. It shows both sides with their free places, and the map between them.
+- **The campaign has a new beginning:** in "The Furnace", you walk through the night in which the fire died. You carry the last ember out of the furnace. Its light wakes the engines on the road, and they follow you. Wrecks feed the ember. Your way decides how many engines come out. The campaign is an experiment. You can switch it on in the settings under "Experiments".
 
 ### Changed
 
