@@ -217,21 +217,21 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Bots against each other
 
-420 matches one against one, every pair of commanders ten times on each side (`cargo run --release -p hb-sim --example series -- 10`), and 120 matches three against three with mixed teams on two lanes (`-- 120 teams`):
+420 matches one against one, every pair of commanders ten times on each side (`cargo run --release -p hb-sim --example series -- 10`), and 59 matches three against three with mixed teams on two lanes:
 
 | Commander | Wins 1v1 | Wins 3v3 |
 |---|---:|---:|
-| Barrow | 56% | 68% |
-| Toll | 55% | 34% |
-| Paragon | 53% | 54% |
-| Shrike | 48% | 50% |
-| Tempest | 48% | 34% |
-| Kiln | 46% | 51% |
-| Brood | 45% | 59% |
+| Barrow | 56% | 54% |
+| Toll | 55% | 65% |
+| Paragon | 53% | 52% |
+| Shrike | 48% | 45% |
+| Tempest | 48% | 33% |
+| Kiln | 46% | 40% |
+| Brood | 45% | 61% |
 
-The 3v3 shares are from before the broken line and the sanctuary.
+The 3v3 shares are from 59 matches of version 0.7.1.
 
-By chance, the shares can be off by about 9 percent points in 1v1 and 10 in 3v3. So 1v1 is balanced as far as bots can tell; in teams, Barrow is too strong, Tempest and Toll too weak.
+By chance, the shares can be off by about 9 percent points in 1v1 and 14 in 3v3. So 1v1 is balanced as far as bots can tell. In teams only Tempest stands out: over all 173 team matches from 2v2 to 5v5 it wins 38%, everyone else 48 to 57%.
 
 Single pairings differ more, which is intended as long as everyone has good and bad ones: Shrike wins only 20% against Paragon, and Tempest 20% against Barrow.
 
@@ -255,7 +255,7 @@ Energy does not exist yet, so only metal counts.
 
 Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest wrecks.
 
-**Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 3n + 0.12n² metal; more players per team and fewer lanes make it larger. Half of the metal reclaimed for the team goes into the next wave. Every 15th wave brings a Colossus, and every third one on a lane where the enemy has lost all bastions.
+**Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 3n + 0.12n² metal; more players per team and fewer lanes make it larger. Half of the metal reclaimed for the team goes into the next wave. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
 ### Works
 
