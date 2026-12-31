@@ -436,7 +436,7 @@
    "works": null,
    "wreck": 30.0,
    "name": "Artillery",
-   "text": "Shells targets far away, but not close ones.",
+   "text": "Fires rockets at targets far away, but not at close ones.",
    "source": "From the Tank works",
    "number": 4
   },
@@ -2220,7 +2220,7 @@
    "number": 22
   }
  ],
- "version": "0.10.0",
+ "version": "0.11.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -2259,7 +2259,7 @@
    "Anti-armor": "Panzerabwehr",
    "Holds the front line. Good against bots and turrets.": "Hält die Front. Gut gegen Bots und Geschütztürme.",
    "Tank": "Panzer",
-   "Shells targets far away, but not close ones.": "Beschießt weit entfernte Ziele, aber keine nahen.",
+   "Fires rockets at targets far away, but not at close ones.": "Feuert Raketen auf weit entfernte Ziele, aber nicht auf nahe.",
    "Artillery": "Artillerie",
    "Walking siege machine. Only one per team at a time.": "Laufende Belagerungsmaschine. Jedes Team hat höchstens einen.",
    "Colossus": "Koloss",
