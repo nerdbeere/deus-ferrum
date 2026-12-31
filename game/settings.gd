@@ -6,6 +6,8 @@ const DEFAULTS := {
 	## Empty until the player has chosen one, see `NamePrompt`.
 	"player/name": "",
 	"online/own_server": "",
+	## The last choice between online and LAN.
+	"online/is_lan": false,
 	## A name from `Commanders`.
 	"player/commander": "Kiln",
 	## A key from `Language.NAMES`, or empty for the one of the system.
@@ -19,6 +21,8 @@ const DEFAULTS := {
 	"display/antialiasing": 2,
 	"display/shadows": 2,
 	"display/ui_scale": 1.0,
+	## Times 32 pixels.
+	"display/cursor_size": 1.5,
 	"display/show_stats": false,
 	"sound/master": 0.8,
 	"sound/world": 0.8,
@@ -64,6 +68,8 @@ const SHADOW_FILTERS := [
 ]
 
 static var _values := {}
+## What the cursor has now.
+static var _cursor_size := 0.0
 static var _keys: Dictionary[String, int] = {}
 static var _labels: Dictionary[String, String] = {}
 
@@ -103,6 +109,25 @@ static func apply() -> void:
 		RenderingServer.directional_shadow_atlas_set_size(shadows, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTERS[read("display/shadows")])
 	Sounds.apply_volumes()
+	_apply_cursor(read("display/cursor_size"))
+
+
+static func _apply_cursor(size: float) -> void:
+	if size == _cursor_size or DisplayServer.get_name() == "headless":
+		return
+	_cursor_size = size
+	var arrow := _cursor(preload("res://game/ui/cursor.svg"), size)
+	# In the pictures, which are 32 wide: the tip of the arrow and the middle of the cross.
+	for shape: Input.CursorShape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
+		Input.set_custom_mouse_cursor(arrow, shape, Vector2(3, 3) * size)
+	Input.set_custom_mouse_cursor(_cursor(preload("res://game/ui/cursor_attack.svg"), size), Input.CURSOR_CROSS, Vector2(16, 16) * size)
+
+
+## The pictures are imported large, so that they stay sharp.
+static func _cursor(picture: Texture2D, size: float) -> ImageTexture:
+	var image := picture.get_image()
+	image.resize(roundi(32 * size), roundi(32 * size), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(image)
 
 
 static func reset(section: String) -> void:

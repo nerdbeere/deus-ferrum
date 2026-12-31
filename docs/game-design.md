@@ -41,11 +41,11 @@ The rest of this document describes the Factories mode, unless it says otherwise
 ### What Lanes adds
 
 - **Levels:** commanders gain experience near dying enemies. Each level makes them stronger and lets the player improve one ability.
-- **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold; each level adds a crew to every wave. They are upgraded from anywhere and cannot be destroyed, so nobody has to walk home to build.
+- **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold; each level adds a crew to every wave and makes all units of the waves stronger. They are upgraded from anywhere and cannot be destroyed, so nobody has to walk home to build.
 - **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
 - **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
-- **Catching up:** metal and experience are worth more to whoever is behind.
+- **Catching up:** metal and experience are worth more to whoever is behind. For metal, this bonus is small, because a lead must count.
 - **A broken line:** whoever loses both bastions on a lane is in danger. A Colossus joins every enemy wave there, the own waves shrink, and bastions and Core break faster and do not return. So an attack that gets through can finish the match.
 - **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out.
 
@@ -129,7 +129,7 @@ A hovering engine built around a crystal. It is made against crowds and has to k
 | Key | Ability | Effect |
 |---|---|---|
 | Passive | Current | Moving charges it. The fuller the charge, the more enemies its next attack jumps to. A lone enemy gets all of it |
-| Q | Ball Lightning | A slow ball along a line that strikes everyone it passes |
+| Q | Ball Lightning | A ball that stays where it lands for 3 s and shocks all enemies around it |
 | W | Static Field | Charges allies around it, who move and fire faster. Hurts and slows enemies, and shields Tempest |
 | E | Flicker | Is somewhere else at once, also across cliffs, and leaves a discharge behind |
 | R | Storm | Lightning strikes again and again within an area and slows everyone in it |

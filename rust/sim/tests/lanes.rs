@@ -456,7 +456,9 @@ fn metal_is_worth_more_to_the_team_that_is_behind() {
             .add_wreck(at + vec2(3.0, k as f32 - 6.0), 60.0, f32::INFINITY);
     }
     run(&mut game, 30.0);
-    assert!(game.world.underdog_bonus(0) > 1.4);
+    // A little, so that a lead still counts.
+    let bonus = game.world.underdog_bonus(0);
+    assert!(bonus > 1.1 && bonus < 1.3, "{bonus}");
     assert_eq!(game.world.underdog_bonus(1), 1.0);
 }
 

@@ -161,6 +161,8 @@ impl GameSim {
     const SHIELDS: i64 = snapshot::SHIELDS as i64;
     #[constant]
     const WRECKS: i64 = snapshot::WRECKS as i64;
+    #[constant]
+    const SPELLS: i64 = snapshot::SPELLS as i64;
 
     // Kinds of noises, see `heard`.
     #[constant]
@@ -371,6 +373,12 @@ impl GameSim {
     #[func]
     fn next_wave(&self) -> f32 {
         self.snapshot.next_wave.unwrap_or(-1.0)
+    }
+
+    /// About how many units the metal of the team adds to the next wave.
+    #[func]
+    fn reinforcements(&self) -> i64 {
+        hb_sim::reinforcement_units(self.snapshot.me.bank) as i64
     }
 
     #[func]

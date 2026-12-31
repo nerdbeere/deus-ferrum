@@ -33,7 +33,7 @@ Once is enough. From then on, the server installs every release by itself, see b
 
 Many hosters have a firewall of their own in their web console. Open TCP port 47810 there.
 
-To use it, tick "Another server" in the game under "Play online" and enter the address. The one that the game uses on its own is `SERVER` in `game/menu/online_page.gd`: a name, so that the server can move without a new version. At Cloudflare, the entry for that name has to be "DNS only", because its proxy only lets web traffic through.
+To use it, tick "Another server" in the game under "Multiplayer, Online" and enter the address. The one that the game uses on its own is `SERVER` in `game/menu/online_page.gd`: a name, so that the server can move without a new version. At Cloudflare, the entry for that name has to be "DNS only", because its proxy only lets web traffic through.
 
 ### Oracle Cloud step by step
 

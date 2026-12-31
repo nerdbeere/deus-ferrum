@@ -155,11 +155,7 @@ impl Ability {
 
     pub fn aim(self) -> Aim {
         match self {
-            Ability::SlagShot
-            | Ability::Hook
-            | Ability::Lance
-            | Ability::Decree
-            | Ability::BallLightning => Aim::Line,
+            Ability::SlagShot | Ability::Hook | Ability::Lance | Ability::Decree => Aim::Line,
             Ability::PistonDash | Ability::Advance | Ability::Haul => Aim::Dash,
             Ability::Stoke
             | Ability::Devour
@@ -173,6 +169,7 @@ impl Ability {
             | Ability::Avalanche
             | Ability::Verdict
             | Ability::Miracle
+            | Ability::BallLightning
             | Ability::Storm
             | Ability::Knell
             | Ability::LastHour
@@ -201,7 +198,7 @@ impl Ability {
             Ability::ShieldWall => (15.0, 0.0, 15.0),
             Ability::Advance => (10.0, 13.0, 3.0),
             Ability::Miracle => (75.0, 26.0, 12.0),
-            Ability::BallLightning => (9.0, 30.0, 6.0),
+            Ability::BallLightning => (7.0, 30.0, 6.5),
             Ability::StaticField => (13.0, 0.0, 11.0),
             Ability::Flicker => (9.0, 16.0, 5.0),
             Ability::Storm => (48.0, 34.0, 12.0),
@@ -476,6 +473,8 @@ pub enum ZoneKind {
     LastHour,
     /// Makes drones.
     Hive,
+    /// A ball of lightning hovers over it.
+    Ball,
 }
 
 #[derive(Clone, Copy)]
@@ -611,7 +610,7 @@ impl World {
                         self.units[k].status.give(Status::Stoked, until);
                     }
                 }
-                self.effect(EffectKind::Stoke, p, 0.4, ability.radius(), team);
+                self.effect(EffectKind::Forge, p, 0.2, ability.radius(), team);
             }
             Ability::PistonDash => {
                 hero.add_heat(10.0);
@@ -651,7 +650,9 @@ impl World {
                 hero.anchor = 1.0;
                 self.units[i].orders.clear();
             }
-            Ability::BallLightning => self.throw_orb(i, direction),
+            Ability::BallLightning => {
+                self.throw_orb(i, p + offset.clamp_length_max(ability.range()));
+            }
             Ability::StaticField => self.static_field(i),
             Ability::Flicker => {
                 let to = p + offset.clamp_length_max(ability.range());
@@ -812,6 +813,12 @@ impl World {
         self.heading[i] = direction.to_angle();
 
         let (dash_radius, dash_damage) = (dash.radius, dash.damage);
+        // The trail of the dash, and the effect at its end.
+        let (trail, stop) = match hero.kind {
+            Kind::Paragon => (EffectKind::Stride, EffectKind::Stride),
+            Kind::Toll => (EffectKind::Drag, EffectKind::Knell),
+            _ => (EffectKind::Piston, EffectKind::Slag),
+        };
         let mut hit = std::mem::take(&mut dash.hit);
         for k in 0..self.units.len() {
             let offset = self.position[k] - self.position[i];
@@ -831,7 +838,11 @@ impl World {
             let throw = 26.0 / self.bodies[k].mass.sqrt();
             self.knock[k] += (side + direction * 0.4).normalize() * throw.min(24.0);
         }
-        self.effect(EffectKind::Ember, self.position[i], 0.6, 1.5, body.team);
+        if finished {
+            self.effect(stop, self.position[i], 0.3, dash_radius * 1.2, body.team);
+        } else {
+            self.effect(trail, self.position[i], 0.3, 1.5, body.team);
+        }
         if finished {
             self.players[body.owner as usize].hero.dash = None;
             let (p, heading) = (self.position[i], self.heading[i]);
@@ -884,7 +895,7 @@ impl World {
                     .damage
                     .push((unit, SLAG_DAMAGE * power, Cause::ability(slag.owner, 0)));
             }
-            self.effect(EffectKind::Ember, b, 1.2, 0.8, team);
+            self.effect(EffectKind::Piston, b, 1.0, 0.9, team);
             let solid = self.is_solid(slag.shot.position);
             if heavy.is_none() && !solid && slag.way_left > 0.0 {
                 return true;
@@ -900,7 +911,7 @@ impl World {
             self.players[slag.owner as usize]
                 .hero
                 .add_heat((hits as f32 * 4.0).min(20.0));
-            self.effect(EffectKind::Explosion, at, 0.6, SLAG_BURST * 0.8, team);
+            self.effect(EffectKind::Slag, at, 0.3, SLAG_BURST, team);
             self.zones.push(Zone {
                 kind: ZoneKind::Lava,
                 position: at,
@@ -962,11 +973,12 @@ impl World {
                 ZoneKind::Storm => self.storm(zone),
                 ZoneKind::LastHour => new.extend(self.last_hour(zone)),
                 ZoneKind::Hive => self.run_hive(zone),
+                ZoneKind::Ball => self.shock(zone),
                 _ => {}
             }
             if matches!(
                 zone.kind,
-                ZoneKind::Storm | ZoneKind::LastHour | ZoneKind::Hive
+                ZoneKind::Storm | ZoneKind::LastHour | ZoneKind::Hive | ZoneKind::Ball
             ) {
                 return zone.age < zone.duration;
             }
@@ -981,7 +993,12 @@ impl World {
             } else if zone.age >= zone.duration && zone.kind == ZoneKind::Falling {
                 self.blast(zone.position, zone.radius, zone.damage, zone.cause(), 9.0);
                 let (at, team) = (zone.position, zone.team);
-                self.effect(EffectKind::Crash, at, 0.2, zone.radius, team);
+                let kind = match self.players[zone.owner as usize].hero.kind {
+                    Kind::Toll => EffectKind::Knell,
+                    Kind::Brood => EffectKind::Dive,
+                    _ => EffectKind::Avalanche,
+                };
+                self.effect(kind, at, 0.2, zone.radius, team);
             } else if zone.age >= zone.duration {
                 let hits = self.blast(zone.position, zone.radius, zone.damage, zone.cause(), 7.0);
                 self.players[zone.owner as usize]

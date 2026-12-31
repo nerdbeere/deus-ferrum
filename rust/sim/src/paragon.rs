@@ -160,14 +160,14 @@ impl World {
         let radius = Ability::ShieldWall.radius();
         let seconds = WALL_SECONDS * self.ability_power(self.bodies[i].owner as usize, 1);
         self.bless(p, radius, team, Status::Walled, seconds);
-        self.effect(EffectKind::Repair, p, 0.4, radius, team);
+        self.effect(EffectKind::Wall, p, 0.2, radius, team);
     }
 
     pub(crate) fn hasten(&mut self, i: usize) {
         let (p, team) = (self.position[i], self.bodies[i].team);
         let seconds = HASTE_SECONDS * self.ability_power(self.bodies[i].owner as usize, 2);
         self.bless(p, AURA, team, Status::Hastened, seconds);
-        self.effect(EffectKind::Stoke, p, 0.4, AURA, team);
+        self.effect(EffectKind::Advance, p, 0.2, AURA, team);
     }
 
     /// Bring back those of its team who fell here. Their wrecks are used up.
@@ -203,7 +203,7 @@ impl World {
             }
         }
         self.wrecks.retain(|wreck| wreck.metal > 0.0);
-        self.effect(EffectKind::Stoke, at, 0.4, zone.radius, team);
+        self.effect(EffectKind::Miracle, at, 0.2, zone.radius, team);
     }
 
     /// Where a miracle would bring back the most, and how many.
@@ -229,7 +229,7 @@ impl World {
         let k = self.slot(id);
         self.units[k].health *= RAISED_HEALTH;
         let (p, team) = (self.position[k], self.bodies[k].team);
-        self.effect(EffectKind::Repair, p, 0.4, 1.6, team);
+        self.effect(EffectKind::Raise, p, 0.2, 1.6, team);
         self.raised.push(id);
     }
 }

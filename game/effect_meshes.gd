@@ -3,6 +3,9 @@ class_name EffectMeshes
 
 const SHARDS := 12
 const PUFFS := 4
+## Parts of the mesh for abilities.
+const PIECES := 24
+const DUST := 6
 
 
 ## Pointed at both ends, along X, 2 m long and wide.
@@ -39,6 +42,23 @@ static func burst() -> ArrayMesh:
 		var angle := TAU * i / PUFFS + random.randf()
 		tool.set_normal(Vector3(cos(angle), 0.3, sin(angle)))
 		tool.set_uv(Vector2(random.randf(), 0.5))
+		_octahedron(tool)
+	return tool.commit()
+
+
+## The pieces, the dust and the flash of an ability. `spell.gdshader` moves them.
+static func spell() -> ArrayMesh:
+	var random := RandomNumberGenerator.new()
+	random.seed = 11
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in PIECES + DUST + 1:
+		var part := 0.0 if i < PIECES else (0.5 if i < PIECES + DUST else 1.0)
+		# Golden angle: any part of them is spread evenly.
+		var angle := i * 2.39996 + random.randf() * 0.3
+		tool.set_normal(Vector3(cos(angle), random.randf(), sin(angle)))
+		tool.set_uv(Vector2((fmod(i * 0.618, 1.0) + random.randf() * 0.1) / 1.1, part))
+		tool.set_uv2(Vector2(float(i) / PIECES if i < PIECES else random.randf(), random.randf()))
 		_octahedron(tool)
 	return tool.commit()
 

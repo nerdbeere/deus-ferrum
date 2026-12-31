@@ -4,6 +4,24 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Ein Knopf für Mehrspieler:** wähle oben „Online“ oder „LAN“, dann erstelle ein Spiel oder tritt einem bei. In der Lobby kann der Host zwischen Online und LAN wechseln. Karte, Bots und Kommandanten bleiben gleich.
+- **Alle Fähigkeiten sehen neu aus:** jeder Kommandant hat eigene Farben und Formen. Du siehst den Bereich jeder Fähigkeit und ob sie Verbündeten hilft oder Feinden schadet.
+- **Ein größerer Mauszeiger:** er hat hellere Farben und einen dunklen Rand. Du kannst seine Größe in den Einstellungen unter „Anzeige“ ändern.
+
+### Geändert
+
+- **Tempest, Kugelblitz (Q):** der Kugelblitz fliegt zum Mauszeiger und bleibt dort 3 Sekunden. Er trifft alle Feinde in seinem Bereich.
+- **Mehr Metall macht die Wellen stärker:**
+  - Jede Stufe eines Werks macht alle Einheiten deiner Wellen 4 % stärker gegen andere Einheiten.
+  - Metall für die Wellen bezahlt doppelt so viele Einheiten.
+  - Die nächste Stufe eines Werks ist billiger als bisher.
+  - Das Team mit weniger Metall bekommt einen kleineren Bonus: höchstens 25 % statt 80 %.
+  - Oben am Bildschirm steht, wie viele Einheiten dein Metall in die nächste Welle bringt.
+- **Ohne Metall wachsen die Wellen langsamer.**
+- **Neue Balance:** Kiln und Toll sind stärker, Barrow ist schwächer.
+
 ## 0.8.0 (31. Dezember 2026)
 
 ### Neu

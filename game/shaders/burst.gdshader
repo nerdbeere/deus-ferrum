@@ -46,7 +46,7 @@ void vertex() {
 		VERTEX.xz = rotate45(VERTEX.xz);
 		VERTEX *= vec3(ragged, 1.3 * rise, ragged) * (1.0 - s * s);
 		VERTEX.y = max(VERTEX.y, -0.1);
-		color = mix(vec3(3.0, 1.5, 0.4), vec3(1.6, 0.35, 0.03), s);
+		color = mix(vec3(2.3, 0.95, 0.18), vec3(1.5, 0.32, 0.03), s);
 	} else if (UV.y > 0.75) {
 		// The flash is over early.
 		float s = t / (is_small ? 1.0 : (is_crash ? 0.16 : 0.28));
@@ -89,6 +89,10 @@ void vertex() {
 		vec3 hot = mix(vec3(2.4, 1.3, 0.4), vec3(1.0, 0.2, 0.03), t);
 		vec3 debris = UV.x > 0.5 ? team_colors[int(COLOR.b + 0.5)] : vec3(0.05);
 		color = is_death ? mix(hot, debris, smoothstep(0.05, 0.4, t)) : hot;
+		if (is_eruption) {
+			hot = mix(vec3(2.0, 0.7, 0.1), vec3(0.8, 0.15, 0.02), t);
+			color = hot;
+		}
 		if (is_crash) {
 			color = mix(hot, vec3(0.16, 0.15, 0.16) * (0.5 + UV.x), smoothstep(0.0, 0.3, t));
 		}

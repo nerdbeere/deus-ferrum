@@ -482,8 +482,8 @@ msgstr "Es gab nie einen Gott, nur den Sturm, den er halten sollte."
 msgid "Step between attacks. Every meter charges the next one."
 msgstr "Bewege dich zwischen den Angriffen. Jeder Meter lädt den nächsten auf."
 
-msgid "{Q} is slow: throw it so that it travels along the wave, not across it."
-msgstr "{Q} ist langsam. Wirf ihn der Länge nach durch die Welle."
+msgid "{Q} stays where it lands. Throw it where the enemy has to stand."
+msgstr "{Q} bleibt dort, wo er landet. Wirf ihn dorthin, wo der Feind stehen muss."
 
 msgid "{E} leaves a discharge where you were. Let them come close first."
 msgstr "{E} hinterlässt eine Entladung an deinem alten Ort. Lass die Feinde zuerst nahe kommen."
@@ -668,9 +668,6 @@ msgstr "Eingegraben: stärkere Angriffe und Totenglocke"
 
 msgid "Each within"
 msgstr "Jeder im Umkreis"
-
-msgid "Enemies at once"
-msgstr "Feinde gleichzeitig"
 
 msgid "Enemies move slower"
 msgstr "Feinde laufen langsamer"

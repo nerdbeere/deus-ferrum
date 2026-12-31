@@ -1,6 +1,6 @@
 class_name OnlinePage
 extends VBoxContainer
-## The matches on the internet server: join one of them or open a new one.
+## The games on the internet server: join one of them or open a new one.
 
 signal create(server: String, is_open: bool)
 signal join(server: String, code: String)
@@ -12,13 +12,14 @@ const PICTURE_SIZE := Vector2(74, 46)
 
 var session: Session
 
-var _play := Style.button("Play now", _play_now)
+var _create := Style.primary("Create online game", func() -> void: create.emit(address(), _public.button_pressed))
+var _public := CheckBox.new()
+var _public_hint := Style.label("", 15, Color(Style.BONE, 0.65))
+var _play := Style.button("Quick play", _play_now)
 var _hint := Style.label("", 15, Color(Style.BONE, 0.65))
-var _public := Style.button("New public match", func() -> void: create.emit(_address(), true))
-var _private := Style.button("New private match", func() -> void: create.emit(_address(), false))
 var _code := LineEdit.new()
 var _join := Style.button("Join", _join_code)
-var _list := VBoxContainer.new()
+var _list := GameList.new()
 var _light := Panel.new()
 var _status := Style.label("", 15, Color(Style.BONE, 0.65))
 var _server := LineEdit.new()
@@ -31,29 +32,26 @@ var _wait := 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(660, 0)
 	add_theme_constant_override("separation", 12)
 
 	var row := _row(14)
-	_play.custom_minimum_size = Vector2(190, 52)
-	_play.add_theme_font_size_override("font_size", 24)
-	_play.add_theme_color_override("font_color", Style.SOOT)
-	_play.add_theme_color_override("font_hover_color", Style.SOOT)
-	for state: String in ["normal", "hover", "pressed"]:
-		var fill := Style.EMBER if state == "normal" else Style.WHITE_HEAT
-		_play.add_theme_stylebox_override(state, Style.box(fill, Style.WHITE_HEAT, 1, 2))
-	row.add_child(_play)
-	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(_hint)
+	row.add_child(_create)
+	var openness := VBoxContainer.new()
+	openness.add_theme_constant_override("separation", 0)
+	openness.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(openness)
+	_public.text = "Public game"
+	_public.toggled.connect(_show_openness)
+	openness.add_child(_public)
+	openness.add_child(_public_hint)
+	_show_openness(false)
 
 	row = _row(8)
-	_public.tooltip_text = "Everybody finds it in the list below."
-	row.add_child(_public)
-	_private.tooltip_text = "Only friends who have the code get in."
-	row.add_child(_private)
-	row.add_child(_space())
+	_play.custom_minimum_size = Vector2(110, 0)
+	row.add_child(_play)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(_hint)
 	row.add_child(Style.label("Code from a friend", 15, Color(Style.BONE, 0.65)))
 	_code.placeholder_text = "ABCDE"
 	# Somebody may paste it with spaces.
@@ -63,21 +61,15 @@ func _ready() -> void:
 	row.add_child(_code)
 	row.add_child(_join)
 
-	add_child(Style.heading("Public matches"))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 270)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 6)
-	scroll.add_child(_list)
+	add_child(Style.heading("Public games"))
+	add_child(_list)
 
 	row = _row(8)
 	_light.custom_minimum_size = Vector2(9, 9)
 	_light.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_light)
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_status)
-	row.add_child(_space())
 	_server.text = Settings.read("online/own_server")
 	_server.placeholder_text = "Address"
 	_server.custom_minimum_size = Vector2(190, 0)
@@ -106,23 +98,28 @@ func _process(delta: float) -> void:
 		_update()
 
 
-func _address() -> String:
+## The server that the player wants to use.
+func address() -> String:
 	var own := _server.text.strip_edges()
 	return own if own != "" else SERVER
 
 
+func _show_openness(is_public: bool) -> void:
+	_public_hint.text = "All players see the game in the list." if is_public else "Only friends with the code can join."
+
+
 func _join_code() -> void:
 	if _code.text.strip_edges() != "":
-		join.emit(_address(), _code.text)
+		join.emit(address(), _code.text)
 
 
-## Wherever most people wait, or else a new match where others can join.
+## Wherever most people wait, or else a new game where others can join.
 func _play_now() -> void:
 	for room: Dictionary in _rooms:
 		if _can_join(room):
-			join.emit(_address(), room.code)
+			join.emit(address(), room.code)
 			return
-	create.emit(_address(), true)
+	create.emit(address(), true)
 
 
 ## The server puts those with most people first.
@@ -131,10 +128,10 @@ static func _can_join(room: Dictionary) -> bool:
 
 
 func _update() -> void:
-	var answer := session.rooms(_address())
+	var answer := session.rooms(address())
 	_rooms = answer.rooms
 	var is_busy := session.phase() == Session.CONNECTING
-	for button: Button in [_play, _public, _private]:
+	for button: Button in [_play, _create]:
 		button.disabled = is_busy or not answer.is_known
 	_join.disabled = is_busy
 
@@ -150,10 +147,7 @@ func _update() -> void:
 	_light.add_theme_stylebox_override("panel", Style.box(color, Color.TRANSPARENT, 0, 5))
 
 	var joinable := _rooms.filter(_can_join)
-	if joinable.is_empty():
-		_hint.text = "Opens a public match that others can join. Add bots if you do not want to wait."
-	else:
-		_hint.text = tr("Joins the match of %s.") % joinable[0].host
+	_hint.text = "Opens a new public game." if joinable.is_empty() else tr("Joins the game of %s.") % joinable[0].host
 
 	# Rebuilding the list in the middle of a click would swallow it.
 	var pictures := MatchOptions.pictures().size()
@@ -161,78 +155,39 @@ func _update() -> void:
 	if wanted == _shown or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return
 	_shown = wanted
-	for child in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
+	_list.clear()
 	for room: Dictionary in _rooms:
-		_list.add_child(_entry(room, is_busy))
-	if _rooms.is_empty():
-		var text := "No public matches right now. Open one, and others will find it here."
-		if answer.error != "":
-			text = Language.from_server(answer.error)
-		elif not answer.is_known:
-			text = "Asking the server ..."
-		var label := Style.label(text, 17, Color(Style.BONE, 0.6))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size = Vector2(0, 250)
-		_list.add_child(label)
+		_add_room(room, is_busy)
+	if answer.error != "":
+		_list.say(tr(Language.from_server(answer.error)) + "\n" + tr("LAN games work without the internet."))
+	elif not answer.is_known:
+		_list.say("Wait for the server ...")
+	elif _rooms.is_empty():
+		_list.say("There are no public games now. If you create one, other players see it here.")
 
 
-func _entry(room: Dictionary, is_busy: bool) -> Control:
-	var panel := PanelContainer.new()
-	var box := Style.box(Color(Style.IRON, 0.55), Color(Style.BRASS, 0.35), 1, 6)
-	box.corner_detail = 1
-	box.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	panel.add_child(row)
-
+func _add_room(room: Dictionary, is_busy: bool) -> void:
 	var picture := TextureRect.new()
 	picture.custom_minimum_size = PICTURE_SIZE
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if room.map < MatchOptions.pictures().size():
 		picture.texture = MatchOptions.pictures()[room.map]
-	row.add_child(picture)
-
-	var about := VBoxContainer.new()
-	about.add_theme_constant_override("separation", 0)
-	about.alignment = BoxContainer.ALIGNMENT_CENTER
-	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(about)
-	about.add_child(Style.name(room.host, 20))
-	about.add_child(Style.label(session.map_names()[room.map], 15, Color(Style.BONE, 0.6)))
-
-	var people := VBoxContainer.new()
-	people.add_theme_constant_override("separation", 0)
-	people.alignment = BoxContainer.ALIGNMENT_CENTER
+	var bots := tr_n("and %d bot", "and %d bots", room.bots) % room.bots if room.bots > 0 else ""
+	var people := GameList.texts(Style.label(_people(room.people), 17), bots)
 	people.custom_minimum_size = Vector2(100, 0)
-	row.add_child(people)
-	people.add_child(Style.label(_people(room.people), 17))
-	if room.bots > 0:
-		people.add_child(Style.label(tr_n("and %d bot", "and %d bots", room.bots) % room.bots, 15, Color(Style.BONE, 0.6)))
 
-	var last: Control
+	var end: Control
 	if room.is_playing:
 		var minutes: String = tr("just started") if room.minutes == 0 else tr("for %d min") % room.minutes
-		last = Style.label(tr("Fighting") + "\n" + minutes, 15, Color(Style.BONE, 0.6))
+		end = Style.label(tr("Fighting") + "\n" + minutes, 15, Color(Style.BONE, 0.6))
 	elif room.is_full:
-		last = Style.label("Full", 17, Color(Style.BONE, 0.6))
+		end = Style.label("Full", 17, Color(Style.BONE, 0.6))
 	else:
-		var button := Style.button("Join", func() -> void: join.emit(_address(), room.code))
+		var button := Style.button("Join", func() -> void: join.emit(address(), room.code))
 		button.disabled = is_busy
-		last = button
-	last.custom_minimum_size = Vector2(96, 0)
-	last.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if last is Label:
-		last.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(last)
-	if room.is_playing:
-		panel.modulate.a = 0.7
-	return panel
+		end = button
+	_list.add_game([picture, GameList.host(room.host, session.map_names()[room.map]), people], end, room.is_playing)
 
 
 func _row(separation: int) -> HBoxContainer:
@@ -240,12 +195,6 @@ func _row(separation: int) -> HBoxContainer:
 	row.add_theme_constant_override("separation", separation)
 	add_child(row)
 	return row
-
-
-static func _space() -> Control:
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return space
 
 
 func _people(number: int) -> String:

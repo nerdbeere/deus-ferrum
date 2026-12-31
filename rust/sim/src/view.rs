@@ -231,6 +231,7 @@ pub struct ShotView {
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct BeamView {
+    pub look: Look,
     pub team: u8,
     pub from: Spot3,
     pub to: Spot3,
@@ -263,6 +264,8 @@ impl EffectView {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct ZoneView {
     pub kind: ZoneKind,
+    /// The commander that made it.
+    pub by: Kind,
     pub team: u8,
     pub position: Vec2,
     pub radius: f32,
@@ -539,6 +542,7 @@ impl Observer {
         update.beams = beams
             .filter(|beam| sees_high(beam.from) || sees_high(beam.to))
             .map(|beam| BeamView {
+                look: beam.look,
                 team: beam.team,
                 from: Spot3::new(beam.from),
                 to: Spot3::new(beam.to),
@@ -562,6 +566,7 @@ impl Observer {
             .filter(|zone| zone.team as usize == team || sees(zone.position))
             .map(|zone| ZoneView {
                 kind: zone.kind,
+                by: world.players[zone.owner as usize].hero.kind,
                 team: zone.team,
                 position: zone.position,
                 radius: zone.radius,

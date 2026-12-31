@@ -111,7 +111,7 @@ impl World {
         // Whoever stands with the bell stands firm.
         let power = self.ability_power(by as usize, 1);
         self.bless(p, radius, team, Status::Plated, COURAGE_SECONDS * power);
-        self.effect(EffectKind::Stoke, p, 0.4, radius, team);
+        self.effect(EffectKind::Peal, p, 0.2, radius, team);
     }
 
     /// One shell after the other comes down somewhere in the zone.

@@ -2,6 +2,7 @@
 //! cargo run --release -p hb-sim --example series -- <rounds> [commander]
 //!
 //! `-- <matches> teams` plays three against three instead.
+//! `-- <rounds> metal <share>` gives one of two equal commanders this much more metal.
 //!
 //! Every round starts a little differently, so more of them say more.
 
@@ -83,6 +84,89 @@ fn play(kinds: [Kind; 2], round: u32) -> Outcome {
     }
 }
 
+/// Two equal commanders, but one finds more wrecks. Returns whether that one wins, and the
+/// length of the match in ticks.
+fn play_rich(kind: Kind, round: u32, share: f32) -> (bool, u32) {
+    let rich = round as usize % 2;
+    let seats = [0, 1].map(|team| Seat {
+        team,
+        commander: kind,
+        is_bot: true,
+    });
+    let mut game = Match::new(Setup {
+        mode: Mode::Lanes,
+        map: MapId::OneLane,
+        fog: true,
+        rules: Default::default(),
+        seats: seats.to_vec(),
+    });
+    // Bots replace the first order at once. Units in the way change all that follows.
+    for player in 0..2u8 {
+        let base = game.world.map().base(player as usize);
+        for k in 0..1 + round / 2 % 6 {
+            let angle = (round * 7 + k * 3 + player as u32) as f32;
+            let at = base + Vec2::from_angle(angle) * (4.0 + k as f32);
+            game.world.spawn(Kind::Bot, player, at);
+        }
+    }
+    let (mut found, mut given) = (0.0, 0.0);
+    while game.winner().is_none() && game.world.tick() < 35 * 60 * 30 {
+        game.step();
+        if game.world.tick().is_multiple_of(150)
+            && let Some(id) = game.world.commander(rich)
+        {
+            // Without the metal that was only a gift.
+            found = (PlayerView::new(&game.world, rich).reclaimed - given).max(found);
+            let gift = found * share - given;
+            if gift > 0.0 {
+                let at = game.world.position(id);
+                game.world.add_wreck(at, gift, 20.0);
+                given += gift;
+            }
+        }
+    }
+    (game.winner() == Some(rich as u8), game.world.tick())
+}
+
+/// How much does metal decide?
+fn compare_metal(rounds: u32, share: f32) {
+    let kinds = Kind::COMMANDERS;
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::new());
+    let count = rounds as usize * kinds.len();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                loop {
+                    let k = next.fetch_add(1, Ordering::Relaxed);
+                    if k >= count {
+                        return;
+                    }
+                    let (kind, round) = (kinds[k % kinds.len()], (k / kinds.len()) as u32);
+                    let result = play_rich(kind, round, share);
+                    results.lock().unwrap().push(result);
+                }
+            });
+        }
+    });
+    let results = results.into_inner().unwrap();
+    let wins = results.iter().filter(|(won, _)| *won).count();
+    let ticks: f32 = results.iter().map(|(_, ticks)| *ticks as f32).sum();
+    // Equal lengths show that rounds repeat the same match.
+    let mut lengths: Vec<u32> = results.iter().map(|(_, ticks)| *ticks).collect();
+    lengths.sort_unstable();
+    lengths.dedup();
+    println!(
+        "{:.0}% more metal wins {wins} of {count}, {:.0}%, exact to {:.0}. {} different matches, {:.1} minutes",
+        share * 100.0,
+        wins as f32 * 100.0 / count as f32,
+        196.0 * (0.25 / count as f32).sqrt(),
+        lengths.len(),
+        ticks * DT / 60.0 / count as f32
+    );
+}
+
 /// Three against three with mixed teams: who helps a team most?
 fn play_teams(count: u32) {
     let kinds = Kind::COMMANDERS;
@@ -150,6 +234,10 @@ fn main() {
     if std::env::args().nth(2).as_deref() == Some("teams") {
         let count = std::env::args().nth(1).and_then(|n| n.parse().ok());
         return play_teams(count.unwrap_or(40));
+    }
+    if std::env::args().nth(2).as_deref() == Some("metal") {
+        let number = |n| std::env::args().nth(n).and_then(|n| n.parse::<f32>().ok());
+        return compare_metal(number(1).unwrap_or(6.0) as u32, number(3).unwrap_or(0.5));
     }
     let kinds = Kind::COMMANDERS;
     let pairs = kinds

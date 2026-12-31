@@ -5,7 +5,7 @@
 
 use crate::catalog::{Fact, Facts};
 use crate::combat::{Beam, EffectKind, Look, Projectile, STOKED_FIRE, ground_plane};
-use crate::hero::{Ability, Hero, Zone};
+use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::{Cause, withstands_abilities};
 use crate::status::{SLOWED_SPEED, STOKED_SPEED, Status};
@@ -21,11 +21,15 @@ const JUMP_SHARE: f32 = 0.75;
 /// Extra damage to a lone enemy for every jump that finds nobody else.
 const GROUNDED_SHARE: f32 = 0.18;
 
-const ORB_SPEED: f32 = 11.0;
-const ORB_DAMAGE: f32 = 135.0;
+const ORB_SPEED: f32 = 30.0;
+/// How long the ball stays where it was thrown.
+const ORB_SECONDS: f32 = 3.0;
+/// Of every shock, to everyone around it.
+const ORB_DAMAGE: f32 = 50.0;
 /// In ticks.
-const ORB_INTERVAL: u32 = 6;
-const ORB_TARGETS: usize = 7;
+const ORB_INTERVAL: u32 = 9;
+/// Arcs that are seen with every shock.
+const ORB_ARCS: usize = 7;
 
 const FIELD_DAMAGE: f32 = 300.0;
 const FIELD_SECONDS: f32 = 3.0;
@@ -56,7 +60,7 @@ pub(crate) const FACTS: Facts = [
     &[
         Fact::new("Damage of each strike", ORB_DAMAGE, "").grows(),
         Fact::new("Strikes every", ORB_INTERVAL as f32 * DT, "s"),
-        Fact::new("Enemies at once", ORB_TARGETS as f32, ""),
+        Fact::new("Lasts", ORB_SECONDS, "s"),
         Fact::new("Flies at", ORB_SPEED, "m/s"),
     ],
     &[
@@ -82,7 +86,7 @@ pub(crate) const FACTS: Facts = [
     ],
 ];
 
-/// The slow ball of lightning of `BallLightning`.
+/// The ball of `BallLightning` on its way. Where it lands, it becomes a `ZoneKind::Ball`.
 pub(crate) struct Orb {
     pub shot: Projectile,
     owner: u8,
@@ -155,52 +159,91 @@ impl World {
         self.combat.beams.push(Beam {
             from,
             to,
+            look: Look::Spark,
             team,
             width,
             age: 0,
         });
-        self.effect(EffectKind::Impact, self.position[k], 1.0, 0.7, team);
+        self.effect(EffectKind::Spark, self.position[k], 1.0, 1.2, team);
     }
 
-    pub(crate) fn throw_orb(&mut self, i: usize, direction: Vec2) {
-        let p = self.position[i] + direction * 2.0;
+    pub(crate) fn throw_orb(&mut self, i: usize, to: Vec2) {
+        let way = to - self.position[i];
+        let direction = way.normalize_or(Vec2::from_angle(self.heading[i]));
+        let p = self.position[i];
         let start = Vec3::new(p.x, self.level[i] + 2.4, p.y);
         let velocity = Vec3::new(direction.x, 0.0, direction.y) * ORB_SPEED;
         self.orbs.push(Orb {
             shot: Projectile::plain(start, velocity, Look::Orb, self.bodies[i].team),
             owner: self.bodies[i].owner,
-            way_left: Ability::BallLightning.range(),
+            way_left: way.length(),
         });
     }
 
     fn fly_orbs(&mut self) {
         let mut orbs = std::mem::take(&mut self.orbs);
         orbs.retain_mut(|orb| {
+            let step = (ORB_SPEED * DT).min(orb.way_left);
             orb.shot.previous = orb.shot.position;
-            orb.shot.position += orb.shot.velocity * DT;
-            orb.way_left -= ORB_SPEED * DT;
-            if self.tick.is_multiple_of(ORB_INTERVAL) {
-                let p = ground_plane(orb.shot.position);
-                let (radius, team) = (Ability::BallLightning.radius(), orb.shot.team);
-                let mut near: Vec<(f32, u32)> = self
-                    .combat
-                    .near_line(p, p, radius)
-                    .filter(|near| near.team != team)
-                    .map(|near| (near.position.distance(p) - near.radius, near.unit))
-                    .filter(|(distance, _)| *distance < radius)
-                    .collect();
-                near.sort_by(|a, b| a.0.total_cmp(&b.0));
-                let damage = ORB_DAMAGE * self.ability_power(orb.owner as usize, 0);
-                for &(_, unit) in near.iter().take(ORB_TARGETS) {
-                    self.combat
-                        .damage
-                        .push((unit, damage, Cause::ability(orb.owner, 0)));
-                    self.spark(orb.shot.position, unit as usize, team, 0.16);
-                }
+            orb.shot.position += orb.shot.velocity.normalize_or_zero() * step;
+            orb.way_left -= step;
+            let is_blocked = self.is_solid(orb.shot.position);
+            if orb.way_left > 0.0 && !is_blocked {
+                return true;
             }
-            orb.way_left > 0.0 && !self.is_solid(orb.shot.position)
+            let at = if is_blocked {
+                orb.shot.previous
+            } else {
+                orb.shot.position
+            };
+            self.zones.push(Zone {
+                kind: ZoneKind::Ball,
+                position: ground_plane(at),
+                radius: Ability::BallLightning.radius(),
+                team: orb.shot.team,
+                owner: orb.owner,
+                slot: 0,
+                victim: None,
+                age: 0.0,
+                duration: ORB_SECONDS,
+                damage: 0.0,
+            });
+            false
         });
         self.orbs = orbs;
+    }
+
+    /// The ball shocks everyone around it again and again.
+    pub(crate) fn shock(&mut self, zone: &Zone) {
+        if zone.age >= zone.duration {
+            self.effect(
+                EffectKind::Discharge,
+                zone.position,
+                0.2,
+                zone.radius,
+                zone.team,
+            );
+        }
+        let tick = (zone.age / DT).round() as u32;
+        if tick % ORB_INTERVAL != 1 {
+            return;
+        }
+        let (p, team) = (zone.position, zone.team);
+        let damage = ORB_DAMAGE * self.ability_power(zone.owner as usize, 0);
+        self.blast(p, zone.radius, damage, zone.cause(), 0.0);
+        let mut near: Vec<(f32, u32)> = self
+            .combat
+            .near_line(p, p, zone.radius)
+            .filter(|near| near.team != team)
+            .filter(|near| !withstands_abilities(self.bodies[near.unit as usize].kind))
+            .map(|near| (near.position.distance(p) - near.radius, near.unit))
+            .filter(|(distance, _)| *distance < zone.radius)
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let ball = Vec3::new(p.x, self.map.ground().height(p) + 2.4, p.y);
+        for &(_, unit) in near.iter().take(ORB_ARCS) {
+            self.spark(ball, unit as usize, team, 0.16);
+        }
     }
 
     pub(crate) fn static_field(&mut self, i: usize) {
@@ -221,7 +264,7 @@ impl World {
             Status::Stoked,
             FIELD_SHIELD_SECONDS * power,
         );
-        self.effect(EffectKind::Stoke, p, 0.4, radius, team);
+        self.effect(EffectKind::Static, p, 0.2, radius, team);
     }
 
     /// Be somewhere else at once, and leave a discharge behind.
@@ -231,14 +274,14 @@ impl World {
         let radius = Ability::Flicker.radius();
         let damage = FLICKER_DAMAGE * self.ability_power(player, 2);
         self.blast(from, radius, damage, Cause::ability(player as u8, 2), 6.0);
-        self.effect(EffectKind::Explosion, from, 1.0, radius * 0.5, team);
+        self.effect(EffectKind::Discharge, from, 0.2, radius, team);
         self.position[i] = to;
         self.previous[i] = to;
         self.velocity[i] = Vec2::ZERO;
         self.units[i].orders.clear();
         let heading = self.heading[i];
         self.units[i].settle(to, heading);
-        self.effect(EffectKind::Explosion, to, 1.0, 1.6, team);
+        self.effect(EffectKind::Discharge, to, 0.2, 2.4, team);
         let hero = &mut self.players[player].hero;
         hero.plan = None;
         hero.current = (hero.current + FLICKER_CHARGE).min(1.0);
@@ -281,6 +324,7 @@ impl World {
             self.combat.beams.push(Beam {
                 from: sky(p),
                 to,
+                look: Look::Spark,
                 team,
                 width: 0.4,
                 age: 0,

@@ -32,9 +32,9 @@ const TIPS := {
 	GameSim.TURRET: "Turret\nDefends the area around it.",
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
-	GameSim.BOT_WORKS: "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave.",
-	GameSim.TANK_WORKS: "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third.",
-	GameSim.AIR_WORKS: "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.",
+	GameSim.BOT_WORKS: "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave.\nIt also makes all units of your waves 4% stronger.",
+	GameSim.TANK_WORKS: "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third.\nIt also makes all units of your waves 4% stronger.",
+	GameSim.AIR_WORKS: "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.\nIt also makes all units of your waves 4% stronger.",
 }
 ## What the next level of a building brings.
 const UPGRADES := {
@@ -42,9 +42,9 @@ const UPGRADES := {
 	GameSim.TURRET: "40% more damage",
 	GameSim.RADAR_TOWER: "Reaches 30% further",
 	GameSim.REPAIR_PAD: "Repairs 50% faster",
-	GameSim.BOT_WORKS: "6 more bots and an anti-armor\nin every wave",
-	GameSim.TANK_WORKS: "2 more tanks in every wave",
-	GameSim.AIR_WORKS: "3 more wasps in every wave",
+	GameSim.BOT_WORKS: "6 more bots and an anti-armor in every\nwave, and all units 4% stronger",
+	GameSim.TANK_WORKS: "2 more tanks in every wave,\nand all units 4% stronger",
+	GameSim.AIR_WORKS: "3 more wasps in every wave,\nand all units 4% stronger",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -272,7 +272,7 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	@warning_ignore("integer_division")
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	if sim.next_wave() >= 0.0:
-		_wave.text = tr("Next wave in %d s    Metal for waves %d") % [ceili(sim.next_wave()), sim.bank()]
+		_wave.text = tr("Next wave in %d s    Your metal adds %d units") % [ceili(sim.next_wave()), sim.reinforcements()]
 	if _bank:
 		_update_bank(sim)
 	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())

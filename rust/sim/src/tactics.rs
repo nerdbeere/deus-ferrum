@@ -174,6 +174,7 @@ impl World {
                     | ZoneKind::Falling
                     | ZoneKind::Storm
                     | ZoneKind::LastHour
+                    | ZoneKind::Ball
                     | ZoneKind::Lava
             );
             let out = zone.radius + radius + 0.8;
@@ -353,7 +354,7 @@ impl World {
                 }
             }
             Kind::Tempest => {
-                self.cast_at_best(scene, Ability::BallLightning, 1.0 / 20.0, 3.0);
+                self.cast_at_best(scene, Ability::BallLightning, 0.6, 3.0);
                 self.cast_at_best(scene, Ability::Storm, 0.5, big - 2.0);
                 let reach = Ability::StaticField.radius();
                 let lane = self.allies_around(scene, reach);

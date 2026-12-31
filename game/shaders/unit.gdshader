@@ -179,7 +179,9 @@ void fragment() {
 		}
 	}
 	ALBEDO = albedo;
-	EMISSION = glow + vec3(0.25, 0.5, 0.75) * cloaked + tint;
+	// The tint is on the outline, because it must not hide the color of the team.
+	float outline = 1.0 - abs(dot(NORMAL, VIEW));
+	EMISSION = glow + vec3(0.25, 0.5, 0.75) * cloaked + tint * (0.12 + 0.8 * outline * outline);
 	if (molten > 0.5) {
 		// Slabs of crust drift on the melt.
 		vec2 p = local.xz * 3.2 + vec2(TIME * 0.25, -TIME * 0.18);

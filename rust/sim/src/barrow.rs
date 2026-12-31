@@ -130,7 +130,7 @@ impl World {
         self.heal(i, (DEVOUR_REPAIR + REPAIR_PER_METAL * metal) * power);
         let (radius, team) = (Ability::Devour.radius(), self.bodies[i].team);
         self.bless(p, radius, team, Status::Plated, PLATE_SECONDS * power);
-        self.effect(EffectKind::Repair, p, 0.4, radius, team);
+        self.effect(EffectKind::Devour, p, 0.4, radius, team);
     }
 
     pub(crate) fn update_barrows(&mut self) {
@@ -140,11 +140,12 @@ impl World {
             };
             let (p, team) = (self.position[i], self.bodies[i].team);
             if self.players[player].hero.stampede > 0.0 {
-                self.effect(EffectKind::Ember, p, 0.5, 1.2, team);
+                self.effect(EffectKind::Dust, p, 0.3, 1.6, team);
                 if self.tick.is_multiple_of(TRAMPLE_INTERVAL) {
                     let radius = Ability::Stampede.radius();
                     let damage = TRAMPLE_DAMAGE * self.ability_power(player, 2);
                     self.blast(p, radius, damage, Cause::ability(player as u8, 2), 4.0);
+                    self.effect(EffectKind::Trample, p, 0.2, radius, team);
                 }
             }
             if let Some(mut hook) = self.players[player].hero.hook.take()
@@ -154,6 +155,7 @@ impl World {
                 self.combat.beams.push(Beam {
                     from: Vec3::new(p.x, 0.0, p.y) + height,
                     to: hook.shot.position,
+                    look: Look::Hook,
                     team,
                     width: 0.16,
                     age: 1,
@@ -197,13 +199,7 @@ impl World {
                 .damage
                 .push((unit, HOOK_DAMAGE * power, Cause::ability(by, 0)));
             let k = unit as usize;
-            self.effect(
-                EffectKind::Impact,
-                self.position[k],
-                1.2,
-                0.8,
-                hook.shot.team,
-            );
+            self.effect(EffectKind::Bite, self.position[k], 1.2, 1.6, hook.shot.team);
             // Giants and buildings stay where they are.
             let is_movable = self.bodies[k].kind.is_mobile() && self.bodies[k].radius <= LARGE;
             hook.victim = Some(self.ids[k]);

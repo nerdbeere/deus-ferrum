@@ -8,7 +8,7 @@ const DECIMAL_SIGNS := { "de": "," }
 ## arrive in English, because an old game has to understand a new server.
 const FILLED_IN: Array[String] = [
 	"Could not host: %s",
-	"There is no computer called %s.",
+	"The game cannot find %s. Check the address and your connection.",
 	"No answer from %s (%s).",
 	"This needs version %s, you have %s. Restart the game to update it.",
 	"The server still has version %s, you have %s. Try again later.",

@@ -16,7 +16,11 @@ pub(crate) const TIER_REPAIR: f32 = 0.5;
 pub(crate) const TIER_SPEED: f32 = 0.35;
 /// Every level costs this much more. For works, those of the others count as well.
 const PRICE_GROWTH: f32 = 0.5;
-const WORKS_GROWTH: f32 = 0.7;
+const WORKS_GROWTH: f32 = 0.5;
+
+/// Every level of works makes all units of the waves this much stronger. More units also
+/// leave more wrecks for the enemy, but better ones do not.
+const STEEL: f32 = 0.04;
 
 /// Highest level of a building. Works start cold, at 0, and send as many crews.
 pub fn max_tier(kind: Kind) -> u8 {
@@ -86,6 +90,20 @@ impl World {
             }
         }
         levels
+    }
+
+    /// For each team, how much more damage its units do, and how much less they take.
+    /// Teammates share the work, so their levels count on average.
+    pub(crate) fn measure_steel(&self) -> [f32; 2] {
+        let (mut levels, mut works) = ([0.0; 2], [0.0; 2]);
+        for (body, unit) in self.bodies.iter().zip(&self.units) {
+            if body.kind.is_works() {
+                levels[body.team as usize] += unit.tier as f32;
+                works[body.team as usize] += 1.0;
+            }
+        }
+        // Every player has three.
+        [0, 1].map(|t| 1.0 + STEEL * levels[t] * WORKS.len() as f32 / f32::max(works[t], 1.0))
     }
 
     /// Metal for the next level of a building. `None` if there is none.

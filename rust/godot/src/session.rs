@@ -99,6 +99,8 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Session {
     link: Arc<Link>,
     server: Option<Server>,
+    /// Whether other people cannot reach the own server.
+    is_alone: bool,
     search: Option<Search>,
     rooms: Arc<Mutex<Browser>>,
     /// Changes with every new match.
@@ -145,6 +147,7 @@ impl Session {
             Ok(server) => {
                 self.join_address(Ok(server.address()), name.to_string(), Room::Any);
                 self.server = Some(server);
+                self.is_alone = !public;
             }
             Err(error) => lock(&self.link.state).error = format!("Could not host: {error}"),
         }
@@ -255,6 +258,17 @@ impl Session {
         self.link = Arc::default();
         self.game = None;
         self.server = None;
+        self.is_alone = false;
+    }
+
+    /// Leave, and continue with the match of `other`. After this, `other` is offline.
+    #[func]
+    fn take_over(&mut self, mut other: Gd<Session>) {
+        self.leave();
+        let mut other = other.bind_mut();
+        self.link = std::mem::take(&mut other.link);
+        self.server = other.server.take();
+        self.is_alone = std::mem::take(&mut other.is_alone);
     }
 
     /// The running match, or null. It is a new one for every match.
@@ -298,6 +312,7 @@ impl Session {
     }
 
     /// Empty while there is none, otherwise: mode, map, fog, is_host, can_start, slots.
+    /// `code` is empty except on the internet; `is_alone` means that nobody can join.
     #[func]
     fn lobby(&self) -> VarDictionary {
         let state = lock(&self.link.state);
@@ -327,6 +342,7 @@ impl Session {
             "repair_pads": lobby.rules.repair_pads,
             "is_host": lobby.host == state.me,
             "code": state.code.as_str(),
+            "is_alone": self.is_alone,
             "is_open": lobby.is_open,
             "can_start": has(0) && has(1),
             "slots": slots,
@@ -485,7 +501,9 @@ fn find(server: &str) -> Result<SocketAddr, String> {
     // The older kind of address works in more places.
     let best = found.iter().find(|address| address.is_ipv4());
     let best = best.or(found.first()).copied();
-    best.ok_or_else(|| format!("There is no computer called {server}."))
+    best.ok_or_else(|| {
+        format!("The game cannot find {server}. Check the address and your connection.")
+    })
 }
 
 /// How a connection ended.

@@ -138,11 +138,14 @@ pub enum Command {
 const WAVE_SECONDS: u32 = 20;
 /// Metal worth of units per lane in the first wave, and how much it grows each time.
 const WAVE_METAL: f32 = 70.0;
-const WAVE_GROWTH: f32 = 3.0;
+const WAVE_GROWTH: f32 = 2.0;
 /// Grows with the square of the number, so that long matches come to an end.
-const WAVE_ESCALATION: f32 = 0.12;
+const WAVE_ESCALATION: f32 = 0.08;
 /// Part of the reclaimed metal that is spent with every wave.
 const WAVE_SPENDING: f32 = 0.5;
+/// Units worth this much come for every metal that is spent. So collecting more than the
+/// enemy decides how strong the waves are, not only the time.
+const WAVE_WORTH: f32 = 2.0;
 /// Every so many waves a Colossus comes along, and with every wave on lanes where the enemy
 /// has no bastions any more.
 const GIANT_WAVE: u32 = 15;
@@ -159,6 +162,18 @@ const WAVE_MIX: [Kind; 7] = [
     Kind::Bot,
     Kind::AntiArmor,
 ];
+/// Metal worth of units that a bank adds to the next wave, over all lanes.
+fn reinforcements(bank: f32) -> f32 {
+    bank * WAVE_SPENDING * WAVE_WORTH
+}
+
+/// About how many units that is.
+pub fn reinforcement_units(bank: f32) -> usize {
+    let price = |kind: &Kind| kind.production().map_or(0.0, |cost| cost.metal);
+    let mix: f32 = WAVE_MIX.iter().map(price).sum();
+    (reinforcements(bank) / mix * WAVE_MIX.len() as f32) as usize
+}
+
 /// A guard of a Core stands again this long after its fall, until its team has lost all
 /// bastions on a lane. All other bastions are lost for good.
 const GUARD_SECONDS: u32 = 120;
@@ -371,6 +386,7 @@ impl Match {
         let tick = self.world.tick();
         let players = self.setup.seats.len();
         if tick.is_multiple_of(TICK_RATE) {
+            self.world.steel = self.world.measure_steel();
             self.world.is_broken = [0, 1].map(|team| {
                 self.lanes[team]
                     .iter()
@@ -469,8 +485,8 @@ impl Match {
             base
         };
         let bank = &mut self.world.teams[team].bank;
-        let extra = *bank * WAVE_SPENDING;
-        *bank -= extra;
+        let extra = reinforcements(*bank);
+        *bank -= *bank * WAVE_SPENDING;
 
         let crew_player = (self.setup.seats.len() + team) as u8;
         for (l, lane) in self.lanes[team].iter().enumerate() {

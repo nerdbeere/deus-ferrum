@@ -16,8 +16,6 @@ var _is_switching := false
 func _ready() -> void:
 	add_child(Sounds.new())
 	Settings.apply()
-	Input.set_custom_mouse_cursor(preload("res://game/ui/cursor.svg"), Input.CURSOR_ARROW, Vector2(2, 2))
-	Input.set_custom_mouse_cursor(preload("res://game/ui/cursor_attack.svg"), Input.CURSOR_CROSS, Vector2(16, 16))
 	_menu = Menu.new()
 	_menu.session = session
 	_menu.updater = _updater

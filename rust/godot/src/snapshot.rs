@@ -2,10 +2,10 @@
 
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
-use hb_sim::view::{Known, PlayerView, StatsView, UnitView};
+use hb_sim::view::{EffectView, Known, PlayerView, StatsView, UnitView};
 use hb_sim::{
     DT, EffectKind, Ground, Kind, Look, MAX_WARMTH, SLEEPER_RADIUS, SleeperView, UnitId,
-    VISION_CELL, climb, max_tier,
+    VISION_CELL, ZoneKind, climb, max_tier,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -31,11 +31,21 @@ pub const SCORCHES: usize = SHOTS + 6;
 pub const ZONES: usize = SHOTS + 7;
 pub const SHIELDS: usize = SHOTS + 8;
 pub const WRECKS: usize = SHOTS + 9;
-pub const BUFFERS: usize = SHOTS + 10;
+pub const SPELLS: usize = SHOTS + 10;
+pub const BUFFERS: usize = SHOTS + 11;
 
 const NOWHERE: u32 = u32::MAX;
 const MAX_SCORCHES: usize = 700;
 const SCORCH_SECONDS: f32 = 30.0;
+/// Marks of abilities on the ground.
+const MAX_MARKS: usize = 60;
+const MARK_SECONDS: f32 = 7.0;
+/// Kinds of areas on the ground, after the kinds of `ZoneKind`. See `zone.gdshader`.
+const REACH: f32 = 9.0;
+const SLEEPER: f32 = 10.0;
+const BALL_LIGHT: f32 = 31.0;
+const WAVES: f32 = 32.0;
+const MARKS: f32 = 256.0;
 
 /// The last picture in `icons.svg`; the others are in the order of `Kind`.
 const BLIP_ICON: f32 = 31.0;
@@ -135,6 +145,144 @@ struct Scorch {
     born: u32,
 }
 
+/// The mark of an ability on the ground.
+struct Mark {
+    saint: Kind,
+    place: Vec3,
+    size: f32,
+    seed: f32,
+    born: u32,
+}
+
+/// How the pieces of an ability move. See `spell.gdshader`.
+#[derive(Clone, Copy, PartialEq)]
+#[repr(u8)]
+enum Motion {
+    /// Damage: the pieces fly away from the center.
+    Burst,
+    /// Help: signs rise around the commander.
+    Bless,
+    /// Pieces behind a fast commander.
+    Trail,
+    /// A hit on one unit.
+    Hit,
+    /// The pieces fly to the center.
+    Inward,
+    /// An object falls. It lands at the end of the duration.
+    Fall,
+    /// The pieces stay in the area for the full duration.
+    Hover,
+    /// Shields rise at the edge.
+    Wall,
+    /// The pieces fly around the edge.
+    Storm,
+}
+
+/// The commander of an ability, and how its pieces move.
+fn spell(kind: EffectKind) -> Option<(Kind, Motion)> {
+    Some(match kind {
+        EffectKind::Slag | EffectKind::Eruption => (Kind::Kiln, Motion::Burst),
+        EffectKind::Forge => (Kind::Kiln, Motion::Bless),
+        EffectKind::Piston => (Kind::Kiln, Motion::Trail),
+        EffectKind::Bite => (Kind::Barrow, Motion::Hit),
+        EffectKind::Devour => (Kind::Barrow, Motion::Inward),
+        EffectKind::Dust => (Kind::Barrow, Motion::Trail),
+        EffectKind::Trample | EffectKind::Avalanche => (Kind::Barrow, Motion::Burst),
+        EffectKind::Pierce => (Kind::Shrike, Motion::Hit),
+        EffectKind::Hunt => (Kind::Shrike, Motion::Bless),
+        EffectKind::Pounce | EffectKind::Verdict => (Kind::Shrike, Motion::Burst),
+        EffectKind::Brand => (Kind::Paragon, Motion::Hit),
+        EffectKind::Wall => (Kind::Paragon, Motion::Wall),
+        EffectKind::Advance | EffectKind::Miracle => (Kind::Paragon, Motion::Bless),
+        EffectKind::Stride => (Kind::Paragon, Motion::Trail),
+        EffectKind::Spark => (Kind::Tempest, Motion::Hit),
+        EffectKind::Static | EffectKind::Discharge => (Kind::Tempest, Motion::Burst),
+        EffectKind::Knell | EffectKind::Peal => (Kind::Toll, Motion::Burst),
+        EffectKind::Drag => (Kind::Toll, Motion::Trail),
+        EffectKind::Swarm => (Kind::Brood, Motion::Inward),
+        EffectKind::Dive | EffectKind::Skitter => (Kind::Brood, Motion::Burst),
+        EffectKind::Hatch => (Kind::Brood, Motion::Hit),
+        EffectKind::Clutch => (Kind::Brood, Motion::Bless),
+        _ => return None,
+    })
+}
+
+/// Whether the ability helps all allies in its radius.
+fn helps(kind: EffectKind) -> bool {
+    matches!(
+        kind,
+        EffectKind::Forge
+            | EffectKind::Devour
+            | EffectKind::Hunt
+            | EffectKind::Wall
+            | EffectKind::Advance
+            | EffectKind::Static
+            | EffectKind::Peal
+            | EffectKind::Clutch
+    )
+}
+
+/// The kind of noise of an ability, and the factor for its size.
+fn noise(kind: EffectKind) -> (EffectKind, f32) {
+    match kind {
+        EffectKind::Slag => (EffectKind::Explosion, 0.8),
+        EffectKind::Verdict | EffectKind::Discharge => (EffectKind::Explosion, 0.5),
+        EffectKind::Avalanche | EffectKind::Dive => (EffectKind::Crash, 1.0),
+        EffectKind::Pounce | EffectKind::Skitter | EffectKind::Knell => (EffectKind::Crash, 0.7),
+        EffectKind::Forge
+        | EffectKind::Hunt
+        | EffectKind::Advance
+        | EffectKind::Miracle
+        | EffectKind::Static
+        | EffectKind::Peal
+        | EffectKind::Swarm => (EffectKind::Stoke, 1.0),
+        _ => (kind, 1.0),
+    }
+}
+
+/// Number of a commander in `spells.gdshaderinc`.
+fn saint_index(saint: Kind) -> f32 {
+    match saint {
+        Kind::Barrow => 1.0,
+        Kind::Shrike => 2.0,
+        Kind::Paragon => 3.0,
+        Kind::Tempest => 4.0,
+        Kind::Toll => 5.0,
+        Kind::Brood => 6.0,
+        _ => 0.0,
+    }
+}
+
+/// The colors of `spells.gdshaderinc`, brighter for thin lines.
+fn saint_glow(saint: Kind) -> Vec3 {
+    match saint {
+        Kind::Barrow => Vec3::new(1.1, 0.8, 0.48),
+        Kind::Shrike => Vec3::new(1.7, 0.08, 0.12),
+        Kind::Paragon => Vec3::new(1.7, 1.2, 0.4),
+        Kind::Tempest => Vec3::new(0.4, 0.8, 2.3),
+        Kind::Toll => Vec3::new(0.9, 1.1, 1.35),
+        Kind::Brood => Vec3::new(1.6, 0.85, 0.07),
+        _ => FIRE,
+    }
+}
+
+fn spell_code(saint: Kind, motion: Motion) -> f32 {
+    motion as u8 as f32 * 16.0 + saint_index(saint)
+}
+
+fn seed(at: Vec3) -> f32 {
+    (at.x * 12.99 + at.z * 78.23).fract().abs()
+}
+
+/// A random number from -1 to 1 for each input.
+fn jitter(number: u32) -> f32 {
+    let mut n = number.wrapping_mul(0x9E37_79B1);
+    n ^= n >> 15;
+    n = n.wrapping_mul(0x85EB_CA77);
+    n ^= n >> 13;
+    n as f32 / u32::MAX as f32 * 2.0 - 1.0
+}
+
 /// Animation state that only matters for looks.
 #[derive(Clone, Copy)]
 struct Look3d {
@@ -165,6 +313,7 @@ pub struct SnapshotMaker {
     sight: Vec<f32>,
     radar: Vec<f32>,
     scorches: VecDeque<Scorch>,
+    marks: VecDeque<Mark>,
 }
 
 /// Half a step in meters. The unit meshes use the same values.
@@ -228,11 +377,20 @@ fn push(
 const FIRE: Vec3 = Vec3::new(1.7, 0.55, 0.08);
 /// Scrap in flight, still warm.
 const STEEL: Vec3 = Vec3::new(0.95, 0.72, 0.5);
-/// Marks a puff from Kiln's chimneys, after the kinds of `EffectKind`.
+/// Smoke from the chimneys of Kiln. This number is free in `burst.gdshader`.
 const SMOKE: f32 = 9.0;
+/// Height of a ball of lightning above the ground.
+const BALL_HEIGHT: f32 = 2.4;
+/// Lightning changes its line after this number of ticks.
+const FLICKER: u32 = 2;
 
 fn uniform(scale: f32) -> [Vec3; 3] {
     [Vec3::X * scale, Vec3::Y * scale, Vec3::Z * scale]
+}
+
+/// Axes of an area on the ground.
+fn flat(radius: f32) -> [Vec3; 3] {
+    [Vec3::X * radius, Vec3::Y, Vec3::Z * radius]
 }
 
 /// Axes of something long and thin that points along `direction`.
@@ -256,6 +414,7 @@ impl SnapshotMaker {
             sight: vec![0.0; cells],
             radar: vec![0.0; cells],
             scorches: VecDeque::new(),
+            marks: VecDeque::new(),
         }
     }
 
@@ -317,10 +476,12 @@ impl SnapshotMaker {
         icons.append(&mut big_icons);
         buffers[ICONS] = icons;
 
-        shots(known, self.team, &mut buffers[SHOTS]);
-        effects(known, self.team, &mut buffers);
+        self.shots(known, &mut buffers);
         self.scorch(known, &mut buffers[SCORCHES]);
-        self.zones(known, &mut buffers[ZONES]);
+        // The marks come first, because Godot draws later instances on top.
+        self.marks(known, &mut buffers[ZONES]);
+        self.effects(known, &mut buffers);
+        self.zones(known, &mut buffers);
         self.reaches(known, me, &mut buffers[ZONES]);
         self.locks(known, &mut buffers[SHOTS]);
         self.recalls(known, &mut buffers[SHOTS]);
@@ -695,10 +856,156 @@ impl SnapshotMaker {
         }
     }
 
-    fn zones(&self, known: &Known, out: &mut Vec<f32>) {
+    /// Marks of abilities on the ground.
+    fn marks(&mut self, known: &Known, out: &mut Vec<f32>) {
+        let now = known.now.tick;
+        for effect in &known.now.effects {
+            let Some((saint, Motion::Burst)) = spell(effect.kind) else {
+                continue;
+            };
+            // Each effect counts once, in its first tick. The bell makes no mark.
+            if effect.size() < 3.0 || effect.age() > DT * 1.5 || effect.kind == EffectKind::Peal {
+                continue;
+            }
+            let position = effect.position.get();
+            let height = self.ground.height(Vec2::new(position.x, position.z));
+            self.marks.push_back(Mark {
+                saint,
+                place: Vec3::new(position.x, height, position.z),
+                size: effect.size() * 0.9,
+                seed: seed(position),
+                born: now,
+            });
+        }
+        while self.marks.len() > MAX_MARKS {
+            self.marks.pop_front();
+        }
+        self.marks
+            .retain(|mark| (now - mark.born) as f32 * DT < MARK_SECONDS);
+        for mark in &self.marks {
+            let age = (now - mark.born) as f32 * DT;
+            let kind = MARKS + saint_index(mark.saint);
+            let color = [kind, mark.seed, 0.0, MARK_SECONDS];
+            push(out, flat(mark.size), mark.place, color, Vec3::ZERO, age);
+        }
+    }
+
+    fn effects(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
+        for effect in &known.now.effects {
+            let (position, size, age) = (effect.position.get(), effect.size(), effect.age());
+            let duration = effect.kind.duration();
+            let is_enemy = (effect.team != self.team) as u8 as f32;
+            let seed = seed(position);
+            let color = [effect.kind as u8 as f32, seed, is_enemy, duration];
+            if effect.kind == EffectKind::Raise {
+                // Many units rise at the same time, so each unit gets only one ray.
+                let t = age / duration;
+                let top = position + Vec3::Y * (1.5 + 5.0 * t.sqrt());
+                let color = saint_glow(Kind::Paragon) * (1.2 - 0.7 * t);
+                let out = &mut buffers[SHOTS];
+                streak(out, position, top, 0.2 * (1.0 - t), color, Vec3::ZERO);
+                continue;
+            }
+            if let Some((saint, motion)) = spell(effect.kind) {
+                let code = spell_code(saint, motion);
+                let piece = [code, seed, is_enemy, duration];
+                push(
+                    &mut buffers[SPELLS],
+                    uniform(size),
+                    position,
+                    piece,
+                    Vec3::ZERO,
+                    age,
+                );
+                if !matches!(motion, Motion::Trail | Motion::Hit) {
+                    let wave = [WAVES + code, seed, is_enemy, duration];
+                    push(
+                        &mut buffers[ZONES],
+                        flat(size),
+                        position,
+                        wave,
+                        Vec3::ZERO,
+                        age,
+                    );
+                }
+                if effect.kind == EffectKind::Eruption {
+                    push(
+                        &mut buffers[BURSTS],
+                        uniform(size),
+                        position,
+                        color,
+                        Vec3::ZERO,
+                        age,
+                    );
+                }
+                if helps(effect.kind) {
+                    let place = Vec2::new(position.x, position.z);
+                    let area = (place, size);
+                    self.blessed(known, effect, saint, area, &mut buffers[SHOTS]);
+                }
+                continue;
+            }
+            let is_ring = matches!(effect.kind, EffectKind::Stoke | EffectKind::Repair);
+            let is_shock = is_ring || effect.kind == EffectKind::Crash;
+            if !is_ring {
+                push(
+                    &mut buffers[BURSTS],
+                    uniform(size),
+                    position,
+                    color,
+                    Vec3::ZERO,
+                    age,
+                );
+            }
+            if is_shock || size > 2.4 && age < 0.4 {
+                let axes = uniform(if is_shock { size } else { size * 1.5 });
+                push(&mut buffers[SHOCKS], axes, position, color, Vec3::ZERO, age);
+            }
+        }
+    }
+
+    /// Each ally gets a light when the wave reaches it.
+    fn blessed(
+        &self,
+        known: &Known,
+        effect: &EffectView,
+        saint: Kind,
+        (at, radius): (Vec2, f32),
+        out: &mut Vec<f32>,
+    ) {
+        const SECONDS: f32 = 0.5;
+        const RISE: f32 = 2.2;
+        for unit in &known.units {
+            let p = unit.position.get();
+            let share = p.distance(at) / radius;
+            if unit.team != effect.team || share >= 1.0 {
+                continue;
+            }
+            // The inverse of `wave_front` in `spells.gdshaderinc`.
+            let reached = effect.kind.duration() * 0.8 * (1.0 - (1.0 - share).powf(0.4));
+            let t = (effect.age() - reached) / SECONDS;
+            if !(0.0..1.0).contains(&t) {
+                continue;
+            }
+            let top = self.ground.height(p) + unit.kind.stats().height + 0.4;
+            let place = Vec3::new(p.x, top + RISE * t, p.y);
+            let color = saint_glow(saint) * (1.3 - 0.6 * t);
+            let axes = along(Vec3::Y, 0.75 * (1.0 - t), 0.16 * (1.0 - t));
+            let back = Vec3::Y * (-RISE * DT / SECONDS);
+            push(
+                out,
+                axes,
+                place,
+                [color.x, color.y, color.z, 0.0],
+                back,
+                0.0,
+            );
+        }
+    }
+
+    fn zones(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
+        let out = &mut buffers[ZONES];
         if let Some(sleeper) = known.now.sleeper {
-            /// Kind of zone, after those of `ZoneKind` and the reach of bastions. The strength is how far it is claimed.
-            const SLEEPER: f32 = 10.0;
             let p = sleeper.position;
             let place = Vec3::new(p.x, self.ground.height(p), p.y);
             let axes = [Vec3::X * SLEEPER_RADIUS, Vec3::Y, Vec3::Z * SLEEPER_RADIUS];
@@ -721,17 +1028,222 @@ impl SnapshotMaker {
         for zone in &known.now.zones {
             let height = self.ground.height(zone.position);
             let place = Vec3::new(zone.position.x, height, zone.position.y);
-            let axes = [Vec3::X * zone.radius, Vec3::Y, Vec3::Z * zone.radius];
             let is_enemy = (zone.team != self.team) as u8 as f32;
-            let color = [zone.kind as u8 as f32, 0.0, is_enemy, zone.duration];
-            push(out, axes, place, color, Vec3::ZERO, zone.age);
+            let kind = zone.kind as u8 as f32;
+            let color = [kind, saint_index(zone.by), is_enemy, zone.duration];
+            let out = &mut buffers[ZONES];
+            push(out, flat(zone.radius), place, color, Vec3::ZERO, zone.age);
+
+            let motion = match zone.kind {
+                ZoneKind::Warning | ZoneKind::Falling | ZoneKind::Mark => Motion::Fall,
+                ZoneKind::Storm => Motion::Storm,
+                // Each shell has its own zone.
+                ZoneKind::LastHour => continue,
+                _ => Motion::Hover,
+            };
+            let code = spell_code(zone.by, motion);
+            let color = [code, seed(place), is_enemy, zone.duration];
+            let is_ball = zone.kind == ZoneKind::Ball;
+            let middle = place + Vec3::Y * if is_ball { BALL_HEIGHT } else { 0.0 };
+            let axes = uniform(if is_ball { 1.0 } else { zone.radius });
+            push(
+                &mut buffers[SPELLS],
+                axes,
+                middle,
+                color,
+                Vec3::ZERO,
+                zone.age,
+            );
+            if is_ball {
+                self.earth(known.now.tick, middle, zone.radius, 3, &mut buffers[SHOTS]);
+            }
+        }
+    }
+
+    /// Lightning from a ball into the ground around it.
+    fn earth(&self, tick: u32, from: Vec3, reach: f32, count: u32, out: &mut Vec<f32>) {
+        for k in 0..count {
+            let moment = tick / FLICKER + k;
+            let number = moment.wrapping_mul(31).wrapping_add(k * 7);
+            let way = Vec2::from_angle(jitter(number) * PI) * reach;
+            let p = Vec2::new(from.x, from.z) + way * (0.6 + 0.35 * jitter(number ^ 5));
+            let to = Vec3::new(p.x, self.ground.height(p) + 0.1, p.y);
+            bolt(out, from, to, 0.09, saint_glow(Kind::Tempest), number);
+        }
+    }
+
+    fn shots(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
+        let tick = known.now.tick;
+        for shot in &known.now.shots {
+            let is_friendly = shot.team == self.team;
+            let glow = emission(is_friendly);
+            let (place, velocity) = (shot.position.get(), shot.velocity.get());
+            let back = -velocity * DT;
+            let ahead = velocity.normalize_or(Vec3::X);
+            let side = ahead.cross(Vec3::Y).normalize_or(Vec3::Z);
+            let out = &mut buffers[SHOTS];
+            let mut piece = |from: Vec3, to: Vec3, width: f32, color: Vec3| {
+                streak(out, place + from, place + to, width, color, back);
+            };
+            let (length, width, color) = match shot.look {
+                Look::Bullet => (0.75, 0.07, glow * 1.5),
+                Look::Shell => (0.8, 0.14, glow * 1.7),
+                Look::Rocket => (1.1, 0.13, glow * 0.8 + Vec3::new(0.9, 0.6, 0.3)),
+                Look::Mortar => (0.55, 0.26, glow * 1.6),
+                Look::Ingot => (0.9, 0.3, FIRE * 1.3),
+                Look::HotIngot => (1.3, 0.5, FIRE * 2.2),
+                Look::Slag => {
+                    // Drops behind the shot.
+                    for (k, color) in [(1.0, 1.3), (2.0, 0.8), (3.0, 0.45)] {
+                        let drift = side * (0.5 * (tick as f32 * 0.9 + k * 2.0).sin());
+                        let tail = ahead * (-1.3 - 1.25 * k) + drift - Vec3::Y * 0.12 * k;
+                        let size = 0.85 - 0.18 * k;
+                        piece(
+                            tail - ahead * size,
+                            tail + ahead * size,
+                            size * 0.8,
+                            FIRE * color,
+                        );
+                    }
+                    (2.0, 1.15, FIRE * 2.0)
+                }
+                Look::Scrap => (0.9, 0.42, STEEL),
+                Look::Hook => {
+                    // Three claws. They are open at the front.
+                    for (way, lift) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)] {
+                        let bent = side * way + Vec3::Y * lift;
+                        let knuckle = bent * 1.0 + ahead * 0.5;
+                        piece(-ahead * 0.5, knuckle, 0.24, STEEL * 0.7);
+                        piece(
+                            knuckle,
+                            bent * 0.45 + ahead * 2.0,
+                            0.2,
+                            STEEL * 1.3 + glow * 0.4,
+                        );
+                    }
+                    (0.7, 0.4, STEEL * 0.6)
+                }
+                Look::Thorn => (1.6, 0.16, glow * 1.8),
+                Look::Lance => {
+                    // The barbs show the width of the hit. A long shaft is behind them.
+                    let red = saint_glow(Kind::Shrike);
+                    for way in [side, -side] {
+                        piece(ahead * 3.2, ahead * -0.6 + way * 1.7, 0.2, glow * 1.6);
+                        piece(ahead * 0.4, ahead * -3.4 + way * 1.1, 0.12, red * 0.8);
+                    }
+                    piece(ahead * -10.0, ahead * -2.0, 0.13, red * 0.6);
+                    (4.5, 0.36, glow * 1.2 + red * 0.9)
+                }
+                Look::Judgement => (2.6, 0.8, glow * 1.2 + FIRE * 1.4),
+                Look::Verse => (1.2, 0.2, glow * 1.7 + FIRE * 0.4),
+                Look::Decree => {
+                    // A row of banners shows the width of the hit.
+                    let gold = saint_glow(Kind::Paragon);
+                    for k in [-2.0_f32, -1.0, 1.0, 2.0] {
+                        let foot = side * (k * 0.75) - ahead * (k.abs() * 0.8);
+                        let low = foot - Vec3::Y * 1.2;
+                        let high = foot + Vec3::Y * (1.6 - 0.3 * k.abs());
+                        piece(low, high, 0.2, gold * 0.9);
+                        piece(foot, foot - ahead * 2.2, 0.12, glow * 1.3);
+                    }
+                    piece(Vec3::Y * -1.4, Vec3::Y * 2.4, 0.3, gold * 1.2);
+                    (2.6, 0.3, glow * 1.3 + gold * 0.4)
+                }
+                Look::Spark => (1.8, 0.14, glow * 2.0 + Vec3::splat(0.4)),
+                Look::Orb => {
+                    let p = Vec2::new(place.x, place.z);
+                    let ground = self.ground.height(p);
+                    self.earth(tick, place - ahead, 2.6, 2, out);
+                    let color = lightning(is_friendly);
+                    for k in 0..2 {
+                        // Lightning behind the ball.
+                        let number = (tick / FLICKER).wrapping_mul(13) + k * 5;
+                        let end = place - ahead * 3.6 + side * jitter(number) * 1.6;
+                        bolt(out, place, end, 0.1, color * 0.7, number);
+                    }
+                    let spell = spell_code(Kind::Tempest, Motion::Hover);
+                    let age = tick as f32 % 900.0 * DT;
+                    let color = [spell, 0.0, 0.0, 0.0];
+                    push(&mut buffers[SPELLS], uniform(1.0), place, color, back, age);
+                    let below = Vec3::new(p.x, ground, p.y);
+                    let light = [BALL_LIGHT, 0.0, 0.0, 1.0];
+                    push(&mut buffers[ZONES], flat(3.4), below, light, back, 0.5);
+                    continue;
+                }
+                Look::Bell => (1.2, 0.5, FIRE * 1.2 + STEEL * 0.5),
+                Look::Sting => (1.0, 0.14, glow * 1.8),
+            };
+            piece(ahead * -length, ahead * length, width, color);
+        }
+        let out = &mut buffers[SHOTS];
+        for beam in &known.now.beams {
+            let is_friendly = beam.team == self.team;
+            let (from, to) = (beam.from.get(), beam.to.get());
+            let strength = 1.0 - beam.age as f32 / 5.0;
+            let glow = emission(is_friendly);
+            match beam.look {
+                Look::Spark => {
+                    let start = tick.wrapping_sub(beam.age as u32);
+                    let number = (to.x * 91.0 + to.z * 57.0) as u32 + start * 17;
+                    let number = number.wrapping_add(beam.age as u32 / FLICKER * 101);
+                    let color = lightning(is_friendly) * (0.4 + 0.8 * strength);
+                    bolt(
+                        out,
+                        from,
+                        to,
+                        beam.width * (0.4 + 0.6 * strength),
+                        color,
+                        number,
+                    );
+                }
+                Look::Hook => {
+                    // Flat and upright links alternate.
+                    let way = to - from;
+                    let count = (way.length() / 0.62).ceil().max(1.0);
+                    let link = way / count;
+                    for k in 0..count as u32 {
+                        let start = from + link * k as f32;
+                        let is_flat = k % 2 == 0;
+                        let color = STEEL * if is_flat { 0.75 } else { 0.35 } + glow * 0.25;
+                        let width = if is_flat { 0.19 } else { 0.12 };
+                        streak(
+                            out,
+                            start - link * 0.15,
+                            start + link * 1.15,
+                            width,
+                            color,
+                            Vec3::ZERO,
+                        );
+                    }
+                }
+                Look::Lance => {
+                    // The verdict: a bright center with two red lines.
+                    let red = saint_glow(Kind::Shrike) * (0.4 + strength);
+                    let side = (to - from).cross(Vec3::Y).normalize_or(Vec3::Z);
+                    for way in [side, -side] {
+                        let apart = way * (1.1 - 0.7 * strength);
+                        streak(
+                            out,
+                            from + apart,
+                            to,
+                            beam.width * 0.35 * strength,
+                            red,
+                            Vec3::ZERO,
+                        );
+                    }
+                    let color = glow * strength + red;
+                    streak(out, from, to, beam.width * strength, color, Vec3::ZERO);
+                }
+                _ => {
+                    let color = glow * 2.6 * strength;
+                    streak(out, from, to, beam.width * strength, color, Vec3::ZERO);
+                }
+            }
         }
     }
 
     /// How far enemy bastions near our commander reach.
     fn reaches(&self, known: &Known, me: &PlayerView, out: &mut Vec<f32>) {
-        /// Kind of zone, after those of `ZoneKind`.
-        const REACH: f32 = 8.0;
         const NEAR: f32 = 14.0;
         let range = Kind::Bastion
             .stats()
@@ -824,7 +1336,10 @@ fn heard(known: &Known, ground: &Ground) -> Vec<(u8, Vec3, f32)> {
     const NEW: f32 = DT * 1.5;
     let effects = known.now.effects.iter();
     let effects = effects.filter(|effect| effect.age() < NEW && effect.kind != EffectKind::Ember);
-    let effects = effects.map(|e| (e.kind as u8, e.position.get(), e.size()));
+    let effects = effects.map(|e| {
+        let (kind, size) = noise(e.kind);
+        (kind as u8, e.position.get(), e.size() * size)
+    });
     let heroes = known.now.heroes.iter();
     let attacks = heroes
         .filter(|hero| hero.since_attack < NEW)
@@ -840,79 +1355,46 @@ fn wrap(angle: f32) -> f32 {
     (angle + PI).rem_euclid(TAU) - PI
 }
 
-fn shots(known: &Known, team: u8, out: &mut Vec<f32>) {
-    for shot in &known.now.shots {
-        let glow = emission(shot.team == team);
-        let (length, width, color) = match shot.look {
-            Look::Bullet => (0.75, 0.07, glow * 1.5),
-            Look::Shell => (0.8, 0.14, glow * 1.7),
-            Look::Rocket => (1.1, 0.13, glow * 0.8 + Vec3::new(0.9, 0.6, 0.3)),
-            Look::Mortar => (0.55, 0.26, glow * 1.6),
-            Look::Ingot => (0.9, 0.3, FIRE * 1.3),
-            Look::HotIngot => (1.3, 0.5, FIRE * 2.2),
-            Look::Slag => (2.4, 1.2, FIRE * 2.0),
-            Look::Scrap => (0.9, 0.42, STEEL),
-            Look::Hook => (1.5, 0.6, STEEL * 1.4),
-            Look::Thorn => (1.6, 0.16, glow * 1.8),
-            Look::Lance => (4.5, 0.42, glow * 2.2),
-            Look::Judgement => (2.6, 0.8, glow * 1.2 + FIRE * 1.4),
-            Look::Verse => (1.2, 0.2, glow * 1.7 + FIRE * 0.4),
-            Look::Decree => (3.4, 0.7, glow * 1.6 + FIRE * 0.7),
-            Look::Spark => (1.8, 0.14, glow * 2.0 + Vec3::splat(0.4)),
-            Look::Orb => (1.3, 1.3, glow * 1.8 + Vec3::splat(0.5)),
-            Look::Bell => (1.2, 0.5, FIRE * 1.2 + STEEL * 0.5),
-            Look::Sting => (1.0, 0.14, glow * 1.8),
-        };
-        let velocity = shot.velocity.get();
-        let axes = along(velocity, length, width);
-        let back = -velocity * DT;
-        push(
-            out,
-            axes,
-            shot.position.get(),
-            [color.x, color.y, color.z, 0.0],
-            back,
-            0.0,
-        );
-    }
-    for beam in &known.now.beams {
-        let from = beam.from.get();
-        let way = beam.to.get() - from;
-        let strength = 1.0 - beam.age as f32 / 5.0;
-        let color = emission(beam.team == team) * 2.6 * strength;
-        let axes = along(way, way.length() * 0.5, beam.width * strength);
-        let middle = from + way * 0.5;
-        push(
-            out,
-            axes,
-            middle,
-            [color.x, color.y, color.z, 0.0],
-            Vec3::ZERO,
-            0.0,
-        );
+/// A thin line of light between two places.
+fn streak(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: Vec3, back: Vec3) {
+    let way = to - from;
+    let axes = along(way, way.length() * 0.5, width);
+    let color = [color.x, color.y, color.z, 0.0];
+    push(out, axes, from + way * 0.5, color, back, 0.0);
+}
+
+/// Lightning: a line with corners and one short branch.
+fn bolt(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: Vec3, seed: u32) {
+    let way = to - from;
+    let length = way.length();
+    let count = (length / 1.5).clamp(3.0, 9.0) as u32;
+    let side = way.cross(Vec3::Y).normalize_or(Vec3::X);
+    let up = side.cross(way).normalize_or(Vec3::Y);
+    let swing = (length * 0.09).min(1.1);
+    let mut last = from;
+    for k in 1..=count {
+        let bend = |n: u32| jitter(seed.wrapping_add(k * 2 + n)) * swing;
+        let mut next = from + way * (k as f32 / count as f32);
+        if k < count {
+            next += side * bend(0) + up * bend(1);
+        }
+        // The pieces overlap, because gaps at the corners must not show.
+        let more = (next - last) * 0.12;
+        streak(out, last - more, next + more, width, color, Vec3::ZERO);
+        if k == count / 2 {
+            let end = next + way / count as f32 + side * swing * 2.5 * jitter(seed ^ 77).signum();
+            streak(out, next, end, width * 0.6, color * 0.8, Vec3::ZERO);
+        }
+        last = next;
     }
 }
 
-fn effects(known: &Known, team: u8, buffers: &mut [Vec<f32>; BUFFERS]) {
-    for effect in &known.now.effects {
-        let (position, size, age) = (effect.position.get(), effect.size(), effect.age());
-        let seed = (position.x * 12.99 + position.z * 78.23).fract();
-        let color = [
-            effect.kind as u8 as f32,
-            seed,
-            (effect.team != team) as u8 as f32,
-            effect.kind.duration(),
-        ];
-        let is_ring = matches!(effect.kind, EffectKind::Stoke | EffectKind::Repair);
-        let is_shock = is_ring || matches!(effect.kind, EffectKind::Eruption | EffectKind::Crash);
-        if !is_ring {
-            let axes = uniform(size);
-            push(&mut buffers[BURSTS], axes, position, color, Vec3::ZERO, age);
-        }
-        if is_shock || size > 2.4 && age < 0.4 {
-            let axes = uniform(if is_shock { size } else { size * 1.5 });
-            push(&mut buffers[SHOCKS], axes, position, color, Vec3::ZERO, age);
-        }
+/// The color of lightning for each team.
+fn lightning(is_friendly: bool) -> Vec3 {
+    if is_friendly {
+        Vec3::new(0.55, 1.25, 2.6)
+    } else {
+        Vec3::new(2.0, 0.55, 1.3)
     }
 }
 

@@ -157,7 +157,7 @@ impl World {
             let place = at + Vec2::from_angle(angle) * 2.6;
             self.spawn(Kind::Drone, player as u8, place);
         }
-        self.effect(EffectKind::Repair, at, 0.4, 2.8, team);
+        self.effect(EffectKind::Hatch, at, 0.4, 2.8, team);
     }
 
     /// How many can stay with it. Every rank of `Clutch` makes room for more.
@@ -185,7 +185,7 @@ impl World {
         self.hatch(player, p, count.min(room));
         let seconds = NURSE_SECONDS * self.ability_power(player, 1);
         self.bless(p, Ability::Clutch.radius(), team, Status::Nursed, seconds);
-        self.effect(EffectKind::Repair, p, 0.4, Ability::Clutch.radius(), team);
+        self.effect(EffectKind::Clutch, p, 0.2, Ability::Clutch.radius(), team);
     }
 
     /// Send all drones at something.
@@ -206,7 +206,7 @@ impl World {
     pub(crate) fn send_swarm(&mut self, player: usize, to: Vec2) {
         self.swarm(player, to, SWARM_SECONDS);
         let (radius, team) = (Ability::Swarm.radius(), self.players[player].team);
-        self.effect(EffectKind::Stoke, to, 0.4, radius, team);
+        self.effect(EffectKind::Swarm, to, 0.2, radius, team);
         self.zones.push(Zone {
             kind: ZoneKind::Falling,
             position: to,

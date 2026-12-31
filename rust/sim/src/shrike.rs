@@ -191,7 +191,7 @@ impl World {
         let (p, team) = (self.position[i], self.bodies[i].team);
         self.bless(p, CALL_RADIUS, team, Status::Stoked, CALL_SECONDS * power);
         self.bless(p, CALL_RADIUS, team, Status::Hastened, CHARGE_SECONDS);
-        self.effect(EffectKind::Stoke, p, 0.4, CALL_RADIUS, team);
+        self.effect(EffectKind::Hunt, p, 0.4, CALL_RADIUS, team);
     }
 
     pub(crate) fn throw_lance(&mut self, player: usize, i: usize, direction: Vec2) {
@@ -265,7 +265,13 @@ impl World {
                 if let Some((status, ticks)) = lance.brand {
                     self.units[k].status.give(status, self.tick + ticks);
                 }
-                self.effect(EffectKind::Impact, self.position[k], 1.6, 0.9, shot.team);
+                // Only a decree has a brand.
+                let kind = if lance.brand.is_some() {
+                    EffectKind::Brand
+                } else {
+                    EffectKind::Pierce
+                };
+                self.effect(kind, self.position[k], 1.4, 1.8, shot.team);
             }
             lance.way_left > 0.0 && !self.is_solid(shot.position)
         });
@@ -288,7 +294,12 @@ impl World {
         });
         self.units[i].orders.clear();
         let team = self.bodies[i].team;
-        self.effect(EffectKind::Explosion, from, 0.3, 1.2, team);
+        let kind = if self.bodies[i].kind == Kind::Shrike {
+            EffectKind::Pounce
+        } else {
+            EffectKind::Skitter
+        };
+        self.effect(kind, from, 0.2, 2.0, team);
     }
 
     /// The closest place to `to` where a unit fits and from where it can walk back.
@@ -319,11 +330,11 @@ impl World {
         if landed {
             let hero = &mut self.players[player].hero;
             hero.leap = None;
-            let (ability, damage) = if hero.kind == Kind::Shrike {
+            let (ability, damage, effect) = if hero.kind == Kind::Shrike {
                 hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
-                (Ability::Pounce, LANDING_DAMAGE)
+                (Ability::Pounce, LANDING_DAMAGE, EffectKind::Pounce)
             } else {
-                (Ability::Skitter, SKITTER_DAMAGE)
+                (Ability::Skitter, SKITTER_DAMAGE, EffectKind::Skitter)
             };
             let heading = self.heading[i];
             self.units[i].settle(at, heading);
@@ -335,7 +346,7 @@ impl World {
                 Cause::ability(player as u8, 2),
                 6.0,
             );
-            self.effect(EffectKind::Crash, at, 0.2, radius * 0.7, team);
+            self.effect(effect, at, 0.2, radius, team);
         }
         true
     }
@@ -412,11 +423,12 @@ impl World {
         self.combat.beams.push(Beam {
             from: Vec3::new(p.x, self.level[i] + 2.6, p.y),
             to: Vec3::new(q.x, self.level[k] + stats.height * 0.6, q.y),
+            look: Look::Lance,
             team: zone.team,
             width: 0.7,
             age: 0,
         });
-        self.effect(EffectKind::Explosion, q, 1.5, 3.2, zone.team);
+        self.effect(EffectKind::Verdict, q, 0.3, zone.radius + 2.0, zone.team);
         false
     }
 }

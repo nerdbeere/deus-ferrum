@@ -54,6 +54,7 @@ func _ready() -> void:
 	_add_layer(GameSim.ZONES, EffectMeshes.disc(), zone)
 	on_ground = [shock, zone]
 
+	_add_layer(GameSim.SPELLS, EffectMeshes.spell(), _material(preload("res://game/shaders/spell.gdshader")))
 	_add_layer(GameSim.SHIELDS, EffectMeshes.bubble(), _material(preload("res://game/shaders/shield.gdshader")))
 
 	var bars := _material(preload("res://game/shaders/bar.gdshader"))

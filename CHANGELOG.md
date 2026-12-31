@@ -4,6 +4,24 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **One button for multiplayer:** select "Online" or "LAN" at the top, then create a game or join one. In the lobby, the host can change between online and LAN. The map, the bots and the commanders stay the same.
+- **A new look for all abilities:** each commander has its own colors and shapes. You can see the area of each ability, and if it helps allies or hurts enemies.
+- **A larger cursor:** it has brighter colors and a dark outline. You can change its size in the settings under "Display".
+
+### Changed
+
+- **Tempest, Ball Lightning (Q):** the ball flies to the cursor and stays there for 3 seconds. It shocks all enemies in its area.
+- **More metal gives stronger waves:**
+  - Each level of a works makes all units of your waves 4% stronger against other units.
+  - Metal for the waves pays for twice as many units.
+  - The next level of a works is cheaper than before.
+  - The team with less metal gets a smaller bonus: 25% at most, not 80%.
+  - The top of the screen shows how many units your metal adds to the next wave.
+- **Waves grow more slowly without metal.**
+- **New balance:** Kiln and Toll are stronger, and Barrow is weaker.
+
 ## 0.8.0 (31 December 2026)
 
 ### New

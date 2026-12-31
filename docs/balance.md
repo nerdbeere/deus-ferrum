@@ -118,9 +118,9 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 10,600 |
+| Health | 9,200 |
 | Speed | 7.2 m/s |
-| Attack | 245 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Attack | 240 damage, every 0.9 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
 | With a full hopper | 20% less damage taken, attacks 60% stronger |
 | Reclaim | 5 wrecks at once within 15 m (others: within 14 m) |
@@ -170,14 +170,14 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 13,500 |
+| Health | 13,600 |
 | Speed | 8.2 m/s |
-| Attack | 380 damage, every 0.75 s, 20 m |
+| Attack | 385 damage, every 0.75 s, 20 m |
 | Full charge | 30 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time. Every jump that finds nobody adds 18% to the first hit |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Ball Lightning | 9 s | 30 m at 11 m/s; 135 damage every 0.2 s to up to 7 enemies within 6 m |
+| Ball Lightning | 7 s | 30 m at 30 m/s; stays for 3 s; 50 damage every 0.3 s to all enemies within 6.5 m |
 | Static Field | 13 s | 11 m, 295 damage, half speed for 3 s; a shield of 2,850 for 4 s; allies move 25% and fire 50% faster for 4 s |
 | Flicker | 9 s | 16 m; 295 damage within 5 m of where it was, half a charge |
 | Storm | 48 s | 34 m, radius 12 m, 6 s; 405 damage 6 times per second, but at most once per second to the same enemy (2,430 in total) |
@@ -186,9 +186,9 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 10,000 |
+| Health | 11,300 |
 | Speed | 6.2 m/s |
-| Attack | 330 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
+| Attack | 380 damage, every 1.7 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
 | Dug in | after 1.8 s of standing: 32 m, 30% more damage |
 
 | Ability | Cooldown | Values |
@@ -202,9 +202,9 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 | Value | Amount |
 |---|---:|
-| Health | 7,300 |
+| Health | 7,200 |
 | Speed | 7.4 m/s |
-| Attack | 180 damage, every 0.8 s, 18 m |
+| Attack | 175 damage, every 0.8 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 95 health per second |
 | A drone | 400 health, 11 m/s, 24 damage every 0.35 s, 12 m |
 
@@ -217,23 +217,30 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Bots against each other
 
-420 matches one against one, every pair of commanders ten times on each side (`cargo run --release -p hb-sim --example series -- 10`), and 59 matches three against three with mixed teams on two lanes:
+252 matches one against one, each pair of commanders six times on each side (`cargo run --release -p hb-sim --example series -- 6`), and 120 matches three against three (`-- 120 teams`):
 
 | Commander | Wins 1v1 | Wins 3v3 |
 |---|---:|---:|
-| Barrow | 56% | 54% |
-| Toll | 55% | 65% |
-| Paragon | 53% | 52% |
-| Shrike | 48% | 45% |
-| Tempest | 48% | 33% |
-| Kiln | 46% | 40% |
-| Brood | 45% | 61% |
+| Barrow | 64% | 68% |
+| Tempest | 63% | 47% |
+| Brood | 47% | 67% |
+| Toll | 46% | 41% |
+| Paragon | 44% | 54% |
+| Kiln | 43% | 43% |
+| Shrike | 43% | 31% |
 
-The 3v3 shares are from 59 matches of version 0.7.1.
+By chance, the shares can be off by about 12 percent points in 1v1 and 10 in 3v3.
 
-By chance, the shares can be off by about 9 percent points in 1v1 and 14 in 3v3. So 1v1 is balanced as far as bots can tell. In teams only Tempest stands out: over all 173 team matches from 2v2 to 5v5 it wins 38%, everyone else 48 to 57%.
+### How much metal decides
 
-Single pairings differ more, which is intended as long as everyone has good and bad ones: Shrike wins only 20% against Paragon, and Tempest 20% against Barrow.
+Two equal commanders, but one finds more metal (`-- 16 metal 0.9`). The share of matches that this commander wins:
+
+| More metal | 0.7.2 | Now |
+|---|---:|---:|
+| 20% | 71% | 65% |
+| 90% | 79% | 88% |
+
+The shares can be off by about 9 percent points. A match takes 13 minutes on average; in 0.7.2 it took 19.
 
 ## Supporting structures
 
@@ -255,7 +262,7 @@ Energy does not exist yet, so only metal counts.
 
 Reclaiming reaches 14 m and takes 12 metal per second from each of the 5 closest wrecks.
 
-**Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 3n + 0.12n² metal; more players per team and fewer lanes make it larger. Half of the metal reclaimed for the team goes into the next wave. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
+**Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. The next wave takes half of the metal in the bank of the team. For each metal, units worth 2 metal come. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
 ### Works
 
@@ -267,7 +274,8 @@ Everyone starts with one of each, at level 0. Each level adds one crew to every 
 | Tank works | 150 | 12 | 2 tanks, and artillery every third time |
 | Air works | 150 | 12 | 3 wasps |
 
-- Every level of any works makes the next one 70% of the first price more expensive.
+- Every level of any works makes the next one 50% of the first price more expensive.
+- Every level of any works makes the units of all waves of the team 4% stronger: they do more damage, and other units and bastions do less damage to them. In a team, the average of all players counts. Commanders, abilities and drones are not affected. More units also leave more wrecks for the enemy, but stronger units do not.
 - They cannot be destroyed, and send nothing while they are being upgraded.
 
 ### The Sleeper
@@ -279,7 +287,7 @@ Everyone starts with one of each, at level 0. Each level adds one crew to every 
 ### Bounties and catching up
 
 - A commander pays 100 + 20 per level of the victim, 20% more or less for each level of difference, and as much to the next waves. Helpers of the last 10 s get 60% of that.
-- Reclaimed metal is worth up to 80% more to the team that reclaimed less so far.
+- Reclaimed metal is worth up to 25% more to the team that reclaimed less so far.
 - Experience is worth 15% more per level behind the average of the enemies, up to 60%.
 - Abilities do only 60% damage to everyone but commanders, so that clearing waves alone does not win.
 

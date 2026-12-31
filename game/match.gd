@@ -657,6 +657,7 @@ func _update_aim(alpha: float) -> void:
 		_cancel()
 	match _mode:
 		Mode.AIM:
+			color = Commanders.of(sim.commander_kind()).charge_colors[1]
 			var reach := sim.ability_range(_ability)
 			var radius := sim.ability_radius(_ability)
 			var aim := sim.ability_aim(_ability)

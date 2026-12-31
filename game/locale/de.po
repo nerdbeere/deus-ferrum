@@ -37,14 +37,14 @@ msgstr "Radarturm\nZeigt weit entfernte Feinde als Punkte."
 msgid "Repair pad\nRepairs allies around it."
 msgstr "Reparaturplatz\nRepariert Verbündete in der Nähe."
 
-msgid "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave."
-msgstr "Bot-Werk\nJede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle."
+msgid "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave.\nIt also makes all units of your waves 4% stronger."
+msgstr "Bot-Werk\nJede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle.\nSie macht auch alle Einheiten deiner Wellen 4 % stärker."
 
-msgid "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third."
-msgstr "Panzerwerk\nJede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte."
+msgid "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third.\nIt also makes all units of your waves 4% stronger."
+msgstr "Panzerwerk\nJede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte.\nSie macht auch alle Einheiten deiner Wellen 4 % stärker."
 
-msgid "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them."
-msgstr "Flugwerk\nJede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen.\nPanzer und Artillerie können sie nicht treffen."
+msgid "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.\nIt also makes all units of your waves 4% stronger."
+msgstr "Flugwerk\nJede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen.\nPanzer und Artillerie können sie nicht treffen.\nSie macht auch alle Einheiten deiner Wellen 4 % stärker."
 
 msgid "Core"
 msgstr "Kern"
@@ -61,14 +61,14 @@ msgstr "Reicht 30% weiter"
 msgid "Repairs 50% faster"
 msgstr "Repariert 50% schneller"
 
-msgid "6 more bots and an anti-armor\nin every wave"
-msgstr "6 Bots und eine Panzerabwehr\nmehr in jeder Welle"
+msgid "6 more bots and an anti-armor in every\nwave, and all units 4% stronger"
+msgstr "6 Bots und eine Panzerabwehr mehr in jeder\nWelle, und alle Einheiten 4 % stärker"
 
-msgid "2 more tanks in every wave"
-msgstr "2 Panzer mehr in jeder Welle"
+msgid "2 more tanks in every wave,\nand all units 4% stronger"
+msgstr "2 Panzer mehr in jeder Welle,\nund alle Einheiten 4 % stärker"
 
-msgid "3 more wasps in every wave"
-msgstr "3 Wespen mehr in jeder Welle"
+msgid "3 more wasps in every wave,\nand all units 4% stronger"
+msgstr "3 Wespen mehr in jeder Welle,\nund alle Einheiten 4 % stärker"
 
 msgid "%s,\n40%% more health"
 msgstr "%s,\n40%% mehr Leben"
@@ -96,8 +96,8 @@ msgstr "Wenn der Ort zu weit weg ist, geht der Kommandant dorthin."
 msgid "metal  +%d/s"
 msgstr "Metall  +%d/s"
 
-msgid "Next wave in %d s    Metal for waves %d"
-msgstr "Nächste Welle in %d s    Metall für Wellen %d"
+msgid "Next wave in %d s    Your metal adds %d units"
+msgstr "Nächste Welle in %d s    Dein Metall bringt %d Einheiten mehr"
 
 msgid "Back in %d"
 msgstr "Zurück in %d"
@@ -419,12 +419,6 @@ msgstr "%s (Bot)"
 msgid "Go to war"
 msgstr "In den Krieg"
 
-msgid "Play online"
-msgstr "Online spielen"
-
-msgid "Play at home"
-msgstr "Zu Hause spielen"
-
 msgid "Licenses"
 msgstr "Lizenzen"
 
@@ -439,12 +433,6 @@ msgstr "Einen Moment ..."
 
 msgid "Fight against bots, alone or with bots at your side."
 msgstr "Kämpfe gegen Bots, allein oder mit Bots an deiner Seite."
-
-msgid "Join others over the internet, or meet your friends."
-msgstr "Spiele im Internet mit anderen oder mit deinen Freunden."
-
-msgid "Everybody in the same network, without the internet."
-msgstr "Alle im selben Netzwerk, ohne Internet."
 
 msgid "Your name, display, sound and controls."
 msgstr "Dein Name, Anzeige, Ton und Steuerung."
@@ -532,20 +520,11 @@ msgstr "West"
 msgid "East"
 msgstr "Ost"
 
-msgid "Code for your friends"
-msgstr "Code für deine Freunde"
-
 msgid "Copy"
 msgstr "Kopieren"
 
 msgid "Copied"
 msgstr "Kopiert"
-
-msgid "Public match"
-msgstr "Öffentliches Match"
-
-msgid "Everybody finds it in the list. Otherwise only friends with the code get in."
-msgstr "Alle finden es in der Liste. Sonst kommen nur Freunde mit dem Code hinein."
 
 msgid "Fill with bots"
 msgstr "Mit Bots auffüllen"
@@ -564,15 +543,6 @@ msgstr "Der Host startet"
 
 msgid "Both sides need at least one player. Bots count."
 msgstr "Jede Seite braucht mindestens einen Spieler. Bots zählen."
-
-msgid "Others find this match in the list and can join until you start."
-msgstr "Andere finden dieses Match in der Liste. Sie können beitreten, bis du startest."
-
-msgid "Start when everybody is here."
-msgstr "Starte, wenn alle da sind."
-
-msgid "Others in your network find this match in their menu, or join with %s"
-msgstr "Andere in deinem Netzwerk finden dieses Match in ihrem Menü oder treten bei mit %s"
 
 msgid "Waiting for the host."
 msgstr "Du wartest auf den Host."
@@ -597,18 +567,6 @@ msgstr "deiner IP-Adresse"
 
 # ------------------------------------------------------------------- online and network
 
-msgid "Host a match"
-msgstr "Match eröffnen"
-
-msgid "Others in your network find it in their list."
-msgstr "Andere in deinem Netzwerk finden es in ihrer Liste."
-
-msgid "Matches in your network"
-msgstr "Matches in deinem Netzwerk"
-
-msgid "By address"
-msgstr "Mit Adresse"
-
 msgid "Join"
 msgstr "Beitreten"
 
@@ -622,35 +580,8 @@ msgid_plural "and %d bots"
 msgstr[0] "und %d Bot"
 msgstr[1] "und %d Bots"
 
-msgid "already fighting"
-msgstr "kämpft schon"
-
-msgid "other version"
-msgstr "andere Version"
-
-msgid "Searching. No matches yet."
-msgstr "Suche läuft. Noch keine Matches."
-
-msgid "Play now"
-msgstr "Jetzt spielen"
-
-msgid "New public match"
-msgstr "Neu: öffentlich"
-
-msgid "New private match"
-msgstr "Neu: privat"
-
-msgid "Everybody finds it in the list below."
-msgstr "Alle finden dieses Match in der Liste unten."
-
-msgid "Only friends who have the code get in."
-msgstr "In dieses Match kommen nur Freunde mit dem Code."
-
 msgid "Code from a friend"
 msgstr "Code von Freunden"
-
-msgid "Public matches"
-msgstr "Öffentliche Matches"
 
 msgid "Address"
 msgstr "Adresse"
@@ -670,18 +601,6 @@ msgstr "Verbindung wird aufgebaut ..."
 msgid "%s online   %d ms"
 msgstr "%s online   %d ms"
 
-msgid "Opens a public match that others can join. Add bots if you do not want to wait."
-msgstr "Eröffnet ein öffentliches Match, dem andere beitreten können. Füge Bots hinzu, wenn du nicht warten willst."
-
-msgid "Joins the match of %s."
-msgstr "Tritt dem Match von %s bei."
-
-msgid "No public matches right now. Open one, and others will find it here."
-msgstr "Gerade gibt es keine öffentlichen Matches. Eröffne eins, dann finden andere es hier."
-
-msgid "Asking the server ..."
-msgstr "Der Server wird gefragt ..."
-
 msgid "just started"
 msgstr "gerade gestartet"
 
@@ -693,6 +612,140 @@ msgstr "Im Kampf"
 
 msgid "Full"
 msgstr "Voll"
+
+msgid "Multiplayer"
+msgstr "Mehrspieler"
+
+msgid "Play with other people, online or in your own network."
+msgstr "Spiele mit anderen, online oder in deinem Netzwerk."
+
+msgid "Online"
+msgstr "Online"
+
+msgid "LAN"
+msgstr "LAN"
+
+msgid "You play over the internet. Friends can be anywhere."
+msgstr "Ihr spielt über das Internet, egal wo ihr seid."
+
+msgid "You play in the same network, without the internet."
+msgstr "Ihr spielt im selben Netzwerk, ohne Internet."
+
+msgid "Create online game"
+msgstr "Online-Spiel erstellen"
+
+msgid "Create LAN game"
+msgstr "LAN-Spiel erstellen"
+
+msgid "Public game"
+msgstr "Öffentliches Spiel"
+
+msgid "All players see the game in the list."
+msgstr "Alle sehen das Spiel in der Liste."
+
+msgid "Only friends with the code can join."
+msgstr "Nur Freunde mit dem Code können beitreten."
+
+msgid "Quick play"
+msgstr "Schnelles Spiel"
+
+msgid "Opens a new public game."
+msgstr "Eröffnet ein neues öffentliches Spiel."
+
+msgid "Joins the game of %s."
+msgstr "Tritt dem Spiel von %s bei."
+
+msgid "Public games"
+msgstr "Öffentliche Spiele"
+
+msgid "There are no public games now. If you create one, other players see it here."
+msgstr "Gerade gibt es keine öffentlichen Spiele. Wenn du eines erstellst, sehen andere es hier."
+
+msgid "Wait for the server ..."
+msgstr "Warte auf den Server ..."
+
+msgid "LAN games work without the internet."
+msgstr "LAN-Spiele funktionieren ohne Internet."
+
+msgid "Other players in your network see the game in their list."
+msgstr "Andere in deinem Netzwerk sehen das Spiel in ihrer Liste."
+
+msgid "Games in your network"
+msgstr "Spiele in deinem Netzwerk"
+
+msgid "There are no games in your network yet. The search continues."
+msgstr "In deinem Netzwerk gibt es noch keine Spiele. Die Suche läuft weiter."
+
+msgid "If the game is not in the list, enter the address from the host."
+msgstr "Fehlt das Spiel in der Liste? Gib die Adresse des Hosts ein."
+
+msgid "Other version"
+msgstr "Andere Version"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Only the host can change this."
+msgstr "Nur der Host kann das ändern."
+
+msgid "Friends in your network see this game under Multiplayer, LAN. If they do not see it, they can enter this address."
+msgstr "Freunde in deinem Netzwerk sehen dieses Spiel unter „Mehrspieler“, „LAN“. Wenn nicht, können sie dort diese Adresse eingeben."
+
+msgid "Friends in your network see this game under Multiplayer, LAN."
+msgstr "Freunde in deinem Netzwerk sehen dieses Spiel unter „Mehrspieler“, „LAN“."
+
+msgid "All players see this game under Multiplayer, Online. Friends can also enter the code."
+msgstr "Alle sehen dieses Spiel unter „Mehrspieler“, „Online“. Freunde können auch den Code eingeben."
+
+msgid "Friends enter this code under Multiplayer, Online. Other players do not see this game."
+msgstr "Freunde geben diesen Code unter „Mehrspieler“, „Online“ ein. Andere sehen dieses Spiel nicht."
+
+msgid "Friends must also enter the server %s."
+msgstr "Freunde müssen auch den Server %s eingeben."
+
+msgid "All players see a public game in the list. Only friends with the code can join a private game."
+msgstr "Ein öffentliches Spiel sehen alle in der Liste. Einem privaten Spiel können nur Freunde mit dem Code beitreten."
+
+msgid "When you are ready, start the match."
+msgstr "Starte das Match, wenn du bereit bist."
+
+msgid "When all players are here, start the match."
+msgstr "Starte das Match, wenn alle da sind."
+
+msgid "%d other player is here."
+msgid_plural "%d other players are here."
+msgstr[0] "%d anderer Spieler ist hier."
+msgstr[1] "%d andere Spieler sind hier."
+
+msgid "Other players cannot move with you to an online game. This game closes. They can join the new game with its code."
+msgstr "Andere können nicht mit dir in ein Online-Spiel wechseln. Dieses Spiel wird geschlossen. Mit dem neuen Code können sie wieder beitreten."
+
+msgid "Other players cannot move with you to a LAN game. They stay in this game."
+msgstr "Andere können nicht mit dir in ein LAN-Spiel wechseln. Sie bleiben in diesem Spiel."
+
+msgid "Switch"
+msgstr "Wechseln"
+
+msgid "Stay"
+msgstr "Bleiben"
+
+msgid "The lobby moves to an online game ..."
+msgstr "Die Lobby wechselt in ein Online-Spiel ..."
+
+msgid "The lobby moves to a LAN game ..."
+msgstr "Die Lobby wechselt in ein LAN-Spiel ..."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "The switch to an online game failed. This game stays open."
+msgstr "Der Wechsel in ein Online-Spiel ist fehlgeschlagen. Dieses Spiel bleibt offen."
+
+msgid "The switch to a LAN game failed. This game stays open."
+msgstr "Der Wechsel in ein LAN-Spiel ist fehlgeschlagen. Dieses Spiel bleibt offen."
+
+msgid "OK"
+msgstr "OK"
 
 # ------------------------------------------------------- from the server and connection
 
@@ -735,8 +788,8 @@ msgstr "Das Match konnte nicht eröffnet werden: %s"
 msgid "The server does not answer."
 msgstr "Der Server antwortet nicht."
 
-msgid "There is no computer called %s."
-msgstr "Es gibt keinen Computer mit dem Namen %s."
+msgid "The game cannot find %s. Check the address and your connection."
+msgstr "Das Spiel kann %s nicht finden. Prüfe die Adresse und deine Verbindung."
 
 msgid "No answer from %s (%s)."
 msgstr "Keine Antwort von %s (%s)."
@@ -814,6 +867,24 @@ msgstr "Verhindert zerrissene Bilder, verzögert sie aber ein wenig."
 
 msgid "Size of the interface"
 msgstr "Größe der Oberfläche"
+
+msgid "Size of the cursor"
+msgstr "Größe des Mauszeigers"
+
+msgid "Small"
+msgstr "Klein"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Very large"
+msgstr "Sehr groß"
+
+msgid "Huge"
+msgstr "Riesig"
 
 msgid "Show frame rate and network"
 msgstr "Bildrate und Netzwerk anzeigen"
@@ -1154,13 +1225,13 @@ msgid "Tempest, the Caged Storm"
 msgstr "Tempest, der gefangene Sturm"
 
 msgid "Throws lightning into crowds. Has to keep moving to stay charged."
-msgstr "Schleudert Blitze in Mengen. Sie muss in Bewegung bleiben, um geladen zu sein."
+msgstr "Schleudert Blitze in Mengen. Bleibt nur in Bewegung geladen."
 
 msgid "Current (passive)\nMoving charges Tempest. The fuller its charge, the more enemies\nits next attack jumps to, up to seven. A lone enemy gets it all."
 msgstr "Strom (passiv)\nBewegung lädt Tempest auf. Je voller ihre Ladung ist, desto mehr\nFeinde trifft ihr nächster Angriff, bis zu sieben. Ein einzelner Feind\nbekommt alles ab."
 
-msgid "Ball Lightning\nA slow ball that strikes everyone it passes."
-msgstr "Kugelblitz\nEine langsame Kugel, die alle trifft, an denen sie vorbeifliegt."
+msgid "Ball Lightning\nThrows a ball of lightning. It stays where it lands for 3 seconds\nand shocks all enemies around it."
+msgstr "Kugelblitz\nWirft einen Kugelblitz. Er bleibt 3 Sekunden, wo er landet,\nund trifft alle Feinde um sich herum."
 
 msgid "Static Field\nCharges allies nearby: they move and fire faster for 4 seconds.\nShields Tempest, hurts enemies around it and slows them."
 msgstr "Statisches Feld\nLädt Verbündete in der Nähe auf: Sie laufen und schießen 4 Sekunden\nlang schneller. Gibt Tempest einen Schild, verletzt Feinde in der Nähe\nund verlangsamt sie."

@@ -177,6 +177,7 @@ impl Projectile {
 pub struct Beam {
     pub from: Vec3,
     pub to: Vec3,
+    pub look: Look,
     pub team: u8,
     pub width: f32,
     /// In ticks.
@@ -197,6 +198,45 @@ pub enum EffectKind {
     Repair,
     /// A load of scrap comes down.
     Crash,
+    // The effects of abilities. Each commander has its own look.
+    // Kiln: the burst of a slag shot, the wave of Stoke, the trail of a dash.
+    Slag,
+    Forge,
+    Piston,
+    // Barrow: a hit of the claw, Devour, the dust and the steps of a stampede, the load of
+    // scrap on the ground.
+    Bite,
+    Devour,
+    Dust,
+    Trample,
+    Avalanche,
+    // Shrike: a hit of the lance, Call of the Hunt, a jump, the verdict.
+    Pierce,
+    Hunt,
+    Pounce,
+    Verdict,
+    // Paragon: a hit of the decree, the wall, Advance and its trail, one unit that rises, the
+    // wave of a miracle.
+    Brand,
+    Wall,
+    Advance,
+    Stride,
+    Raise,
+    Miracle,
+    // Tempest: a hit of lightning, the static field, a large discharge.
+    Spark,
+    Static,
+    Discharge,
+    // Toll: the hit of a shell, the bell, the trail of the anchor.
+    Knell,
+    Peal,
+    Drag,
+    // Brood: the call and the attack of the swarm, new drones, Clutch, a jump.
+    Swarm,
+    Dive,
+    Hatch,
+    Clutch,
+    Skitter,
 }
 
 #[derive(Clone, Copy)]
@@ -221,6 +261,26 @@ impl EffectKind {
             EffectKind::Ember => 0.5,
             EffectKind::Repair => 0.9,
             EffectKind::Crash => 1.2,
+            EffectKind::Spark => 0.2,
+            EffectKind::Pierce => 0.4,
+            EffectKind::Bite
+            | EffectKind::Trample
+            | EffectKind::Brand
+            | EffectKind::Stride
+            | EffectKind::Drag
+            | EffectKind::Piston => 0.5,
+            EffectKind::Dust | EffectKind::Hatch => 0.6,
+            EffectKind::Discharge | EffectKind::Swarm => 0.7,
+            EffectKind::Slag | EffectKind::Devour | EffectKind::Dive | EffectKind::Skitter => 0.9,
+            EffectKind::Forge
+            | EffectKind::Hunt
+            | EffectKind::Advance
+            | EffectKind::Raise
+            | EffectKind::Static => 1.0,
+            EffectKind::Pounce | EffectKind::Peal | EffectKind::Miracle | EffectKind::Clutch => 1.2,
+            EffectKind::Verdict => 1.3,
+            EffectKind::Avalanche | EffectKind::Knell => 1.5,
+            EffectKind::Wall => 1.6,
         }
     }
 }
@@ -836,6 +896,9 @@ impl World {
             age: 0.0,
         });
         let mut power = self.tier_bonus(i, crate::works::TIER_DAMAGE);
+        if cause.part == ARMY && self.bodies[i].kind.is_mobile() {
+            power *= self.steel[team as usize];
+        }
         let mut jumps = 0;
         let (velocity, gravity, life, look) = match weapon.flight {
             Flight::Beam => {
@@ -855,6 +918,7 @@ impl World {
                 self.combat.beams.push(Beam {
                     from: tip,
                     to: end,
+                    look: Look::Shell,
                     team,
                     width: 0.12 + weapon.splash * 0.12,
                     age: 0,
@@ -1118,6 +1182,12 @@ impl World {
             let was_alive = self.units[unit].health > 0.0;
             let kind = self.bodies[unit].kind;
             let is_crowd = self.is_lanes && kind.is_mobile() && !kind.is_commander();
+            // Not against commanders, or nobody could stop the waves of a long match.
+            let amount = if is_crowd && kind != Kind::Drone && cause.part == ARMY {
+                amount / self.steel[self.bodies[unit].team as usize]
+            } else {
+                amount
+            };
             let amount = if is_crowd && cause.is_ability() {
                 amount * AGAINST_WAVES
             } else {

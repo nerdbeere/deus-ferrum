@@ -124,6 +124,19 @@ static func button(text: String, action: Callable) -> Button:
 	return result
 
 
+## The most important button of a page.
+static func primary(text: String, action: Callable) -> Button:
+	var result := button(text, action)
+	result.custom_minimum_size = Vector2(240, 52)
+	result.add_theme_font_size_override("font_size", 24)
+	result.add_theme_color_override("font_color", SOOT)
+	result.add_theme_color_override("font_hover_color", SOOT)
+	for state: String in ["normal", "hover", "pressed"]:
+		var fill := EMBER if state == "normal" else WHITE_HEAT
+		result.add_theme_stylebox_override(state, box(fill, WHITE_HEAT, 1, 2))
+	return result
+
+
 static func _add_sounds(button: BaseButton) -> void:
 	button.mouse_entered.connect(func() -> void:
 		if not button.disabled:

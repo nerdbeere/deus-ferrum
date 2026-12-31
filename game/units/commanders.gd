@@ -211,7 +211,7 @@ const LIST := {
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.BALL_LIGHTNING,
-				"tip": "Ball Lightning\nA slow ball that strikes everyone it passes.",
+				"tip": "Ball Lightning\nThrows a ball of lightning. It stays where it lands for 3 seconds\nand shocks all enemies around it.",
 				"accent": STORM,
 				"sound": "lance",
 			},

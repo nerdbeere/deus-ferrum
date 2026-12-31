@@ -14,7 +14,7 @@ pub const INCOME: [f32; 4] = [8.0, 11.0, 14.0, 18.0];
 /// Metal per player of the team to get from each level to the next.
 const UPGRADE_COST: [f32; 3] = [250.0, 500.0, 900.0];
 /// Most extra metal for a team that is behind.
-const UNDERDOG_METAL: f32 = 0.8;
+const UNDERDOG_METAL: f32 = 0.25;
 /// Teammates can still cancel an upgrade for this long.
 pub const CANCEL_SECONDS: f32 = 5.0;
 /// Metal per second and player that the Core puts into the bank.

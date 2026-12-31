@@ -186,6 +186,8 @@ pub struct World {
     pub(crate) is_core_guarded: [bool; TEAMS],
     /// Teams that have lost all bastions on a lane.
     pub(crate) is_broken: [bool; TEAMS],
+    /// How much stronger the works make the units of each team, see `measure_steel`.
+    pub(crate) steel: [f32; TEAMS],
     /// Places where nothing may be built.
     pub(crate) reserved: Vec<(Vec2, f32)>,
     pub(crate) has_fountains: bool,
@@ -255,6 +257,7 @@ impl World {
             winner: None,
             is_core_guarded: [false; TEAMS],
             is_broken: [false; TEAMS],
+            steel: [1.0; TEAMS],
             reserved: Vec::new(),
             has_fountains: false,
             struck: Vec::new(),

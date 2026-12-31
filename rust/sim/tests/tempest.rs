@@ -52,6 +52,29 @@ fn hurt(w: &World, ids: &[UnitId]) -> usize {
 }
 
 #[test]
+fn the_ball_stays_where_it_lands_and_shocks_everyone_around_it() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+    let near = [
+        spawn(&mut w, Kind::RepairPad, 1, 64.0, 37.0),
+        spawn(&mut w, Kind::RepairPad, 1, 64.0, 43.0),
+    ];
+    w.step();
+    w.cast(c, Ability::BallLightning, vec2(64.0, 40.0));
+    run(&mut w, 1.5);
+    let half: f32 = w.health(near[0]);
+    assert!(half < 1.0 && w.health(near[1]) < 1.0);
+    run(&mut w, 1.5);
+    assert!(w.health(near[0]) < half, "again and again");
+    run(&mut w, 2.0);
+    let after = w.health(near[0]);
+    run(&mut w, 1.0);
+    // The pads repair each other.
+    assert!(w.health(near[0]) >= after, "but only for a while");
+    assert!(w.zones().is_empty());
+}
+
+#[test]
 fn only_a_charged_attack_jumps() {
     let hit = |is_charged: bool| {
         let mut w = open_field();

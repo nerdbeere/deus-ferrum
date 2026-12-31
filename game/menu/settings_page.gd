@@ -74,6 +74,7 @@ func open(tab: int) -> void:
 			_add_choice("display/max_fps", "Frame rate", [0, 30, 60, 120, 144, 240], ["Unlimited", "30", "60", "120", "144", "240"])
 			_add_switch("display/vsync", "VSync", "Prevents tearing, but adds a little delay.")
 			_add_choice("display/ui_scale", "Size of the interface", [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3, 1.5], ["60%", "70%", "80%", "90%", "100%", "115%", "130%", "150%"])
+			_add_choice("display/cursor_size", "Size of the cursor", [1.0, 1.5, 2.0, 2.5, 3.0], ["Small", "Normal", "Large", "Very large", "Huge"])
 			_add_switch("display/show_stats", "Show frame rate and network")
 		1:
 			_add_slider("sound/master", "Everything", 0.0, 1.0)

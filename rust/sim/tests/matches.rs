@@ -290,10 +290,18 @@ fn play(mode: Mode, map: MapId, per_team: usize, minutes: f32) -> Match {
 
 #[test]
 fn bots_build_and_fight_in_factory_mode() {
-    let game = play(Mode::Rts, MapId::OneLane, 1, 6.0);
-    for player in 0..2 {
+    let mut game = play(Mode::Rts, MapId::OneLane, 1, 6.0);
+    // An army can be dead at any moment, but the factories make a new one.
+    let mut most = [0; 2];
+    for _ in 0..60 {
+        run(&mut game, 1.0);
+        for (player, most) in most.iter_mut().enumerate() {
+            *most = units(&game, player, Kind::Bot).len().max(*most);
+        }
+    }
+    for (player, most) in most.into_iter().enumerate() {
         assert!(!units(&game, player, Kind::Factory).is_empty());
-        assert!(units(&game, player, Kind::Bot).len() > 3);
+        assert!(most > 3, "player {player} has only {most} bots");
     }
 }
 
