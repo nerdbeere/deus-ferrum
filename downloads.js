@@ -2,7 +2,7 @@
 // page on GitHub.
 (async () => {
 	const system = /Windows/.test(navigator.userAgent) ? "windows" : /Mac/.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent) ? "macos" : "";
-	document.querySelector(`.download[data-platform="${system}"]`)?.classList.add("yours");
+	for (const button of document.querySelectorAll(`.download[data-platform="${system}"]`)) button.classList.add("yours");
 
 	const answer = await fetch("https://api.github.com/repos/nerdbeere/deus-ferrum/releases/latest");
 	if (!answer.ok) return;

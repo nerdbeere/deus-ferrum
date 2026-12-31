@@ -5,160 +5,234 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deus Ferrum: Führe Tausende Maschinen und kämpfe mitten unter ihnen</title>
 <meta name="description" content="Ein Low-Poly-Strategiespiel mit Tausenden Einheiten. Du kämpfst als Kommandant selbst an der Front. Kostenloser Playtest für macOS und Windows.">
-<meta property="og:title" content="Deus Ferrum">
-<meta property="og:description" content="Führe Tausende Maschinen und kämpfe mitten unter ihnen. Kostenloser Playtest für macOS und Windows.">
+<meta property="og:title" content="Deus Ferrum: Führe Tausende Maschinen und kämpfe mitten unter ihnen">
+<meta property="og:description" content="Ein Low-Poly-Strategiespiel mit Tausenden Einheiten. Du kämpfst als Kommandant selbst an der Front. Kostenloser Playtest für macOS und Windows.">
 <meta property="og:image" content="https://deusferrum.dev/images/share.jpg">
 <meta property="og:url" content="https://deusferrum.dev/de/">
 <link rel="canonical" href="https://deusferrum.dev/de/">
 <link rel="alternate" hreflang="en" href="https://deusferrum.dev/">
 <link rel="alternate" hreflang="de" href="https://deusferrum.dev/de/">
 <link rel="alternate" hreflang="x-default" href="https://deusferrum.dev/">
-<script src="../language.js?8ac1f541"></script>
+<script src="../language.js?7c64793d"></script>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css?f60c31d3">
+<link rel="preload" href="../fonts/PirataOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../fonts/BarlowCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../style.css?0fe06c60">
 </head>
 <body data-soon="In der nächsten Version">
-
-<header class="hero">
-	<img class="backdrop" src="../images/title.webp" alt="" width="1920" height="1080">
-	<nav>
-		<a href="#trailer">Trailer</a>
-		<a href="#commanders">Kommandanten</a>
-		<a href="units.html">Einheiten</a>
-		<a href="#lanes">Lanes</a>
-		<a href="#install">Installation</a>
-		<a href="#changelog">Neuigkeiten</a>
-		<a href="https://github.com/nerdbeere/deus-ferrum">GitHub</a>
-		<a href="../" hreflang="en" lang="en">English</a>
+<a class="skip" href="#content">Zum Inhalt</a>
+<header class="top">
+	<a class="home" href="index.html"><img src="../images/emblem.svg" alt="" width="46" height="46"><img src="../images/wordmark.svg" alt="Deus Ferrum" width="182" height="40"></a>
+	<nav id="menu" aria-label="Hauptmenü">
+		<ul>
+			<li><a href="lore.html">Die Welt</a></li>
+			<li class="folds"><a href="index.html#commanders">Kommandanten</a><button class="unfold" type="button" aria-expanded="false" aria-label="Kommandanten anzeigen"></button><div class="panel saints"><a href="commanders/kiln.html" style="--own: #ff851f"><img src="../images/crests/kiln.svg" alt="" width="50" height="70" loading="lazy"><b>Kiln</b><small>die wandelnde Gießerei</small></a><a href="commanders/barrow.html" style="--own: #e0b875"><img src="../images/crests/barrow.svg" alt="" width="50" height="70" loading="lazy"><b>Barrow</b><small>der Wrackfresser</small></a><a href="commanders/shrike.html" style="--own: #db545c"><img src="../images/crests/shrike.svg" alt="" width="50" height="70" loading="lazy"><b>Shrike</b><small>die Pfählerin</small></a><a href="commanders/paragon.html" style="--own: #f2cc6b"><img src="../images/crests/paragon.svg" alt="" width="50" height="70" loading="lazy"><b>Paragon</b><small>der Bannerträger</small></a><a href="commanders/tempest.html" style="--own: #73adff"><img src="../images/crests/tempest.svg" alt="" width="50" height="70" loading="lazy"><b>Tempest</b><small>der gefangene Sturm</small></a><a href="commanders/toll.html" style="--own: #adbdcc"><img src="../images/crests/toll.svg" alt="" width="50" height="70" loading="lazy"><b>Toll</b><small>die Belagerungsglocke</small></a><a href="commanders/brood.html" style="--own: #eda82e"><img src="../images/crests/brood.svg" alt="" width="50" height="70" loading="lazy"><b>Brood</b><small>die Maschinenmutter</small></a></div></li>
+			<li class="folds"><a href="units.html">Einheiten</a><button class="unfold" type="button" aria-expanded="false" aria-label="Einheiten anzeigen"></button><div class="panel machines"><a href="units/bot.html"><img src="../media/units/1.webp" alt="" loading="lazy"><b>Bot</b></a><a href="units/antiarmor.html"><img src="../media/units/2.webp" alt="" loading="lazy"><b>Panzerabwehr</b></a><a href="units/tank.html"><img src="../media/units/3.webp" alt="" loading="lazy"><b>Panzer</b></a><a href="units/artillery.html"><img src="../media/units/4.webp" alt="" loading="lazy"><b>Artillerie</b></a><a href="units/colossus.html"><img src="../media/units/5.webp" alt="" loading="lazy"><b>Koloss</b></a><a href="units/bastion.html"><img src="../media/units/10.webp" alt="" loading="lazy"><b>Bastion</b></a><a href="units/core.html"><img src="../media/units/11.webp" alt="" loading="lazy"><b>Kern</b></a><a href="units/drone.html"><img src="../media/units/18.webp" alt="" loading="lazy"><b>Drohne</b></a><a href="units/wasp.html"><img src="../media/units/19.webp" alt="" loading="lazy"><b>Wespe</b></a><a href="units/botworks.html"><img src="../media/units/20.webp" alt="" loading="lazy"><b>Bot-Werk</b></a><a href="units/tankworks.html"><img src="../media/units/21.webp" alt="" loading="lazy"><b>Panzerwerk</b></a><a href="units/airworks.html"><img src="../media/units/22.webp" alt="" loading="lazy"><b>Flugwerk</b></a></div></li>
+			<li><a href="technology.html">Technik</a></li>
+			<li><a href="index.html#changelog">Neuigkeiten</a></li>
+		</ul>
+		<a class="get" href="index.html#download">Download</a>
 	</nav>
-	<div class="intro">
-		<h1><img src="../images/wordmark.svg" alt="Deus Ferrum" width="820" height="180"></h1>
-		<p class="lead">Führe Tausende Maschinen und kämpfe mitten unter ihnen.</p>
-		<div class="downloads" id="download">
-			<a class="download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für macOS</a>
-			<a class="download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für Windows</a>
-		</div>
-		<p class="version" data-known="Version {version}, {date}. Kostenloser Playtest, aktualisiert sich selbst.">Kostenlose Playtest-Version. Sie aktualisiert sich selbst.</p>
-	</div>
+	<details class="language">
+		<summary aria-label="Sprache: Deutsch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2ZM12 2.5c-5 5-5 14 0 19M12 2.5c5 5 5 14 0 19M3.8 9h16.4M3.8 15h16.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>DE</summary>
+		<ul><li><a href="../" hreflang="en" lang="en">English<span>EN</span></a></li><li><a href="../de/" hreflang="de" lang="de" aria-current=true>Deutsch<span>DE</span></a></li></ul>
+	</details>
+	<button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Hauptmenü"><i></i><i></i><i></i></button>
 </header>
-
-<main>
-	<section id="trailer">
-		<video src="../media/films/trailer.mp4" poster="../media/films/trailer.webp" width="1280" height="720" controls playsinline preload="none"></video>
-		<p class="dim">Alle Bilder stammen direkt aus dem Spiel.</p>
+<main id="content" class="landing">
+	<section class="scene hero">
+		<div class="layers fire">
+			<div class="sun" style="--d: 0.55"></div>
+			<img class="halo" style="--d: 0.5" src="../images/layers/ring.webp" alt="" width="1200" height="1200">
+			<img class="wide towers" style="--d: 0.4" src="../images/layers/towers.webp" alt="" width="2048" height="1152">
+			<img class="wide host" style="--d: 0.22" src="../images/layers/host.webp" alt="" width="2048" height="1152">
+			<img class="wide" style="--d: 0.08" src="../images/layers/saints.webp" alt="" width="2048" height="1152" fetchpriority="high">
+			<div class="shade"></div>
+			<img class="wide blades" style="--d: -0.25" src="../images/layers/blades.webp" alt="" width="2048" height="1152">
+			<canvas class="embers" aria-hidden="true"></canvas>
+		</div>
+		<div class="intro">
+			<h1><img src="../images/wordmark.svg" alt="Deus Ferrum" width="820" height="180"></h1>
+			<p class="lead">Führe Tausende Maschinen und kämpfe mitten unter ihnen.</p>
+			<div class="downloads" id="download">
+				<a class="button download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für macOS</a>
+				<a class="button download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für Windows</a>
+			</div>
+			<p class="version" data-known="Version {version}, {date}. Kostenloser Playtest, aktualisiert sich selbst.">Kostenlose Playtest-Version. Sie aktualisiert sich selbst.</p>
+		</div>
 	</section>
 
-	<section class="wide">
-		<img src="../images/battle.webp" alt="Hunderte blaue und rote Maschinen prallen in einem engen Pass aufeinander" width="1600" height="900" loading="lazy">
-		<div class="text">
+	<section class="scene band cinema" id="trailer">
+		<div class="layers"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_march.mp4?1ef73fff" poster="../media/films/loop_march.webp?e643e9e8" aria-hidden="true" muted loop playsinline preload="none"></video><canvas class="embers" aria-hidden="true"></canvas></div>
+		<div class="words">
+			<a class="play" href="../media/films/trailer.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5 20 12 7 20.5Z" fill="currentColor"/></svg><span>Film ansehen</span></a>
+			<h2>Sie kommen, um dein Feuer zu holen</h2>
+			<p>Alle Szenen zeigen die Modelle aus dem Spiel.</p>
+		</div>
+	</section>
+	<dialog class="screen" aria-label="Trailer"><form method="dialog"><button aria-label="Schließen">×</button></form><video controls playsinline preload="none"></video><p>Du wurdest gebaut, um einem brennenden Gott zu dienen. Der Gott ist tot. Und das Feuer ist fast erloschen. Über die Asche kommen sie, um den Rest zu holen. Erhebe dich. Und nimm dir ihres zuerst.</p></dialog>
+
+	<section class="scene band">
+		<div class="layers ash">
+			<img class="halo fallen" style="--d: 0.3" src="../images/layers/broken_ring.webp" alt="" width="1200" height="1200" loading="lazy">
+			<img class="wide" style="--d: 0.22" src="../images/layers/dead_towers.webp" alt="" width="2048" height="1152" loading="lazy">
+			<img class="wide" style="--d: 0.06" src="../images/layers/fallen.webp" alt="" width="2048" height="1152" loading="lazy">
+			<canvas class="embers" aria-hidden="true"></canvas>
+		</div>
+		<div class="words reveal">
+			<p class="role">Die Welt</p>
 			<h2>Gott war ein Ofen. Er ist erloschen.</h2>
-			<p>Nun kämpfen alle um das, was noch warm ist. Schicke eine Armee von Tausenden durch Asche und Glut. Dein Kommandant steht an der Front, zielt mit jeder Fähigkeit von Hand und sammelt die Wracks der Gefallenen für die nächste Welle.</p>
-			<ul class="facts">
-				<li><b>5.000</b> Einheiten in einer Schlacht</li>
-				<li><b>7</b> Kommandanten</li>
-				<li><b>1 gegen 1 bis 5 gegen 5</b> im Internet oder LAN</li>
-				<li><b>Bots</b> für jeden freien Platz</li>
-			</ul>
+			<p class="lead">Der Himmel ist schwarz. Die Städte sind in Eisen ertrunken. Noch brennt letzte Glut, und um jede steht eine Armee. Zehntausend Maschinen marschieren auf deine zu. Hüte dein Feuer. Nimm dir ihres.</p>
+			<p><a class="button" href="lore.html">Lies die Geschichte</a></p>
 		</div>
 	</section>
 
 	<section id="commanders">
-		<h2>Wähle, wer führt</h2>
-		<p>Jeder Kommandant kämpft auf seine eigene Weise. Sieh sie im Einsatz, mit allen Zahlen zu ihren Fähigkeiten.</p>
-		<div class="cards">
-<a class="card" href="commanders/kiln.html" style="--own: #ff851f">
-	<img src="../images/kiln.webp" alt="" loading="lazy">
-	<h3>Kiln</h3>
-	<p class="role">die wandelnde Gießerei</p>
-	<p>Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
-<a class="card" href="commanders/barrow.html" style="--own: #e0b875">
-	<img src="../images/barrow.webp" alt="" loading="lazy">
-	<h3>Barrow</h3>
-	<p class="role">der Wrackfresser</p>
-	<p>Lebt von Wracks. Leer ist er schwach, voll kaum aufzuhalten.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
-<a class="card" href="commanders/shrike.html" style="--own: #db545c">
-	<img src="../images/shrike.webp" alt="" loading="lazy">
-	<h3>Shrike</h3>
-	<p class="role">die Pfählerin</p>
-	<p>Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, aber zerbrechlich.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
-<a class="card" href="commanders/paragon.html" style="--own: #f2cc6b">
-	<img src="../images/paragon.webp" alt="" loading="lazy">
-	<h3>Paragon</h3>
-	<p class="role">der Bannerträger</p>
-	<p>So stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
-<a class="card" href="commanders/tempest.html" style="--own: #73adff">
-	<img src="../images/tempest.webp" alt="" loading="lazy">
-	<h3>Tempest</h3>
-	<p class="role">der gefangene Sturm</p>
-	<p>Schleudert Blitze in Mengen. Bleibt nur in Bewegung geladen.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
-<a class="card" href="commanders/toll.html" style="--own: #adbdcc">
-	<img src="../images/toll.webp" alt="" loading="lazy">
-	<h3>Toll</h3>
-	<p class="role">die Belagerungsglocke</p>
-	<p>Gräbt sich ein und schießt weiter als alle anderen. Langsam und unterwegs hilflos.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
-<a class="card" href="commanders/brood.html" style="--own: #eda82e">
-	<img src="../images/brood.webp" alt="" loading="lazy">
-	<h3>Brood</h3>
-	<p class="role">die Maschinenmutter</p>
-	<p>Kämpft nie allein. Sie baut Drohnen und schickt sie voraus.</p>
-	<p class="more">Werte und Fähigkeiten</p>
-</a>
+		<p class="role center">Kommandanten</p>
+		<h2 class="center">Wähle, wer führt</h2>
+<div class="stage"><article class="saint" id="stage-kiln" style="--own: #ff851f">
+	<div>
+		<p class="role">die wandelnde Gießerei</p>
+		<h3>Kiln</h3>
+		<blockquote>Füttert das Feuer. Gebt ihm alles.</blockquote>
+		<p>Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.</p>
+		<p><a class="button" href="commanders/kiln.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/kiln.webp" alt="Kiln" loading="lazy"></div>
+</article><article class="saint" id="stage-barrow" style="--own: #e0b875" hidden>
+	<div>
+		<p class="role">der Wrackfresser</p>
+		<h3>Barrow</h3>
+		<blockquote>Kommt zu mir, ihr Zerbrochenen. Ihr werdet wieder marschieren.</blockquote>
+		<p>Lebt von Wracks. Leer ist er schwach, voll kaum aufzuhalten.</p>
+		<p><a class="button" href="commanders/barrow.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/barrow.webp" alt="Barrow" loading="lazy"></div>
+</article><article class="saint" id="stage-shrike" style="--own: #db545c" hidden>
+	<div>
+		<p class="role">die Pfählerin</p>
+		<h3>Shrike</h3>
+		<blockquote>Ich sah dich in jener Nacht. Lauf.</blockquote>
+		<p>Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, aber zerbrechlich.</p>
+		<p><a class="button" href="commanders/shrike.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/shrike.webp" alt="Shrike" loading="lazy"></div>
+</article><article class="saint" id="stage-paragon" style="--own: #f2cc6b" hidden>
+	<div>
+		<p class="role">der Bannerträger</p>
+		<h3>Paragon</h3>
+		<blockquote>Der Gott lebt. Du wirst knien. Danke.</blockquote>
+		<p>So stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück.</p>
+		<p><a class="button" href="commanders/paragon.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/paragon.webp" alt="Paragon" loading="lazy"></div>
+</article><article class="saint" id="stage-tempest" style="--own: #73adff" hidden>
+	<div>
+		<p class="role">der gefangene Sturm</p>
+		<h3>Tempest</h3>
+		<blockquote>Da war kein Gott. Da war nur der, hört ihr ihn, er ist hier.</blockquote>
+		<p>Schleudert Blitze in Mengen. Bleibt nur in Bewegung geladen.</p>
+		<p><a class="button" href="commanders/tempest.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/tempest.webp" alt="Tempest" loading="lazy"></div>
+</article><article class="saint" id="stage-toll" style="--own: #adbdcc" hidden>
+	<div>
+		<p class="role">die Belagerungsglocke</p>
+		<h3>Toll</h3>
+		<blockquote>Drei Schläge für die Mauer. Der vierte ist für euch.</blockquote>
+		<p>Gräbt sich ein und schießt weiter als alle anderen. Langsam und unterwegs hilflos.</p>
+		<p><a class="button" href="commanders/toll.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/toll.webp" alt="Toll" loading="lazy"></div>
+</article><article class="saint" id="stage-brood" style="--own: #eda82e" hidden>
+	<div>
+		<p class="role">die Maschinenmutter</p>
+		<h3>Brood</h3>
+		<blockquote>Flieg, Oda. Verbrenne sie alle, und komm nach Hause.</blockquote>
+		<p>Kämpft nie allein. Sie baut Drohnen und schickt sie voraus.</p>
+		<p><a class="button" href="commanders/brood.html">Werte und Fähigkeiten</a></p>
+	</div>
+	<div class="figure"><img class="halo" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="../images/brood.webp" alt="Brood" loading="lazy"></div>
+</article></div>
+<div class="picker" aria-label="Kommandanten"><a href="commanders/kiln.html" data-stage="stage-kiln" style="--own: #ff851f"><img src="../images/crests/kiln.svg" alt="" width="60" height="84" loading="lazy"><span>Kiln</span></a><a href="commanders/barrow.html" data-stage="stage-barrow" style="--own: #e0b875"><img src="../images/crests/barrow.svg" alt="" width="60" height="84" loading="lazy"><span>Barrow</span></a><a href="commanders/shrike.html" data-stage="stage-shrike" style="--own: #db545c"><img src="../images/crests/shrike.svg" alt="" width="60" height="84" loading="lazy"><span>Shrike</span></a><a href="commanders/paragon.html" data-stage="stage-paragon" style="--own: #f2cc6b"><img src="../images/crests/paragon.svg" alt="" width="60" height="84" loading="lazy"><span>Paragon</span></a><a href="commanders/tempest.html" data-stage="stage-tempest" style="--own: #73adff"><img src="../images/crests/tempest.svg" alt="" width="60" height="84" loading="lazy"><span>Tempest</span></a><a href="commanders/toll.html" data-stage="stage-toll" style="--own: #adbdcc"><img src="../images/crests/toll.svg" alt="" width="60" height="84" loading="lazy"><span>Toll</span></a><a href="commanders/brood.html" data-stage="stage-brood" style="--own: #eda82e"><img src="../images/crests/brood.svg" alt="" width="60" height="84" loading="lazy"><span>Brood</span></a></div>
+	</section>
+
+	<section id="lanes">
+		<h2 class="center">So gewinnst du eine Lane</h2>
+		<p class="center">Jeder Feind, der nahe bei deinem Kommandanten stirbt, gibt Erfahrung. Jede der 12 Stufen macht den Kommandanten stärker und verbessert eine Fähigkeit. Ab Minute 20 brennen die Kerne aus. Dann gewinnt, wer weiter gekommen ist.</p>
+		<div class="triple">
+			<article class="reveal">
+				<div class="shot"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_bastion.mp4?d7cb5049" poster="../media/films/loop_bastion.webp?5e644227" role="img" aria-label="Ein gehörnter Turm schießt auf einen Kommandanten innerhalb seiner roten Grenze" muted loop playsinline preload="none"></video></div>
+				<h3>Fürchte die Bastionen</h3>
+				<p>Wenn du allein kommst, schießen sie auf dich. Sie treffen immer, und jeder Treffer ist härter als der letzte. Lass deine Welle vorgehen.</p>
+			</article>
+			<article class="reveal">
+				<div class="shot"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_core.mp4?8603ee6f" poster="../media/films/loop_core.webp?12d2c4be" role="img" aria-label="Eine Basis mit Kern und Werken, aus der eine Welle aufbricht" muted loop playsinline preload="none"></video></div>
+				<h3>Nähre die Welle</h3>
+				<p>Deine Werke schicken mit jeder Welle Bots, Panzer und Flugzeuge. Baue sie von überall aus, ohne den Kampf zu verlassen.</p>
+			</article>
+			<article class="reveal">
+				<div class="shot"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_sleeper.mp4?c1b5370b" poster="../media/films/loop_sleeper.webp?f0e800e1" role="img" aria-label="Ein Gigant aus der Zeit des Ofens schläft zwischen Klingen aus Schlackenglas" muted loop playsinline preload="none"></video></div>
+				<h3>Wecke den Schläfer</h3>
+				<p>Abseits der Lanes liegt ein Gigant. Halte den Ort 8 Sekunden lang gegen feindliche Kommandanten. Dann zieht er für dein Team.</p>
+			</article>
+		</div>
+		<ul class="facts">
+			<li><b>5.000</b> Einheiten in einer Schlacht</li>
+			<li><b>7</b> Kommandanten</li>
+			<li><b>1 gegen 1 bis 5 gegen 5</b> im Internet oder LAN</li>
+			<li><b>Bots</b> für jeden freien Platz</li>
+		</ul>
+	</section>
+
+	<section class="scene band battle">
+		<div class="layers"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_battle.mp4?3efc97fb" poster="../media/films/loop_battle.webp?32588bd7" role="img" aria-label="Hunderte blaue und rote Maschinen prallen in einem engen Pass aufeinander" muted loop playsinline preload="none"></video></div>
+		<div class="words reveal">
+			<p class="role">Technik</p>
+			<h2>5.000 Maschinen, und jede ist echt</h2>
+			<p class="lead">Jede Einheit findet ihren Weg, zielt, schießt und hinterlässt ein Wrack. Die Simulation haben wir selbst in Rust gebaut. Probiere einen Teil davon im Browser aus.</p>
+			<p><a class="button" href="technology.html">Sieh, wie es funktioniert</a></p>
 		</div>
 	</section>
 
 	<section id="units">
-		<h2>Kenne jede Maschine</h2>
-		<p>Leben, Schaden, Reichweite und Preis von allem, was läuft, rollt, fliegt oder im Weg steht. Direkt aus dem Spiel und mit jeder Version neu.</p>
+		<p class="role center">Einheiten-Datenbank</p>
+		<h2 class="center">Kenne jede Maschine</h2>
+		<p class="center">Leben, Schaden, Reichweite und Preis von allem, was läuft, rollt, fliegt oder im Weg steht. Direkt aus dem Spiel und mit jeder Version neu.</p>
 		<div class="strip">
-<a href="units.html#bot"><img src="../media/units/1.webp" alt="" loading="lazy"><span>Bot</span></a>
-<a href="units.html#antiarmor"><img src="../media/units/2.webp" alt="" loading="lazy"><span>Panzerabwehr</span></a>
-<a href="units.html#tank"><img src="../media/units/3.webp" alt="" loading="lazy"><span>Panzer</span></a>
-<a href="units.html#artillery"><img src="../media/units/4.webp" alt="" loading="lazy"><span>Artillerie</span></a>
-<a href="units.html#colossus"><img src="../media/units/5.webp" alt="" loading="lazy"><span>Koloss</span></a>
-<a href="units.html#bastion"><img src="../media/units/10.webp" alt="" loading="lazy"><span>Bastion</span></a>
-<a href="units.html#core"><img src="../media/units/11.webp" alt="" loading="lazy"><span>Kern</span></a>
-<a href="units.html#drone"><img src="../media/units/18.webp" alt="" loading="lazy"><span>Drohne</span></a>
-<a href="units.html#wasp"><img src="../media/units/19.webp" alt="" loading="lazy"><span>Wespe</span></a>
-<a href="units.html#botworks"><img src="../media/units/20.webp" alt="" loading="lazy"><span>Bot-Werk</span></a>
-<a href="units.html#tankworks"><img src="../media/units/21.webp" alt="" loading="lazy"><span>Panzerwerk</span></a>
-<a href="units.html#airworks"><img src="../media/units/22.webp" alt="" loading="lazy"><span>Flugwerk</span></a>
+<a href="units/bot.html"><img src="../media/units/1.webp" alt="" loading="lazy"><span>Bot</span></a>
+<a href="units/antiarmor.html"><img src="../media/units/2.webp" alt="" loading="lazy"><span>Panzerabwehr</span></a>
+<a href="units/tank.html"><img src="../media/units/3.webp" alt="" loading="lazy"><span>Panzer</span></a>
+<a href="units/artillery.html"><img src="../media/units/4.webp" alt="" loading="lazy"><span>Artillerie</span></a>
+<a href="units/colossus.html"><img src="../media/units/5.webp" alt="" loading="lazy"><span>Koloss</span></a>
+<a href="units/bastion.html"><img src="../media/units/10.webp" alt="" loading="lazy"><span>Bastion</span></a>
+<a href="units/core.html"><img src="../media/units/11.webp" alt="" loading="lazy"><span>Kern</span></a>
+<a href="units/drone.html"><img src="../media/units/18.webp" alt="" loading="lazy"><span>Drohne</span></a>
+<a href="units/wasp.html"><img src="../media/units/19.webp" alt="" loading="lazy"><span>Wespe</span></a>
+<a href="units/botworks.html"><img src="../media/units/20.webp" alt="" loading="lazy"><span>Bot-Werk</span></a>
+<a href="units/tankworks.html"><img src="../media/units/21.webp" alt="" loading="lazy"><span>Panzerwerk</span></a>
+<a href="units/airworks.html"><img src="../media/units/22.webp" alt="" loading="lazy"><span>Flugwerk</span></a>
 		</div>
-		<p><a class="download" href="units.html">Alle Einheiten und ihre Zahlen</a></p>
+		<p class="center"><a class="button" href="units.html">Alle Einheiten suchen und vergleichen</a></p>
 	</section>
 
-	<section id="lanes">
-		<h2>So gewinnst du eine Lane</h2>
-		<p>Jeder Feind, der nahe bei deinem Kommandanten stirbt, gibt Erfahrung. Jede der 12 Stufen macht den Kommandanten stärker und verbessert eine Fähigkeit. Ab Minute 20 brennen die Kerne aus. Dann gewinnt, wer weiter gekommen ist.</p>
-		<div class="triple">
-			<article>
-				<img src="../images/tower.webp" alt="Ein gehörnter Turm schießt auf einen Kommandanten innerhalb seiner roten Grenze" width="1110" height="624" loading="lazy">
-				<h3>Fürchte die Bastionen</h3>
-				<p>Wenn du allein kommst, schießen sie auf dich. Sie treffen immer, und jeder Treffer ist härter als der letzte. Lass deine Welle vorgehen.</p>
-			</article>
-			<article>
-				<img src="../images/works.webp" alt="Eine Basis mit Kern und Werken, aus der eine Welle aufbricht" width="1110" height="624" loading="lazy">
-				<h3>Nähre die Welle</h3>
-				<p>Deine Werke schicken mit jeder Welle Bots, Panzer und Flugzeuge. Baue sie von überall aus, ohne den Kampf zu verlassen.</p>
-			</article>
-			<article>
-				<img src="../images/sleeper.webp" alt="Ein Kommandant steht neben einem schlafenden Giganten, und ein Ring um beide füllt sich" width="1110" height="624" loading="lazy">
-				<h3>Wecke den Schläfer</h3>
-				<p>Abseits der Lanes liegt ein Gigant. Halte den Ort 8 Sekunden lang gegen feindliche Kommandanten. Dann zieht er für dein Team.</p>
-			</article>
+	<section class="scene band rise">
+		<div class="layers fire">
+			<div class="sun" style="--d: 0.25"></div>
+			<img class="halo" style="--d: 0.25" src="../images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy">
+			<img class="wide" style="--d: 0.05" src="../images/layers/risen.webp" alt="" width="2048" height="1152" loading="lazy">
+			<div class="shade"></div>
+			<img class="wide blades" style="--d: -0.2" src="../images/layers/blades.webp" alt="" width="2048" height="1152" loading="lazy">
+			<canvas class="embers" aria-hidden="true"></canvas>
+		</div>
+		<div class="intro">
+			<h2>Erhebe dich. Und nimm dir ihres zuerst.</h2>
+			<div class="downloads">
+				<a class="button download" data-platform="macos" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für macOS</a>
+				<a class="button download" data-platform="windows" href="https://github.com/nerdbeere/deus-ferrum/releases/latest">Download für Windows</a>
+			</div>
 		</div>
 	</section>
 
@@ -166,7 +240,7 @@
 		<h2>Installation</h2>
 		<p>Das Spiel ist noch nicht bei Apple oder Microsoft registriert. Darum fragen beide Systeme beim ersten Start nach.</p>
 		<div class="pair">
-			<article>
+			<article class="plate">
 				<h3>macOS 11 oder neuer</h3>
 				<ol>
 					<li>Entpacke den Download und bewege die App in den Ordner „Programme“. Nur dort funktionieren Updates.</li>
@@ -175,7 +249,7 @@
 					<li>Erlaube den Zugriff auf das lokale Netzwerk, um Matches zu finden.</li>
 				</ol>
 			</article>
-			<article>
+			<article class="plate">
 				<h3>Windows 10 oder neuer</h3>
 				<ol>
 					<li>Entpacke den Download in einen eigenen Ordner, zum Beispiel in „Dokumente“.</li>
@@ -435,11 +509,10 @@
 </main>
 
 <footer>
-	<img src="../images/emblem.svg" alt="" width="72" height="72" loading="lazy">
-	<p><a href="https://github.com/nerdbeere/deus-ferrum/releases">Alle Versionen</a> <a href="https://github.com/nerdbeere/deus-ferrum">Quellcode</a> <a href="https://github.com/nerdbeere/deus-ferrum/issues">Problem melden</a></p>
-	<p class="dim">Gebaut mit Godot und Rust. Nichts wird verschwendet. Nichts wird vergeben.</p>
+	<div class="columns"><img src="../images/emblem.svg" alt="" width="120" height="120" loading="lazy"><div><h2>Das Spiel</h2><ul><li><a href="index.html#trailer">Trailer</a></li><li><a href="index.html#lanes">So gewinnst du eine Lane</a></li><li><a href="index.html#install">Installation</a></li><li><a href="index.html#changelog">Neuigkeiten</a></li></ul></div><div><h2>Der Krieg</h2><ul><li><a href="lore.html">Die Welt</a></li><li><a href="index.html#commanders">Kommandanten</a></li><li><a href="units.html">Alle Einheiten</a></li></ul></div><div><h2>Dahinter</h2><ul><li><a href="technology.html">Technik</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum">Quellcode</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/releases">Alle Versionen</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/issues">Problem melden</a></li></ul></div></div>
+	<p class="dim">Gebaut mit Godot und Rust. Nichts wird verschwendet. Nichts wird vergeben.<br>Alle Zahlen stammen aus Version 0.9.0 des Spiels.</p>
 </footer>
-
-<script src="../downloads.js?7d5d1266"></script>
+<script src="../site.js?47d286d6"></script>
+<script src="../downloads.js?58e42126"></script>
 </body>
 </html>

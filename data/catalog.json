@@ -285,7 +285,9 @@
     "Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
     "{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
    ],
-   "number": 0
+   "number": 0,
+   "voice": "Feed the fire. Feed it everything.",
+   "story": "Kiln fed the furnace, and swore that it would never go hungry. Now they carry their own fire in their chest and throw whole armies into it. When enough has been melted down, they will cast the god anew."
   },
   {
    "commander": null,
@@ -895,7 +897,9 @@
     "{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
     "{R} empties the hopper. Use it to end a fight, not to open one."
    ],
-   "number": 12
+   "number": 12,
+   "voice": "Come to me, broken ones. You will march again.",
+   "story": "Barrow buried the dead of a thousand battles, until they found a spark in one of them. Since then they bury nobody. They devour the fallen of both sides, to gather the god again inside themselves."
   },
   {
    "commander": {
@@ -1114,7 +1118,9 @@
     "Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
     "{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
    ],
-   "number": 13
+   "number": 13,
+   "voice": "I saw you that night. Run.",
+   "story": "Shrike stood guard on the night the fire died, and saw a shadow leave the furnace. They have hunted it ever since. They kill one suspect at a time, and the list still has saints on it."
   },
   {
    "commander": {
@@ -1315,7 +1321,9 @@
     "{Q} first, then attack: everything your army does hurts the branded more.",
     "{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
    ],
-   "number": 14
+   "number": 14,
+   "voice": "The god lives. You will kneel. Thank you.",
+   "story": "Paragon commanded the guard of the god and has never accepted its death. Whoever says that the fire is out is a traitor. Behind their banner, an army of the faithful marches into any fire without a question."
   },
   {
    "commander": {
@@ -1546,7 +1554,9 @@
     "{Q} stays where it lands. Throw it where the enemy has to stand.",
     "{E} leaves a discharge where you were. Let them come close first."
    ],
-   "number": 15
+   "number": 15,
+   "voice": "There was no god. There was only the, do you hear it, it is here.",
+   "story": "Tempest hung in chains above the furnace and heard what raged inside. It was no god. It was a storm, and the furnace was its prison. Tempest broke the chains and carries a piece of it in their heart."
   },
   {
    "commander": {
@@ -1748,7 +1758,9 @@
     "{E} digs you in at once. It is a way in as much as a way out.",
     "{W} throws back whoever got too close. Keep it for that."
    ],
-   "number": 16
+   "number": 16,
+   "voice": "Three strikes for the wall. The fourth is for you.",
+   "story": "Toll's bell woke the furnace every morning. On the last morning it stayed silent. So Toll built a gun as large as the bell, and will break the world open until something down there answers."
   },
   {
    "commander": {
@@ -1955,7 +1967,9 @@
     "Living drones repair you, wherever they are. The more of them, the faster.",
     "{R} makes more drones than you can keep. Send them out with {Q} before they fall apart."
    ],
-   "number": 17
+   "number": 17,
+   "voice": "Fly, Oda. Burn them all, and come home.",
+   "story": "Brood was casting ten thousand young when the fire died, and all of them went cold in their arms. Now they give birth without rest and send every child into the war. One of them will be the god."
   },
   {
    "commander": null,
