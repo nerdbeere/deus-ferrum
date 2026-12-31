@@ -191,10 +191,10 @@ func _fallen() -> void:
 	for i in 150:
 		var place := Vector3(_random.randf_range(-40, 40), 0.4, _random.randf_range(-66, 15))
 		var turned := Basis.from_euler(Vector3(_random.randf_range(-0.4, 0.4), _random.randf_range(0, TAU), _random.randf_range(1.1, 1.8)))
-		_mesh_at(UnitMeshes.build(GameSim.BOT), Transform3D(turned, place), _dark())
+		_mesh_at(UnitLook.mesh(GameSim.BOT), Transform3D(turned, place), _dark())
 	for side: float in [-1.0, 1.0]:
 		var turned := Basis.from_euler(Vector3(0.25, 0.6 * side, 1.25 * side)).scaled(Vector3.ONE * 1.25)
-		_mesh_at(UnitMeshes.build(GameSim.COLOSSUS), Transform3D(turned, Vector3(25 * side, 2.2, -20)), _dark())
+		_mesh_at(UnitLook.mesh(GameSim.COLOSSUS), Transform3D(turned, Vector3(25 * side, 2.2, -20)), _dark())
 
 
 ## Two saints and the last ember between them, which the website paints.

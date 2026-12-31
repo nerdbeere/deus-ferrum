@@ -19,8 +19,8 @@ msgstr "Panzerabwehr\nRaketen gegen Panzer, Giganten und Kommandanten. Schwach g
 msgid "Tank\nHolds the front line. Good against bots and turrets."
 msgstr "Panzer\nHält die Front. Gut gegen Bots und Geschütztürme."
 
-msgid "Artillery\nShells targets far away, but not close ones."
-msgstr "Artillerie\nBeschießt weit entfernte Ziele, aber keine nahen."
+msgid "Artillery\nFires rockets at targets far away, but not at close ones."
+msgstr "Artillerie\nFeuert Raketen auf weit entfernte Ziele, aber nicht auf nahe."
 
 msgid "Colossus\nWalking siege machine. Only one per team at a time."
 msgstr "Koloss\nLaufende Belagerungsmaschine. Jedes Team hat höchstens einen."

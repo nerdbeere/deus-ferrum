@@ -164,6 +164,14 @@ impl GameSim {
     const WRECKS: i64 = snapshot::WRECKS as i64;
     #[constant]
     const SPELLS: i64 = snapshot::SPELLS as i64;
+    #[constant]
+    const TRACERS: i64 = snapshot::TRACERS as i64;
+    #[constant]
+    const MISSILES: i64 = snapshot::MISSILES as i64;
+    #[constant]
+    const PUFFS: i64 = snapshot::PUFFS as i64;
+    #[constant]
+    const FLASHES: i64 = snapshot::FLASHES as i64;
 
     // Kinds of noises, see `heard`.
     #[constant]
@@ -182,6 +190,10 @@ impl GameSim {
     const COMMANDER_SHOT: i64 = snapshot::COMMANDER_SHOT as i64;
     #[constant]
     const COMMANDER_CAST: i64 = snapshot::COMMANDER_CAST as i64;
+    #[constant]
+    const GIANT_STEP: i64 = snapshot::GIANT_STEP as i64;
+    #[constant]
+    const IMPACT: i64 = EffectKind::Impact as i64;
 
     #[constant]
     const PIPE: i64 = scenery::PIPE as i64;

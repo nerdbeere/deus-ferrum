@@ -32,7 +32,12 @@ pub const ZONES: usize = SHOTS + 7;
 pub const SHIELDS: usize = SHOTS + 8;
 pub const WRECKS: usize = SHOTS + 9;
 pub const SPELLS: usize = SHOTS + 10;
-pub const BUFFERS: usize = SHOTS + 11;
+/// Lines of light that always face the camera: tracers and beams.
+pub const TRACERS: usize = SHOTS + 11;
+pub const MISSILES: usize = SHOTS + 12;
+pub const PUFFS: usize = SHOTS + 13;
+pub const FLASHES: usize = SHOTS + 14;
+pub const BUFFERS: usize = SHOTS + 15;
 
 const NOWHERE: u32 = u32::MAX;
 /// `SIZE` and `STACKS` in works_mesh.gd: a stack for each level.
@@ -51,6 +56,16 @@ const SLEEPER: f32 = 10.0;
 const BALL_LIGHT: f32 = 31.0;
 const WAVES: f32 = 32.0;
 const MARKS: f32 = 256.0;
+
+/// One shot of an artillery is shown as this many rockets.
+const SALVO: usize = 5;
+const MAX_PUFFS: usize = 3600;
+/// How long a gun takes to come back after a shot.
+const RECOIL_TICKS: f32 = 9.0;
+/// Kinds of flashes in `flash.gdshader`.
+const FLASH_MUZZLE: f32 = 0.0;
+const FLASH_SPARK: f32 = 1.0;
+const FLASH_GLOW: f32 = 2.0;
 
 /// The last picture in `icons.svg`; the others are in the order of `Kind`.
 const BLIP_ICON: f32 = 31.0;
@@ -138,6 +153,7 @@ pub struct Snapshot {
 pub const COMMANDER_SHOT: u8 = 200;
 /// The same for its four abilities.
 pub const COMMANDER_CAST: u8 = COMMANDER_SHOT + 1;
+pub const GIANT_STEP: u8 = COMMANDER_SHOT - 1;
 
 impl Snapshot {
     pub fn unit(&self, id: UnitId) -> Option<&UnitState> {
@@ -160,6 +176,17 @@ struct Mark {
     size: f32,
     seed: f32,
     born: u32,
+}
+
+/// Smoke. It stays where it was made; `puff.gdshader` lets it rise and fade.
+struct Puff {
+    place: Vec3,
+    size: f32,
+    born: u32,
+    seconds: f32,
+    /// From 0 to 1: how much fire is in it at first.
+    heat: f32,
+    seed: f32,
 }
 
 /// How the pieces of an ability move. See `spell.gdshader`.
@@ -300,6 +327,8 @@ struct Look3d {
     lift: f32,
     /// How firmly it stands, which looks smoother than it is.
     footing: f32,
+    /// 1 right after a shot.
+    recoil: f32,
     last: Option<UnitView>,
 }
 
@@ -316,6 +345,11 @@ pub struct SnapshotMaker {
     radar: Vec<f32>,
     scorches: VecDeque<Scorch>,
     marks: VecDeque<Mark>,
+    puffs: VecDeque<Puff>,
+    /// Muzzles that flash in this tick, by square meter.
+    muzzles: HashSet<(i32, i32)>,
+    /// Feet of giants that touch the ground in this tick.
+    steps: Vec<Vec3>,
 }
 
 /// Half a step in meters. The unit meshes use the same values.
@@ -420,6 +454,9 @@ impl SnapshotMaker {
             radar: vec![0.0; cells],
             scorches: VecDeque::new(),
             marks: VecDeque::new(),
+            puffs: VecDeque::new(),
+            muzzles: HashSet::new(),
+            steps: Vec::new(),
         }
     }
 
@@ -440,6 +477,8 @@ impl SnapshotMaker {
         delay: f32,
     ) -> Snapshot {
         let mut buffers: [Vec<f32>; BUFFERS] = std::array::from_fn(|_| Vec::new());
+        self.find_muzzles(known);
+        self.steps.clear();
         let mut units = Vec::with_capacity(known.units.len());
         let highest = known.units.iter().map(|unit| unit.id).max();
         let mut by_id = vec![NOWHERE; highest.map_or(0, |id| id as usize + 1)];
@@ -482,6 +521,7 @@ impl SnapshotMaker {
         buffers[ICONS] = icons;
 
         self.shots(known, &mut buffers);
+        self.trails(known, &mut buffers[PUFFS]);
         self.scorch(known, &mut buffers[SCORCHES]);
         // The marks come first, because Godot draws later instances on top.
         self.marks(known, &mut buffers[ZONES]);
@@ -539,7 +579,7 @@ impl SnapshotMaker {
             is_reclaiming: commander
                 .is_some_and(|id| known.now.reclaiming.iter().any(|(unit, _)| *unit == id)),
             blips: known.now.blips.iter().map(|blip| blip.get()).collect(),
-            heard: heard(known, &self.ground),
+            heard: heard(known, &self.ground, &self.steps),
             me: me.clone(),
         }
     }
@@ -564,6 +604,7 @@ impl SnapshotMaker {
                 up: Vec3::Y,
                 lift: 0.0,
                 footing: 0.0,
+                recoil: 0.0,
                 last: None,
             };
             self.looks.resize(id as usize + 1, new);
@@ -581,7 +622,22 @@ impl SnapshotMaker {
         let (q, old_heading) = (last.position.get(), last.heading());
 
         let moved = p.distance(q);
+        let old_phase = look.phase;
         look.phase = (look.phase + moved * PI / (2.0 * stride(kind))) % TAU;
+        let half = |phase: f32| (phase / PI) as u32;
+        let has_stepped = kind == Kind::Colossus && half(look.phase) != half(old_phase);
+        look.recoil = (look.recoil - 1.0 / RECOIL_TICKS).max(0.0);
+        if !self.muzzles.is_empty() && !kind.is_commander() && stats.weapon.is_some() {
+            // Shots leave from the edge of the unit, where the gun points.
+            let tip = p + Vec2::from_angle(unit.aim()) * stats.radius;
+            let near = [Vec2::splat(-0.1), Vec2::splat(0.1), Vec2::new(-0.1, 0.1)];
+            if near
+                .iter()
+                .any(|&off| self.muzzles.contains(&square(tip + off)))
+            {
+                look.recoil = 1.0;
+            }
+        }
         let walking = (moved / (stats.speed * DT * 0.4).max(1e-3)).min(1.0);
         look.walk += (walking - look.walk) * 0.3;
         let step = 0.2;
@@ -594,6 +650,9 @@ impl SnapshotMaker {
         };
         let old_lift = std::mem::replace(&mut look.lift, lift);
         let position = Vec3::new(p.x, ground.height(p) + lift, p.y);
+        if has_stepped {
+            self.steps.push(position);
+        }
         let previous = Vec3::new(q.x, ground.height(q) + old_lift, q.y);
         let back = previous - position;
         let selected = settings.selection.contains(&id);
@@ -637,7 +696,7 @@ impl SnapshotMaker {
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
             };
-            let action = hero.map_or(0.0, |hero| (1.0 - hero.since_attack * 4.0).max(0.0));
+            let action = hero.map_or(look.recoil, |hero| (1.0 - hero.since_attack * 4.0).max(0.0));
             if kind == Kind::Kiln {
                 let tick = known.now.tick;
                 chimney_smoke(tick, unit.aim(), position, back, heat, &mut buffers[BURSTS]);
@@ -979,6 +1038,23 @@ impl SnapshotMaker {
                 }
                 continue;
             }
+            let mut flash = |size: f32, kind: f32| {
+                let color = [kind, seed, is_enemy, duration];
+                let out = &mut buffers[FLASHES];
+                push(out, uniform(size), position, color, Vec3::ZERO, age);
+            };
+            match effect.kind {
+                EffectKind::Muzzle => {
+                    flash(0.35 + size * 1.7, FLASH_MUZZLE);
+                    continue;
+                }
+                // Only smoke, see `trails`.
+                EffectKind::Ember => continue,
+                EffectKind::Impact => flash(0.75, FLASH_SPARK),
+                EffectKind::Explosion => flash(size * 1.9, FLASH_GLOW),
+                EffectKind::Death => flash(size * 1.6, FLASH_GLOW),
+                _ => {}
+            }
             let is_ring = matches!(effect.kind, EffectKind::Stoke | EffectKind::Repair);
             let is_shock = is_ring || effect.kind == EffectKind::Crash;
             if !is_ring {
@@ -1035,6 +1111,111 @@ impl SnapshotMaker {
                 0.0,
             );
         }
+    }
+
+    fn find_muzzles(&mut self, known: &Known) {
+        self.muzzles.clear();
+        for effect in &known.now.effects {
+            if effect.kind == EffectKind::Muzzle && effect.age() < DT * 1.5 {
+                let at = effect.position.get();
+                self.muzzles.insert(square(Vec2::new(at.x, at.z)));
+            }
+        }
+    }
+
+    /// Smoke behind rockets, from launchers and from explosions.
+    fn trails(&mut self, known: &Known, out: &mut Vec<f32>) {
+        let now = known.now.tick;
+        let mut puffs = std::mem::take(&mut self.puffs);
+        // In a huge battle, all trails become thinner instead of some that end early.
+        let is_crowded = puffs.len() > MAX_PUFFS / 3;
+        let mut puff = |place: Vec3, size: f32, seconds: f32, heat: f32| {
+            let number = now.wrapping_mul(31).wrapping_add(puffs.len() as u32 * 7);
+            puffs.push_back(Puff {
+                place,
+                size,
+                born: now,
+                seconds,
+                heat,
+                seed: jitter(number) * 0.5 + 0.5,
+            });
+        };
+        for shot in &known.now.shots {
+            let (place, velocity) = (shot.position.get(), shot.velocity.get());
+            match shot.look {
+                Look::Rocket => {
+                    let ahead = velocity.normalize_or(Vec3::X);
+                    // Two for each tick, so that they run into each other.
+                    puff(place - ahead * 0.65, 0.17, 0.8, 0.9);
+                    if !is_crowded {
+                        puff(place - ahead * 0.65 - velocity * DT * 0.5, 0.17, 0.8, 0.7);
+                    }
+                }
+                Look::Mortar => {
+                    for (k, rocket) in salvo(place, velocity, now).into_iter().enumerate() {
+                        if !is_crowded || (now as usize + k).is_multiple_of(3) {
+                            let ahead = rocket.velocity.normalize_or(Vec3::X);
+                            puff(rocket.place - ahead * 0.8, 0.22, 1.1, 0.9);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        for effect in &known.now.effects {
+            if effect.age() > DT * 1.5 {
+                continue;
+            }
+            let (place, size) = (effect.position.get(), effect.size());
+            let spread = |k: u32| {
+                let number = seed(place).to_bits().wrapping_add(k * 13);
+                Vec3::new(jitter(number), jitter(number + 1).abs(), jitter(number + 2))
+            };
+            match effect.kind {
+                // The size tells the weapon, see `World::shoot`: rockets blow smoke backwards.
+                EffectKind::Muzzle if (0.4..0.5).contains(&size) => {
+                    for k in 0..3 {
+                        puff(place + spread(k) * 0.35, 0.24, 0.8, 0.6);
+                    }
+                }
+                EffectKind::Muzzle if (0.7..0.8).contains(&size) => {
+                    for k in 0..7 {
+                        puff(place + spread(k) * 0.9, 0.42, 1.5, 0.8);
+                    }
+                }
+                EffectKind::Muzzle if size > 0.5 && size < 0.7 => {
+                    puff(place + spread(0) * 0.2, 0.22, 0.6, 0.4);
+                }
+                EffectKind::Ember => puff(place, size * 0.36, 0.55, 1.0),
+                EffectKind::Explosion if size > 1.4 => {
+                    for k in 0..(size * 1.6) as u32 {
+                        let at = place + spread(k) * size * 0.5;
+                        puff(at, size * 0.17, 0.9 + size * 0.28, 1.0);
+                    }
+                }
+                EffectKind::Death => {
+                    for k in 0..(2.0 + size * 1.2) as u32 {
+                        puff(
+                            place + spread(k) * size * 0.4,
+                            size * 0.16,
+                            1.3 + size * 0.3,
+                            0.8,
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+        while puffs.len() > MAX_PUFFS {
+            puffs.pop_front();
+        }
+        puffs.retain(|puff| ((now - puff.born) as f32 * DT) < puff.seconds);
+        for puff in &puffs {
+            let age = (now - puff.born) as f32 * DT;
+            let color = [puff.heat, puff.seed, 0.0, puff.seconds];
+            push(out, uniform(puff.size), puff.place, color, Vec3::ZERO, age);
+        }
+        self.puffs = puffs;
     }
 
     fn zones(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
@@ -1108,6 +1289,8 @@ impl SnapshotMaker {
 
     fn shots(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
         let tick = known.now.tick;
+        let mut lights = Vec::new();
+        let mut missiles = Vec::new();
         for shot in &known.now.shots {
             let is_friendly = shot.team == self.team;
             let glow = emission(is_friendly);
@@ -1120,10 +1303,27 @@ impl SnapshotMaker {
                 streak(out, place + from, place + to, width, color, back);
             };
             let (length, width, color) = match shot.look {
-                Look::Bullet => (0.75, 0.07, glow * 1.5),
-                Look::Shell => (0.8, 0.14, glow * 1.7),
-                Look::Rocket => (1.1, 0.13, glow * 0.8 + Vec3::new(0.9, 0.6, 0.3)),
-                Look::Mortar => (0.55, 0.26, glow * 1.6),
+                Look::Bullet => {
+                    tracer(&mut lights, place, velocity, (1.7, 0.10), glow * 1.3);
+                    continue;
+                }
+                Look::Shell => {
+                    tracer(&mut lights, place, velocity, (3.2, 0.24), glow * 1.5);
+                    (0.34, 0.12, Vec3::new(2.4, 1.9, 1.2))
+                }
+                Look::Rocket => {
+                    let axes = along(ahead, 0.46, 0.085);
+                    missile(&mut missiles, axes, place, glow, back);
+                    continue;
+                }
+                Look::Mortar => {
+                    for rocket in salvo(place, velocity, tick) {
+                        let axes = along(rocket.velocity, 0.58, 0.115);
+                        let back = rocket.previous - rocket.place;
+                        missile(&mut missiles, axes, rocket.place, glow, back);
+                    }
+                    continue;
+                }
                 Look::Ingot => (0.9, 0.3, FIRE * 1.3),
                 Look::HotIngot => (1.3, 0.5, FIRE * 2.2),
                 Look::Slag => {
@@ -1168,7 +1368,7 @@ impl SnapshotMaker {
                     piece(ahead * -10.0, ahead * -2.0, 0.13, red * 0.6);
                     (4.5, 0.36, glow * 1.2 + red * 0.9)
                 }
-                Look::Judgement => (2.6, 0.8, glow * 1.2 + FIRE * 1.4),
+                Look::Judgement => (1.7, 0.42, glow * 1.2 + FIRE * 1.4),
                 Look::Verse => (1.2, 0.2, glow * 1.7 + FIRE * 0.4),
                 Look::Decree => {
                     // A row of banners shows the width of the hit.
@@ -1208,6 +1408,22 @@ impl SnapshotMaker {
                 Look::Sting => (1.0, 0.14, glow * 1.8),
             };
             piece(ahead * -length, ahead * length, width, color);
+            if matches!(
+                shot.look,
+                Look::Ingot
+                    | Look::HotIngot
+                    | Look::Judgement
+                    | Look::Verse
+                    | Look::Spark
+                    | Look::Bell
+                    | Look::Sting
+                    | Look::Thorn
+                    | Look::Scrap
+            ) {
+                // The attacks of commanders and bastions leave a line of light.
+                let size = (length * 2.0 + 1.6, width * 1.9);
+                tracer(&mut lights, place, velocity, size, color * 0.55);
+            }
         }
         let out = &mut buffers[SHOTS];
         for beam in &known.now.beams {
@@ -1269,11 +1485,20 @@ impl SnapshotMaker {
                     streak(out, from, to, beam.width * strength, color, Vec3::ZERO);
                 }
                 _ => {
-                    let color = glow * 2.6 * strength;
-                    streak(out, from, to, beam.width * strength, color, Vec3::ZERO);
+                    // A bright thread in a wide glow, and it stings where it ends.
+                    let way = to - from;
+                    let mut line = |width: f32, color: Vec3| {
+                        let axes = along(way, way.length() * 0.5, width);
+                        let color = [color.x, color.y, color.z, 1.0];
+                        push(&mut lights, axes, from + way * 0.5, color, Vec3::ZERO, 0.0);
+                    };
+                    line(beam.width * (0.6 + 1.6 * strength), glow * 1.8 * strength);
+                    line(beam.width * 0.45, Vec3::splat(1.6) * strength + glow);
                 }
             }
         }
+        buffers[TRACERS].append(&mut lights);
+        buffers[MISSILES].append(&mut missiles);
     }
 
     /// How far enemy bastions near our commander reach.
@@ -1366,10 +1591,21 @@ impl SnapshotMaker {
     }
 }
 
-fn heard(known: &Known, ground: &Ground) -> Vec<(u8, Vec3, f32)> {
+fn heard(known: &Known, ground: &Ground, steps: &[Vec3]) -> Vec<(u8, Vec3, f32)> {
     const NEW: f32 = DT * 1.5;
     let effects = known.now.effects.iter();
     let effects = effects.filter(|effect| effect.age() < NEW && effect.kind != EffectKind::Ember);
+    // The attacks of commanders have sounds of their own.
+    let shooters = known.now.heroes.iter();
+    let shooters = shooters.filter(|hero| hero.since_attack < NEW);
+    let shooters = shooters.filter_map(|hero| Some(known.unit(hero.unit)?.position.get()));
+    let shooters: Vec<Vec2> = shooters.collect();
+    let is_plain = |effect: &&EffectView| {
+        let at = effect.position.get();
+        let is_near = |p: &Vec2| p.distance(Vec2::new(at.x, at.z)) < 2.0;
+        effect.kind != EffectKind::Muzzle || !shooters.iter().any(is_near)
+    };
+    let effects = effects.filter(is_plain);
     let effects = effects.map(|e| {
         let (kind, size) = noise(e.kind);
         (kind as u8, e.position.get(), e.size() * size)
@@ -1387,11 +1623,63 @@ fn heard(known: &Known, ground: &Ground) -> Vec<(u8, Vec3, f32)> {
     let casts = heroes
         .filter(|(hero, _, _)| hero.since_cast == 1)
         .map(|(hero, kind, place)| (COMMANDER_CAST + hero.last_cast, place, kind));
-    effects.chain(attacks).chain(casts).collect()
+    let steps = steps.iter().map(|&place| (GIANT_STEP, place, 1.0));
+    effects.chain(attacks).chain(casts).chain(steps).collect()
 }
 
 fn wrap(angle: f32) -> f32 {
     (angle + PI).rem_euclid(TAU) - PI
+}
+
+fn square(p: Vec2) -> (i32, i32) {
+    // Half of a meter: two units never stand this close to each other.
+    ((p.x * 2.0).round() as i32, (p.y * 2.0).round() as i32)
+}
+
+struct Rocket {
+    place: Vec3,
+    previous: Vec3,
+    velocity: Vec3,
+}
+
+/// The rockets of one artillery shot. The first one flies where the shot really is. The
+/// others circle around it, and all come together at the launcher and at the target.
+fn salvo(place: Vec3, velocity: Vec3, tick: u32) -> [Rocket; SALVO] {
+    let ahead = Vec3::new(velocity.x, 0.0, velocity.z).normalize_or(Vec3::X);
+    let side = ahead.cross(Vec3::Y);
+    let at = |place: Vec3, tick: f32, k: usize| {
+        if k == 0 {
+            return place;
+        }
+        let turn = tick * 0.16 + k as f32 * TAU / (SALVO - 1) as f32;
+        let wide = ((place.y - 1.4) * 0.2).clamp(0.10, 1.15);
+        // Nor do they fly in one plane.
+        let along = ahead * (0.7 * (k as f32 * 2.4).sin() * wide);
+        place + (side * turn.cos() + Vec3::Y * turn.sin() * 0.7) * wide + along
+    };
+    let last = place - velocity * DT;
+    std::array::from_fn(|k| {
+        let now = at(place, tick as f32, k);
+        let previous = at(last, tick as f32 - 1.0, k);
+        Rocket {
+            place: now,
+            previous,
+            velocity: now - previous,
+        }
+    })
+}
+
+fn missile(out: &mut Vec<f32>, axes: [Vec3; 3], place: Vec3, glow: Vec3, back: Vec3) {
+    push(out, axes, place, [glow.x, glow.y, glow.z, 0.0], back, 0.0);
+}
+
+/// A line of light behind something fast. `size` is its length and half of its width.
+fn tracer(out: &mut Vec<f32>, place: Vec3, velocity: Vec3, size: (f32, f32), color: Vec3) {
+    let ahead = velocity.normalize_or(Vec3::X);
+    let axes = along(ahead, size.0 * 0.5, size.1);
+    let middle = place - ahead * (size.0 * 0.5 - size.1);
+    let color = [color.x, color.y, color.z, 0.0];
+    push(out, axes, middle, color, -velocity * DT, 0.0);
 }
 
 /// A thin line of light between two places.

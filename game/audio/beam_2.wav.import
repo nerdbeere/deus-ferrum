@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://1re3p2q4y8le"
-path="res://.godot/imported/mortar_2.wav-7b3e4f4a2519f30808e1f38005180142.sample"
+uid="uid://b8t2u7faselcq"
+path="res://.godot/imported/beam_2.wav-7f4a5dc9310034797390fd7a4535a09e.sample"
 
 [deps]
 
-source_file="res://game/audio/mortar_2.wav"
-dest_files=["res://.godot/imported/mortar_2.wav-7b3e4f4a2519f30808e1f38005180142.sample"]
+source_file="res://game/audio/beam_2.wav"
+dest_files=["res://.godot/imported/beam_2.wav-7f4a5dc9310034797390fd7a4535a09e.sample"]
 
 [params]
 

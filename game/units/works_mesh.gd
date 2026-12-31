@@ -169,25 +169,3 @@ static func _air_foundry(rig: Rig, body: int) -> void:
 		rig.on(wasp, Rig.STEEL)
 		for wing: float in [-1.0, 1.0]:
 			rig.beam(at + Vector3(0.1, 0.14, wing * 0.12), at + Vector3(-0.1, -0.35, wing * 0.75), Vector2(0.34, 0.06), Vector2(0.3, 1))
-
-
-## Aircraft: an iron insect with four blades for wings and a stinger that fires rockets.
-static func build_wasp() -> ArrayMesh:
-	var mesh := LowPoly.new()
-	mesh.uv2 = Vector2(1.0, 0.0)
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(0.1, 0.6, 0), Vector3(0, 0, -90)), Vector3(0.6, 1.3, 0.62), Vector2(0.55, 0.6))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-	mesh.beam(Vector3(-0.4, 0.62, 0), Vector3(-1.5, 0.3, 0), Vector2(0.5, 0.46), Vector2(0.25, 0.25))
-	mesh.box(LowPoly.at(Vector3(0.85, 0.55, 0)), Vector3(0.45, 0.42, 0.44), Vector2(0.7, 0.7))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.EYES)
-	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(1.0, 0.63, side * 0.17)), Vector3(0.22, 0.16, 0.14))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.STEEL)
-	for side: float in [-1.0, 1.0]:
-		mesh.beam(Vector3(0.35, 0.85, side * 0.2), Vector3(0.05, 1.15, side * 1.75), Vector2(0.07, 0.5), Vector2(1, 0.25))
-		mesh.beam(Vector3(-0.1, 0.85, side * 0.2), Vector3(-0.75, 1.0, side * 1.35), Vector2(0.07, 0.42), Vector2(1, 0.25))
-		mesh.prism(LowPoly.at(Vector3(0.0, 0.3, side * 0.42), Vector3(0, 0, -90)), 6, 0.13, 0.13, 0.8)
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.FIRE)
-	mesh.box(LowPoly.at(Vector3(-0.55, 0.62, 0)), Vector3(0.3, 0.54, 0.5), Vector2(0.9, 0.9))
-	return mesh.commit()

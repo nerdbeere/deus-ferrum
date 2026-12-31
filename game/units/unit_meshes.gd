@@ -4,19 +4,18 @@ class_name UnitMeshes
 
 const FORWARD := Vector3(0, 0, -90)
 
-# Which way a part moves, and what it is painted with; `unit.gdshader` reads these from UV.
+# Which way a part moves; `unit.gdshader` reads this from UV.x.
 const BODY := 0.0
 const LEFT_LEG := -1.0
 const RIGHT_LEG := 1.0
 const UPPER := 2.0
 const CANNON := 3.0
-
-const IRON := 0.0
-const TEAM := 1.0
-const EYES := 2.0
-const STEEL := 3.0
-const BRASS := 4.0
-const FIRE := 5.0
+## Lugs of a track, which run along with the ground.
+const TRACK := 4.0
+## Wings that beat.
+const WING := 5.0
+## Between two lugs of a track; `unit.gdshader` has the same number.
+const LUG := 0.25
 
 
 ## Units with joints; `null` for all others.
@@ -44,6 +43,8 @@ static func rig(kind: int) -> Rig:
 			return StructureMesh.build(kind)
 		GameSim.CORE:
 			return CoreMesh.build()
+		GameSim.COLOSSUS:
+			return ColossusMesh.build()
 	return null
 
 
@@ -59,10 +60,8 @@ static func build(kind: int) -> ArrayMesh:
 			return _tank()
 		GameSim.ARTILLERY:
 			return _artillery()
-		GameSim.COLOSSUS:
-			return _colossus()
 		GameSim.WASP:
-			return WorksMesh.build_wasp()
+			return _wasp()
 	return null
 
 
@@ -72,158 +71,201 @@ static func _start(hip: float, stride: float) -> LowPoly:
 	return mesh
 
 
-## Nimble scout: a wedge on two legs between two guns. There are thousands of these, so
-## it has to do with few faces.
+## Everything that is added from now on moves like this and has this paint of `Rig`.
+static func _part(mesh: LowPoly, moves: float, paint: float) -> void:
+	mesh.uv = Vector2(moves, paint)
+
+
+## Bent like the hind leg of an animal.
+static func _leg(mesh: LowPoly, side: float, z: float, hip: float, thick: float, paint: float) -> void:
+	var part := LEFT_LEG if side < 0.0 else RIGHT_LEG
+	_part(mesh, part, Rig.IRON)
+	mesh.beam(Vector3(-0.02, hip * 1.12, side * z), Vector3(hip * 0.30, hip * 0.58, side * z * 1.12), Vector2(thick * 1.3, thick * 1.2), Vector2(0.8, 0.85))
+	mesh.beam(Vector3(hip * 0.30, hip * 0.64, side * z * 1.12), Vector3(-hip * 0.14, hip * 0.12, side * z * 1.15), Vector2(thick, thick * 0.9), Vector2(0.7, 0.8))
+	_part(mesh, part, paint)
+	mesh.beam(Vector3(-hip * 0.34, hip * 0.09, side * z * 1.15), Vector3(hip * 0.52, hip * 0.07, side * z * 1.15), Vector2(hip * 0.18, thick * 1.7), Vector2(0.4, 0.35))
+
+
+## An acolyte: bent forward under a long hood, with a mask and two guns. There are thousands
+## of these, so it has to do with few faces.
 static func _bot() -> ArrayMesh:
 	var mesh := _start(0.42, 0.3)
 	for side: float in [-1.0, 1.0]:
-		var leg := UnitMeshes.LEFT_LEG if side < 0.0 else UnitMeshes.RIGHT_LEG
-		mesh.uv = Vector2(leg, UnitMeshes.IRON)
-		mesh.box(LowPoly.at(Vector3(0, 0.25, side * 0.19), Vector3(0, 0, 8)), Vector3(0.13, 0.42, 0.12))
-		mesh.box(LowPoly.at(Vector3(0.05, 0.05, side * 0.19)), Vector3(0.32, 0.1, 0.17), Vector2(0.6, 0.8))
-		mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.STEEL)
-		mesh.box(LowPoly.at(Vector3(0.2, 0.74, side * 0.35)), Vector3(0.62, 0.12, 0.11), Vector2(1, 0.7))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(0, 0.64, 0)), Vector3(0.58, 0.34, 0.54), Vector2(0.5, 0.62), Vector2(-0.07, 0))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.IRON)
-	mesh.box(LowPoly.at(Vector3(-0.28, 0.66, 0)), Vector3(0.2, 0.3, 0.34))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
-	mesh.box(LowPoly.at(Vector3(0.2, 0.7, 0), Vector3(0, 0, 40)), Vector3(0.1, 0.05, 0.26))
+		_leg(mesh, side, 0.17, 0.42, 0.11, Rig.STEEL)
+		_part(mesh, CANNON, Rig.STEEL)
+		mesh.beam(Vector3(-0.20, 0.72, side * 0.34), Vector3(0.68, 0.75, side * 0.32), Vector2(0.13, 0.11), Vector2(0.55, 0.6))
+	_part(mesh, UPPER, Rig.IRON)
+	mesh.box(LowPoly.at(Vector3(0.0, 0.60, 0), Vector3(0, 0, -8)), Vector3(0.40, 0.34, 0.50), Vector2(0.8, 0.9))
+	# The hood points back, so that one sees from above where it goes.
+	_part(mesh, UPPER, Rig.TEAM)
+	mesh.beam(Vector3(0.24, 0.76, 0), Vector3(-0.66, 0.98, 0), Vector2(0.30, 0.52), Vector2(0.12, 0.08))
+	_part(mesh, UPPER, Rig.BRASS)
+	mesh.beam(Vector3(0.27, 0.88, 0), Vector3(0.33, 0.50, 0), Vector2(0.10, 0.27), Vector2(0.5, 0.25))
+	_part(mesh, UPPER, Rig.GLOW)
+	mesh.box(LowPoly.at(Vector3(0.335, 0.73, 0)), Vector3(0.05, 0.055, 0.20))
 	return mesh.commit()
 
 
-## Broad shoulders under a rocket launcher.
+## A bearer: it bows under a rack with three rockets, and has more on its back.
 static func _anti_armor() -> ArrayMesh:
 	var mesh := _start(0.55, 0.35)
 	for side: float in [-1.0, 1.0]:
-		var leg := UnitMeshes.LEFT_LEG if side < 0.0 else UnitMeshes.RIGHT_LEG
-		mesh.uv = Vector2(leg, UnitMeshes.IRON)
-		mesh.box(LowPoly.at(Vector3(0, 0.32, side * 0.25), Vector3(0, 0, 10)), Vector3(0.2, 0.52, 0.19))
-		mesh.uv = Vector2(leg, UnitMeshes.STEEL)
-		mesh.box(LowPoly.at(Vector3(0.07, 0.07, side * 0.25)), Vector3(0.44, 0.14, 0.26), Vector2(0.6, 0.8))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(0, 0.82, 0)), Vector3(0.52, 0.5, 0.78), Vector2(0.75, 0.8))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
-	mesh.box(LowPoly.at(Vector3(0.26, 0.92, -0.12)), Vector3(0.06, 0.08, 0.3))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.IRON)
-	mesh.box(LowPoly.at(Vector3(-0.32, 0.8, 0)), Vector3(0.22, 0.44, 0.5), Vector2(0.8, 0.8))
-	# Launcher with three tubes.
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.STEEL)
-	mesh.box(LowPoly.at(Vector3(0.05, 1.28, 0.24)), Vector3(1.05, 0.34, 0.5), Vector2(0.92, 0.8))
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(-0.05, 1.47, 0.24)), Vector3(0.6, 0.06, 0.3))
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.BRASS)
-	for z: float in [0.1, 0.38]:
-		mesh.prism(LowPoly.at(Vector3(0.52, 1.28, z), FORWARD), 5, 0.1, 0.07, 0.14)
+		_leg(mesh, side, 0.22, 0.55, 0.17, Rig.STEEL)
+	_part(mesh, UPPER, Rig.IRON)
+	mesh.box(LowPoly.at(Vector3(-0.02, 0.82, 0), Vector3(0, 0, -6)), Vector3(0.50, 0.50, 0.64), Vector2(0.85, 0.95))
+	_part(mesh, UPPER, Rig.TEAM)
+	# A plate for the free shoulder, and an apron.
+	mesh.beam(Vector3(0.20, 1.16, -0.30), Vector3(-0.10, 0.74, -0.58), Vector2(0.52, 0.12), Vector2(0.6, 1))
+	mesh.beam(Vector3(0.26, 0.76, 0), Vector3(0.30, 0.34, 0), Vector2(0.07, 0.36), Vector2(1, 0.35))
+	_part(mesh, UPPER, Rig.BRASS)
+	mesh.beam(Vector3(0.28, 1.20, -0.10), Vector3(0.36, 0.76, -0.10), Vector2(0.12, 0.30), Vector2(0.5, 0.3))
+	_part(mesh, UPPER, Rig.GLOW)
+	mesh.box(LowPoly.at(Vector3(0.365, 1.02, -0.10)), Vector3(0.05, 0.065, 0.22))
+	# Spare rockets.
+	for z: float in [-0.22, 0.0]:
+		_part(mesh, UPPER, Rig.STEEL)
+		mesh.beam(Vector3(-0.36, 0.62, z), Vector3(-0.42, 1.30, z), Vector2(0.14, 0.14), Vector2(0.9, 0.9))
+		_part(mesh, UPPER, Rig.BRASS)
+		mesh.prism(LowPoly.at(Vector3(-0.42, 1.29, z)), 4, 0.10, 0.0, 0.24)
+	_part(mesh, CANNON, Rig.IRON)
+	mesh.box(LowPoly.at(Vector3(-0.08, 1.30, 0.28)), Vector3(1.00, 0.27, 0.60), Vector2(0.95, 0.9))
+	_part(mesh, CANNON, Rig.TEAM)
+	mesh.beam(Vector3(0.36, 1.46, 0.28), Vector3(-0.78, 1.54, 0.28), Vector2(0.08, 0.56), Vector2(1, 0.35))
+	for z: float in [0.09, 0.28, 0.47]:
+		_part(mesh, CANNON, Rig.STEEL)
+		mesh.prism(LowPoly.at(Vector3(0.38, 1.29, z), FORWARD), 5, 0.088, 0.088, 0.14)
+		_part(mesh, CANNON, Rig.BRASS)
+		mesh.prism(LowPoly.at(Vector3(0.52, 1.29, z), FORWARD), 5, 0.088, 0.0, 0.24)
+	_part(mesh, CANNON, Rig.HOLE)
+	mesh.box(LowPoly.at(Vector3(-0.60, 1.29, 0.28)), Vector3(0.05, 0.18, 0.46))
 	return mesh.commit()
 
 
+## The lugs lie open in front and behind, where one sees them run.
 static func _tracks(mesh: LowPoly, length: float, z: float, width: float) -> void:
 	for side: float in [-1.0, 1.0]:
-		mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-		mesh.box(LowPoly.at(Vector3(0, 0.17, side * z)), Vector3(length * 0.78, 0.34, width), Vector2(1.28, 1))
-		mesh.box(LowPoly.at(Vector3(0, 0.45, side * z)), Vector3(length, 0.24, width), Vector2(0.8, 1))
-		mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.STEEL)
-		for x: float in [-0.3, 0.0, 0.3]:
-			mesh.box(LowPoly.at(Vector3(x * length, 0.28, side * (z + width * 0.5))), Vector3(0.24, 0.24, 0.05))
+		_part(mesh, BODY, Rig.IRON)
+		mesh.box(LowPoly.at(Vector3(0, 0.17, side * z)), Vector3(length * 0.76, 0.34, width), Vector2(1.31, 1))
+		mesh.box(LowPoly.at(Vector3(0, 0.44, side * z)), Vector3(length, 0.20, width), Vector2(0.86, 1))
+		_part(mesh, TRACK, Rig.STEEL)
+		for i in int(length * 0.84 / LUG):
+			mesh.box(LowPoly.at(Vector3(-length * 0.43 + i * LUG, 0.55, side * z)), Vector3(0.11, 0.05, width + 0.05))
+		_part(mesh, BODY, Rig.STEEL)
+		for x: float in [-0.31, 0.0, 0.31]:
+			mesh.prism(LowPoly.at(Vector3(x * length, 0.25, side * (z + width * 0.5 - 0.02)), Vector3(side * 90, 0, 0)), 6, 0.19, 0.13, 0.08)
 
 
-## Low and wide, with sloped armor.
+## A ram on tracks: the bow is a keel, the turret has horns.
 static func _tank() -> ArrayMesh:
 	var mesh := _start(1.0, 0.0)
-	_tracks(mesh, 2.0, 0.76, 0.42)
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(0, 0.55, 0)), Vector3(1.95, 0.42, 1.2), Vector2(0.72, 0.88), Vector2(-0.12, 0))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.STEEL)
+	_tracks(mesh, 2.05, 0.76, 0.40)
+	_part(mesh, BODY, Rig.IRON)
+	mesh.box(LowPoly.at(Vector3(-0.15, 0.52, 0)), Vector3(1.70, 0.44, 1.12), Vector2(0.9, 0.9))
+	_part(mesh, BODY, Rig.STEEL)
+	mesh.beam(Vector3(0.55, 0.52, 0), Vector3(1.36, 0.34, 0), Vector2(0.44, 1.04), Vector2(0.25, 0.10))
+	_part(mesh, BODY, Rig.TEAM)
+	# Two plates that meet above the keel.
 	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(-0.05, 0.64, side * 0.8)), Vector3(1.7, 0.1, 0.5), Vector2(0.94, 0.9))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-	mesh.box(LowPoly.at(Vector3(-0.7, 0.74, 0)), Vector3(0.6, 0.2, 0.95))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.IRON)
-	mesh.prism(LowPoly.at(Vector3(-0.08, 0.74, 0)), 8, 0.5, 0.5, 0.1)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(-0.1, 1.05, 0)), Vector3(1.12, 0.44, 0.96), Vector2(0.62, 0.68), Vector2(-0.1, 0))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.STEEL)
-	mesh.prism(LowPoly.at(Vector3(-0.3, 1.26, -0.12)), 6, 0.2, 0.16, 0.1)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
-	mesh.box(LowPoly.at(Vector3(0.14, 1.24, 0.2), Vector3(0, 0, -35)), Vector3(0.16, 0.05, 0.18))
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.IRON)
-	mesh.prism(LowPoly.at(Vector3(0.35, 1.05, 0), FORWARD), 6, 0.12, 0.085, 1.05)
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.STEEL)
-	mesh.prism(LowPoly.at(Vector3(1.32, 1.05, 0), FORWARD), 6, 0.14, 0.14, 0.2)
-	mesh.box(LowPoly.at(Vector3(0.42, 1.05, 0)), Vector3(0.26, 0.3, 0.36), Vector2(0.8, 0.8))
+		mesh.beam(Vector3(-0.10, 0.80, side * 0.30), Vector3(1.10, 0.52, side * 0.12), Vector2(0.09, 0.54), Vector2(0.8, 0.3))
+		mesh.box(LowPoly.at(Vector3(-0.22, 0.63, side * 0.80), Vector3(side * 8, 0, 0)), Vector3(1.05, 0.08, 0.46), Vector2(0.8, 0.85))
+	# The engine burns under a grate.
+	_part(mesh, BODY, Rig.FIRE)
+	mesh.box(LowPoly.at(Vector3(-0.78, 0.76, 0)), Vector3(0.34, 0.06, 0.56))
+	_part(mesh, BODY, Rig.IRON)
+	for x: float in [-0.90, -0.78, -0.66]:
+		mesh.box(LowPoly.at(Vector3(x, 0.80, 0)), Vector3(0.05, 0.05, 0.66))
+	for side: float in [-1.0, 1.0]:
+		mesh.beam(Vector3(-0.86, 0.60, side * 0.44), Vector3(-1.10, 1.18, side * 0.50), Vector2(0.17, 0.17), Vector2(0.8, 0.8))
+	mesh.uv = Vector2(UPPER, Rig.IRON)
+	mesh.prism(LowPoly.at(Vector3(-0.08, 0.76, 0)), 8, 0.52, 0.48, 0.12)
+	mesh.box(LowPoly.at(Vector3(-0.12, 0.99, 0)), Vector3(1.08, 0.30, 0.90), Vector2(0.86, 0.86))
+	_part(mesh, UPPER, Rig.TEAM)
+	mesh.box(LowPoly.at(Vector3(-0.17, 1.22, 0)), Vector3(0.98, 0.22, 0.82), Vector2(0.55, 0.5), Vector2(-0.10, 0))
+	for side: float in [-1.0, 1.0]:
+		mesh.beam(Vector3(0.42, 0.98, side * 0.36), Vector3(-0.55, 1.06, side * 0.50), Vector2(0.34, 0.10), Vector2(0.8, 1))
+	_part(mesh, UPPER, Rig.STEEL)
+	for side: float in [-1.0, 1.0]:
+		mesh.beam(Vector3(-0.30, 1.14, side * 0.44), Vector3(-0.98, 1.58, side * 0.62), Vector2(0.17, 0.14), Vector2.ZERO)
+	_part(mesh, UPPER, Rig.GLOW)
+	mesh.box(LowPoly.at(Vector3(0.28, 1.17, 0), Vector3(0, 0, -30)), Vector3(0.10, 0.06, 0.40))
+	_part(mesh, CANNON, Rig.STEEL)
+	mesh.box(LowPoly.at(Vector3(0.48, 1.02, 0)), Vector3(0.24, 0.30, 0.34), Vector2(0.7, 0.75))
+	_part(mesh, CANNON, Rig.IRON)
+	mesh.prism(LowPoly.at(Vector3(0.52, 1.03, 0), FORWARD), 6, 0.115, 0.085, 1.00)
+	_part(mesh, CANNON, Rig.BRASS)
+	mesh.prism(LowPoly.at(Vector3(0.80, 1.03, 0), FORWARD), 6, 0.14, 0.14, 0.09)
+	_part(mesh, CANNON, Rig.STEEL)
+	mesh.box(LowPoly.at(Vector3(1.56, 1.03, 0)), Vector3(0.24, 0.20, 0.30), Vector2(1, 0.8))
 	return mesh.commit()
 
 
-## A long barrel that points at the sky, on a chassis with spades.
+## An organ of rockets: eight tubes in a rack that points at the sky.
 static func _artillery() -> ArrayMesh:
 	var mesh := _start(1.0, 0.0)
-	_tracks(mesh, 2.1, 0.8, 0.36)
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(0.1, 0.58, 0)), Vector3(1.8, 0.4, 1.25), Vector2(0.85, 0.85))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.STEEL)
+	_tracks(mesh, 2.15, 0.80, 0.36)
+	_part(mesh, BODY, Rig.IRON)
+	mesh.box(LowPoly.at(Vector3(-0.05, 0.54, 0)), Vector3(1.95, 0.40, 1.20), Vector2(0.92, 0.9))
+	_part(mesh, BODY, Rig.TEAM)
+	mesh.beam(Vector3(0.40, 0.78, 0), Vector3(1.22, 0.52, 0), Vector2(0.16, 1.06), Vector2(0.6, 0.55))
 	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(-1.1, 0.42, side * 0.45), Vector3(0, 0, -35)), Vector3(0.5, 0.12, 0.3))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.IRON)
-	mesh.prism(LowPoly.at(Vector3(0, 0.78, 0)), 8, 0.55, 0.5, 0.14)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
+		mesh.box(LowPoly.at(Vector3(-0.15, 0.62, side * 0.82), Vector3(side * 8, 0, 0)), Vector3(1.10, 0.08, 0.40), Vector2(0.8, 0.85))
+	_part(mesh, BODY, Rig.GLOW)
+	mesh.box(LowPoly.at(Vector3(0.80, 0.77, 0), Vector3(0, 0, -18)), Vector3(0.10, 0.05, 0.44))
+	# Spades that hold it when it fires.
+	_part(mesh, BODY, Rig.STEEL)
 	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(-0.05, 1.2, side * 0.34)), Vector3(0.85, 0.65, 0.16), Vector2(0.45, 1), Vector2(-0.05, 0))
-	var raised := Vector3(0, 0, -62)
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.IRON)
-	mesh.prism(LowPoly.at(Vector3(-0.45, 1.12, 0), raised), 6, 0.24, 0.2, 0.75)
-	mesh.prism(LowPoly.at(Vector3(0.2, 1.46, 0), raised), 6, 0.14, 0.11, 1.35)
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.STEEL)
-	mesh.prism(LowPoly.at(Vector3(1.32, 2.05, 0), raised), 6, 0.18, 0.18, 0.24)
-	mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.BRASS)
-	mesh.prism(LowPoly.at(Vector3(0.12, 1.42, 0), raised), 6, 0.25, 0.25, 0.1)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
-	mesh.box(LowPoly.at(Vector3(0.36, 1.1, 0.34)), Vector3(0.05, 0.1, 0.17))
+		mesh.beam(Vector3(-0.85, 0.55, side * 0.42), Vector3(-1.55, 0.05, side * 0.52), Vector2(0.14, 0.30), Vector2(0.6, 1.2))
+	_part(mesh, UPPER, Rig.IRON)
+	mesh.prism(LowPoly.at(Vector3(-0.15, 0.74, 0)), 8, 0.56, 0.48, 0.16)
+	_part(mesh, UPPER, Rig.STEEL)
+	for side: float in [-1.0, 1.0]:
+		mesh.beam(Vector3(-0.35, 0.80, side * 0.66), Vector3(-0.05, 1.42, side * 0.66), Vector2(0.24, 0.10), Vector2(0.7, 1))
+	mesh.frame = LowPoly.at(Vector3(-0.12, 1.22, 0), Vector3(0, 0, 42))
+	_part(mesh, CANNON, Rig.IRON)
+	mesh.box(LowPoly.at(Vector3(0.0, 0.0, 0)), Vector3(1.40, 0.56, 1.14))
+	_part(mesh, CANNON, Rig.TEAM)
+	# The cheeks rise to a point, as the pipes of an organ do.
+	for side: float in [-1.0, 1.0]:
+		mesh.beam(Vector3(-0.72, 0.02, side * 0.62), Vector3(1.02, 0.16, side * 0.62), Vector2(0.72, 0.09), Vector2(0.35, 1))
+	mesh.beam(Vector3(0.62, 0.32, 0), Vector3(-0.92, 0.36, 0), Vector2(0.08, 0.86), Vector2(1, 0.3))
+	for row in 2:
+		for i in 4:
+			var z := (i - 1.5) * 0.265
+			var y := -0.13 + row * 0.26
+			_part(mesh, CANNON, Rig.STEEL)
+			mesh.prism(LowPoly.at(Vector3(0.68, y, z), FORWARD), 5, 0.115, 0.115, 0.14, false)
+			_part(mesh, CANNON, Rig.BRASS)
+			mesh.prism(LowPoly.at(Vector3(0.82, y, z), FORWARD), 5, 0.09, 0.0, 0.24)
+	_part(mesh, CANNON, Rig.HOLE)
+	mesh.box(LowPoly.at(Vector3(-0.71, 0, 0)), Vector3(0.05, 0.44, 0.98))
+	mesh.frame = Transform3D.IDENTITY
 	return mesh.commit()
 
 
-## Walking fortress with two beam cannons and a reactor in its chest.
-static func _colossus() -> ArrayMesh:
-	var mesh := _start(2.5, 1.2)
+## An aircraft: a spearhead between four blades that beat.
+static func _wasp() -> ArrayMesh:
+	var mesh := _start(1.0, 0.0)
+	_part(mesh, BODY, Rig.IRON)
+	mesh.beam(Vector3(0.70, 0.60, 0), Vector3(-0.42, 0.68, 0), Vector2(0.44, 0.50), Vector2(0.9, 0.8))
+	# A sting that hangs down behind.
+	mesh.beam(Vector3(-0.38, 0.68, 0), Vector3(-1.15, 0.52, 0), Vector2(0.36, 0.38), Vector2(0.7, 0.6))
+	_part(mesh, BODY, Rig.STEEL)
+	mesh.beam(Vector3(-1.08, 0.52, 0), Vector3(-1.86, 0.12, 0), Vector2(0.26, 0.22), Vector2.ZERO)
+	_part(mesh, BODY, Rig.TEAM)
+	mesh.beam(Vector3(0.62, 0.86, 0), Vector3(-0.90, 0.94, 0), Vector2(0.14, 0.60), Vector2(0.4, 0.15))
+	_part(mesh, BODY, Rig.BRASS)
+	mesh.beam(Vector3(0.66, 0.78, 0), Vector3(1.22, 0.40, 0), Vector2(0.32, 0.36), Vector2(0.3, 0.2))
+	_part(mesh, BODY, Rig.GLOW)
 	for side: float in [-1.0, 1.0]:
-		var leg := UnitMeshes.LEFT_LEG if side < 0.0 else UnitMeshes.RIGHT_LEG
-		var z := side * 1.1
-		mesh.uv = Vector2(leg, UnitMeshes.IRON)
-		mesh.box(LowPoly.at(Vector3(0.1, 2.05, z), Vector3(0, 0, 16)), Vector3(0.75, 1.25, 0.66))
-		mesh.box(LowPoly.at(Vector3(-0.1, 0.98, z), Vector3(0, 0, -12)), Vector3(0.62, 1.3, 0.6))
-		mesh.uv = Vector2(leg, UnitMeshes.TEAM)
-		mesh.box(LowPoly.at(Vector3(0.36, 1.62, z)), Vector3(0.45, 0.72, 0.86), Vector2(0.6, 0.8))
-		mesh.box(LowPoly.at(Vector3(0.18, 0.86, z), Vector3(0, 0, -12)), Vector3(0.3, 0.85, 0.74), Vector2(0.7, 0.85))
-		mesh.uv = Vector2(leg, UnitMeshes.STEEL)
-		mesh.box(LowPoly.at(Vector3(0.15, 0.24, z)), Vector3(1.9, 0.48, 1.12), Vector2(0.62, 0.75), Vector2(-0.12, 0))
-	mesh.uv = Vector2(UnitMeshes.BODY, UnitMeshes.IRON)
-	mesh.prism(LowPoly.at(Vector3(0, 2.35, 0)), 8, 0.95, 1.15, 0.45)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
-	mesh.box(LowPoly.at(Vector3(0, 3.5, 0)), Vector3(2.3, 1.5, 2.9), Vector2(0.78, 0.72))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.IRON)
-	mesh.box(LowPoly.at(Vector3(-1.15, 3.55, 0)), Vector3(0.8, 1.35, 1.9), Vector2(0.8, 0.85))
-	mesh.box(LowPoly.at(Vector3(0.05, 4.32, 0)), Vector3(1.5, 0.22, 1.7))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.STEEL)
-	mesh.prism(LowPoly.at(Vector3(0.98, 3.45, 0), FORWARD), 8, 0.62, 0.52, 0.2)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
-	mesh.prism(LowPoly.at(Vector3(1.16, 3.45, 0), FORWARD), 8, 0.4, 0.34, 0.08)
-	# Head.
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.STEEL)
-	mesh.box(LowPoly.at(Vector3(0.45, 4.68, 0)), Vector3(0.95, 0.6, 0.9), Vector2(0.65, 0.75), Vector2(-0.12, 0))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
-	mesh.box(LowPoly.at(Vector3(0.88, 4.64, 0)), Vector3(0.1, 0.13, 0.62))
-	for side: float in [-1.0, 1.0]:
-		var z := side * 2.05
-		mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
-		mesh.box(LowPoly.at(Vector3(-0.05, 4.2, side * 1.85), Vector3(side * 14, 0, 0)), Vector3(1.6, 0.55, 1.15), Vector2(0.65, 0.65))
-		mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.IRON)
-		mesh.box(LowPoly.at(Vector3(0, 3.75, side * 1.8)), Vector3(0.75, 0.7, 0.7))
-		mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.IRON)
-		mesh.box(LowPoly.at(Vector3(0.35, 3.55, z)), Vector3(1.7, 0.75, 0.72), Vector2(0.85, 0.8))
-		mesh.prism(LowPoly.at(Vector3(1.15, 3.55, z), FORWARD), 6, 0.3, 0.22, 1.7)
-		mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.STEEL)
-		for x: float in [1.35, 1.85, 2.35]:
-			mesh.prism(LowPoly.at(Vector3(x, 3.55, z), FORWARD), 6, 0.4, 0.4, 0.14)
-		mesh.uv = Vector2(UnitMeshes.CANNON, UnitMeshes.EYES)
-		mesh.prism(LowPoly.at(Vector3(2.84, 3.55, z), FORWARD), 6, 0.18, 0.15, 0.06)
+		mesh.box(LowPoly.at(Vector3(0.86, 0.70, side * 0.15), Vector3(0, side * 14, -34)), Vector3(0.26, 0.08, 0.09))
+		_part(mesh, BODY, Rig.FIRE)
+		mesh.box(LowPoly.at(Vector3(-0.42, 0.66, side * 0.24)), Vector3(0.24, 0.20, 0.06))
+		_part(mesh, WING, Rig.STEEL)
+		mesh.beam(Vector3(0.30, 0.90, side * 0.18), Vector3(-0.10, 1.04, side * 1.85), Vector2(0.05, 0.40), Vector2(0.6, 0.12))
+		mesh.beam(Vector3(-0.12, 0.90, side * 0.18), Vector3(-0.95, 0.98, side * 1.40), Vector2(0.05, 0.34), Vector2(0.6, 0.12))
+		_part(mesh, WING, Rig.TEAM)
+		mesh.beam(Vector3(0.36, 0.93, side * 0.24), Vector3(0.12, 1.02, side * 1.10), Vector2(0.06, 0.16), Vector2(0.6, 0.3))
+		_part(mesh, BODY, Rig.IRON)
+		mesh.beam(Vector3(-0.30, 0.40, side * 0.30), Vector3(0.72, 0.36, side * 0.30), Vector2(0.15, 0.15), Vector2(0.7, 0.7))
+		_part(mesh, BODY, Rig.GLOW)
 	return mesh.commit()

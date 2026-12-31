@@ -90,8 +90,8 @@ func _dead() -> void:
 	for i in 130:
 		var place := Vector3(_random.randf_range(-40, 40), 0.4, _random.randf_range(-66, 15))
 		var fallen := Basis.from_euler(Vector3(_random.randf_range(-0.4, 0.4), _random.randf_range(0, TAU), _random.randf_range(1.1, 1.8)))
-		_mesh_at(UnitMeshes.build(GameSim.BOT), Transform3D(fallen, place), _dark())
-	_mesh_at(UnitMeshes.build(GameSim.COLOSSUS), Transform3D(Basis.from_euler(Vector3(0.25, 0.6, 1.25)).scaled(Vector3.ONE * 1.25), Vector3(25, 2.2, -20)), _dark())
+		_mesh_at(UnitLook.mesh(GameSim.BOT), Transform3D(fallen, place), _dark())
+	_mesh_at(UnitLook.mesh(GameSim.COLOSSUS), Transform3D(Basis.from_euler(Vector3(0.25, 0.6, 1.25)).scaled(Vector3.ONE * 1.25), Vector3(25, 2.2, -20)), _dark())
 
 
 ## What is left, and those who hold it.

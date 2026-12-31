@@ -117,7 +117,7 @@ func _silent() -> void:
 	for row in 16:
 		for column in 26:
 			var place := Vector3((column - 12.5) * 3.2, 0, -5.0 - row * 3.2)
-			_mesh_at(UnitMeshes.build(GameSim.BOT), Transform3D(Basis(Vector3.UP, deg_to_rad(-90)), place), _dark())
+			_mesh_at(UnitLook.mesh(GameSim.BOT), Transform3D(Basis(Vector3.UP, deg_to_rad(-90)), place), _dark())
 
 
 ## Out of the dark, with all her children.
@@ -153,7 +153,7 @@ func _cradle() -> void:
 		if place.length() < 6.5:
 			continue
 		var fallen := Basis.from_euler(Vector3(_random.randf_range(-0.4, 0.4), _random.randf_range(0, TAU), _random.randf_range(1.1, 1.8)))
-		_mesh_at(UnitMeshes.build(GameSim.WASP if i % 3 == 0 else GameSim.BOT), Transform3D(fallen, place), _dark())
+		_mesh_at(UnitLook.mesh(GameSim.WASP if i % 3 == 0 else GameSim.BOT), Transform3D(fallen, place), _dark())
 	_ember_at(Vector3(0.8, 1.7, 4.2), 0.2, 6.0)
 	_glow(Vector3(0.8, 2.1, 3.6), 1.5, Color(1.0, 0.32, 0.05), 0.7)
 	_sparks(Vector3(0.8, 3, 4), Vector3(2, 2.2, 1.4), 14, 0.3)
@@ -185,7 +185,7 @@ func _foundry() -> void:
 		if Vector2(place.x + 8.0, place.z - 5.0).length() < 6.0:
 			continue
 		var fallen := Basis.from_euler(Vector3(_random.randf_range(-0.5, 0.5), _random.randf_range(0, TAU), _random.randf_range(1.0, 1.9)))
-		_mesh_at(UnitMeshes.build([GameSim.BOT, GameSim.TANK, GameSim.ANTI_ARMOR][i % 3]), Transform3D(fallen, place), _dark())
+		_mesh_at(UnitLook.mesh([GameSim.BOT, GameSim.TANK, GameSim.ANTI_ARMOR][i % 3]), Transform3D(fallen, place), _dark())
 	_unit(GameSim.BARROW, Vector3(-8, 0, 5), -66, 1.6)
 	_sparks(Vector3(0, 12, -16), Vector3(26, 12, 24), 80)
 

@@ -16,10 +16,15 @@ const FADE := 2.5
 ## Commanders come first: when all voices are busy, they take one from the others.
 enum Rank { CROWD, WORLD, COMMANDER }
 ## How loud a sound of the world is, if not 0.8, and what matters more than the crowd.
-const VOLUMES := { "gun": 0.4, "explosion_big": 0.9, "judgement": 1.0, "eruption": 1.0, "fall": 1.0 }
-const LOUD: Array[String] = ["explosion_big", "judgement", "eruption"]
+const VOLUMES := {
+	"gun": 0.4, "hit": 0.3, "crash_small": 0.55, "blast": 0.75, "giant_step": 0.7,
+	"explosion_big": 0.9, "barrage": 1.0, "giant_fall": 1.0, "judgement": 1.0, "eruption": 1.0, "fall": 1.0,
+}
+const LOUD: Array[String] = ["explosion_big", "barrage", "giant_fall", "salvo", "judgement", "eruption"]
 ## A battle fades from the background within this many seconds.
 const WAR_FADE := 5.0
+## Rockets that start from higher up come from a wasp.
+const WASP_HEIGHT := 4.5
 ## The music while somebody speaks, and how fast it gets there.
 const DUCKED := 0.35
 const DUCK_SECONDS := 0.4
@@ -268,7 +273,7 @@ static func hear(heard: PackedFloat32Array, focus: Vector2, own: Vector3) -> voi
 			elif not is_own:
 				play_commander(int(heard[i + 4]), str(kind - GameSim.COMMANDER_CAST + 1), place, false)
 			continue
-		var sound := _name_of(kind, heard[i + 4])
+		var sound := _name_of(kind, heard[i + 4], place.y)
 		var distance := Vector2(place.x, place.z).distance_squared_to(focus)
 		if sound != "" and (not closest.has(sound) or distance < closest[sound][0]):
 			closest[sound] = [distance, place]
@@ -279,21 +284,33 @@ static func hear(heard: PackedFloat32Array, focus: Vector2, own: Vector3) -> voi
 		play_at(sound, closest[sound][1], VOLUMES.get(sound, 0.8), Rank.WORLD if sound in LOUD else Rank.CROWD)
 
 
-static func _name_of(kind: int, size: float) -> String:
+static func _name_of(kind: int, size: float, height: float) -> String:
 	match kind:
 		GameSim.MUZZLE:
-			# The flash tells the weapon, see `World::shoot`.
+			# The flash tells the weapon, see `World::shoot`: 0.3 and 0.12 for each meter of
+			# the explosion.
 			if size < 0.35:
 				return "gun"
-			if size < 0.5:
+			if size < 0.50:
 				return "rocket"
-			if size < 0.7:
+			if size < 0.54:
+				# Wasps and turrets are the same in this.
+				return "rocket" if height > WASP_HEIGHT else "cannon"
+			if size < 0.59:
 				return "cannon"
-			return "mortar" if size < 1.5 else "judgement"
+			if size < 0.7:
+				return "beam"
+			return "salvo" if size < 1.5 else "judgement"
+		GameSim.IMPACT:
+			return "hit"
 		GameSim.EXPLOSION:
-			return "explosion" if size < 3.4 else "explosion_big"
+			if size < 2.0:
+				return "blast"
+			return "explosion" if size < 3.4 else "barrage"
 		GameSim.DEATH:
-			return "crash" if size < 3.0 else "explosion_big"
+			if size < 1.2:
+				return "crash_small"
+			return "crash" if size < 3.0 else "giant_fall"
 		GameSim.STOKE:
 			return "stoke"
 		GameSim.CRASH:
@@ -301,4 +318,6 @@ static func _name_of(kind: int, size: float) -> String:
 			return "explosion_big" if size > 2.8 else "place"
 		GameSim.ERUPTION:
 			return "eruption"
+		GameSim.GIANT_STEP:
+			return "giant_step"
 	return ""

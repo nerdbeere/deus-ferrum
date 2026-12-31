@@ -4,6 +4,13 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **New models for all units:** they are dark iron now, with plates in the color of the team. You can recognize each one by its shape: the hood of a bot, the rocket rack of the anti-armor, the horns of a tank. The Colossus is a cathedral that walks on legs with knees. Tracks run, wings beat, and guns recoil.
+- **The artillery fires rockets:** each shot is a salvo of five that fly in an arc and leave smoke. Range, damage and speed are the same as before.
+- **New shots and explosions:** rockets have a flame and a trail of smoke. Tanks and bots fire lines of light. Muzzles flash, hits throw sparks, and smoke rises from explosions and wrecks.
+- **New sounds for all units:** each weapon, each hit and each wreck has its own sound. You hear the steps of a Colossus.
+
 ## 0.10.0 (31 December 2026)
 
 ### New

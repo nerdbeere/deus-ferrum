@@ -26,7 +26,7 @@ const TIPS := {
 	GameSim.BOT: "Bot\nFast and cheap. Good in masses, bad against tanks.",
 	GameSim.ANTI_ARMOR: "Anti-armor\nRockets against tanks, giants and commanders. Weak against bots.",
 	GameSim.TANK: "Tank\nHolds the front line. Good against bots and turrets.",
-	GameSim.ARTILLERY: "Artillery\nShells targets far away, but not close ones.",
+	GameSim.ARTILLERY: "Artillery\nFires rockets at targets far away, but not at close ones.",
 	GameSim.COLOSSUS: "Colossus\nWalking siege machine. Only one per team at a time.",
 	GameSim.FACTORY: "Factory\nProduces units. Has to be near your Core.",
 	GameSim.TURRET: "Turret\nDefends the area around it.",

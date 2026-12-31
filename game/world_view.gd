@@ -24,7 +24,7 @@ const SPARE := 8.0
 ## Upload all units, wherever the camera looks. For films, which move the camera themselves.
 var shows_all := false
 var _uploaded := Rect2()
-## Kinds without joints. The others are few, and `rig.gdshader` gives each instance its own
+## What there are thousands of: smoke, and kinds without joints. The others are few, and `rig.gdshader` gives each instance its own
 ## rhythm by its number, which must not change when the camera moves.
 var _crowds: Array[int] = []
 var _layers: Dictionary[int, MultiMesh] = {}
@@ -50,6 +50,8 @@ func _ready() -> void:
 		if not UnitLook.has_joints(kind):
 			_crowds.append(kind)
 		_add_layer(kind, UnitLook.mesh(kind), material)
+	# In a huge battle there is as much smoke as there are units.
+	_crowds.append(GameSim.PUFFS)
 
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.88
@@ -74,6 +76,10 @@ func _ready() -> void:
 	_add_layer(GameSim.ZONES, EffectMeshes.disc(), zone)
 	on_ground = [shock, zone]
 
+	_add_layer(GameSim.PUFFS, EffectMeshes.cloud(), _material(preload("res://game/shaders/puff.gdshader")))
+	_add_layer(GameSim.MISSILES, EffectMeshes.missile(), _material(preload("res://game/shaders/missile.gdshader")))
+	_add_layer(GameSim.TRACERS, EffectMeshes.strip(), _material(preload("res://game/shaders/tracer.gdshader")))
+	_add_layer(GameSim.FLASHES, EffectMeshes.strip(), _material(preload("res://game/shaders/flash.gdshader")))
 	_add_layer(GameSim.SPELLS, EffectMeshes.spell(), _material(preload("res://game/shaders/spell.gdshader")))
 	_add_layer(GameSim.SHIELDS, EffectMeshes.bubble(), _material(preload("res://game/shaders/shield.gdshader")))
 

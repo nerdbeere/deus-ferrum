@@ -175,24 +175,44 @@ def even(signal):
 
 
 def gun():
-    return mix(band(noise(0.14), 900, 6500) * decay(0.14, 0.012), (sweep(0.12, 420, 120, 40) * decay(0.12, 0.018), 0, 0.8))
+    """Bots: a nail, driven by a blow of steam."""
+    snap = band(noise(0.10), 1400, 9000) * decay(0.10, 0.007, 0.0005)
+    bolt = ring(0.16, [(1730, 0.5, 0.010), (2890, 0.35, 0.007), (640, 0.6, 0.014)])
+    return room(mix((thump(0.16, 330, 92, 0.020), 0, 1), (even(snap), 0, 0.75), (even(bolt), 0.004, 0.35)), 0.3, 0.10)
 
 
 def cannon():
-    body = sweep(0.5, 190, 48, 18) * decay(0.5, 0.07)
-    crack = band(noise(0.5), 200, 3200) * decay(0.5, 0.03)
-    return room(drive(mix(body, (crack, 0, 0.5)), 2.2), 0.7, 0.16)
+    """Tanks: one hard blow, then the breech throws out the case."""
+    crack = band(noise(0.4), 300, 6500) * decay(0.4, 0.018, 0.0005)
+    breech = scrap(0.03, 3, 380, 1100, 0.035)
+    return room(drive(mix((thump(0.9, 210, 38, 0.11, 3), 0, 1), (even(crack), 0, 0.7), (even(breech), 0.30, 0.22)), 1.5), 1.1, 0.20, 3200)
 
 
 def rocket():
-    t = time(0.7)
-    hiss = band(noise(0.7), 500, 5200) * np.minimum(t / 0.03, 1) * 0.5 ** (t / 0.13)
-    return mix((hiss, 0, 0.5), (sweep(0.25, 260, 90, 14) * decay(0.25, 0.05), 0, 0.7))
+    """The bolt opens, the fire catches, and it is gone."""
+    t = time(1.1)
+    fire = even(band(noise(1.1), 350, 6500)) * np.minimum(t / 0.05, 1) * 0.5 ** (t / 0.20)
+    howl = even(sweep(1.1, 900, 340, 2.5)) * np.minimum(t / 0.08, 1) * 0.5 ** (t / 0.16)
+    return room(mix((thump(0.35, 240, 62, 0.05), 0, 0.9), (fire, 0.01, 0.75), (howl, 0.02, 0.10)), 0.8, 0.16)
 
 
-def mortar():
-    pipe = ring(0.7, [(92, 1, 0.09), (141, 0.5, 0.06), (233, 0.25, 0.04)])
-    return room(drive(mix(pipe, (band(noise(0.7), 60, 700) * decay(0.7, 0.06), 0, 0.5)), 1.8), 0.9, 0.2)
+def salvo():
+    """The organ of the artillery: five pipes, one after the other."""
+    parts = [(rocket(), at, loud) for at, loud in ((0, 0.8), (0.07, 0.7), (0.15, 0.85), (0.22, 0.7), (0.31, 1.0))]
+    ground = even(band(noise(1.8), 28, 170)) * swell(1.8, 0.10, 1.3)
+    return room(drive(mix(*parts, (ground, 0, 0.9), (thump(0.9, 120, 32, 0.18), 0, 0.8)), 1.3), 1.4, 0.20, 3000)
+
+
+def beam():
+    """The guns of a Colossus: light with the weight of a hammer."""
+    ray = even(band(buzz(0.7, 620, 88, 18, 0.55), 80, 5200)) * decay(0.7, 0.10, 0.003)
+    return room(drive(mix((ray, 0, 0.7), (thump(0.8, 170, 33, 0.14, 3), 0, 1), (ring(0.8, [(523, 1, 0.10), (784, 0.5, 0.07), (1318, 0.3, 0.05)]), 0, 0.15)), 1.4), 1.2, 0.22, 3000)
+
+
+def hit():
+    """A nail meets iron."""
+    f = random.uniform(1500, 2900)
+    return mix((ring(0.14, [(f, 1, 0.012), (f * 1.53, 0.6, 0.009), (f * 0.44, 0.7, 0.012)]), 0, 0.7), (even(band(noise(0.05), 1800, 9000)) * decay(0.05, 0.005), 0, 0.4))
 
 
 def judgement():
@@ -221,14 +241,41 @@ def explosion(size):
     return room(drive(mix((rumble, 0, 2.2), boom, (debris, 0.02, 0.16)), 1.9), 1.0 + size, 0.22, 1800)
 
 
+def blast():
+    """A rocket or a small shell hits: short and hard."""
+    crack = band(noise(0.5), 500, 7000) * decay(0.5, 0.022, 0.0005)
+    dirt = band(noise(0.7), 200, 2600) * decay(0.7, 0.07, 0.02) * (random.random(int(0.7 * RATE)) > 0.5)
+    return room(drive(mix((thump(0.7, 200, 44, 0.10, 3), 0, 1), (even(crack), 0, 0.55), (even(dirt), 0.03, 0.22)), 1.5), 0.9, 0.18, 2800)
+
+
+def barrage():
+    """Five rockets come down, and the earth after them."""
+    hits = [(blast(), at, loud) for at, loud in ((0, 1), (0.06, 0.7), (0.11, 0.8), (0.19, 0.6), (0.27, 0.7))]
+    rain = band(noise(1.8), 250, 3200) * swell(1.8, 0.35, 1.2) * (random.random(int(1.8 * RATE)) > 0.75)
+    return room(drive(mix(*hits, (thump(1.5, 95, 27, 0.30), 0, 1), (even(rain), 0.15, 0.20)), 1.4), 1.8, 0.24, 2000)
+
+
+def crash_small():
+    """A bot falls over its own legs."""
+    return room(mix((thump(0.25, 210, 70, 0.035), 0, 0.7), (even(scrap(0.16, 5, 480, 2100, 0.022)), 0, 0.8)), 0.4, 0.14)
+
+
 def crash():
-    """A machine falls apart."""
-    parts = [(band(noise(0.5), 100, 1500) * decay(0.5, 0.05), 0, 0.9)]
-    for i in range(6):
-        f = random.uniform(240, 1500)
-        plate = ring(0.4, [(f, 1, 0.035), (f * 1.47, 0.6, 0.03), (f * 2.13, 0.4, 0.02)])
-        parts.append((plate, 0.02 + i * random.uniform(0.02, 0.06), random.uniform(0.12, 0.3)))
-    return room(mix(*parts), 0.6, 0.18)
+    """A machine falls apart, and its boiler bursts."""
+    burst = even(band(noise(0.8), 60, 1600)) * decay(0.8, 0.09)
+    return room(drive(mix((burst, 0, 0.8), (thump(0.8, 150, 36, 0.13), 0, 1), (even(scrap(0.55, 14, 170, 1400, 0.05)), 0.04, 0.6)), 1.3), 1.0, 0.2, 3000)
+
+
+def giant_fall():
+    """A cathedral comes down."""
+    groan = even(band(buzz(1.6, 64, 31, 24, 0.5, 0.03, 5), 30, 900)) * swell(1.6, 0.4, 0.5)
+    fall_ = [(explosion(1.0), at, loud) for at, loud in ((0.9, 0.9), (1.35, 0.7))]
+    return room(drive(mix((groan, 0, 0.7), *fall_, (even(scrap(1.9, 46, 80, 900, 0.10)), 0.7, 0.7), (bell(3.2, 58, 0.9), 0.9, 0.7)), 1.3), 2.6, 0.28, 2400)
+
+
+def giant_step():
+    """The foot of a Colossus. The ground gives way a little."""
+    return room(mix((thump(0.7, 88, 28, 0.13, 2), 0, 1), (even(band(noise(0.4), 80, 700)) * decay(0.4, 0.05, 0.01), 0.01, 0.4), (even(chain(0.25, 5, 300, 900)), 0.05, 0.10)), 0.9, 0.2, 1600)
 
 
 # --------------------------------------------------- the seven commanders: their attacks
@@ -597,8 +644,10 @@ def war():
 
 SOUNDS = {
     # name: (function, loudness of the peak)
-    "gun": (gun, 0.5), "cannon": (cannon, 0.8), "rocket": (rocket, 0.6), "mortar": (mortar, 0.75),
-    "crash": (crash, 0.7), "judgement": (judgement, 0.95), "hunted": (hunted, 0.7),
+    "gun": (gun, 0.55), "cannon": (cannon, 0.85), "rocket": (rocket, 0.7), "salvo": (salvo, 0.9),
+    "beam": (beam, 0.85), "hit": (hit, 0.35), "blast": (blast, 0.8), "barrage": (barrage, 0.95),
+    "crash_small": (crash_small, 0.6), "crash": (crash, 0.8), "giant_fall": (giant_fall, 0.95),
+    "giant_step": (giant_step, 0.8), "judgement": (judgement, 0.95), "hunted": (hunted, 0.7),
     "explosion": (lambda: explosion(0.2), 0.8), "explosion_big": (lambda: explosion(1.0), 0.95),
     "kiln_shot": (kiln_shot, 0.8), "barrow_shot": (barrow_shot, 0.8), "shrike_shot": (shrike_shot, 0.7),
     "paragon_shot": (paragon_shot, 0.75), "tempest_shot": (tempest_shot, 0.65), "toll_shot": (toll_shot, 0.9),
@@ -621,7 +670,8 @@ SOUNDS = {
 }
 LOOPS = ("ambience", "war")
 # Heard all the time, so in several versions.
-OFTEN = ("gun", "cannon", "rocket", "mortar", "crash", "explosion", "explosion_big", "hurt",
+OFTEN = ("gun", "cannon", "rocket", "salvo", "beam", "hit", "blast", "barrage", "crash_small", "crash",
+         "explosion", "explosion_big", "giant_step", "hurt",
          "kiln_shot", "barrow_shot", "shrike_shot", "paragon_shot", "tempest_shot", "toll_shot", "brood_shot")
 
 

@@ -16,6 +16,52 @@ static func shot() -> ArrayMesh:
 	return tool.commit()
 
 
+## A strip for `tracer.gdshader`, and a square for `flash.gdshader`.
+static func strip() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		tool.set_uv(corner)
+		tool.add_vertex(Vector3(corner.x * 2.0 - 1.0, corner.y * 2.0 - 1.0, 0))
+	return tool.commit()
+
+
+## A cloud for `puff.gdshader`: UV.x rises from 0 in the middle to 1 at the ragged edge.
+static func cloud() -> ArrayMesh:
+	const SIDES := 11
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edge: PackedVector3Array
+	for i in SIDES:
+		var angle := TAU * i / SIDES
+		var radius := 0.78 + 0.14 * sin(angle * 3.0 + 1.0) + 0.09 * sin(angle * 5.0)
+		edge.append(Vector3(cos(angle), sin(angle), 0) * radius)
+	for i in SIDES:
+		tool.set_uv(Vector2.ZERO)
+		tool.add_vertex(Vector3.ZERO)
+		tool.set_uv(Vector2(1, 0))
+		tool.add_vertex(edge[i])
+		tool.add_vertex(edge[(i + 1) % SIDES])
+	return tool.commit()
+
+
+## A rocket along X, from -1 to 1 and with radius 1, and the flame behind it.
+static func missile() -> ArrayMesh:
+	var mesh := LowPoly.new()
+	mesh.uv = Vector2(0, 0)
+	mesh.prism(LowPoly.at(Vector3(-0.85, 0, 0), UnitMeshes.FORWARD), 6, 0.80, 0.80, 1.30)
+	for i in 4:
+		var turn := Basis(Vector3.RIGHT, TAU * i / 4.0)
+		mesh.box(Transform3D(turn, turn * Vector3(-0.80, 1.25, 0)), Vector3(0.40, 1.5, 0.16), Vector2(0.4, 1), Vector2(-0.10, 0))
+	mesh.uv = Vector2(1, 0)
+	mesh.prism(LowPoly.at(Vector3(0.05, 0, 0), UnitMeshes.FORWARD), 6, 0.95, 0.95, 0.20)
+	mesh.uv = Vector2(2, 0)
+	mesh.prism(LowPoly.at(Vector3(0.45, 0, 0), UnitMeshes.FORWARD), 6, 0.85, 0.0, 0.55)
+	mesh.uv = Vector2(3, 0)
+	mesh.prism(LowPoly.at(Vector3(-0.85, 0, 0), Vector3(0, 0, 90)), 5, 0.75, 0.0, 1.25)
+	return mesh.commit()
+
+
 ## A flash and shards; `burst.gdshader` moves them apart.
 static func burst() -> ArrayMesh:
 	var random := RandomNumberGenerator.new()

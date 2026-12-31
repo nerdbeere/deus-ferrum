@@ -2,8 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled;
 // Explosions: a flash in the middle, shards flying out and smoke rising.
 //
-// COLOR:           effect kind (0 impact, 1 explosion, 2 death, 4 muzzle flash,
-//                  5 eruption, 6 ember, 8 crash of scrap, 9 chimney smoke), seed, team, duration
+// COLOR:           effect kind (0 impact, 1 explosion, 2 death, 5 eruption, 6 ember, 8 crash of scrap, 9 chimney smoke), seed, team, duration
 // INSTANCE_CUSTOM: way back to the previous tick, age in w
 // NORMAL:          flight direction of the shard, zero length for the flash
 // UV:              random number, and shard (0), smoke (0.5) or flash (1)
@@ -22,13 +21,12 @@ vec2 rotate45(vec2 v) {
 void vertex() {
 	float kind = COLOR.r;
 	float t = clamp((INSTANCE_CUSTOM.w + alpha * TICK) / COLOR.a, 0.0, 1.0);
-	bool is_muzzle = kind > 3.5 && kind < 4.5;
 	bool is_eruption = kind > 4.5 && kind < 5.5;
 	bool is_ember = kind > 5.5 && kind < 6.5;
 	bool is_crash = kind > 7.5 && kind < 8.5;
 	bool is_smoke = kind > 8.5;
 	bool is_death = kind > 1.5 && kind < 2.5;
-	bool is_small = kind < 0.5 || is_muzzle || is_ember;
+	bool is_small = kind < 0.5 || is_ember;
 	float angle = COLOR.g * TAU;
 	mat2 turn = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
 
@@ -51,12 +49,13 @@ void vertex() {
 		// The flash is over early.
 		float s = t / (is_small ? 1.0 : (is_crash ? 0.16 : 0.28));
 		VERTEX *= s < 1.0 ? (0.35 + 0.65 * sqrt(s)) * (1.0 - s * s) * 0.6 : 0.0;
-		color = mix(vec3(2.6, 1.7, 0.8), vec3(1.5, 0.42, 0.06), s);
+		color = mix(vec3(2.1, 1.15, 0.40), vec3(1.1, 0.26, 0.03), s);
 	} else if (UV.y > 0.25) {
 		vec3 direction = NORMAL;
 		direction.xz = turn * direction.xz;
 		float s = clamp((t - 0.08) / 0.92, 0.0, 1.0);
-		float size = is_small ? 0.0 : 0.22 * sqrt(s) * (1.0 - s * s) * (0.7 + UV.x);
+		// The smoke of explosions is made of puffs, see puff.gdshader.
+		float size = is_small || kind < 2.5 ? 0.0 : 0.22 * sqrt(s) * (1.0 - s * s) * (0.7 + UV.x);
 		float shade = 0.045 + 0.05 * (VERTEX.y + 1.0) * (0.5 + UV.x);
 		color = mix(vec3(0.9, 0.3, 0.05), vec3(shade * 1.4), smoothstep(0.0, 0.25, s));
 		VERTEX = VERTEX * size + direction * (0.35 + 0.5 * s);
@@ -80,15 +79,16 @@ void vertex() {
 			size *= 0.6;
 			direction.y *= 1.2;
 		}
-		if (is_muzzle || (is_small && UV.x > 0.4)) {
+		if (is_small && UV.x > 0.4) {
 			size = 0.0;
 		}
 		VERTEX.xz = turn * VERTEX.xz;
 		VERTEX = VERTEX * size + direction * way;
 		VERTEX.y -= t * t * 0.9;
-		vec3 hot = mix(vec3(2.4, 1.3, 0.4), vec3(1.0, 0.2, 0.03), t);
+		// They cool down fast.
+		vec3 hot = mix(vec3(1.9, 0.75, 0.16), vec3(0.45, 0.07, 0.01), min(t * 2.2, 1.0));
 		vec3 debris = UV.x > 0.5 ? team_colors[int(COLOR.b + 0.5)] : vec3(0.05);
-		color = is_death ? mix(hot, debris, smoothstep(0.05, 0.4, t)) : hot;
+		color = is_death ? mix(hot, debris, smoothstep(0.0, 0.18, t)) : hot;
 		if (is_eruption) {
 			hot = mix(vec3(2.0, 0.7, 0.1), vec3(0.8, 0.15, 0.02), t);
 			color = hot;

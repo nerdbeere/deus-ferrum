@@ -98,6 +98,17 @@ Saints are black iron, burnt on the side that faced the furnace, with one place 
 | Toll | Cracked bell in an open tower, and a gun as wide as the bell |
 | Brood | Two rows of casting moulds, some of them open |
 
+Common engines were cast in great numbers, so they carry no relic. They are iron with plates in the color of the team, and each has a shape that one knows from above:
+
+| Unit | Shape |
+|---|---|
+| Bot | Acolyte, bent forward under a long hood that points backwards |
+| Anti-armor | Bearer under a rack with three rockets |
+| Tank | Ram with a keel; the turret has two horns |
+| Artillery | Organ of eight rocket tubes on tracks |
+| Wasp | Spearhead between four blades that beat |
+| Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
+
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
 
 Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.

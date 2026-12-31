@@ -4,6 +4,13 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Neue Modelle für alle Einheiten:** sie sind jetzt aus dunklem Eisen, mit Platten in der Farbe des Teams. Du erkennst jede an ihrer Form: den Bot an der Kapuze, die Panzerabwehr am Raketengestell, den Panzer an den Hörnern. Der Koloss ist eine Kathedrale, die auf Beinen mit Knien geht. Ketten laufen, Flügel schlagen, und Kanonen stoßen zurück.
+- **Die Artillerie feuert Raketen:** jeder Schuss ist eine Salve aus fünf Raketen, die im Bogen fliegen und Rauch hinterlassen. Reichweite, Schaden und Tempo sind wie bisher.
+- **Neue Schüsse und Explosionen:** Raketen haben eine Flamme und eine Rauchspur. Panzer und Bots schießen Linien aus Licht. Mündungen blitzen, Treffer sprühen Funken, und aus Explosionen und Wracks steigt Rauch auf.
+- **Neue Klänge für alle Einheiten:** jede Waffe, jeder Treffer und jedes Wrack hat einen eigenen Klang. Du hörst die Schritte eines Kolosses.
+
 ## 0.10.0 (31. Dezember 2026)
 
 ### Neu

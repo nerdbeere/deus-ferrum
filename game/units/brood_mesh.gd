@@ -168,11 +168,11 @@ static func _tongs(rig: Rig, torso: int) -> void:
 static func drone() -> ArrayMesh:
 	var mesh := LowPoly.new()
 	mesh.uv2 = Vector2(0.4, 0.0)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.TEAM)
+	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.TEAM)
 	mesh.beam(Vector3(-0.42, 0.72, 0), Vector3(0.62, 0.6, 0), Vector2(0.3, 0.4), Vector2(0.15, 0.1))
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.STEEL)
+	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.STEEL)
 	for side: float in [-1.0, 1.0]:
 		mesh.beam(Vector3(0.05, 0.72, side * 0.14), Vector3(-0.55, 0.95, side * 0.72), Vector2(0.1, 0.34), Vector2.ZERO)
-	mesh.uv = Vector2(UnitMeshes.UPPER, UnitMeshes.EYES)
+	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.GLOW)
 	mesh.beam(Vector3(-0.38, 0.72, 0), Vector3(-0.62, 0.74, 0), Vector2(0.2, 0.26), Vector2(0.4, 0.4))
 	return mesh.commit()
