@@ -8,6 +8,8 @@ const DEFAULTS := {
 	"online/own_server": "",
 	## The last choice between online and LAN.
 	"online/is_lan": false,
+	## Whether the profile in Discord says what the player does.
+	"online/discord": true,
 	## A name from `Commanders`.
 	"player/commander": "Kiln",
 	## How well new bots play: 0 is easy, 2 is hard.

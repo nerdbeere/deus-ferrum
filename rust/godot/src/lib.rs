@@ -1,5 +1,6 @@
 //! Exposes the simulation to Godot. Map (x, y) is Godot (x, z).
 
+mod discord;
 mod patterns;
 mod scenery;
 mod session;
@@ -253,6 +254,16 @@ impl GameSim {
     #[func]
     fn core_health(&self, side: i64) -> f32 {
         self.snapshot.cores[side as usize]
+    }
+
+    /// Players and bots in the own (0) or the enemy (1) team.
+    #[func]
+    fn team_size(&self, side: i64) -> i64 {
+        let seats = self.running.start.setup.seats.iter();
+        let is_own = side == OWN as i64;
+        seats
+            .filter(|seat| (seat.team == self.team()) == is_own)
+            .count() as i64
     }
 
     #[func]

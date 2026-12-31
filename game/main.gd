@@ -11,6 +11,7 @@ var _match: Match
 var _updater := Updater.new()
 var _curtain := ColorRect.new()
 var _is_switching := false
+var _status := DiscordStatus.new()
 
 
 func _ready() -> void:
@@ -21,6 +22,10 @@ func _ready() -> void:
 	_menu.updater = _updater
 	add_child(_menu)
 	add_child(_updater)
+	# Tests run in a window, and nobody has to see them in a profile.
+	if DisplayServer.get_name() != "headless" and "--windowed" not in OS.get_cmdline_user_args():
+		_status.session = session
+		add_child(_status)
 
 	var front := CanvasLayer.new()
 	front.layer = 10
@@ -58,6 +63,7 @@ func _start_match() -> void:
 		_match.sim = sim
 		_match.session = session
 		add_child(_match)
+		_status.game = sim
 		_menu.hide()
 		Sounds.music("battle")
 		# The first frames compile shaders.
@@ -70,6 +76,7 @@ func _start_match() -> void:
 func _end_match() -> void:
 	_is_switching = true
 	await _move_curtain(1.0, CURTAIN_DOWN).finished
+	_status.game = null
 	_match.queue_free()
 	_match = null
 	_menu.show()

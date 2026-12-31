@@ -12,6 +12,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **The story on the website:** read about the furnace, the night, the saints and the war.
 - **A page about the technology:** send 5,000 units through a demo in your browser.
 - **A unit database:** you can search, sort and compare all units. Each unit has its own page, which shows how it does against other units.
+- **Discord shows what you play:** your profile shows your commander, the size of the match and its time. This needs the Discord app on the same computer. You can switch it off in the settings under "General".
 
 ### Changed
 

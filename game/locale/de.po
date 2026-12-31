@@ -1663,3 +1663,15 @@ msgstr "Es ist vorbei, Kinder. Kommt nach Hause."
 
 msgid "So cold. Come here. Come close, all of you."
 msgstr "So kalt. Kommt her. Kommt zu mir, ihr alle."
+
+msgid "In the menu"
+msgstr "Im Menü"
+
+msgid "In the lobby"
+msgstr "In der Lobby"
+
+msgid "Show in Discord what I play"
+msgstr "In Discord zeigen, was ich spiele"
+
+msgid "Your profile shows your commander and the size of the match."
+msgstr "Dein Profil zeigt deinen Kommandanten und die Größe des Matches."

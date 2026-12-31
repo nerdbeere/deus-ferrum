@@ -254,6 +254,7 @@ dependencies = [
  "godot",
  "hb-net",
  "hb-sim",
+ "serde_json",
 ]
 
 [[package]]

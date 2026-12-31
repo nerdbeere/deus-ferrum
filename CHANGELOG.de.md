@@ -12,6 +12,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Die Geschichte auf der Website:** lies über den Ofen, die Nacht, die Heiligen und den Krieg.
 - **Eine Seite über die Technik:** schicke 5.000 Einheiten durch eine Demo in deinem Browser.
 - **Eine Einheiten-Datenbank:** du kannst alle Einheiten suchen, sortieren und vergleichen. Jede Einheit hat eine eigene Seite. Sie zeigt, wie die Einheit gegen andere abschneidet.
+- **Discord zeigt, was du spielst:** in deinem Profil stehen dein Kommandant, die Größe des Matches und seine Dauer. Dafür muss die Discord-App auf demselben Computer laufen. Du kannst es in den Einstellungen unter „Allgemein“ ausschalten.
 
 ### Geändert
 
