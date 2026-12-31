@@ -217,7 +217,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Bots against each other
 
-`cargo run --release -p hb-sim --example balance -- <experiment> <matches> [seed]` lets bots play against each other. Each match has its own seed, so no match is there two times. Without that, many matches were copies, and results looked more exact than they were. Use another seed at the end to see if a result was only luck.
+`cargo run --release -p hb-sim --example balance -- <experiment> <matches> [seed]` lets bots play against each other. Each match has its own seed, so no match is there two times. Without that, many matches were copies, and results looked more exact than they were. Use another seed at the end to see if a result was only luck. With `RAYON_NUM_THREADS=4`, it leaves the other cores to other programs.
 
 | Experiment | Matches | Question |
 |---|---:|---|

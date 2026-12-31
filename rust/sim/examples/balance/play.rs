@@ -176,7 +176,8 @@ pub fn play_all(jobs: Vec<Job>, file: Option<&Path>) -> Vec<Outcome> {
             .open(path);
         Mutex::new(file.expect("the folder exists"))
     });
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    // All cores, or as many as `RAYON_NUM_THREADS` says.
+    let threads = rayon::current_num_threads();
     let start = Instant::now();
     std::thread::scope(|scope| {
         for _ in 0..threads.min(count) {
