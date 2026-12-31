@@ -832,6 +832,14 @@ impl GameSim {
         rows.collect()
     }
 
+    /// How many commanders the player has destroyed, updated once per second.
+    #[func]
+    fn kills(&self) -> i64 {
+        let you = self.running.start.you as usize;
+        let stats = self.snapshot.stats.get(you);
+        stats.map_or(0, |stats| stats.tally.kills as i64)
+    }
+
     // Levels of the commander. They only change in Lanes matches.
 
     #[func]

@@ -1335,3 +1335,295 @@ msgstr "Linksklick: dorthin schauen\nRechtsklick: deinen Kommandanten dorthin sc
 
 msgid "Next wave: +%d units from the metal of your team"
 msgstr "Nächste Welle: +%d Einheiten durch Metall des Teams"
+
+msgid "Voices of the commanders"
+msgstr "Stimmen der Kommandanten"
+
+# ------------------------------------------------------------- what the saints say
+
+# Kiln
+
+msgid "Feed the fire. Feed it everything."
+msgstr "Füttert das Feuer. Gebt ihm alles."
+
+msgid "Give me iron. I will give you a god."
+msgstr "Gebt mir Eisen. Ich gebe euch einen Gott."
+
+msgid "Light the furnace. Today we burn an army."
+msgstr "Entzündet den Ofen. Heute verbrennen wir eine Armee."
+
+msgid "Burn. All of you, burn!"
+msgstr "Brennt. Brennt, ihr alle!"
+
+msgid "Open the ground. Let the fire out!"
+msgstr "Reißt den Boden auf. Lasst das Feuer heraus!"
+
+msgid "Good iron. Throw it in."
+msgstr "Gutes Eisen. Werft es hinein."
+
+msgid "A saint burns like any other iron."
+msgstr "Ein Heiliger brennt wie jedes andere Eisen."
+
+msgid "Do not let it go out."
+msgstr "Lasst es nicht ausgehen."
+
+msgid "Then burn me too."
+msgstr "Dann verbrennt auch mich."
+
+msgid "The fire is hungry. So am I."
+msgstr "Das Feuer hat Hunger. Ich auch."
+
+msgid "They melted me down. I was cast again."
+msgstr "Sie haben mich eingeschmolzen. Ich bin neu gegossen."
+
+msgid "Their fire is ours. Feed it."
+msgstr "Ihr Feuer gehört uns. Füttert es."
+
+msgid "The furnace is cold. Nothing is left to burn."
+msgstr "Der Ofen ist kalt. Es ist nichts mehr da, was brennt."
+
+# Shrike
+
+msgid "I saw you that night. Run."
+msgstr "Ich sah dich in jener Nacht. Lauf."
+
+msgid "One of you did it. I will find you."
+msgstr "Einer von euch war es. Ich finde dich."
+
+msgid "You are out there. I am coming."
+msgstr "Du bist da draußen. Ich komme."
+
+msgid "Found you."
+msgstr "Da bist du."
+
+msgid "You are guilty."
+msgstr "Du bist schuldig."
+
+msgid "It was not you. The next one, then."
+msgstr "Du warst es nicht. Dann der Nächste."
+
+msgid "Now be silent."
+msgstr "Jetzt schweig."
+
+msgid "I still see you."
+msgstr "Ich sehe dich noch."
+
+msgid "Keep running."
+msgstr "Lauf weiter."
+
+msgid "You stopped running."
+msgstr "Du bist stehen geblieben."
+
+msgid "Did you think it was over?"
+msgstr "Dachtest du, es ist vorbei?"
+
+msgid "No one is left to run."
+msgstr "Keiner läuft mehr."
+
+msgid "You got away. Again."
+msgstr "Du bist entkommen. Wieder."
+
+# Paragon
+
+msgid "The god lives. You will kneel. Thank you."
+msgstr "Der Gott lebt. Du wirst knien. Danke."
+
+msgid "You will follow my banner. I thank you for your lives."
+msgstr "Ihr folgt meinem Banner. Ich danke euch für euer Leben."
+
+msgid "You will march now. The god is watching."
+msgstr "Ihr marschiert jetzt. Der Gott sieht zu."
+
+msgid "You will rise. The god has not dismissed you."
+msgstr "Ihr steht auf. Der Gott hat euch nicht entlassen."
+
+msgid "Stand up, please. Your war is not over."
+msgstr "Steht bitte auf. Euer Krieg ist nicht vorbei."
+
+msgid "You are forgiven. You will stay down."
+msgstr "Dir ist vergeben. Du bleibst liegen."
+
+msgid "You knelt in the end. Thank you."
+msgstr "Am Ende hast du gekniet. Danke."
+
+msgid "Hold the banner. I will return for it."
+msgstr "Haltet das Banner. Ich komme zurück und hole es."
+
+msgid "You will not retreat. Thank you."
+msgstr "Ihr weicht nicht zurück. Danke."
+
+msgid "I am back. You kept the line. Thank you."
+msgstr "Ich bin zurück. Ihr habt die Linie gehalten. Danke."
+
+msgid "The god sent me back. You will make way."
+msgstr "Der Gott schickt mich zurück. Ihr macht den Weg frei."
+
+msgid "The god lives. Now you all know it."
+msgstr "Der Gott lebt. Jetzt wisst ihr es alle."
+
+msgid "The god lives. You will not say otherwise."
+msgstr "Der Gott lebt. Ihr sagt nichts anderes."
+
+# Barrow
+
+msgid "Come to me, broken ones. You will march again."
+msgstr "Kommt zu mir, ihr Zerbrochenen. Ihr werdet wieder marschieren."
+
+msgid "Lie still, broken ones. I carry you all."
+msgstr "Liegt still, ihr Zerbrochenen. Ich trage euch alle."
+
+msgid "Many will fall today. I have room for all of you."
+msgstr "Viele fallen heute. Ich habe Platz für euch alle."
+
+msgid "Go, my dead. Bury them."
+msgstr "Geht, meine Toten. Begrabt sie."
+
+msgid "You fell once. Now fall on them."
+msgstr "Ihr seid gefallen. Jetzt fallt über sie her."
+
+msgid "Hush. You are safe in me now."
+msgstr "Still. In mir bist du jetzt sicher."
+
+msgid "Come in. The others are waiting."
+msgstr "Komm herein. Die anderen warten."
+
+msgid "Now I lie beside you."
+msgstr "Jetzt liege ich bei euch."
+
+msgid "Wait for me, broken ones."
+msgstr "Wartet auf mich, ihr Zerbrochenen."
+
+msgid "I lay among you. Now get up with me."
+msgstr "Ich lag unter euch. Jetzt steht mit mir auf."
+
+msgid "The grave gave me back. It is still hungry."
+msgstr "Das Grab gab mich zurück. Es hat noch Hunger."
+
+msgid "It is quiet now. Come to me, all of you."
+msgstr "Jetzt ist es still. Kommt zu mir, ihr alle."
+
+msgid "Who will carry you now, broken ones?"
+msgstr "Wer trägt euch jetzt, ihr Zerbrochenen?"
+
+# Tempest
+
+msgid "There was no god. There was only the, do you hear it, it is here."
+msgstr "Da war kein Gott. Da war nur der, hört ihr ihn, er ist hier."
+
+msgid "The chains broke. I broke them. It broke, no, listen."
+msgstr "Die Ketten brachen. Ich brach sie. Er brach, nein, hört hin."
+
+msgid "It is awake, it is in the sky, it is, run!"
+msgstr "Er ist wach, er ist am Himmel, er ist, lauft!"
+
+msgid "Now, now, let it out, let it!"
+msgstr "Jetzt, jetzt, lasst ihn raus, lasst ihn!"
+
+msgid "The sky, look at the sky, it is falling!"
+msgstr "Der Himmel, seht den Himmel, er fällt!"
+
+msgid "You were loud, and then, nothing."
+msgstr "Du warst laut, und dann, nichts."
+
+msgid "It went through you, it went straight, next, next!"
+msgstr "Er ging durch dich, er ging einfach, weiter, weiter!"
+
+msgid "Not the chains, not again, not."
+msgstr "Nicht die Ketten, nicht wieder, nicht."
+
+msgid "It is leaking out, hold it, hold."
+msgstr "Er läuft aus, haltet ihn, haltet."
+
+msgid "It struck the ash, and I was in it, go!"
+msgstr "Er schlug in die Asche, und ich war darin, los!"
+
+msgid "You cannot bury it, you cannot, here, here!"
+msgstr "Ihr könnt ihn nicht begraben, ihr könnt nicht, hier, hier!"
+
+msgid "Every cage is open, every one, listen, it sings!"
+msgstr "Jeder Käfig ist offen, jeder, hört, er singt!"
+
+msgid "It is quiet. Why is it quiet, why is."
+msgstr "Es ist still. Warum ist es still, warum ist."
+
+# Toll
+
+msgid "Three strikes for the wall. The fourth is for you."
+msgstr "Drei Schläge für die Mauer. Der vierte ist für euch."
+
+msgid "Three for the sky. Two for the earth. One for you."
+msgstr "Drei für den Himmel. Zwei für die Erde. Einer für euch."
+
+msgid "Count with me. Three. Two. One. It begins."
+msgstr "Zählt mit mir. Drei. Zwei. Eins. Es beginnt."
+
+msgid "Three. Two. One. Wake."
+msgstr "Drei. Zwei. Eins. Erwache."
+
+msgid "The last hour strikes. Count, while you can."
+msgstr "Die letzte Stunde schlägt. Zählt, solange ihr könnt."
+
+msgid "One strike. One saint. Silence."
+msgstr "Ein Schlag. Ein Heiliger. Stille."
+
+msgid "You had three strikes. This was the third."
+msgstr "Du hattest drei Schläge. Das war der dritte."
+
+msgid "The bell falls. Count the silence."
+msgstr "Die Glocke fällt. Zählt die Stille."
+
+msgid "Three. Two."
+msgstr "Drei. Zwei."
+
+msgid "One. I strike again."
+msgstr "Eins. Ich schlage wieder."
+
+msgid "The bell hangs again. Three strikes remain."
+msgstr "Die Glocke hängt wieder. Drei Schläge bleiben."
+
+msgid "The last wall fell. Now the god must hear me."
+msgstr "Die letzte Mauer fiel. Jetzt muss der Gott mich hören."
+
+msgid "No strikes are left. And still it sleeps."
+msgstr "Kein Schlag bleibt. Und er schläft noch immer."
+
+# Brood
+
+msgid "Fly, Oda. Burn them all, and come home."
+msgstr "Flieg, Oda. Verbrenne sie alle, und komm nach Hause."
+
+msgid "Wake, Ilse. Wake, Bram. Your war is here."
+msgstr "Wach auf, Ilse. Wach auf, Bram. Euer Krieg ist da."
+
+msgid "Stay close, my children. We hunt together."
+msgstr "Bleibt bei mir, Kinder. Wir jagen zusammen."
+
+msgid "Be born. Be born, and kill!"
+msgstr "Kommt zur Welt. Kommt, und tötet!"
+
+msgid "Go, Runa. Go, Tove. Take all your sisters."
+msgstr "Flieg, Runa. Flieg, Tove. Nehmt alle Schwestern mit."
+
+msgid "Look, Edda. That one will not hurt you again."
+msgstr "Sieh, Edda. Der tut dir nie wieder weh."
+
+msgid "This is for Nils. This is for all of them."
+msgstr "Das ist für Nils. Das ist für sie alle."
+
+msgid "Do not look, children. Fly."
+msgstr "Seht nicht hin, Kinder. Fliegt."
+
+msgid "Mother is only sleeping."
+msgstr "Mutter schläft nur."
+
+msgid "Mother is here. Who hurt you?"
+msgstr "Mutter ist da. Wer hat euch wehgetan?"
+
+msgid "I count my children. Some are missing. They will pay."
+msgstr "Ich zähle meine Kinder. Einige fehlen. Dafür bezahlen sie."
+
+msgid "It is over, my children. Come home."
+msgstr "Es ist vorbei, Kinder. Kommt nach Hause."
+
+msgid "So cold. Come here. Come close, all of you."
+msgstr "So kalt. Kommt her. Kommt zu mir, ihr alle."

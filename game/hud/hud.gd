@@ -106,6 +106,7 @@ var _minimap: Minimap
 var _dread := ColorRect.new()
 var _dread_share := 0.0
 var _announcer := Announcer.new()
+var _voice := SaintVoice.create(24)
 var _commander: Dictionary
 var _is_host := false
 var _has_factories := false
@@ -162,6 +163,9 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_return.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 236)
 	_return.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_return.hide()
+	add_child(_voice)
+	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 262)
+	_voice.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_menu = Overlay.create_menu(is_host)
 	_add_overlay(_menu)
 	_menu.closed.connect(toggle_menu)
@@ -353,6 +357,11 @@ func show_names(names: Array, camera: Camera3D) -> void:
 ## News for the player, with a sound.
 func announce(title: String, text: String, sound: String, color := Style.BONE) -> void:
 	_announcer.announce(title, text, sound, color)
+
+
+## A line of the player's own commander.
+func speak(sim: GameSim, moment: String, delay := 0.0) -> void:
+	create_tween().tween_callback(_voice.say.bind(sim.commander_kind(), moment)).set_delay(delay)
 
 
 ## Something happens there that the player should look at.
@@ -833,6 +842,10 @@ func _show_result(sim: GameSim) -> void:
 	_add_overlay(_result)
 	_result.closed.connect(_result.hide)
 	Sounds.play("triumph" if has_won else "toll")
+	# In front of the result, below its buttons.
+	_voice.move_to_front()
+	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
+	speak(sim, "win" if has_won else "lose", 1.2)
 
 
 func _add_overlay(overlay: Overlay) -> void:

@@ -1,7 +1,7 @@
 class_name Sounds
 extends Node
-## Plays all sounds and the music. `tools/make_sounds.py` makes the sounds; the music is
-## described in `docs/soundtrack.md`.
+## Plays all sounds, the voices of the saints and the music. `tools/make_sounds.py` makes the
+## sounds; the voices and the music are described in `docs/soundtrack.md`.
 
 const STREAMS := {
 	"gun": preload("res://game/audio/gun.wav"),
@@ -35,7 +35,7 @@ const STREAMS := {
 	"hymn": preload("res://game/audio/hymn.ogg"),
 	"battle": preload("res://game/audio/battle.ogg"),
 }
-const BUSES := { "World": "sound/world", "Interface": "sound/interface", "Music": "sound/music" }
+const BUSES := { "World": "sound/world", "Interface": "sound/interface", "Voices": "sound/voices", "Music": "sound/music" }
 ## In a big battle, the same sound again within this many seconds adds nothing.
 const PAUSE := 0.055
 const VOICES := 28
@@ -45,6 +45,7 @@ static var _self: Sounds
 
 var _voices: Array[AudioStreamPlayer3D] = []
 var _interface: AudioStreamPlayer
+var _speaker := AudioStreamPlayer.new()
 var _music: Array[AudioStreamPlayer] = []
 var _listener := AudioListener3D.new()
 var _track := ""
@@ -70,6 +71,8 @@ func _ready() -> void:
 	_interface.stream = AudioStreamPolyphonic.new()
 	add_child(_interface)
 	_interface.play()
+	_speaker.bus = "Voices"
+	add_child(_speaker)
 	for i in 2:
 		var player := AudioStreamPlayer.new()
 		player.bus = "Music"
@@ -85,6 +88,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_self = null
 	_interface.stop()
+	_speaker.stop()
+	_speaker.stream = null
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
@@ -127,6 +132,18 @@ static func play(name: String) -> void:
 	if _self:
 		var playback: AudioStreamPlaybackPolyphonic = _self._interface.get_stream_playback()
 		playback.play_stream(STREAMS[name])
+
+
+## A line of a saint. Only one speaks at a time, so this ends the line before it.
+static func speak(line: AudioStream) -> void:
+	if _self:
+		_self._speaker.stream = line
+		_self._speaker.play()
+
+
+## Whether one hears this line, or any line.
+static func is_speaking(line: AudioStream = null) -> bool:
+	return _self and _self._speaker.playing and (not line or _self._speaker.stream == line)
 
 
 ## A sound in the world, with a little variation.

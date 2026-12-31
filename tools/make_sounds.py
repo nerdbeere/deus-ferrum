@@ -1,7 +1,7 @@
 """Makes the sounds of the game: python3 tools/make_sounds.py [name ...]
 
 Everything is computed here, so nobody else has rights to it. Needs numpy and ffmpeg. The music
-and the narrator come from elsewhere, see docs/soundtrack.md.
+and all voices come from elsewhere, see docs/soundtrack.md.
 """
 
 import subprocess
@@ -274,7 +274,8 @@ def save(name, signal, peak):
     print(f"{name:14} {len(signal) / RATE:5.1f} s  level {20 * np.log10(rms):6.1f} dB  {path.stat().st_size // 1000} KB")
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for name in sys.argv[1:] or SOUNDS:
-    function, peak = SOUNDS[name]
-    save(name, function(), peak)
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in sys.argv[1:] or SOUNDS:
+        function, peak = SOUNDS[name]
+        save(name, function(), peak)

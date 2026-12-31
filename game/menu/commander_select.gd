@@ -10,6 +10,7 @@ var _cards: Dictionary[int, Button] = {}
 var _kind := -1
 var _action := Callable()
 var _stage := CommanderStage.new()
+var _voice := SaintVoice.create(23)
 var _name := Style.title("", 54, Style.WHITE_HEAT)
 var _role := Style.label("", 18, Style.BRASS.lightened(0.25))
 var _summary := Style.label("", 19)
@@ -52,6 +53,7 @@ func _ready() -> void:
 	row.add_child(middle)
 	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_child(_stage)
+	middle.add_child(_voice)
 	for label: Label in [_name, _role, _summary]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		middle.add_child(label)
@@ -179,6 +181,7 @@ func _show(kind: int) -> void:
 	_kind = kind
 	var commander := Commanders.of(kind)
 	_stage.display(kind)
+	_voice.say(kind, "chosen")
 	_name.text = commander.title
 	_role.text = "%s   ·   %s" % [tr(commander.role), tr(DIFFICULTIES[commander.difficulty])]
 	_summary.text = commander.summary

@@ -9,6 +9,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **One button for multiplayer:** select "Online" or "LAN" at the top, then create a game or join one. In the lobby, the host can change between online and LAN. The map, the bots and the commanders stay the same.
 - **A new look for all abilities:** each commander has its own colors and shapes. You can see the area of each ability, and if it helps allies or hurts enemies.
 - **A larger cursor:** it has brighter colors and a dark outline. You can change its size in the settings under "Display".
+- **The commanders speak:** each one has its own machine voice. You hear your commander in the selection and at important moments of a match. The screen shows each line. You can change the volume in the settings under "Sound".
 
 ### Changed
 

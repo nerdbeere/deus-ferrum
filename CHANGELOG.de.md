@@ -9,6 +9,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Ein Knopf für Mehrspieler:** wähle oben „Online“ oder „LAN“, dann erstelle ein Spiel oder tritt einem bei. In der Lobby kann der Host zwischen Online und LAN wechseln. Karte, Bots und Kommandanten bleiben gleich.
 - **Alle Fähigkeiten sehen neu aus:** jeder Kommandant hat eigene Farben und Formen. Du siehst den Bereich jeder Fähigkeit und ob sie Verbündeten hilft oder Feinden schadet.
 - **Ein größerer Mauszeiger:** er hat hellere Farben und einen dunklen Rand. Du kannst seine Größe in den Einstellungen unter „Anzeige“ ändern.
+- **Die Kommandanten sprechen:** jeder hat seine eigene Maschinenstimme, auf Englisch mit deutschen Untertiteln. Du hörst deinen Kommandanten in der Auswahl und in wichtigen Momenten eines Matches. Du kannst die Lautstärke in den Einstellungen unter „Ton“ ändern.
 
 ### Geändert
 

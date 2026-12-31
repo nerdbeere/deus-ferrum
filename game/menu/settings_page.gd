@@ -80,6 +80,7 @@ func open(tab: int) -> void:
 			_add_slider("sound/master", "Everything", 0.0, 1.0)
 			_add_slider("sound/world", "Battle", 0.0, 1.0)
 			_add_slider("sound/interface", "Interface and announcements", 0.0, 1.0)
+			_add_slider("sound/voices", "Voices of the commanders", 0.0, 1.0)
 			_add_slider("sound/music", "Music", 0.0, 1.0)
 			_add_switch("sound/quiet_in_background", "Quiet in the background", "While another program is in front.")
 		2:
@@ -179,6 +180,8 @@ func _add_slider(setting: String, text: String, low: float, high: float) -> void
 			Sounds.play("click")
 		elif setting == "sound/world":
 			Sounds.play_at("cannon", Vector3.ZERO)
+		elif setting == "sound/voices" and not Sounds.is_speaking():
+			Sounds.speak(SaintVoice.recording(Commanders.preferred(), "chosen", 0))
 	)
 	_add_row(text, slider)
 

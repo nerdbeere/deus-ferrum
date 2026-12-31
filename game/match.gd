@@ -24,6 +24,7 @@ const MOVE_GREEN := Color(0.45, 1.0, 0.5)
 ## Seconds between warnings about the same thing.
 const ALARM_PAUSE := 25.0
 const RECLAIM_CLINK := 0.3
+const ULTIMATE := 3
 
 var sim: GameSim
 var session: Session
@@ -64,6 +65,8 @@ var _was_melting := false
 var _was_returning := false
 var _auto_attack := false
 var _hunters := 0
+var _kills := 0
+var _ultimate_wait := 0.0
 var _level := 1
 var _works := 0
 var _sleeper := { "wait": 1.0, "claim": 0.0, "side": 0 }
@@ -119,8 +122,12 @@ func _ready() -> void:
 	_bastions = [sim.bastions(0), sim.bastions(1)]
 	_guarded = [sim.is_core_guarded(0), sim.is_core_guarded(1)]
 	_broken = [sim.is_broken(0), sim.is_broken(1)]
+	_kills = sim.kills()
+	_ultimate_wait = sim.cooldown(ULTIMATE)
 	if sim.has_cores():
 		_hud.announce("Burn, and be counted", "Break the bastions, then the enemy Core." if _guarded[1] else "Destroy the enemy Core. Protect your own.", "horn")
+	# After the horn.
+	_speak("begin", 2.5)
 
 
 func _process(delta: float) -> void:
@@ -174,11 +181,19 @@ func _after_tick() -> void:
 	if is_alive != _commander_was_alive:
 		if is_alive:
 			_hud.announce("Your commander has risen", "", "triumph")
+			_speak("rise", 0.5)
 		else:
 			_hud.announce("Your commander has fallen", tr("They will rise in %d") % ceili(sim.respawn_seconds()), "toll", Style.EMBER)
+			_speak("fall")
 	_commander_was_alive = is_alive
 	Sounds.hear(sim.heard(), _camera.focus)
 	_report_changes()
+
+
+## The last word is about the result, which the interface shows.
+func _speak(moment: String, delay := 0.0) -> void:
+	if sim.result() == 0:
+		_hud.speak(sim, moment, delay)
 
 
 ## Tell the player about everything important that is different now.
@@ -263,6 +278,14 @@ func _report_changes() -> void:
 	if hunters > _hunters:
 		Sounds.play("hunted")
 	_hunters = hunters
+
+	# The wait only gets longer when the ability was really used.
+	if sim.cooldown(ULTIMATE) > _ultimate_wait:
+		_speak("ultimate")
+	_ultimate_wait = sim.cooldown(ULTIMATE)
+	if sim.kills() > _kills:
+		_speak("kill", 0.4)
+	_kills = sim.kills()
 
 	if sim.commander_level() > _level:
 		_level = sim.commander_level()

@@ -65,7 +65,7 @@ class Stage extends Node:
 	func _ready() -> void:
 		process_priority = -10
 		add_child(Sounds.new())
-		for bus: String in ["Interface", "Music"]:
+		for bus: String in ["Interface", "Voices", "Music"]:
 			AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), 0.0)
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("World"), 0.8)
 		session.host("Film", false, mode)

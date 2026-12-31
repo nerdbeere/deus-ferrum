@@ -27,6 +27,7 @@ const DEFAULTS := {
 	"sound/master": 0.8,
 	"sound/world": 0.8,
 	"sound/interface": 0.7,
+	"sound/voices": 0.9,
 	"sound/music": 0.5,
 	"sound/quiet_in_background": true,
 	"controls/edge_pan": true,
