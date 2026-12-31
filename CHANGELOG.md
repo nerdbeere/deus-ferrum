@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.8.0 (31 December 2026)
+
 ### New
 
 - **German:** the game and the website are now also available in German. Both start in the language of your system. You can change it in the game under "Settings", and on the website in the menu.

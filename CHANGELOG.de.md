@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.8.0 (31. Dezember 2026)
+
 ### Neu
 
 - **Deutsch:** das Spiel und die Website gibt es jetzt auch auf Deutsch. Beide beginnen in der Sprache deines Systems. Du kannst sie im Spiel unter „Einstellungen“ und auf der Website im Menü ändern.
