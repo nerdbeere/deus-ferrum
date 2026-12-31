@@ -86,7 +86,7 @@ var _clock: Label
 var _wave: Label
 var _core_bars: Array[Control] = []
 var _core_health := [1.0, 1.0]
-## 0 while protected, otherwise the seconds until it is again, or -1 without that rule.
+## 0 while protected, otherwise the seconds until it is again, or -1 if it stays open.
 var _core_open := [-1, -1]
 var _bank: Button
 var _message: Label

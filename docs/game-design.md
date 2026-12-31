@@ -31,7 +31,7 @@ Playtests decided for Lanes. Factories can no longer be chosen, and may return.
 | | Factories | Lanes |
 |---|---|---|
 | Units | Players build factories, queue units and command every one | Waves arrive every 20 s and march down the lanes on their own |
-| Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while |
+| Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while until a lane is lost |
 | Core | Can always be attacked | Cannot be hurt while one of its two bastions stands |
 | Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | Half to the player, half into bigger waves |
 | The player | Commands an army and a commander | Commands only the commander, improves it with every level, and upgrades three works that make the waves better. Nothing gets built by hand |
@@ -46,6 +46,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
 - **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
 - **Catching up:** metal and experience are worth more to whoever is behind.
+- **A broken line:** whoever loses both bastions on a lane is in danger. A Colossus joins every enemy wave there, the own waves shrink, and bastions and Core break faster and do not return. So an attack that gets through can finish the match.
 - **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out.
 
 ### Flow of a match

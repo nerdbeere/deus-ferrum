@@ -388,26 +388,33 @@ fn a_core_is_safe_until_its_guards_fall_and_only_they_return() {
 }
 
 #[test]
-fn only_the_guards_of_the_core_return() {
+fn the_guards_of_the_core_return_while_the_lanes_hold() {
     let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
     game.apply(1, Command::AutoAttack(true));
     run(&mut game, 0.1);
     let core = game.world.map().core(1);
-    raze_bastions(&mut game, 500.0);
-    // The first ones may be back already.
     raze_bastions(&mut game, 30.0);
-    assert!(units(&game, 3, Kind::Bastion).is_empty());
+    // Out of the way, not along the lane, or they break the bastions there as well.
+    let ids = units(&game, 0, Kind::Colossus);
+    let command = Command::Move {
+        ids,
+        target: vec2(core.x, 8.0),
+        queue: false,
+        attack: false,
+    };
+    game.apply(0, command);
     // Not while anyone is left to keep them down.
     let place = MapId::OneLane.layout().guards(1)[0];
     let mut keeper = game.world.spawn(Kind::Bot, 0, place).unwrap();
-    for _ in 0..1200 {
+    for _ in 0..3600 {
         if !game.world.is_alive(keeper) {
             keeper = game.world.spawn(Kind::Bot, 0, place).unwrap();
         }
-        run(&mut game, 0.1);
+        game.step();
         assert!(!game.world.is_core_guarded(1), "guarded");
         assert_eq!(game.winner(), None);
     }
+    assert!(!game.world.is_broken(1), "its lane still stands");
     // Defenders drive them away.
     for k in 0..14 {
         let at = place + Vec2::from_angle(k as f32 * 0.45) * 12.0;
@@ -422,7 +429,7 @@ fn only_the_guards_of_the_core_return() {
     assert!(game.world.is_core_guarded(1));
     let back = units(&game, 3, Kind::Bastion);
     let near = |id: &UnitId| game.world.position(*id).distance(core) < 20.0;
-    assert!(!back.is_empty() && back.iter().all(near));
+    assert!(back.iter().any(near));
 }
 
 #[test]
@@ -487,4 +494,30 @@ fn rules_decide_what_can_be_built() {
         assert_eq!(game.world.can_build(0, Kind::RepairPad, at), repair_pads);
         assert!(game.world.can_build(0, Kind::RadarTower, at));
     }
+}
+
+#[test]
+fn a_broken_lane_brings_the_end() {
+    let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
+    game.apply(1, Command::AutoAttack(true));
+    run(&mut game, 0.1);
+    assert!(!game.world.is_broken(1));
+    raze_bastions(&mut game, 500.0);
+    run(&mut game, 1.1);
+    assert!(game.world.is_broken(1) && !game.world.is_broken(0));
+    raze_bastions(&mut game, 30.0);
+    // The attackers have left, and still nothing returns.
+    for _ in 0..130 {
+        assert!(!game.world.is_core_guarded(1));
+        assert_eq!(game.guard_return(1), None);
+        run(&mut game, 1.0);
+        if game.winner().is_some() {
+            return;
+        }
+    }
+    assert!(units(&game, 3, Kind::Bastion).is_empty());
+    // The attackers get a Colossus with every wave.
+    let crew = 2;
+    let giants = units(&game, crew, Kind::Colossus).len();
+    assert!(giants >= 2, "{giants}");
 }

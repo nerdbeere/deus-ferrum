@@ -283,7 +283,13 @@ impl GameSim {
         self.snapshot.is_core_guarded[side as usize]
     }
 
-    /// Seconds until the Core has a guard again, or -1.
+    /// Whether a side has lost all bastions on a lane.
+    #[func]
+    fn is_broken(&self, side: i64) -> bool {
+        self.snapshot.is_broken[side as usize]
+    }
+
+    /// Seconds until the Core has a guard again, or -1 if none will come.
     #[func]
     fn guard_return(&self, side: i64) -> f32 {
         self.snapshot.guard_return[side as usize].unwrap_or(-1.0)

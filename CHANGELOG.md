@@ -4,6 +4,15 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **Matches come to an end:** break both bastions on a lane, and the enemy line is broken. From then on
+  - a Colossus marches with every one of your waves on that lane,
+  - the enemy's waves are half as big,
+  - the enemy's bastions and Core take twice the damage,
+  - and the bastions at the enemy Core stay down once they fall.
+- The game announces when a line breaks.
+
 ## 0.7.0 (31 December 2026)
 
 ### New

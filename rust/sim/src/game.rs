@@ -143,10 +143,11 @@ const WAVE_GROWTH: f32 = 3.0;
 const WAVE_ESCALATION: f32 = 0.12;
 /// Part of the reclaimed metal that is spent with every wave.
 const WAVE_SPENDING: f32 = 0.5;
-/// Every so many waves a Colossus comes along.
+/// Every so many waves a Colossus comes along, and with every wave on lanes where the enemy
+/// has no bastions any more.
 const GIANT_WAVE: u32 = 15;
-/// The same on lanes where the enemy has no bastions any more.
-const BREACH_WAVE: u32 = 3;
+/// Size of the waves of a team that has lost all bastions on a lane.
+const BROKEN_WAVE: f32 = 0.5;
 /// What a wave consists of, repeated until the metal is used up. Everything heavier, and
 /// aircraft, come from works.
 const WAVE_MIX: [Kind; 7] = [
@@ -158,8 +159,8 @@ const WAVE_MIX: [Kind; 7] = [
     Kind::Bot,
     Kind::AntiArmor,
 ];
-/// A guard of a Core stands again this long after its fall. All other bastions are lost
-/// for good.
+/// A guard of a Core stands again this long after its fall, until its team has lost all
+/// bastions on a lane. All other bastions are lost for good.
 const GUARD_SECONDS: u32 = 120;
 
 /// From this minute on, the Cores burn out: they lose this part of their health per second,
@@ -369,13 +370,21 @@ impl Match {
     fn run_guards(&mut self) {
         let tick = self.world.tick();
         let players = self.setup.seats.len();
+        if tick.is_multiple_of(TICK_RATE) {
+            self.world.is_broken = [0, 1].map(|team| {
+                self.lanes[team]
+                    .iter()
+                    .any(|lane| self.is_breached(team, lane))
+            });
+        }
         let mut is_guarded = [false; 2];
         for guard in &mut self.guards {
             if guard.unit.is_some_and(|id| !self.world.is_alive(id)) {
                 guard.unit = None;
                 guard.back = tick + GUARD_SECONDS * TICK_RATE;
             }
-            if guard.unit.is_none() && tick >= guard.back {
+            let can_return = !self.world.is_broken[guard.team] && tick >= guard.back;
+            if guard.unit.is_none() && can_return {
                 if self.world.is_besieged(guard.team as u8, guard.place) {
                     continue;
                 }
@@ -387,9 +396,12 @@ impl Match {
         self.world.is_core_guarded = is_guarded;
     }
 
-    /// Seconds until the first guard of a Core returns, if it has none.
+    /// Seconds until the first guard of a Core returns, if it has none and one will.
     pub fn guard_return(&self, team: usize) -> Option<f32> {
-        if self.setup.mode != Mode::Lanes || self.world.is_core_guarded(team) {
+        if self.setup.mode != Mode::Lanes
+            || self.world.is_core_guarded(team)
+            || self.world.is_broken(team)
+        {
             return None;
         }
         let own = self.guards.iter().filter(|guard| guard.team == team);
@@ -451,6 +463,11 @@ impl Match {
         let count = self.waves.count as f32;
         let growth = WAVE_METAL + (WAVE_GROWTH + WAVE_ESCALATION * count) * count;
         let base = growth * (1.0 + 0.35 * (players - 1.0)) / lanes.sqrt();
+        let base = if self.world.is_broken[team] {
+            base * BROKEN_WAVE
+        } else {
+            base
+        };
         let bank = &mut self.world.teams[team].bank;
         let extra = *bank * WAVE_SPENDING;
         *bank -= extra;
@@ -459,12 +476,8 @@ impl Match {
         for (l, lane) in self.lanes[team].iter().enumerate() {
             let mut metal = base + extra / lanes + self.waves.change[team][l];
             let mut kinds = Vec::new();
-            let giant_wave = if self.is_breached(1 - team, lane) {
-                BREACH_WAVE
-            } else {
-                GIANT_WAVE
-            };
-            if self.waves.count % giant_wave == giant_wave - 1 {
+            let is_giant_wave = self.waves.count % GIANT_WAVE == GIANT_WAVE - 1;
+            if is_giant_wave || self.is_breached(1 - team, lane) {
                 kinds.push(Kind::Colossus);
             }
             for kind in WAVE_MIX.iter().copied().cycle() {

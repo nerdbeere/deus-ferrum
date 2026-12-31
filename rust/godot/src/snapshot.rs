@@ -106,6 +106,7 @@ pub struct Snapshot {
     /// Whether the Cores cannot be hurt, and when that is so again: ours and theirs.
     pub is_core_guarded: [bool; 2],
     pub guard_return: [Option<f32>; 2],
+    pub is_broken: [bool; 2],
     /// Bastions that shoot at our commander, and how hot the hottest is, from 0 to 1.
     pub hunters: u8,
     pub stats: Vec<StatsView>,
@@ -361,6 +362,7 @@ impl SnapshotMaker {
             bastions,
             is_core_guarded: swap(known.now.is_core_guarded, team == 1),
             guard_return: swap(known.now.guard_return, team == 1),
+            is_broken: swap(known.now.is_broken, team == 1),
             stats: known.stats.clone(),
             sleeper: known.now.sleeper,
             hunters: known

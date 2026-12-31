@@ -183,6 +183,8 @@ pub struct World {
     pub(crate) winner: Option<u8>,
     /// Whether each team's Core cannot be hurt right now.
     pub(crate) is_core_guarded: [bool; TEAMS],
+    /// Teams that have lost all bastions on a lane.
+    pub(crate) is_broken: [bool; TEAMS],
     /// Places where nothing may be built.
     pub(crate) reserved: Vec<(Vec2, f32)>,
     pub(crate) has_fountains: bool,
@@ -251,6 +253,7 @@ impl World {
             sleeper: None,
             winner: None,
             is_core_guarded: [false; TEAMS],
+            is_broken: [false; TEAMS],
             reserved: Vec::new(),
             has_fountains: false,
             struck: Vec::new(),
@@ -337,6 +340,11 @@ impl World {
     /// While its guards stand, a Core cannot be hurt.
     pub fn is_core_guarded(&self, team: usize) -> bool {
         self.is_core_guarded[team]
+    }
+
+    /// Whether a team has lost all bastions on a lane. From then on its end is near.
+    pub fn is_broken(&self, team: usize) -> bool {
+        self.is_broken[team]
     }
 
     pub fn is_moving(&self, id: UnitId) -> bool {

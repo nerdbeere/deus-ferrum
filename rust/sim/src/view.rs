@@ -327,6 +327,7 @@ pub struct TeamUpdate {
     /// is so again.
     pub is_core_guarded: [bool; 2],
     pub guard_return: [Option<f32>; 2],
+    pub is_broken: [bool; 2],
     pub sleeper: Option<SleeperView>,
 }
 
@@ -451,6 +452,7 @@ impl Observer {
             next_wave: game.next_wave(),
             is_core_guarded: [0, 1].map(|team| world.is_core_guarded(team)),
             guard_return: [0, 1].map(|team| game.guard_return(team)),
+            is_broken: [0, 1].map(|team| world.is_broken(team)),
             sleeper: world.sleeper(),
             ..TeamUpdate::default()
         };

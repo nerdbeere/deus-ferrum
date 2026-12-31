@@ -322,8 +322,24 @@ The last series, 42 matches 1v1 between bots: whoever is ahead in metal at minut
 
 ### The end
 
+**A broken line:** once a team has lost both bastions on one lane,
+
+- a Colossus marches with every enemy wave on that lane, instead of every 15th wave,
+- its own waves are half as big, on all lanes; what comes from works and reclaimed metal stays,
+- its bastions and its Core take twice the damage,
+- the guards of its Core stay down when they fall.
+
+80 matches 2v2 between bots (`--example siege -- 80 2`):
+
+| | Before | Now |
+|---|---:|---:|
+| From the broken lane to the end, half of the matches | 7.9 min | 4.1 min |
+| The same, 9 of 10 matches | 15.6 min | 6.4 min |
+| Core stormed instead of burnt out | 18 | 49 |
+| Won after losing a lane first | 7 | 4 |
+
 - From minute 10 on, bastions and Cores take 30% more damage per minute.
-- From minute 20 on, the Cores burn out: they lose 0.18% of their health per second, as much again for each lost bastion on a lane, and half as much for the team that reclaimed less. Matches between bots end after 19 minutes on average.
+- From minute 20 on, the Cores burn out: they lose 0.18% of their health per second, as much again for each lost bastion on a lane, and half as much for the team that reclaimed less. 1v1 matches between bots end after 18 minutes on average.
 
 | Building | Health | Range | Damage per second |
 |---|---:|---:|---:|
@@ -346,7 +362,7 @@ The last series, 42 matches 1v1 between bots: whoever is ahead in metal at minut
 - A commander that attacks an enemy commander, even once, becomes the target of all enemy units within 24 m of the victim that are at most 6 m out of range. This ends 3 s after its last attack. Aimed abilities do not count for units, but do for bastions.
 - Commanders stay with their target, too, until the player chooses another one.
 
-The two at the Core return 2 minutes after their fall, each on its own, but not while enemies are within 26 m.
+The two at the Core return 2 minutes after their fall, each on its own, but not while enemies are within 26 m. Once their team has lost a lane, they do not return any more.
 
 ## Limits
 

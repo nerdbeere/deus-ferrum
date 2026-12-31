@@ -56,6 +56,7 @@ var _core_health := 1.0
 var _core_level := 1
 ## Whether the own and the enemy Core were protected.
 var _guarded := [true, true]
+var _broken := [false, false]
 var _factory_count := 0
 var _army_size := 0
 var _next_wave := -1.0
@@ -115,6 +116,7 @@ func _ready() -> void:
 	_update_mouse_mode()
 	_bastions = [sim.bastions(0), sim.bastions(1)]
 	_guarded = [sim.is_core_guarded(0), sim.is_core_guarded(1)]
+	_broken = [sim.is_broken(0), sim.is_broken(1)]
 	if sim.has_cores():
 		_hud.announce("Burn, and be counted", "Break the bastions, then the enemy Core." if _guarded[1] else "Destroy the enemy Core. Protect your own.", "horn")
 
@@ -185,6 +187,15 @@ func _report_changes() -> void:
 	_bastions = [sim.bastions(0), sim.bastions(1)]
 
 	for side in 2:
+		if _broken[side] or not sim.is_broken(side):
+			continue
+		_broken[side] = true
+		if side == 1:
+			_hud.announce("Their line is broken", "A Colossus marches with every wave. Finish it.", "triumph", Style.WHITE_HEAT)
+		else:
+			_hud.announce("Our line is broken", "Bastions that fall now stay down. Win soon, or burn.", "alarm", Style.EMBER)
+
+	for side in 2:
 		var is_guarded := sim.is_core_guarded(side)
 		if is_guarded == _guarded[side]:
 			continue
@@ -192,7 +203,8 @@ func _report_changes() -> void:
 		if sim.result() != 0:
 			continue
 		if not is_guarded:
-			var text := "Its bastions return in %d" % ceili(sim.guard_return(side))
+			var left := ceili(sim.guard_return(side))
+			var text := "Its bastions return in %d" % left if left >= 0 else "Nothing protects it any more."
 			if side == 1:
 				_hud.announce("The enemy Core lies open", text, "triumph", Style.WHITE_HEAT)
 			else:

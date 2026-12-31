@@ -39,15 +39,22 @@ pub struct Lock {
 /// this much more damage. So sieges get easier over time.
 const DECAY_FROM: f32 = 10.0;
 const DECAY: f32 = 0.3;
+/// Bastions and Core of a team that has lost a whole lane take this much more damage.
+const BRITTLE: f32 = 2.0;
 
 impl World {
-    /// Factor on the damage that a unit takes because the match is old.
+    /// Factor on the damage that a unit takes because the match is old or as good as won.
     pub(crate) fn decay(&self, i: usize) -> f32 {
         if !self.is_lanes || !self.bodies[i].kind.is_landmark() {
             return 1.0;
         }
         let minutes = self.tick as f32 / (TICK_RATE * 60) as f32;
-        1.0 + DECAY * (minutes - DECAY_FROM).max(0.0)
+        let brittle = if self.is_broken[self.bodies[i].team as usize] {
+            BRITTLE
+        } else {
+            1.0
+        };
+        brittle * (1.0 + DECAY * (minutes - DECAY_FROM).max(0.0))
     }
 
     fn is_in_reach(&self, i: usize, weapon: &Weapon, id: UnitId) -> bool {
