@@ -261,7 +261,7 @@
    "health": 1.77
   }
  ],
- "levels_per_rank": 3,
+ "levels_per_rank": 2,
  "max_ranks": [
   4,
   4,
@@ -3600,7 +3600,7 @@
         "grows": true,
         "name": "Damage of each strike",
         "unit": "",
-        "value": 64.0
+        "value": 58.0
        },
        {
         "grows": false,
@@ -3624,7 +3624,7 @@
         "grows": true,
         "name": "Burst damage",
         "unit": "",
-        "value": 340.0
+        "value": 300.0
        },
        {
         "grows": false,
@@ -6765,7 +6765,7 @@
    "text": "Drinks from its victims and feeds everyone around it."
   }
  ],
- "version": "0.19.0",
+ "version": "0.20.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
