@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.20.0 (2 January 2027)
+
 ### New
 
 - **You choose your abilities:** you start with one point, and each level gives you one more. Click the plus above an ability to learn or improve it, or press Ctrl and its key. The points are not enough for everything, so you have to decide.

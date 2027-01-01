@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.20.0 (2. Januar 2027)
+
 ### Neu
 
 - **Du wählst deine Fähigkeiten:** Du beginnst mit einem Punkt, und jede Stufe gibt dir einen weiteren. Klicke auf das Plus über einer Fähigkeit, um sie zu lernen oder zu verbessern. Oder drücke Strg und ihre Taste. Die Punkte reichen nicht für alles, also musst du dich entscheiden.
