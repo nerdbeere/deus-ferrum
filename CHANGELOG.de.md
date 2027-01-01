@@ -7,6 +7,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 ### Geändert
 
 - **Einfache Einheiten und der Koloss haben neue Modelle:** Bots tragen tiefe Kapuzen und Klingen unter ihren Waffen. Die Raketen der Panzerabwehr stehen in einem kleinen Schrein. Panzer haben einen Pflug mit Zähnen und einen gehörnten Helm, und die Artillerie hat die Front einer Kapelle. Auch Wespen, Drohnen und der Koloss haben viel mehr Details. Zoome heran, um sie zu sehen. Wenn du herauszoomst, zeigt das Spiel einfachere Modelle, damit große Schlachten schnell bleiben.
+- **Die Kommandanten, der Brecher und der Hüter haben viel mehr Details:** Shrike trägt auf jedem Dorn eine andere Trophäe, und die Glocke von Toll hängt zwischen Spitzbögen. In einer Gussform von Brood liegt die nächste Drohne. Der Brecher ist jetzt ein Ofen mit einem gehörnten Rammbock, und der Hüter ist ein Schrein mit Turmspitze und Lampen. Alle Kommandanten behalten ihre Form, du erkennst sie also sofort.
+- **Die Farbe ist alt:** Die Farbe deines Teams ist an einigen Stellen abgeplatzt, an Einheiten und an Gebäuden.
 
 ## 0.15.0 (1. Januar 2027)
 

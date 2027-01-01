@@ -292,6 +292,7 @@ void vertex() {
 	pose.clock = (film_clock < 0.0 ? TIME : film_clock) + float(INSTANCE_ID) * 1.37;
 
 	local = VERTEX;
+	float beaten = hammered(NORMAL);
 	int part = int(UV.x + 0.5);
 	if (UV2.y > 0.001 && heat < UV2.y - 0.02) {
 		// Not built yet.
@@ -326,7 +327,7 @@ void vertex() {
 	vec3 light;
 	float metal;
 	get_paint(int(paint), team_colors[team], heat, flash, local.y, base, light, metal);
-	albedo = base;
+	albedo = base * beaten;
 	shine = metal;
 	// The melt and the towers light up whoever stands close to them, mostly from below.
 	vec2 at = MODEL_MATRIX[3].xz;
@@ -347,6 +348,7 @@ void fragment() {
 	vec3 color = albedo;
 	vec3 light = glow;
 	finish_paint(paint, local, color, light);
+	wear_paint(paint, local * 0.6, color);
 	// Soot gathers at the foot, and the edge against the ground catches a little light.
 	color *= mix(0.62, 1.05, smoothstep(0.0, 3.0, local.y));
 	float rim = 1.0 - max(dot(NORMAL, VIEW), 0.0);

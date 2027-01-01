@@ -47,6 +47,25 @@ void get_paint(int kind, vec3 team, float heat, float flash, float height, out v
 	glow += vec3(0.34, 0.055, 0.0) * heat * heat * (kind == 0 ? 0.55 : kind == 7 ? 0.8 : 0.0);
 }
 
+/// Every plate was hammered by hand, so none is exactly as bright as the one beside it. `normal` is
+/// that of the model, before it moves.
+float hammered(vec3 normal) {
+	return 0.84 + 0.30 * fract(sin(dot(floor(normal * 9.0 + 0.5), vec3(12.99, 78.23, 37.72))) * 437.58);
+}
+
+/// The color of the team has come off in some places, and around them it is burnt.
+void wear_paint(float paint, vec3 at, inout vec3 color) {
+	if (paint < 0.5 || (paint > 1.5 && paint < 11.5) || paint > 12.5) {
+		return;
+	}
+	float worn = sin(at.x * 6.1 + sin(at.z * 8.3) * 1.3) * sin(at.z * 7.3 + sin(at.x * 4.7 + at.y * 3.0) * 1.5);
+	worn += 0.22 * sin(at.x * 27.0 + at.y * 19.0) * sin(at.z * 31.0 - at.y * 13.0);
+	// From far away, the edges are soft, so that they do not flicker.
+	float soft = fwidth(worn) + 0.03;
+	color *= 1.0 - 0.30 * smoothstep(0.1, 0.6, worn);
+	color = paint > 11.5 ? color * 0.65 : mix(color, vec3(0.05, 0.048, 0.055), 0.85 * smoothstep(0.62 - soft, 0.62 + soft, worn));
+}
+
 /// What changes within a face: slag that drifts on the melt, and seams that still glow.
 void finish_paint(float paint, vec3 at, inout vec3 color, inout vec3 light) {
 	if (paint > 4.5 && paint < 5.5 || paint > 7.5 && paint < 8.5) {

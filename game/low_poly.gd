@@ -104,11 +104,12 @@ func plate(at: Transform3D, size: Vector3, cut: float, top := Vector2.ONE) -> vo
 ## A spike that bends on its way from `from` to `tip`, as if `over` pulled at its middle.
 func horn(from: Vector3, over: Vector3, tip: Vector3, width: float) -> void:
 	var rings: Array[PackedVector3Array] = []
-	for share: float in [0.0, 0.3, 0.6, 1.0]:
+	# Across the bend: the same for all slices, so that it does not twist.
+	var z := (over - from).cross(tip - over).normalized()
+	for share: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
 		var at := from.lerp(over, share).lerp(over.lerp(tip, share), share)
 		var along := (over - from).lerp(tip - over, share).normalized()
-		var x := along.cross(Vector3.BACK if absf(along.z) < 0.7 else Vector3.RIGHT).normalized()
-		var z := x.cross(along)
+		var x := along.cross(z)
 		var ring := PackedVector3Array()
 		for i in 5:
 			var angle := TAU * i / 5.0

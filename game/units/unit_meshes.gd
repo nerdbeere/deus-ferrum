@@ -105,7 +105,7 @@ static func _slice(x: float, y: float, high: float, wide: float, sides: int) -> 
 
 
 ## A mask with a sharp nose and a pointed chin.
-static func _mask(mesh: LowPoly, x: float, top: float, chin: float, half: float) -> void:
+static func mask(mesh: LowPoly, x: float, top: float, chin: float, half: float) -> void:
 	var rings: Array[PackedVector3Array] = []
 	for level: Vector3 in [Vector3(top, 0.72, 0.03), Vector3(lerpf(top, chin, 0.36), 1.0, 0.08), Vector3(chin, 0.12, 0.05)]:
 		rings.append(PackedVector3Array([Vector3(x, level.x, -half * level.y), Vector3(x + level.z, level.x, 0), Vector3(x, level.x, half * level.y)]))
@@ -166,7 +166,7 @@ static func _bot(is_close: bool) -> ArrayMesh:
 	_part(mesh, UPPER, Rig.CLOTH)
 	_rag(mesh, Vector3(-0.20, 0.62, 0), Vector3(-0.44, 0.12, 0), 0.34)
 	_part(mesh, UPPER, Rig.BRASS)
-	_mask(mesh, 0.385, 0.90, 0.46, 0.14)
+	mask(mesh, 0.385, 0.90, 0.46, 0.14)
 	_part(mesh, UPPER, Rig.GLOW, [Vector3.LEFT])
 	if not is_close:
 		mesh.box(LowPoly.at(Vector3(0.44, 0.745, 0)), Vector3(0.05, 0.055, 0.20))
@@ -225,7 +225,7 @@ static func _anti_armor(is_close: bool) -> ArrayMesh:
 	mesh.box(LowPoly.at(Vector3(-0.02, 0.82, 0), Vector3(0, 0, -6)), Vector3(0.50, 0.50, 0.64), Vector2(0.85, 0.95))
 	_part(mesh, UPPER, Rig.BRASS)
 	mesh.frame = LowPoly.at(Vector3(0, 0, -0.13))
-	_mask(mesh, 0.37, 1.24, 0.74, 0.16)
+	mask(mesh, 0.37, 1.24, 0.74, 0.16)
 	_part(mesh, UPPER, Rig.GLOW, [Vector3.LEFT])
 	if is_close:
 		for side: float in [-1.0, 1.0]:

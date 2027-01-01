@@ -107,11 +107,13 @@ Common engines were cast in great numbers, so they carry no relic. They are iron
 | Tank | Ram with a toothed plough; the turret is a steep helmet with two horns |
 | Artillery | Organ of eight rocket tubes on tracks, behind the front of a chapel |
 | Wasp | Spearhead between four blades that beat |
-| Breaker | Furnace on six toothed wheels, with a ram in front |
-| Warden | Shrine on four legs, with a fire inside and two rings around it |
+| Breaker | Furnace on six toothed wheels; the ram in front is a horned helmet as wide as a gate |
+| Warden | Shrine on four legs: a steep spire, lamps at its corners, a fire inside and two rings around it |
 | Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
 
-The color of the team has come off their plates in some places. It must always cover most of what one sees from above.
+The color of the team has come off in some places, on engines, saints and buildings. It must always cover most of what one sees from above.
+
+Nails, bolts and chains belong to all of them. They follow the shape of the model and never hide its relic. Nothing on a model may look like a smile or a toy.
 
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
 
