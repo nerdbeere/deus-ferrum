@@ -8,8 +8,8 @@ use godot::classes::Image;
 use godot::classes::image::Format;
 use godot::prelude::*;
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Performance, Playout, Room, RoomList,
-    Search, Sender, Server, ServerMessage, Start, connect, list_rooms,
+    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Pause, Performance, Playout, Room,
+    RoomList, Search, Sender, Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{
@@ -54,6 +54,8 @@ pub struct Running {
     latest: Mutex<Arc<Snapshot>>,
     settings: Mutex<ViewSettings>,
     connection: Mutex<Connection>,
+    /// The match stands still: who wanted it, and when it goes on by itself.
+    pause: Mutex<Option<(u8, Option<Instant>)>>,
     sender: Arc<Sender>,
     /// The end of the countdown.
     pub begins: Instant,
@@ -70,6 +72,14 @@ pub struct Connection {
 }
 
 impl Running {
+    pub fn pause(&self) -> Option<(u8, Option<Instant>)> {
+        *lock(&self.pause)
+    }
+
+    pub fn set_pause(&self, wanted: bool) {
+        self.sender.send(&ClientMessage::Pause(wanted));
+    }
+
     pub fn latest(&self) -> Arc<Snapshot> {
         lock(&self.latest).clone()
     }
@@ -724,6 +734,11 @@ fn follow(
                     playing.connection.ping = ping;
                 }
             }
+            ServerMessage::Paused(pause) => {
+                if let Some(playing) = &mut playing {
+                    playing.pause(pause, arrival);
+                }
+            }
             ServerMessage::Player(me) => {
                 if let Some(playing) = &mut playing {
                     playing.me = me;
@@ -761,6 +776,7 @@ struct Playing {
     connection: Connection,
     /// See `LobbyChange::StartStepped`.
     is_stepped: bool,
+    pause: Option<(u8, Option<Instant>)>,
 }
 
 impl Playing {
@@ -780,6 +796,17 @@ impl Playing {
                 ..Connection::default()
             },
             is_stepped,
+            pause: None,
+        }
+    }
+
+    fn pause(&mut self, pause: Option<Pause>, arrival: Instant) {
+        let ends = |seconds: f32| arrival + Duration::from_secs_f32(seconds);
+        self.pause = pause.map(|pause| (pause.by, pause.seconds.map(ends)));
+        // The next update is not late.
+        self.playout = Playout::new();
+        if let Some(running) = &self.running {
+            *lock(&running.pause) = self.pause;
         }
     }
 
@@ -831,6 +858,7 @@ impl Playing {
                 latest: Mutex::new(snapshot),
                 settings: Mutex::default(),
                 connection: Mutex::new(self.connection),
+                pause: Mutex::new(self.pause),
                 sender: sender.clone(),
                 begins,
             });

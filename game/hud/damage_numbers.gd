@@ -12,7 +12,10 @@ const NEAR := 5.0
 ## A number grows for this long. Then the next hits start a new one.
 const GROWS := 1.0
 const MOST := 24
-const SIZE := 26
+const SIZE := 17
+## The bars above commanders and bastions are this wide to each side, in pixels. Numbers start
+## beside them.
+const BAR := 50.0
 ## A hit with this much damage has a number of the usual size.
 const USUAL := 300.0
 const LARGE := 1.4
@@ -39,9 +42,9 @@ func add(hits: PackedFloat32Array) -> void:
 		if number.is_empty():
 			if _numbers.size() >= MOST:
 				_numbers.pop_front()
-			# Attacks fly to the sides and abilities up, so that they do not cover each other.
-			var side := randf_range(0.6, 1.0) * (1 if randf() < 0.5 else -1) if is_attack else randf_range(-0.3, 0.3)
-			number = { "unit": unit, "amount": 0.0, "is_attack": is_attack, "age": 0.0, "seconds": 0.0, "side": side, "at": Vector2.INF, "is_shared": false }
+			# Attacks fly to the right and abilities to the left, so that they do not cover each other.
+			var side := 1.0 if is_attack else -1.0
+			number = { "unit": unit, "amount": 0.0, "is_attack": is_attack, "age": 0.0, "seconds": 0.0, "side": side, "way": randf_range(0.7, 1.3), "at": Vector2.INF, "is_shared": false }
 			_numbers.append(number)
 		number.is_shared = number.is_shared or number.unit != unit
 		number.place = place
@@ -49,7 +52,7 @@ func add(hits: PackedFloat32Array) -> void:
 		number.amount += hits[i + 4]
 		number.text = str(roundi(number.amount))
 		# Many small hits are not a large one.
-		number.weight = minf(_weight(number.amount), LARGE - 0.1 if number.is_shared else 2.1)
+		number.weight = minf(_weight(number.amount), LARGE - 0.1 if number.is_shared else 1.75)
 
 
 static func _weight(amount: float) -> float:
@@ -97,13 +100,13 @@ func _draw_number(number: Dictionary) -> void:
 	var font_size := roundi(SIZE * number.weight * 0.5) * 2
 	var width := Style.BOLD_FONT.get_string_size(number.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	# Large at first, then at once its real size. It flies in a small arc.
-	var pop: float = 1.0 + (1.0 if number.weight >= LARGE else 0.6) * maxf(1.0 - number.age / POP, 0.0)
-	var at: Vector2 = number.at + Vector2(number.side * (44.0 + 36.0 * sqrt(t)), -14.0 - 46.0 * t * (1.6 - t))
+	var pop: float = 1.0 + (0.45 if number.weight >= LARGE else 0.3) * maxf(1.0 - number.age / POP, 0.0)
+	var at: Vector2 = number.at + Vector2(number.side * (BAR + width * 0.5 + 22.0 * number.way * sqrt(t)), 2.0 - 34.0 * number.way * t * (1.6 - t))
 	draw_set_transform(at, 0.0, Vector2.ONE * pop)
 	var fade := 1.0 - smoothstep(0.6, 1.0, t)
 	var color := ATTACK_COLOR if number.is_attack else ABILITY_COLOR
 	# White-hot when it strikes.
 	color = color.lerp(Color.WHITE, maxf(1.0 - number.age / 0.15, 0.0))
 	var from := Vector2(-width / 2.0, font_size * 0.3)
-	draw_string_outline(Style.BOLD_FONT, from, number.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 8 if number.weight < LARGE else 12, Color(OUTLINE, OUTLINE.a * fade))
+	draw_string_outline(Style.BOLD_FONT, from, number.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5 if number.weight < LARGE else 7, Color(OUTLINE, OUTLINE.a * fade))
 	draw_string(Style.BOLD_FONT, from, number.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(color, fade))

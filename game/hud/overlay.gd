@@ -7,6 +7,7 @@ extends Control
 ## click or key shows everything at once.
 
 signal closed
+signal paused
 signal ended
 signal left
 ## Try the mission again.
@@ -67,6 +68,7 @@ static func create_menu(is_host: bool) -> Overlay:
 	overlay._is_host = is_host
 	overlay._build_menu("Halt", "The match goes on.")
 	overlay._add_entry("Fight on", overlay.closed.emit)
+	overlay._add_entry("Pause", overlay.paused.emit)
 	overlay._add_entry("Settings", overlay._toggle_settings)
 	overlay._add_entry("Keybindings", overlay.show_keybindings)
 	overlay._entries.add_child(Rule.create(240))

@@ -10,7 +10,7 @@ const UNIT_KINDS: Array[int] = [
 	GameSim.TEMPEST, GameSim.TOLL, GameSim.BROOD, GameSim.DRONE, GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK,
 	GameSim.ARTILLERY, GameSim.COLOSSUS, GameSim.RADAR_TOWER, GameSim.TURRET,
 	GameSim.REPAIR_PAD, GameSim.FACTORY, GameSim.BASTION, GameSim.WASP,
-	GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS,
+	GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS, GameSim.BREAKER, GameSim.WARDEN,
 ]
 const FLOATS_PER_INSTANCE := 20
 ## Buffers grow in steps of this many instances, because resizing them is slow.

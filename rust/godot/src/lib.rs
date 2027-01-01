@@ -14,10 +14,10 @@ use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
-    Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS, Command, DT,
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, Boon, CANCEL_SECONDS, Command, DT,
     EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, RECALL_SECONDS,
-    REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, TeamRule, UnitId, VISION_CELL, Victim,
-    building_distance,
+    REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, TeamRule, Tech, UnitId, VISION_CELL, Victim,
+    building_distance, techs,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -85,8 +85,7 @@ impl GameSim {
     }
 
     fn upgrade_price(&self, unit: &UnitState) -> f32 {
-        let works = self.snapshot.me.works.iter().map(|&level| level as usize);
-        hb_sim::upgrade_price(unit.kind, unit.tier, works.sum()).unwrap_or(-1.0)
+        hb_sim::upgrade_price(unit.kind, unit.tier, self.snapshot.me.works).unwrap_or(-1.0)
     }
 
     fn my_commander(&self) -> Kind {
@@ -135,6 +134,10 @@ impl GameSim {
     const TANK_WORKS: i64 = Kind::TankWorks as i64;
     #[constant]
     const AIR_WORKS: i64 = Kind::AirWorks as i64;
+    #[constant]
+    const BREAKER: i64 = Kind::Breaker as i64;
+    #[constant]
+    const WARDEN: i64 = Kind::Warden as i64;
     #[constant]
     const BOT: i64 = Kind::Bot as i64;
     #[constant]
@@ -548,7 +551,7 @@ impl GameSim {
                 let size = match unit.kind {
                     Kind::Core => 9,
                     _ if unit.kind.is_commander() => 7,
-                    Kind::Colossus | Kind::Bastion | Kind::Factory => 5,
+                    Kind::Colossus | Kind::Warden | Kind::Bastion | Kind::Factory => 5,
                     _ if unit.kind.is_mobile() => 2,
                     _ => 3,
                 };
@@ -899,6 +902,10 @@ impl GameSim {
             "level": unit.tier as i64,
             "price": self.upgrade_price(unit),
             "built": unit.built,
+            // Another works of the player has taken the last step.
+            "is_closed": unit.kind.is_works()
+                && unit.tier < hb_sim::STEPS
+                && self.snapshot.me.works.contains(&hb_sim::STEPS),
         }
     }
 
@@ -955,6 +962,85 @@ impl GameSim {
             .collect()
     }
 
+    /// Pay for an experimental that comes with the next wave.
+    #[func]
+    fn send_giant(&self, kind: i64) {
+        self.running
+            .send(Command::SendGiant(Kind::ALL[kind as usize]));
+    }
+
+    /// The experimental that comes with the next wave, or -1.
+    #[func]
+    fn sent_giant(&self) -> i64 {
+        self.snapshot.me.sent.map_or(-1, |kind| kind as i64)
+    }
+
+    #[func]
+    fn send_price(kind: i64) -> f32 {
+        Kind::ALL[kind as usize].send_price().unwrap_or(-1.0)
+    }
+
+    /// Whether the own works can be improved now: only from the base, or after death.
+    #[func]
+    fn can_forge(&self) -> bool {
+        let id = self.commander();
+        if id < 0 {
+            return true;
+        }
+        let p = self.unit_position(id, 1.0);
+        let core = self.running.map.core(self.team() as usize);
+        core.distance(Vec2::new(p.x, p.z)) < BASE_RADIUS
+    }
+
+    /// Whom Shrike's Verdict would mark at this place: where it stands, and its radius. Zero if
+    /// there is nobody. The same choice as `World::find_victim`.
+    #[func]
+    fn verdict_victim(&self, at: Vector2) -> Vector3 {
+        let id = self.commander();
+        if id < 0 {
+            return Vector3::ZERO;
+        }
+        let own = self.unit_position(id, 1.0);
+        let own = Vec2::new(own.x, own.z);
+        let at = own + (Vec2::new(at.x, at.y) - own).clamp_length_max(Ability::Verdict.range());
+        let gap = |unit: &UnitState| {
+            let p = unit.position;
+            Vec2::new(p.x, p.z).distance(at) - unit.kind.stats().radius
+        };
+        let is_small = |unit: &UnitState| !unit.kind.is_commander() && !unit.kind.is_giant();
+        let units = self.snapshot.units.iter();
+        units
+            .filter(|unit| unit.side == ENEMY && unit.kind.is_mobile())
+            .filter(|unit| gap(unit) < Ability::Verdict.radius())
+            .min_by(|a, b| {
+                let order = is_small(a).cmp(&is_small(b));
+                order.then(gap(a).total_cmp(&gap(b)))
+            })
+            .map_or(Vector3::ZERO, |unit| {
+                let p = unit.position;
+                Vector3::new(p.x, p.z, unit.kind.stats().radius)
+            })
+    }
+
+    /// What a saint adds to the works, in the order of the works: for the second and the fourth
+    /// step a list of effects, each with `boon`, `amount` and, for more units, `kind`.
+    #[func]
+    fn techs(saint: i64) -> VarArray {
+        let Some(&saint) = Kind::ALL.get(saint as usize) else {
+            return VarArray::new();
+        };
+        let effect = |&(boon, amount): &(Boon, f32)| {
+            let kind = match boon {
+                Boon::Extra(kind) => kind as i64,
+                _ => -1,
+            };
+            vdict! { "boon": boon.number() as i64, "amount": amount, "kind": kind }.to_variant()
+        };
+        let step = |tech: &Tech| tech.iter().map(effect).collect::<VarArray>().to_variant();
+        let works = |works: [Tech; 2]| works.iter().map(step).collect::<VarArray>().to_variant();
+        techs(saint).into_iter().map(works).collect()
+    }
+
     /// Level of the own works of a kind.
     #[func]
     fn works(&self, kind: i64) -> i64 {
@@ -966,6 +1052,27 @@ impl GameSim {
     #[func]
     fn burnout_minute(&self) -> i64 {
         BURNOUT_MINUTE as i64
+    }
+
+    /// Stop the match for a moment, or let it go on.
+    #[func]
+    fn set_pause(&self, wanted: bool) {
+        self.running.set_pause(wanted);
+    }
+
+    /// Empty if the match does not stand still. Without an end, `seconds` is -1.
+    #[func]
+    fn pause(&self) -> VarDictionary {
+        let Some((by, ends)) = self.running.pause() else {
+            return VarDictionary::new();
+        };
+        let left = |ends: Instant| ends.saturating_duration_since(Instant::now()).as_secs_f32();
+        let name = self.running.start.names.get(by as usize);
+        vdict! {
+            "name": name.map_or("", String::as_str),
+            "is_own": by == self.running.start.you,
+            "seconds": ends.map_or(-1.0, left),
+        }
     }
 
     /// Take the commander home. It has to stand still until then.
@@ -1471,9 +1578,17 @@ impl GameSim {
             .filter(|(unit, _)| unit.side as i64 == side)
             .map(|(unit, p)| {
                 let q = unit.position;
-                let distance = (view * Vector4::new(q.x, q.y, q.z, 1.0)).w;
-                let size = unit.kind.stats().radius * scale / distance.max(0.1);
-                (unit.id, (p.distance_to(point) - size).max(0.0), size)
+                let clip = view * Vector4::new(q.x, q.y, q.z, 1.0);
+                let size = unit.kind.stats().radius * scale / clip.w.max(0.1);
+                // All of it counts, from the feet to the top, not only its middle.
+                let feet = Vector2::new(
+                    (clip.x / clip.w + 1.0) * 0.5 * screen.x,
+                    (1.0 - clip.y / clip.w) * 0.5 * screen.y,
+                );
+                let up = (p - feet) * 2.0;
+                let along = ((point - feet).dot(up) / up.length_squared().max(1.0)).clamp(0.0, 1.0);
+                let closest = feet + up * along;
+                (unit.id, (closest.distance_to(point) - size).max(0.0), size)
             })
             .filter(|&(_, d, _)| d < reach)
             // Small ones in front of large ones win.

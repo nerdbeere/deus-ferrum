@@ -106,7 +106,6 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if is_visible_in_tree() and _wait <= 0.0:
 		_wait = 0.25
-		MatchOptions.prepare(session)
 		_update()
 
 
@@ -142,7 +141,7 @@ static func _can_join(room: Dictionary) -> bool:
 func _update() -> void:
 	var answer := session.rooms(address())
 	var is_busy := session.phase() == Session.CONNECTING
-	var around := [is_busy, MatchOptions.pictures().size(), TranslationServer.get_locale()]
+	var around := [is_busy, MapPictures.count(), TranslationServer.get_locale()]
 	var wanted := [answer, around]
 	# A new list during a click would ignore the click.
 	if wanted == _shown or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -181,8 +180,8 @@ func _panel(room: Dictionary, is_busy: bool) -> Control:
 	picture.custom_minimum_size = PICTURE_SIZE
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if room.map < MatchOptions.pictures().size():
-		picture.texture = MatchOptions.pictures()[room.map]
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.texture = MapPictures.of(room.map)
 	var bots := tr_n("and %d bot", "and %d bots", room.bots) % room.bots if room.bots > 0 else ""
 	var people := GameList.texts(Style.label(_people(room.people), 17), bots)
 	people.custom_minimum_size = Vector2(100, 0)

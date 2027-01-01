@@ -13,7 +13,8 @@ var level := 0:
 		if value != level:
 			queue_redraw()
 		level = value
-var max_level := 6
+var max_level := 4
+var saint := GameSim.KILN
 
 
 static func create_card(kind: int, action_: String) -> WorksCard:
@@ -47,13 +48,16 @@ func _draw() -> void:
 	_draw_key(Vector2(4, size.y - 20))
 
 	var width := size.x - PRICE - TEXT - 6.0
-	var effect := tr("Under construction") if is_busy else tr("Highest level") if level >= max_level else tr(Hud.UPGRADES[picture])
+	var effect := tr("Under construction") if is_busy else tr("Highest level") if level >= max_level or caption == "" else tr(Techs.name_of(saint, picture, level + 1)) if Techs.has_name(level + 1) else tr(Hud.UPGRADES[picture])
 	draw_string(Style.BOLD_FONT, Vector2(TEXT, 20), tr(Hud.TIPS[picture]).get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, width, 17, ink)
 	draw_string(Style.TEXT_FONT, Vector2(TEXT, 37), effect, HORIZONTAL_ALIGNMENT_LEFT, width, 15, Color(Style.BONE, 0.95 if is_ready else 0.72))
 	var step := width / max_level
 	for i in max_level:
 		var place := Rect2(TEXT + i * step, 45, step - 3.0, 5)
 		var is_new := is_busy and i == level - 1
+		if Techs.has_name(i + 1):
+			# A step of the saint.
+			place = place.grow_individual(0, 2, 0, 2)
 		draw_rect(place, Style.WHITE_HEAT if i < level and not is_new else Color(1, 1, 1, 0.13))
 		if is_new:
 			draw_rect(Rect2(place.position, Vector2(place.size.x * (1.0 - cooldown), place.size.y)), Style.EMBER)

@@ -28,6 +28,9 @@ uniform float core_radius = 0.0;
 /// From far away, and without shadows in the settings, the ground draws those of the rocks.
 uniform bool draws_shadows = false;
 
+/// Brightness of the roads. The relief in the lobby makes them brighter, to show the lanes.
+uniform float road_light = 1.0;
+
 #include "land.gdshaderinc"
 #include "melt.gdshaderinc"
 
@@ -242,7 +245,7 @@ vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 
 	// Bone dust on the roads.
 	float d = road + (fine.r - 0.5) * 2.2 + (texture(clouds, p / 5.0).a - 0.5) * 0.9;
-	vec3 dust = vec3(0.100, 0.078, 0.066) * (0.72 + 0.56 * fine.g);
+	vec3 dust = vec3(0.100, 0.078, 0.066) * (0.72 + 0.56 * fine.g) * road_light;
 	// Ruts of ten thousand tracks.
 	float rut = abs(road - 1.7 + (fine.b - 0.5) * 1.1);
 	dust *= 1.0 - 0.40 * (1.0 - smoothstep(0.15, 0.55, rut)) * smoothstep(0.40, 0.62, texture(clouds, p / 31.0).b);

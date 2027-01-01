@@ -20,11 +20,14 @@ const WORKS_GROWTH: f32 = 0.5;
 
 /// Every level of works makes all units of the waves this much stronger. More units also
 /// leave more wrecks for the enemy, but better ones do not.
-const STEEL: f32 = 0.04;
+const STEEL: f32 = 0.06;
+
+/// Steps of each works. Only one works of each player gets to the last one.
+pub const STEPS: u8 = 4;
 
 /// Highest level of a building. Works start cold, at 0, and send as many crews.
 pub fn max_tier(kind: Kind) -> u8 {
-    if kind.is_works() { 6 } else { 3 }
+    if kind.is_works() { STEPS } else { 3 }
 }
 
 /// What one of them adds to wave number `wave`.
@@ -37,11 +40,13 @@ pub fn crew(works: Kind, wave: u32) -> &'static [Kind] {
             Kind::Bot,
             Kind::Bot,
             Kind::Bot,
+            Kind::Bot,
+            Kind::Bot,
             Kind::AntiArmor,
         ],
-        Kind::TankWorks if wave % 3 == 2 => &[Kind::Tank, Kind::Tank, Kind::Artillery],
-        Kind::TankWorks => &[Kind::Tank, Kind::Tank],
-        Kind::AirWorks => &[Kind::Wasp, Kind::Wasp, Kind::Wasp],
+        Kind::TankWorks if wave % 3 == 2 => &[Kind::Tank, Kind::Tank, Kind::Tank, Kind::Artillery],
+        Kind::TankWorks => &[Kind::Tank, Kind::Tank, Kind::Tank],
+        Kind::AirWorks => &[Kind::Wasp, Kind::Wasp, Kind::Wasp, Kind::Wasp],
         _ => &[],
     }
 }
@@ -109,10 +114,7 @@ impl World {
     /// Metal for the next level of a building. `None` if there is none.
     pub fn upgrade_price(&self, id: UnitId) -> Option<f32> {
         let (body, tier) = (self.bodies[self.slot(id)], self.tier(id));
-        let tiers = self
-            .works_of(body.owner as usize)
-            .map(|id| self.tier(id) as usize);
-        upgrade_price(body.kind, tier, tiers.sum())
+        upgrade_price(body.kind, tier, self.works_levels(body.owner as usize))
     }
 
     /// Improve an own building. It is out of service until that is done.
@@ -123,6 +125,9 @@ impl World {
             return;
         };
         if body.owner as usize != player || self.units[i].build_left > 0.0 {
+            return;
+        }
+        if body.kind.is_works() && self.is_lanes && !self.can_forge(player) {
             return;
         }
         if let Some(price) = self.upgrade_price(id)
@@ -139,14 +144,14 @@ impl World {
         1.0 + share * self.units[i].tier.saturating_sub(1) as f32
     }
 
-    /// Finished works of a team: what they are, where, and on which lane they send their
+    /// Finished works of a team, their steps, and on which lane they send their
     /// units. Those in the base take turns; others serve the lane they stand at.
     pub(crate) fn works(
         &self,
         team: usize,
         lanes: &[Vec<Vec2>],
         wave: u32,
-    ) -> Vec<(Kind, u8, Vec2, usize)> {
+    ) -> Vec<(UnitId, u8, usize)> {
         let core = self.map.core(team);
         let own = (0..self.bodies.len()).filter(|&i| {
             let body = &self.bodies[i];
@@ -160,19 +165,20 @@ impl World {
                 } else {
                     crate::bot::closest_lane(lanes, p)
                 };
-                (self.bodies[i].kind, self.units[i].tier, p, lane)
+                (self.ids[i], self.units[i].tier, lane)
             })
             .collect()
     }
 }
 
-/// The same for whoever only knows the sum of the levels of all works.
-pub fn upgrade_price(kind: Kind, tier: u8, works: usize) -> Option<f32> {
+/// The same for whoever only knows the steps of all works of the player.
+pub fn upgrade_price(kind: Kind, tier: u8, works: [u8; 3]) -> Option<f32> {
     let metal = kind.structure()?.metal;
-    if tier >= max_tier(kind) {
+    let is_taken = tier + 1 == STEPS && works.contains(&STEPS);
+    if tier >= max_tier(kind) || kind.is_works() && is_taken {
         None
     } else if kind.is_works() {
-        Some((metal * (1.0 + WORKS_GROWTH * works as f32)).round())
+        Some((metal * (1.0 + WORKS_GROWTH * works.iter().sum::<u8>() as f32)).round())
     } else {
         Some((metal * (1.0 + PRICE_GROWTH * tier as f32)).round())
     }

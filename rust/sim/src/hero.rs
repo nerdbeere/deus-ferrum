@@ -15,7 +15,7 @@ use crate::combat::{
 use crate::kinds::{Kind, Structure};
 use crate::mission::{self, Gift};
 use crate::paragon::{ADVANCE_DAMAGE, MIRACLE_DELAY};
-use crate::shrike::{CLOAK_SECONDS, Leap, PATIENT_RECOVERY};
+use crate::shrike::{CLOAK_SECONDS, LANCE_WINDUP, Leap, PATIENT_RECOVERY};
 use crate::stats::Cause;
 use crate::status::{STOKED_SPEED, Status};
 use crate::tempest::STORM_SECONDS;
@@ -193,10 +193,10 @@ impl Ability {
             Ability::Devour => (14.0, 0.0, 12.0),
             Ability::Stampede => (11.0, 0.0, 4.6),
             Ability::Avalanche => (45.0, 34.0, 9.0),
-            Ability::Lance => (5.0, 38.0, 1.8),
+            Ability::Lance => (5.0, 32.0, 1.8),
             Ability::Cloak => (14.0, 0.0, 3.0),
             Ability::Pounce => (11.0, 20.0, 6.0),
-            Ability::Verdict => (42.0, 32.0, 5.0),
+            Ability::Verdict => (42.0, 32.0, 4.0),
             Ability::Decree => (7.0, 32.0, 1.6),
             Ability::ShieldWall => (15.0, 0.0, 15.0),
             Ability::Advance => (10.0, 13.0, 3.0),
@@ -365,6 +365,8 @@ pub(crate) struct Hero {
     pub is_in_fight: bool,
     /// Seconds until it is home, or 0 when it is not on its way.
     pub recall: f32,
+    /// Shrike stands and aims its lance: where to, and seconds until it flies.
+    pub lance_aim: Option<(Vec2, f32)>,
 }
 
 impl Hero {
@@ -405,6 +407,7 @@ impl Hero {
             notice: 0.0,
             is_in_fight: false,
             recall: 0.0,
+            lance_aim: None,
         }
     }
 
@@ -595,7 +598,8 @@ impl World {
         let slot = ability.slot();
         let is_own = hero.kind == self.bodies[i].kind && Ability::of(hero.kind).contains(&ability);
         let is_learned = self.players[owner as usize].progress.ranks[slot] > 0;
-        if !is_own || !is_learned || self.players[owner as usize].hero.cooldowns[slot] > 0.0 {
+        let hero = &self.players[owner as usize].hero;
+        if !is_own || !is_learned || hero.cooldowns[slot] > 0.0 || hero.lance_aim.is_some() {
             return;
         }
         let victim = self.find_victim(i, target);
@@ -741,7 +745,10 @@ impl World {
             Ability::Hook => hero.hook = Some(Hook::throw(p, self.level[i], direction, team)),
             Ability::Devour => self.devour(owner as usize, i),
             Ability::Stampede => hero.stampede = STAMPEDE_SECONDS * power,
-            Ability::Lance => self.throw_lance(owner as usize, i, direction),
+            Ability::Lance => {
+                hero.plan = None;
+                hero.lance_aim = Some((direction, LANCE_WINDUP));
+            }
             Ability::Cloak => {
                 hero.cloak = CLOAK_SECONDS * power;
                 self.call_hunt(i, power);
@@ -797,9 +804,11 @@ impl World {
                 self.players[player].hero.cloak = 0.0;
                 self.players[player].hero.patience = 0.0;
                 self.players[player].hero.recall = 0.0;
+                self.players[player].hero.lance_aim = None;
                 continue;
             };
             self.update_recall(player, i);
+            self.aim_lance(player, i);
             if let Some((kind, at)) = self.players[player].hero.plan
                 && self.position[i].distance(at) <= BUILD_RANGE
             {

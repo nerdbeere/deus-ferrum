@@ -56,7 +56,8 @@ var _is_asking := false
 var _move: LobbyMove
 var _move_error := ""
 var _shown := {}
-var _map := 0
+## Map and own team of the picture.
+var _map := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -169,19 +170,24 @@ func _build_field() -> Control:
 	column.add_theme_constant_override("separation", 10)
 	var frame := PanelContainer.new()
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", _plate(Color(Style.SOOT, 0.82), Color(Style.BRASS, 0.8), 1, 10))
+	frame.add_theme_stylebox_override("panel", _plate(Color(Style.SOOT, 0.82), Color(Style.BRASS, 0.8), 1, 4))
 	column.add_child(frame)
 	var pictures := MarginContainer.new()
 	pictures.custom_minimum_size = Vector2(0, 170)
 	pictures.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var living := ShaderMaterial.new()
+	living.shader = preload("res://game/shaders/map_picture.gdshader")
+	living.set_shader_parameter("clouds", Land.clouds())
 	for map_picture in _map_pictures:
+		map_picture.material = living
 		map_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		map_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		map_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		map_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pictures.add_child(map_picture)
 	var picture := VBoxContainer.new()
-	picture.add_theme_constant_override("separation", 2)
+	# The name begins on the dark edge of the picture.
+	picture.add_theme_constant_override("separation", -14)
 	frame.add_child(picture)
 	picture.add_child(pictures)
 	_map_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -270,10 +276,9 @@ func refresh() -> void:
 func update(lobby: Dictionary) -> void:
 	_follow_move()
 	if lobby == _shown:
-		_map_pictures[0].texture = MatchOptions.picture(lobby.map)
+		_show_picture()
 		return
 	var is_new := _people.is_empty()
-	_show_map(lobby.map, not is_new and lobby.map != _map)
 	_shown = lobby
 	var is_host: bool = lobby.is_host
 	# If the other people left, the question is not necessary.
@@ -286,6 +291,7 @@ func update(lobby: Dictionary) -> void:
 		sizes[slot.team] += 1
 		if slot.is_me:
 			own = slot.team
+	_show_map(Vector2i(lobby.map, own), is_new)
 	for team in 2:
 		_show_side(team, team == own, sizes[team])
 	_show_people(lobby.slots, is_new)
@@ -296,7 +302,7 @@ func update(lobby: Dictionary) -> void:
 	for free: Button in _free[0] + _free[1]:
 		free.text = "+  Add a bot" if may_change else "Free"
 		free.disabled = not may_change
-	_options.display(lobby, may_change)
+	_options.display(lobby, may_change, own)
 	_about.text = "%s   ·   %s" % [tr("%d vs %d") % sizes, tr("Fog of war") if lobby.fog else tr("Everybody sees everything")]
 	_show_access(lobby)
 	_show_notice(lobby)
@@ -322,15 +328,22 @@ func update(lobby: Dictionary) -> void:
 		Motion.enter(_field, Motion.FROM_BELOW)
 
 
-func _show_map(map: int, is_change: bool) -> void:
+func _show_map(map: Vector2i, is_new: bool) -> void:
+	if map.x != _map.x and not is_new:
+		Motion.enter(_map_name, Motion.FROM_BELOW * 0.5, 0.0, Motion.SHORT)
 	_map = map
-	if is_change:
+	_map_name.text = session.map_names()[map.x]
+	_show_picture()
+
+
+## Until the picture is ready, the one before stays.
+func _show_picture() -> void:
+	var picture := MapPictures.of(_map.x, _map.y)
+	if picture and picture != _map_pictures[0].texture:
 		_map_pictures.reverse()
+		_map_pictures[0].texture = picture
 		Motion.leave(_map_pictures[1], Vector2.ZERO, Motion.LONG)
 		Motion.enter(_map_pictures[0], Vector2.ZERO)
-		Motion.enter(_map_name, Motion.FROM_BELOW * 0.5, 0.0, Motion.SHORT)
-	_map_pictures[0].texture = MatchOptions.picture(map)
-	_map_name.text = session.map_names()[map]
 
 
 ## Give each person and bot a place. Only those move for whom something is different.

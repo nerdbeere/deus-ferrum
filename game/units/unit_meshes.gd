@@ -45,6 +45,10 @@ static func rig(kind: int) -> Rig:
 			return CoreMesh.build()
 		GameSim.COLOSSUS:
 			return ColossusMesh.build()
+		GameSim.BREAKER:
+			return GiantsMesh.breaker()
+		GameSim.WARDEN:
+			return GiantsMesh.warden()
 	return null
 
 

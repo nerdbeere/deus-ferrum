@@ -113,7 +113,7 @@ const LIST := {
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.LANCE,
-				"tip": "Lance\nA wide lance that goes through a whole wave.\nHurts giants and commanders most.",
+				"tip": "Lance\nShrike stands still and aims for half a second. Then a wide lance goes\nthrough a whole wave. Hurts giants and commanders most.",
 				"accent": BLOOD,
 			},
 			{
@@ -128,7 +128,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.VERDICT,
-				"tip": "Verdict (ultimate)\nMarks the greatest enemy in the circle and executes it a moment\nlater. The more health it has lost, the more this hurts.\nCover saves the victim.",
+				"tip": "Verdict (ultimate)\nMarks the commander or giant you point at, and executes it after\n1.6 seconds. The more health it has lost, the more this hurts.\nCover and distance save the victim, and everyone sees the line.",
 				"accent": Color(1.0, 0.30, 0.16),
 			},
 		],
@@ -233,7 +233,7 @@ const LIST := {
 		"crest": preload("res://game/ui/crest_toll.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.FOOTING,
-			"tip": "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.",
+			"tip": "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.\nHalf of the metal of distant victims flies to Toll at once.",
 		},
 		"abilities": [
 			{

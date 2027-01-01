@@ -23,6 +23,8 @@ const PATIENT_POWER: f32 = 2.0;
 pub(crate) const PATIENT_RECOVERY: f32 = 175.0;
 
 const LANCE_SPEED: f32 = 80.0;
+/// It stands still and everyone sees where the lance will go.
+pub(crate) const LANCE_WINDUP: f32 = 0.5;
 const LANCE_DAMAGE: f32 = 485.0;
 /// Factor against giants and commanders.
 const AGAINST_GREAT: f32 = 1.4;
@@ -42,12 +44,12 @@ const LEAP_HEIGHT: f32 = 8.0;
 const LANDING_DAMAGE: f32 = 485.0;
 const LANDING_PATIENCE: f32 = 0.5;
 
-const VERDICT_DELAY: f32 = 0.9;
-const VERDICT_DAMAGE: f32 = 1340.0;
+const VERDICT_DELAY: f32 = 1.6;
+const VERDICT_DAMAGE: f32 = 1200.0;
 /// Plus this part of all health that the victim has lost.
-const VERDICT_SHARE: f32 = 0.35;
+const VERDICT_SHARE: f32 = 0.3;
 /// The victim gets away beyond this distance, or behind a cliff.
-const VERDICT_REACH: f32 = 45.0;
+const VERDICT_REACH: f32 = 38.0;
 
 pub(crate) const FACTS: Facts = [
     &[],
@@ -64,6 +66,7 @@ pub(crate) const FACTS: Facts = [
     &[
         Fact::new("Damage", LANCE_DAMAGE, "").grows(),
         Fact::share("More to giants and commanders", AGAINST_GREAT - 1.0),
+        Fact::new("Flies after", LANCE_WINDUP, "s"),
     ],
     &[
         Fact::new("Hidden for", CLOAK_SECONDS, "s").grows(),
@@ -129,7 +132,7 @@ pub(crate) struct Lance {
 }
 
 fn is_great(kind: Kind) -> bool {
-    kind.is_commander() || kind == Kind::Colossus
+    kind.is_commander() || kind.is_giant()
 }
 
 impl Hero {
@@ -197,6 +200,34 @@ impl World {
         self.bless(p, CALL_RADIUS, team, Status::Stoked, CALL_SECONDS * power);
         self.bless(p, CALL_RADIUS, team, Status::Hastened, CHARGE_SECONDS);
         self.effect(EffectKind::Hunt, p, 0.4, CALL_RADIUS, team);
+    }
+
+    /// Shrike stands until the lance flies. A thin line warns everyone in its way.
+    pub(crate) fn aim_lance(&mut self, player: usize, i: usize) {
+        let Some((direction, left)) = self.players[player].hero.lance_aim else {
+            return;
+        };
+        if left <= 0.0 {
+            self.players[player].hero.lance_aim = None;
+            self.throw_lance(player, i, direction);
+            return;
+        }
+        self.players[player].hero.lance_aim = Some((direction, left - DT));
+        self.heading[i] = direction.to_angle();
+        let end = self.position[i] + direction * Ability::Lance.range();
+        self.sight_line(i, end, self.level[i] + 2.2);
+    }
+
+    fn sight_line(&mut self, i: usize, to: Vec2, height: f32) {
+        let p = self.position[i];
+        self.combat.beams.push(Beam {
+            from: Vec3::new(p.x, self.level[i] + 2.2, p.y),
+            to: Vec3::new(to.x, height, to.y),
+            look: Look::Lance,
+            team: self.bodies[i].team,
+            width: 0.1,
+            age: 0,
+        });
     }
 
     pub(crate) fn throw_lance(&mut self, player: usize, i: usize, direction: Vec2) {
@@ -364,7 +395,7 @@ impl World {
         Some(leap.position())
     }
 
-    /// The greatest enemy in the circle that its team can see.
+    /// The enemy in the circle that is closest to its middle. Commanders and giants come first.
     pub(crate) fn find_victim(&self, i: usize, target: Vec2) -> Option<UnitId> {
         let (p, team) = (self.position[i], self.bodies[i].team);
         let at = p + (target - p).clamp_length_max(Ability::Verdict.range());
@@ -376,10 +407,10 @@ impl World {
                     && self.known[k].seen & (1 << team) != 0
                     && self.position[k].distance(at) - body.radius < Ability::Verdict.radius()
             })
-            .max_by(|&a, &b| {
+            .min_by(|&a, &b| {
                 let rank = |k: usize| {
-                    let kind = self.bodies[k].kind;
-                    (is_great(kind), kind.stats().health)
+                    let gap = self.position[k].distance(at) - self.bodies[k].radius;
+                    (!is_great(self.bodies[k].kind), gap)
                 };
                 let (a, b) = (rank(a), rank(b));
                 a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
@@ -415,6 +446,10 @@ impl World {
         let (p, q) = (self.position[i], self.position[k]);
         zone.position = q;
         if zone.age < zone.duration {
+            // Cover breaks the line, and the victim sees that.
+            if self.map.open_line(p, q) && p.distance(q) <= VERDICT_REACH {
+                self.sight_line(i, q, self.level[k] + 2.2);
+            }
             return true;
         }
         if p.distance(q) > VERDICT_REACH || !self.map.open_line(p, q) {
@@ -444,7 +479,7 @@ mod tests {
     use crate::map::Map;
 
     #[test]
-    fn the_verdict_picks_the_greatest_and_punishes_the_wounded() {
+    fn the_verdict_hits_whom_it_points_at_and_punishes_the_wounded() {
         let full = Kind::Colossus.stats().health;
         let damage = |lost: f32| {
             let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
@@ -458,7 +493,7 @@ mod tests {
             w.cast(shrike, Ability::Verdict, Vec2::new(58.0, 43.0));
             // Walking, it does not shoot.
             w.order_move(&[shrike], Vec2::new(40.0, 20.0), false);
-            for _ in 0..30 {
+            for _ in 0..60 {
                 w.step();
             }
             assert_eq!(w.health(bot), 1.0);

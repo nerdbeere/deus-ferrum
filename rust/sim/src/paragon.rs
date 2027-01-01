@@ -78,6 +78,7 @@ pub(crate) struct Fallen {
 fn weight(kind: Kind) -> f32 {
     match kind {
         Kind::Colossus => 6.0,
+        Kind::Breaker | Kind::Warden => 3.0,
         Kind::Tank | Kind::Artillery => 2.0,
         Kind::Drone => 0.4,
         _ => 1.0,

@@ -4,6 +4,10 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Geändert
+
+- **Die Lobby zeigt die echte Karte:** Du siehst den Boden, die Felsen und die Schmelze von oben, wie im Match. Kerne, Bastionen und Lanes findest du sofort. Deine Seite ist blau, und die Seite des Feindes ist rot.
+
 ## 0.14.0 (1. Januar 2027)
 
 ### Neu

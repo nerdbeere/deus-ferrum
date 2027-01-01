@@ -9,6 +9,8 @@ signal stop_clicked
 signal build_menu_clicked
 signal recall_clicked
 signal upgrade_clicked
+signal pause_clicked
+signal giant_clicked(kind: int)
 ## A unit to queue (or to take back, with a negative count), or a building to place.
 signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
@@ -28,13 +30,15 @@ const TIPS := {
 	GameSim.TANK: "Tank\nHolds the front line. Good against bots and turrets.",
 	GameSim.ARTILLERY: "Artillery\nFires rockets at targets far away, but not at close ones.",
 	GameSim.COLOSSUS: "Colossus\nWalking siege machine. Only one per team at a time.",
+	GameSim.BREAKER: "Breaker\nA ram on wheels. Fast, breaks buildings, and bastions hardly hurt it.\nFor the early game.",
+	GameSim.WARDEN: "Warden\nA shrine that walks. Units around it take a third less damage and repair.\nFor the middle of the game.",
 	GameSim.FACTORY: "Factory\nProduces units. Has to be near your Core.",
 	GameSim.TURRET: "Turret\nDefends the area around it.",
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
-	GameSim.BOT_WORKS: "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave.\nIt also makes all units of your waves 4% stronger.",
-	GameSim.TANK_WORKS: "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third.\nIt also makes all units of your waves 4% stronger.",
-	GameSim.AIR_WORKS: "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.\nIt also makes all units of your waves 4% stronger.",
+	GameSim.BOT_WORKS: "Bot works\nAdds crews of bots to your waves, and what your saint knows about them.",
+	GameSim.TANK_WORKS: "Tank works\nAdds crews of tanks to your waves, and what your saint knows about them.",
+	GameSim.AIR_WORKS: "Air works\nAdds wasps to your waves, and what your saint knows about them. They fly\nover cliffs, and tanks and artillery cannot hit them.",
 }
 ## What the next level of a building brings.
 const UPGRADES := {
@@ -42,9 +46,9 @@ const UPGRADES := {
 	GameSim.TURRET: "40% more damage",
 	GameSim.RADAR_TOWER: "Reaches 30% further",
 	GameSim.REPAIR_PAD: "Repairs 50% faster",
-	GameSim.BOT_WORKS: "+6 bots per wave",
-	GameSim.TANK_WORKS: "+2 tanks per wave",
-	GameSim.AIR_WORKS: "+3 wasps per wave",
+	GameSim.BOT_WORKS: "+8 bots per wave",
+	GameSim.TANK_WORKS: "+3 tanks per wave",
+	GameSim.AIR_WORKS: "+4 wasps per wave",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -122,6 +126,9 @@ var _message: Label
 var _message_left := 0.0
 var _names: Array[Label] = []
 var _menu: Overlay
+## Only in Lanes matches.
+var _tree: TechTree
+var _pause := PauseSign.new()
 var _result: Overlay
 var _minimap: Minimap
 var _minimap_plate: Plate
@@ -212,11 +219,24 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_menu = Overlay.create_menu(is_host and not _director)
 	_add_overlay(_menu)
 	_menu.closed.connect(toggle_menu)
+	_menu.paused.connect(func() -> void:
+		toggle_menu()
+		pause_clicked.emit()
+	)
 	_menu.hide()
 	# The player can change the keys there.
 	_menu.visibility_changed.connect(_write_texts)
 	add_child(_statistics)
 	_statistics.hide()
+	if _has_works:
+		_tree = TechTree.create(sim.commander_kind())
+		_tree.closed.connect(_tree.hide)
+		_tree.wanted.connect(func(kind: int) -> void: item_clicked.emit(kind, 1))
+		_tree.sent.connect(giant_clicked.emit)
+		add_child(_tree)
+		_tree.hide()
+	_pause.resumed.connect(pause_clicked.emit)
+	add_child(_pause)
 	if _director:
 		add_child(_director)
 		_director.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 16)
@@ -290,7 +310,7 @@ func _write_texts() -> void:
 		if kind in PRODUCTS:
 			more = tr("Shift: 5, %s: 20. Right-click takes back.") % ("Cmd" if OS.get_name() == "macOS" else tr("Ctrl"))
 		elif kind in WORKS:
-			more = tr("Click to upgrade it, from wherever you are. It takes a moment, and\nevery level costs more. Nobody can destroy it.")
+			more = tr("Click to take the next step. Your commander has to be in your base, or dead.\n%s shows all steps.") % Settings.key_label("upgrade")
 		elif kind != GameSim.FACTORY:
 			more = tr("The commander walks there if it is too far away.")
 		_items[kind].tooltip_text = (tr(TIPS[kind]) + "\n\n" + more).strip_edges()
@@ -329,6 +349,9 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	if _has_works:
 		_update_learning()
 		_update_level(sim)
+	_pause.update(sim)
+	if _tree:
+		_tree.update(sim)
 	_attack.is_active = attack_armed
 	_build.is_active = _structure_row.visible
 	var was_returning := _return_left > 0.0
@@ -371,7 +394,8 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 			card.max_level = works.max_level
 			card.caption = str(roundi(works.price)) if works.price >= 0.0 else ""
 			card.cooldown = 1.0 - works.built
-			card.is_disabled = works.price < 0.0 or works.price > sim.metal()
+			card.is_disabled = works.price < 0.0 or works.price > sim.metal() or not sim.can_forge()
+			card.saint = sim.commander_kind()
 		elif is_structure:
 			button.is_disabled = sim.metal() < sim.cost(kind) or kind != GameSim.FACTORY and not is_alive
 			button.caption = str(roundi(sim.cost(kind)))
@@ -630,6 +654,13 @@ func use_item(index: int) -> void:
 		button.pressed.emit()
 
 
+func toggle_tree() -> void:
+	if _tree.visible:
+		_tree.hide()
+	else:
+		_tree.open()
+
+
 func toggle_menu() -> void:
 	if _result:
 		# The match is over: there is only the result to go back to.
@@ -641,6 +672,9 @@ func toggle_menu() -> void:
 
 ## Escape was pressed. True if that closed something.
 func go_back() -> bool:
+	if _tree and _tree.visible:
+		_tree.hide()
+		return true
 	for overlay in [_result, _menu]:
 		if overlay and overlay.visible:
 			overlay.go_back()
@@ -928,6 +962,9 @@ func _add_command_panel(sim: GameSim) -> void:
 		column.add_child(_divider())
 	if _has_works:
 		column.add_child(Style.heading("Strengthen your waves"))
+		var forge := Style.button("Show all steps", toggle_tree)
+		forge.focus_mode = Control.FOCUS_NONE
+		column.add_child(forge)
 
 	_army = _label(14)
 	column.add_child(_army)

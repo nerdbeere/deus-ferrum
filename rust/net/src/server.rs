@@ -36,6 +36,9 @@ const CHOICE_TIME: Duration = Duration::from_secs(60);
 /// Seconds from the first look at the map until the match begins. Slow computers need some of
 /// them to load it.
 const COUNTDOWN: f32 = 5.5;
+/// How long a match with more than one person stands still, and how often each may ask for it.
+const PAUSE: Duration = Duration::from_secs(15);
+const MOST_PAUSES: u8 = 2;
 /// How often a match for a film looks whether it may go on.
 const STEP_PAUSE: Duration = Duration::from_micros(500);
 const RESULT_TIME: Duration = Duration::from_secs(300);
@@ -221,9 +224,22 @@ struct Game {
     step_sum: f32,
     slowest_step: f32,
     most_units: usize,
+    pause: Option<(u8, Option<Instant>)>,
+    /// How many pauses each player has had.
+    pauses: Vec<u8>,
 }
 
 impl Game {
+    /// For a message.
+    fn pause(&self) -> Option<Pause> {
+        let (by, ends) = self.pause?;
+        let left = |ends: Instant| ends.saturating_duration_since(Instant::now());
+        Some(Pause {
+            by,
+            seconds: ends.map(|ends| left(ends).as_secs_f32()),
+        })
+    }
+
     /// The countdown is not over yet.
     fn is_waiting(&self) -> bool {
         self.running.world.tick() == 1
@@ -698,6 +714,9 @@ impl Hall {
         }));
         if let Some(client) = self.clients.last_mut() {
             client.send(&start);
+            if let Some(pause) = self.game.as_ref().and_then(Game::pause) {
+                client.send(&message(&ServerMessage::Paused(Some(pause))));
+            }
         }
         if let Some(game) = &mut self.game {
             game.clients[player] = Some(id);
@@ -747,6 +766,7 @@ impl Hall {
             }
             Event::Message(ClientMessage::Lobby(change)) => self.change_lobby(id, change),
             Event::Message(ClientMessage::Command(command)) => self.command(id, command),
+            Event::Message(ClientMessage::Pause(wanted)) => self.change_pause(id, wanted),
             // Out of order: not our game.
             Event::Message(ClientMessage::Hello { .. } | ClientMessage::Pong) => {
                 self.clients[index].is_lost = true
@@ -1026,6 +1046,8 @@ impl Hall {
             running: Match::new(setup),
             streams: [west, east],
             away: vec![None; clients.len()],
+            pause: None,
+            pauses: vec![0; clients.len()],
             names,
             clients,
             due: Instant::now(),
@@ -1041,6 +1063,7 @@ impl Hall {
     fn command(&mut self, from: u32, command: Command) {
         if let Some(game) = &mut self.game
             && let Some(player) = game.clients.iter().position(|&id| id == Some(from))
+            && game.pause.is_none()
         {
             game.running.apply(player, command);
             if game.is_waiting()
@@ -1053,7 +1076,49 @@ impl Hall {
         }
     }
 
+    /// Anyone in the match may stop it for a moment, and anyone else may let it go on.
+    fn change_pause(&mut self, from: u32, wanted: bool) {
+        let Some(game) = &mut self.game else { return };
+        let Some(player) = game.clients.iter().position(|&id| id == Some(from)) else {
+            return;
+        };
+        let is_alone = game.clients.iter().flatten().count() == 1;
+        let can_start = game.pause.is_none()
+            && !game.is_waiting()
+            && !game.running.is_over()
+            && (is_alone || game.pauses[player] < MOST_PAUSES);
+        if wanted && can_start {
+            game.pauses[player] += u8::from(!is_alone);
+            let ends = (!is_alone).then(|| Instant::now() + PAUSE);
+            game.pause = Some((player as u8, ends));
+        } else if !wanted && game.pause.is_some() {
+            game.pause = None;
+        } else {
+            return;
+        }
+        self.tell_pause();
+    }
+
+    fn tell_pause(&mut self) {
+        let Some(game) = &self.game else { return };
+        let message = message(&ServerMessage::Paused(game.pause()));
+        for client in &mut self.clients {
+            client.send(&message);
+        }
+    }
+
     fn play(&mut self) {
+        if let Some(game) = &mut self.game
+            && let Some((_, ends)) = game.pause
+        {
+            let now = Instant::now();
+            game.due = now + Duration::from_secs_f32(DT);
+            if ends.is_some_and(|ends| now >= ends) {
+                game.pause = None;
+                self.tell_pause();
+            }
+            return;
+        }
         let Some(game) = &mut self.game else { return };
         let now = Instant::now();
         let tick = Duration::from_secs_f32(DT);

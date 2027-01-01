@@ -151,6 +151,8 @@ pub enum ClientMessage {
     /// How well the game runs, from the start of the match until now. Only if the player has
     /// agreed to share it. `None` takes it back.
     Performance(Option<Box<Performance>>),
+    /// Stop the match for a moment, or go on. Everyone in it may do both.
+    Pause(bool),
 }
 
 /// Nothing in here says who the player is. If you add something, also add it to the question
@@ -217,6 +219,16 @@ pub enum ServerMessage {
     Team(Box<TeamUpdate>),
     /// The same, as it travels. The receiver unpacks it.
     Packed(Vec<u8>),
+    /// The match stands still. `None` when it goes on.
+    Paused(Option<Pause>),
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Pause {
+    /// The player who wanted it.
+    pub by: u8,
+    /// Until it goes on by itself. `None` if it waits for the player, who is alone.
+    pub seconds: Option<f32>,
 }
 
 /// For players of a version that only finishes its matches.

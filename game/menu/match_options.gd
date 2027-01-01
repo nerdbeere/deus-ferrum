@@ -7,15 +7,14 @@ signal fog_chosen(on: bool)
 
 const PICTURE_SIZE := Vector2(166, 104)
 
-## The pictures are computed, which takes a moment, so only once.
-static var _pictures: Array[Texture2D] = []
-
 var _session: Session
 var _maps: Array[Button] = []
 var _pictures_shown: Array[TextureRect] = []
 ## The change of the light on each picture.
 var _lights: Array[Tween] = []
 var _fog := ToggleSwitch.new()
+## The team of the player.
+var _own := 0
 
 
 static func create(session: Session) -> MatchOptions:
@@ -44,7 +43,8 @@ func _ready() -> void:
 		var picture := TextureRect.new()
 		picture.custom_minimum_size = PICTURE_SIZE
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(picture)
 		_pictures_shown.append(picture)
@@ -60,31 +60,25 @@ func _ready() -> void:
 	add_child(_fog)
 
 
-## Make the picture of one more map, if any is missing. One per frame keeps things smooth.
-static func prepare(session: Session) -> void:
-	if _pictures.size() < session.map_names().size():
-		_pictures.append(ImageTexture.create_from_image(session.map_picture(_pictures.size())))
-
-
-static func pictures() -> Array[Texture2D]:
-	return _pictures
-
-
-## Null until it is made.
-static func picture(map: int) -> Texture2D:
-	return _pictures[map] if map < _pictures.size() else null
-
-
+## Until a picture is ready, the one before stays.
 func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		prepare(_session)
-	for i in _pictures.size():
-		_pictures_shown[i].texture = _pictures[i]
-	set_process(_pictures.size() < _maps.size())
+	if not is_visible_in_tree():
+		return
+	var is_complete := true
+	for i in _maps.size():
+		var picture := MapPictures.of(i, _own)
+		if picture:
+			_pictures_shown[i].texture = picture
+		else:
+			is_complete = false
+	set_process(not is_complete)
 
 
-## `choice` has the map and fog.
-func display(choice: Dictionary, may_change: bool) -> void:
+## `choice` has the map and fog. `own` is the team of the player.
+func display(choice: Dictionary, may_change: bool, own := 0) -> void:
+	if own != _own:
+		_own = own
+		set_process(true)
 	for i in _maps.size():
 		_maps[i].set_pressed_no_signal(i == choice.map)
 		_maps[i].disabled = not may_change and i != choice.map
@@ -96,7 +90,7 @@ func display(choice: Dictionary, may_change: bool) -> void:
 ## Only the chosen map and the map under the mouse have their full light.
 func _light_up(i: int) -> void:
 	var is_bright := _maps[i].button_pressed or _maps[i].is_hovered() and not _maps[i].disabled
-	var light := Color.WHITE if is_bright else Color(0.5, 0.48, 0.46)
+	var light := Color.WHITE if is_bright else Color(0.7, 0.67, 0.64)
 	if _lights[i]:
 		_lights[i].kill()
 	_lights[i] = create_tween()

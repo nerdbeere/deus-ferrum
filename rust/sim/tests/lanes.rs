@@ -30,7 +30,9 @@ fn game(mode: Mode, is_bot: bool) -> Match {
 /// From the sanctuary to the front of the Core, where these tests take place.
 fn go_to_base(game: &mut Match) {
     for player in 0..2 {
-        let id = game.world.commander(player).unwrap();
+        let Some(id) = game.world.commander(player) else {
+            continue;
+        };
         let base = game.world.map().base(player);
         game.world.order_move(&[id], base, false);
     }
@@ -210,8 +212,8 @@ fn works_add_their_units_to_every_wave() {
     run(&mut game, 11.0);
     assert!(units(&game.world, Kind::Tank, 0).is_empty());
     run(&mut game, 20.0);
-    assert_eq!(units(&game.world, Kind::Tank, 0).len(), 2);
-    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 3);
+    assert_eq!(units(&game.world, Kind::Tank, 0).len(), 3);
+    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 4);
     assert!(units(&game.world, Kind::Tank, 1).is_empty());
     assert_eq!(PlayerView::new(&game.world, 0).works, [0, 1, 1]);
 }
@@ -298,13 +300,49 @@ fn works_can_be_upgraded() {
     run(&mut game, 20.0);
     let mut new = units(&game.world, Kind::Tank, 0);
     new.retain(|id| !before.contains(id));
-    assert_eq!(new.len(), 6, "three times the crew");
+    assert_eq!(new.len(), 9, "three times the crew");
     for _ in 0..10 {
         game.apply(0, Command::UpgradeBuilding(tanks));
         run(&mut game, 13.0);
     }
     assert_eq!(game.world.tier(tanks), max_tier(Kind::TankWorks));
     assert_eq!(game.world.upgrade_price(tanks), None);
+
+    // Only one of them gets to the last step.
+    let bots = works(&game, 0, Kind::BotWorks);
+    for _ in 0..6 {
+        // It may have walked off to fight.
+        go_to_base(&mut game);
+        game.apply(0, Command::UpgradeBuilding(bots));
+        run(&mut game, 13.0);
+    }
+    assert_eq!(game.world.tier(bots), 3);
+    assert_eq!(game.world.upgrade_price(bots), None);
+}
+
+#[test]
+fn works_are_only_improved_at_home() {
+    let mut game = game(Mode::Lanes, false);
+    game.world.set_metal(0, 50_000.0);
+    let bots = works(&game, 0, Kind::BotWorks);
+    let commander = game.world.commander(0).unwrap();
+    let away = game.world.map().size() * 0.5;
+    game.apply(
+        0,
+        Command::Move {
+            ids: vec![commander],
+            target: away,
+            queue: false,
+            attack: false,
+        },
+    );
+    run(&mut game, 9.0);
+    game.apply(0, Command::UpgradeBuilding(bots));
+    assert_eq!(game.world.tier(bots), 0, "too far away");
+    game.apply(0, Command::Recall);
+    run(&mut game, 7.0);
+    game.apply(0, Command::UpgradeBuilding(bots));
+    assert_eq!(game.world.tier(bots), 1);
 }
 
 #[test]
@@ -521,4 +559,19 @@ fn everyone_finds_the_way_around_buildings() {
             assert!(left < 1.5, "{kind:?} from {offset}: {left} m left");
         }
     }
+}
+
+#[test]
+fn an_experimental_comes_once_with_the_next_wave() {
+    let mut game = game(Mode::Lanes, false);
+    game.world.set_metal(0, 1000.0);
+    game.apply(0, Command::SendGiant(Kind::Breaker));
+    game.apply(0, Command::SendGiant(Kind::Warden));
+    assert_eq!(PlayerView::new(&game.world, 0).sent, Some(Kind::Breaker));
+    assert_eq!(game.world.metal(0).round(), 780.0, "one at a time");
+    run(&mut game, 11.0);
+    assert_eq!(units(&game.world, Kind::Breaker, 0).len(), 1);
+    assert_eq!(PlayerView::new(&game.world, 0).sent, None);
+    run(&mut game, 20.0);
+    assert!(units(&game.world, Kind::Breaker, 0).len() <= 1);
 }

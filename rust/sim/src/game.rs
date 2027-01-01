@@ -148,6 +148,8 @@ pub enum Command {
     Learn {
         slot: u8,
     },
+    /// Pay for an experimental that comes with the next wave.
+    SendGiant(Kind),
 }
 
 const WAVE_SECONDS: u32 = 20;
@@ -449,6 +451,7 @@ impl Match {
         let players = self.setup.seats.len();
         if tick.is_multiple_of(TICK_RATE) {
             self.world.steel = self.world.measure_steel();
+            self.world.blessings = self.world.measure_blessings();
             self.world.is_broken = [0, 1].map(|team| {
                 self.lanes[team]
                     .iter()
@@ -532,6 +535,15 @@ impl Match {
         }
     }
 
+    /// How many bastions a team still has next to this lane.
+    fn bastions_on(&self, team: usize, lane: &[Vec2]) -> usize {
+        let world = &self.world;
+        let ids = world.ids().iter().copied();
+        ids.filter(|&id| world.kind(id) == Kind::Bastion && world.team(id) as usize == team)
+            .filter(|&id| lane_distance(lane, world.position(id)) < 14.0)
+            .count()
+    }
+
     /// Has a team lost all bastions next to this lane? Those at its Core do not count.
     fn is_breached(&self, team: usize, lane: &[Vec2]) -> bool {
         let world = &self.world;
@@ -561,12 +573,26 @@ impl Match {
         *bank -= *bank * WAVE_SPENDING;
 
         let crew_player = (self.setup.seats.len() + team) as u8;
+        let mut giants: Vec<Kind> = Vec::new();
+        for player in &mut self.world.players {
+            if player.team as usize == team {
+                giants.extend(player.sent.take());
+            }
+        }
+        // They go where the team has lost most, or from lane to lane.
+        let fewest = (0..self.lanes[team].len()).min_by_key(|&l| {
+            let turn = (l + self.waves.count as usize) % self.lanes[team].len();
+            (self.bastions_on(team, &self.lanes[team][l]), turn)
+        });
         for (l, lane) in self.lanes[team].iter().enumerate() {
             let mut metal = base + extra / lanes + self.waves.change[team][l];
             let mut kinds = Vec::new();
             let is_giant_wave = self.waves.count % GIANT_WAVE == GIANT_WAVE - 1;
             if is_giant_wave || self.is_breached(1 - team, lane) {
                 kinds.push(Kind::Colossus);
+            }
+            if fewest == Some(l) {
+                kinds.append(&mut giants);
             }
             for kind in WAVE_MIX.iter().copied().cycle() {
                 let price = kind.production().map_or(0.0, |cost| cost.metal);
@@ -592,11 +618,18 @@ impl Match {
             self.waves.marching.extend(ids.iter().map(|&id| (id, l)));
         }
         let wave = self.waves.count;
-        for (kind, tier, place, l) in self.world.works(team, &self.lanes[team], wave) {
+        let extra = self.world.extra_crews(team, wave);
+        for (works, tier, l) in self.world.works(team, &self.lanes[team], wave) {
+            let (kind, place) = (self.world.kind(works), self.world.position(works));
+            let mut kinds = crew(kind, wave).repeat(tier as usize);
+            for (from, more) in &extra {
+                if *from == works {
+                    kinds.extend(more);
+                }
+            }
             let lane = &self.lanes[team][l];
             let ahead = (lane[next_corner(lane, place)] - place).normalize_or(Vec2::X);
-            let ids: Vec<UnitId> = crew(kind, wave)
-                .repeat(tier as usize)
+            let ids: Vec<UnitId> = kinds
                 .iter()
                 .enumerate()
                 .filter_map(|(i, &unit)| {
@@ -706,6 +739,7 @@ impl Match {
             }
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
             Command::UpgradeBuilding(id) => world.upgrade(player, id),
+            Command::SendGiant(kind) => world.send_giant(player, kind),
             Command::AutoAttack(on) => world.players[player].hero.auto_attack = on,
             Command::Recall => world.recall_commander(player),
             Command::Learn { slot } => world.learn(player, slot as usize),

@@ -116,6 +116,8 @@ func _ready() -> void:
 	_hud.learn_clicked.connect(_learn)
 	_hud.recall_clicked.connect(_recall)
 	_hud.upgrade_clicked.connect(_upgrade)
+	_hud.pause_clicked.connect(_toggle_pause)
+	_hud.giant_clicked.connect(_send_giant)
 	_hud.stop_clicked.connect(func() -> void: sim.order_stop(selection))
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
@@ -439,8 +441,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
 
 
-## The selected buildings, or the Core.
+## Anyone may stop the match for a moment, and anyone may let it go on.
+func _toggle_pause() -> void:
+	sim.set_pause(sim.pause().is_empty())
+
+
+## An experimental comes with the next wave.
+func _send_giant(kind: int) -> void:
+	if not sim.can_forge():
+		_hud.say(tr("Return to your base first (%s)") % Settings.key_label("recall"))
+	elif sim.sent_giant() >= 0:
+		_hud.say("One is already waiting for the next wave")
+	elif GameSim.send_price(kind) > sim.metal():
+		_hud.say("Not enough metal")
+	else:
+		sim.send_giant(kind)
+		Sounds.play("place")
+
+
+## The upgrades of the base. Without works, the selected buildings, or the Core.
 func _upgrade() -> void:
+	if sim.has_works():
+		_hud.toggle_tree()
+		return
 	if not _is_building_selected():
 		if sim.upgrade_seconds() > 0.0:
 			sim.cancel_upgrade()
@@ -456,6 +479,9 @@ func _upgrade_buildings(ids: PackedInt32Array) -> void:
 		var building := sim.building(id)
 		if building.is_empty() or building.built < 1.0 or building.price < 0.0:
 			continue
+		if sim.has_works() and not sim.can_forge():
+			_hud.say(tr("Return to your base first (%s)") % Settings.key_label("recall"))
+			return
 		if building.price > metal:
 			_hud.say("Not enough metal")
 			return
@@ -519,6 +545,8 @@ func _do(action: String) -> void:
 			_follow = not _follow
 		"upgrade":
 			_upgrade()
+		"pause":
+			_toggle_pause()
 		"repeat":
 			_hud.toggle_repeat(sim)
 		"help":
@@ -786,6 +814,14 @@ func _update_aim(alpha: float) -> void:
 					line_width = radius
 				GameSim.AIM_AROUND:
 					circles.append(Vector4(from.x, from.y, radius, 2))
+				GameSim.AIM_AREA when sim.commander_kind() == GameSim.SHRIKE:
+					# Show who is going to get the mark.
+					circles.append(Vector4(from.x, from.y, reach, 1))
+					var at := from + (mouse - from).limit_length(reach)
+					circles.append(Vector4(at.x, at.y, radius, 1))
+					var victim := sim.verdict_victim(mouse)
+					if victim != Vector3.ZERO:
+						circles.append(Vector4(victim.x, victim.y, victim.z + 1.2, 2))
 				GameSim.AIM_AREA, GameSim.AIM_LEAP:
 					var at := from + (mouse - from).limit_length(reach)
 					circles.append(Vector4(from.x, from.y, reach, 1))

@@ -16,7 +16,9 @@ use crate::movement::{Contact, Decision, Room, path_margin};
 use crate::paragon::Fallen;
 use crate::shrike::Lance;
 use crate::sleeper::Sleeper;
+use crate::stats::Cause;
 use crate::status::{Status, Statuses};
+use crate::tech::{Blessings, Rising};
 use crate::tempest::Orb;
 use crate::timing::{Phase, Timing};
 use crate::view::Hit;
@@ -92,6 +94,8 @@ pub(crate) struct Unit {
     pub build_left: f32,
     /// Level of a building, starting at 1.
     pub tier: u8,
+    /// It fell before and came back, see `Boon::Rise`.
+    pub is_risen: bool,
 }
 
 impl Unit {
@@ -202,6 +206,11 @@ pub struct World {
     pub(crate) is_broken: [bool; TEAMS],
     /// How much stronger the works make the units of each team, see `measure_steel`.
     pub(crate) steel: [f32; TEAMS],
+    /// See `measure_blessings`.
+    pub(crate) blessings: [Blessings; TEAMS],
+    pub(crate) risings: Vec<Rising>,
+    /// Places, damage and causes of units that burst.
+    pub(crate) ember_blasts: Vec<(Vec2, f32, Cause)>,
     /// Places where nothing may be built.
     pub(crate) reserved: Vec<(Vec2, f32)>,
     pub(crate) has_fountains: bool,
@@ -279,6 +288,9 @@ impl World {
             is_core_guarded: [false; TEAMS],
             is_broken: [false; TEAMS],
             steel: [1.0; TEAMS],
+            blessings: Default::default(),
+            risings: Vec::new(),
+            ember_blasts: Vec::new(),
             reserved: Vec::new(),
             has_fountains: false,
             struck: Vec::new(),
@@ -532,6 +544,7 @@ impl World {
             status: Statuses::default(),
             build_left: 0.0,
             tier: 1,
+            is_risen: false,
         });
         self.bodies.push(Body {
             radius: stats.radius,

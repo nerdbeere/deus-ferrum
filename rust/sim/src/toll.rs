@@ -30,6 +30,8 @@ const COURAGE_SECONDS: f32 = 5.0;
 const SPADE_DAMAGE: f32 = 250.0;
 const SPADE_THROW: f32 = 14.0;
 pub(crate) const LAST_HOUR_SECONDS: f32 = 5.0;
+/// Part of the metal of a victim that flies to Toll at once, if the wreck is out of its reach.
+pub(crate) const DUE: f32 = 0.5;
 /// In ticks.
 const SHELL_INTERVAL: u32 = 12;
 const SHELL_DAMAGE: f32 = 920.0;
@@ -40,10 +42,10 @@ pub(crate) const FACTS: Facts = [
         Fact::new("Burst radius", BELL_SPLASH, "m"),
         Fact::share("Burst damage", BELL_SHARE),
     ],
-    &[Fact::share(
-        "More against buildings",
-        AGAINST_BUILDINGS - 1.0,
-    )],
+    &[
+        Fact::share("More against buildings", AGAINST_BUILDINGS - 1.0),
+        Fact::share("Metal of distant victims, at once", DUE),
+    ],
     &[
         Fact::new("Damage", KNELL_DAMAGE, "").grows(),
         Fact::new("Lands after", KNELL_DELAY, "s"),
@@ -109,10 +111,33 @@ impl World {
         }
     }
 
-    /// Whether this unit is a commander in siege mode.
+    /// Whether this unit is a commander in siege mode, or one that aims its lance.
     pub fn is_rooted(&self, i: usize) -> bool {
         let body = &self.bodies[i];
-        body.kind == Kind::Toll && self.players[body.owner as usize].hero.is_rooted()
+        if !body.kind.is_commander() {
+            return false;
+        }
+        let hero = &self.players[body.owner as usize].hero;
+        hero.lance_aim.is_some() || body.kind == Kind::Toll && hero.is_rooted()
+    }
+
+    /// What Toll destroys out of its reach pays at once, because it cannot walk to all those
+    /// wrecks. Returns the part of the wreck that is gone.
+    pub(crate) fn take_due(&mut self, cause: Cause, at: Vec2, victim: Kind) -> f32 {
+        let player = cause.player as usize;
+        let is_toll = |p: &crate::economy::Player| p.hero.kind == Kind::Toll;
+        if !cause.is_commander() || !self.players.get(player).is_some_and(is_toll) {
+            return 0.0;
+        }
+        let Some(i) = self.players[player].commander.and_then(|id| self.find(id)) else {
+            return 0.0;
+        };
+        if self.position[i].distance(at) < self.reclaim_reach(player) {
+            return 0.0;
+        }
+        self.earn_reclaimed(player, victim.wreck_metal() * DUE);
+        self.reclaiming.push((player as u8, at));
+        DUE
     }
 
     /// Start or end the siege mode.

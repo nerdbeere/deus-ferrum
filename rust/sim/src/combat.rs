@@ -12,6 +12,7 @@ use crate::mission::{self, Gift};
 use crate::paragon::Fallen;
 use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
+use crate::tech::{Boon, branch_of_cause};
 use crate::timing::Phase;
 use crate::toll::AGAINST_BUILDINGS;
 use crate::view::{Hit, Spot3};
@@ -37,6 +38,8 @@ const BUILDING_HEIGHT: f32 = 5.0;
 pub const COMMANDER_REGENERATION: f32 = 40.0;
 /// An attack that has begun still reaches a target that steps back this far, in meters.
 const WINDUP_LEEWAY: f32 = 2.5;
+/// A unit that was ready to shoot for so long has rested, see `Boon::Opening`.
+const RESTED_SECONDS: f32 = 2.0;
 /// A commander's shot flies at least this long, so that everybody sees it.
 const SHORTEST_FLIGHT: f32 = 0.1;
 /// Reload factor of units fired up by their commander.
@@ -72,7 +75,9 @@ pub(crate) struct Gun {
     /// Point to shell when there is no target.
     pub ground: Option<Vec2>,
     reload: f32,
-    windup: f32,
+    pub(crate) windup: f32,
+    /// It did not shoot for a while before this shot.
+    pub is_rested: bool,
     /// A unit goes for a commander until this tick, because it attacked another one.
     pub angry_until: u32,
     /// The target was set from outside, so nobody checked yet what is in between.
@@ -96,6 +101,7 @@ impl Gun {
             reload: (id % 16) as f32 * 0.05,
             ground: None,
             windup: 0.0,
+            is_rested: false,
             angry_until: 0,
             is_new: false,
             warmth: 0,
@@ -350,6 +356,8 @@ pub(crate) struct Combat {
     pub is_threat: Vec<bool>,
     projectiles: Vec<Projectile>,
     pub beams: Vec<Beam>,
+    /// Damage of `Boon::Spark` for the next tick.
+    pub sparks: Vec<(UnitId, f32, Cause)>,
     pub effects: Vec<Effect>,
     all: Vec<Target>,
     large: Vec<Target>,
@@ -367,6 +375,7 @@ impl Combat {
             is_threat: Vec::new(),
             projectiles: Vec::new(),
             beams: Vec::new(),
+            sparks: Vec::new(),
             effects: Vec::new(),
             all: Vec::new(),
             large: Vec::new(),
@@ -504,6 +513,7 @@ impl World {
         self.update_zones();
         self.run_structures();
         self.run_fountains();
+        self.run_wardens();
         self.apply_damage();
         self.combat.beams.retain_mut(|beam| {
             beam.age += 1;
@@ -578,6 +588,11 @@ impl World {
         let stats = self.bodies[i].kind.stats();
         let Some(weapon) = &stats.weapon else { return };
         if unit.build_left > 0.0 {
+            return;
+        }
+        // An attack that has started keeps its target.
+        let started = unit.gun.target.filter(|_| unit.gun.windup > 0.0);
+        if started.is_some_and(|id| self.can_target(i, weapon, id)) {
             return;
         }
         if self.bodies[i].kind == Kind::Bastion {
@@ -682,7 +697,9 @@ impl World {
         if kind.is_commander() {
             let hero = &self.players[owner].hero;
             let is_ready = hero.auto_attack || hero.is_engaged || hero.is_sieging;
-            if hero.recall > 0.0 || !is_ready {
+            // An attack that has started goes on, whatever the player wants next.
+            let has_started = self.units[i].gun.windup > 0.0;
+            if hero.recall > 0.0 || hero.lance_aim.is_some() || !is_ready && !has_started {
                 target = None;
             }
         }
@@ -717,11 +734,10 @@ impl World {
         let in_range = edge <= range + leeway && distance >= weapon.min_range && gun.in_sight;
         gun.in_range = in_range;
         if kind.is_commander() {
-            // Attacks need a stand. Walking away cancels them, except in the very last moment,
-            // and that costs nothing. After the shot, the commander can walk at once.
+            // Attacks need a stand. Once one has started, the commander stands until the shot
+            // leaves, see `desired_velocity`. Then it can walk at once. Only a dash cancels it.
             let (step, whole) = (DT * rate, kind.attack_windup() - 1e-3);
-            let is_leaving = gun.windup > 0.0 && gun.windup + step >= whole;
-            if (self.desired[i] != Vec2::ZERO || is_dashing) && !is_leaving {
+            if self.desired[i] != Vec2::ZERO || is_dashing {
                 gun.cancel_windup();
                 turn_gun(gun, self.heading[i], 100.0);
                 return;
@@ -778,6 +794,7 @@ impl World {
             gun.blocked = 0;
         }
         if !kind.is_commander() {
+            self.units[i].gun.is_rested = self.units[i].gun.reload < -RESTED_SECONDS;
             self.units[i].gun.reload = weapon.reload * (1.0 + 0.05 * self.combat.random());
         }
         self.shoot(i, weapon, muzzle, goal);
@@ -844,7 +861,7 @@ impl World {
         if body.kind.is_commander() {
             weapon.range * self.players[body.owner as usize].hero.siege_reach()
         } else {
-            weapon.range
+            weapon.range * (1.0 + self.boon(i, Boon::Range))
         }
     }
 
@@ -1015,6 +1032,7 @@ impl World {
             },
             is_bastion,
             is_burst: false,
+            branch: branch_of_cause(ARMY, self.bodies[i].kind),
         };
         // Clients know themselves when a commander attacks.
         if cause.part != ATTACK {
@@ -1032,7 +1050,7 @@ impl World {
         }
         let mut power = self.tier_bonus(i, crate::works::TIER_DAMAGE);
         if cause.part == ARMY && self.bodies[i].kind.is_mobile() {
-            power *= self.steel[team as usize];
+            power *= self.steel[team as usize] * self.blessed_power(i);
         }
         if cause.part == ARMY {
             let gifts = self.teams[team as usize].gifts;
@@ -1344,7 +1362,7 @@ impl World {
         // Abilities and bursts hit so many units that numbers for all of them would hide the
         // fight.
         let counts =
-            is_attack && !cause.is_burst || body.kind.is_commander() || body.kind == Kind::Colossus;
+            is_attack && !cause.is_burst || body.kind.is_commander() || body.kind.is_giant();
         let player = self.players.get(cause.player as usize);
         if !counts || cause.part > ATTACK || player.is_none_or(|p| p.team == body.team) {
             return;
@@ -1398,6 +1416,7 @@ impl World {
             let amount = amount
                 * self.team_factor(cause, victim)
                 * self.units[unit].status.damage_taken(self.tick)
+                * self.blessed_damage(unit, cause)
                 * self.decay(unit)
                 * self.friend_damage(unit);
             let owner = &mut self.players[self.bodies[unit].owner as usize];
@@ -1410,6 +1429,7 @@ impl World {
             };
             if was_alive {
                 self.note_hit(unit, amount, cause);
+                self.blessed_hit(unit, amount, cause);
             }
             let left = self.units[unit].health.max(0.0);
             self.record_damage(cause, unit, amount.min(left));
@@ -1449,9 +1469,17 @@ impl World {
             if body.kind == Kind::Core && self.winner.is_none() {
                 self.winner = Some(1 - body.team);
             }
-            self.leave_wreck(p, body.kind);
+            let rises = self.blessed_death(i, cause);
+            if !rises {
+                let due = self.take_due(cause, p, body.kind);
+                self.leave_wreck(p, body.kind, 1.0 - due);
+            }
             self.award(body.kind, body.owner, p);
-            if body.kind.wreck_metal() > 0.0 && body.kind.is_mobile() && !body.kind.is_commander() {
+            if !rises
+                && body.kind.wreck_metal() > 0.0
+                && body.kind.is_mobile()
+                && !body.kind.is_commander()
+            {
                 self.fallen.push(Fallen {
                     kind: body.kind,
                     owner: body.owner,
@@ -1462,6 +1490,7 @@ impl World {
             }
             self.remove(i);
         }
+        self.settle_blessings();
     }
 
     fn respawn_commanders(&mut self) {

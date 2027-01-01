@@ -63,6 +63,8 @@ pub(crate) struct Player {
     pub max_units: usize,
     pub strength: Strength,
     pub rule: TeamRule,
+    /// An experimental that comes with the next wave.
+    pub sent: Option<Kind>,
     /// Of bots.
     pub plan: Plan,
 }
@@ -84,6 +86,7 @@ impl Player {
             max_units: 1000,
             strength: Strength::default(),
             rule: TeamRule::NONE,
+            sent: None,
             plan: Plan::default(),
         }
     }
@@ -174,8 +177,9 @@ impl World {
         });
     }
 
-    pub(crate) fn leave_wreck(&mut self, at: Vec2, kind: Kind) {
-        let metal = kind.wreck_metal();
+    /// `part` of the metal is still there.
+    pub(crate) fn leave_wreck(&mut self, at: Vec2, kind: Kind, part: f32) {
+        let metal = kind.wreck_metal() * part;
         if metal <= 0.0 {
             return;
         }

@@ -40,6 +40,10 @@ pub enum Kind {
     BotWorks,
     TankWorks,
     AirWorks,
+    /// Experimental: a fast ram on wheels that breaks buildings.
+    Breaker,
+    /// Experimental: a walking shrine that protects and repairs the wave around it.
+    Warden,
 }
 
 /// How a shot gets to its target.
@@ -110,7 +114,7 @@ const WORKS: Stats = Stats {
     weapon: None,
 };
 
-static STATS: [Stats; 23] = [
+static STATS: [Stats; 25] = [
     Stats {
         radius: 1.4,
         height: 4.2,
@@ -534,6 +538,52 @@ static STATS: [Stats; 23] = [
     WORKS,
     WORKS,
     WORKS,
+    Stats {
+        radius: 1.7,
+        height: 3.0,
+        health: 5200.0,
+        speed: 7.0,
+        acceleration: 14.0,
+        turn_rate: 3.0,
+        vehicle: true,
+        mass: 50.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 9.0,
+            min_range: 0.0,
+            reload: 1.5,
+            damage: 300.0,
+            against_light: 1.0,
+            splash: 2.4,
+            flight: Flight::Bullet(60.0),
+            muzzle: 1.4,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.9,
+        height: 5.0,
+        health: 9500.0,
+        speed: 5.6,
+        acceleration: 12.0,
+        turn_rate: 2.4,
+        vehicle: false,
+        mass: 70.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 22.0,
+            min_range: 0.0,
+            reload: 1.1,
+            damage: 120.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 4.0,
+            spread: 0.0,
+        }),
+    },
 ];
 
 /// What a building costs.
@@ -544,7 +594,7 @@ pub struct Structure {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 23] = [
+    pub const ALL: [Kind; 25] = [
         Kind::Kiln,
         Kind::Bot,
         Kind::AntiArmor,
@@ -568,17 +618,24 @@ impl Kind {
         Kind::BotWorks,
         Kind::TankWorks,
         Kind::AirWorks,
+        Kind::Breaker,
+        Kind::Warden,
     ];
 
+    /// What a player can send with the next wave, for the early, the middle and the late part of
+    /// a match.
+    pub const EXPERIMENTALS: [Kind; 3] = [Kind::Breaker, Kind::Warden, Kind::Colossus];
+
     /// Seconds from the start of a commander's attack until the shot leaves. This is a part of
-    /// the time between two attacks: about a fifth, as in other MOBAs.
+    /// the time between two attacks. An attack that has started is never canceled by a move, so it
+    /// has to be short: a player must not notice that the commander still stands.
     pub fn attack_windup(self) -> f32 {
         match self {
-            Kind::Shrike => 0.27,
-            Kind::Barrow => 0.2,
-            Kind::Paragon | Kind::Brood => 0.17,
-            Kind::Toll => 0.3,
-            _ => 0.14,
+            Kind::Shrike => 0.17,
+            Kind::Barrow => 0.13,
+            Kind::Paragon | Kind::Brood => 0.12,
+            Kind::Toll => 0.2,
+            _ => 0.1,
         }
     }
 
@@ -622,6 +679,21 @@ impl Kind {
         self == Kind::Wasp
     }
 
+    /// There are only a few of them, and whoever hunts large prey hunts them.
+    pub fn is_giant(self) -> bool {
+        Self::EXPERIMENTALS.contains(&self)
+    }
+
+    /// Metal for which a player sends one with the next wave. `None` for everything else.
+    pub fn send_price(self) -> Option<f32> {
+        match self {
+            Kind::Breaker => Some(220.0),
+            Kind::Warden => Some(500.0),
+            Kind::Colossus => Some(1400.0),
+            _ => None,
+        }
+    }
+
     /// Marches in waves, instead of following someone.
     pub fn is_wave_unit(self) -> bool {
         self.is_mobile() && !self.is_commander() && self != Kind::Drone
@@ -629,7 +701,10 @@ impl Kind {
 
     /// Whether its weapon can be raised to aircraft.
     pub fn hits_air(self) -> bool {
-        !matches!(self, Kind::Tank | Kind::Artillery | Kind::Colossus)
+        !matches!(
+            self,
+            Kind::Tank | Kind::Artillery | Kind::Colossus | Kind::Breaker
+        )
     }
 
     /// `None` for everything that the player cannot build.
@@ -639,9 +714,9 @@ impl Kind {
             Kind::Turret => (100.0, 8.0),
             Kind::RepairPad => (120.0, 8.0),
             Kind::Factory => (200.0, 15.0),
-            Kind::BotWorks => (120.0, 10.0),
-            Kind::TankWorks => (150.0, 12.0),
-            Kind::AirWorks => (150.0, 12.0),
+            Kind::BotWorks => (150.0, 10.0),
+            Kind::TankWorks => (185.0, 12.0),
+            Kind::AirWorks => (185.0, 12.0),
             _ => return None,
         };
         Some(Structure { metal, seconds })
@@ -656,6 +731,8 @@ impl Kind {
             Kind::Artillery => (75.0, 7.0),
             Kind::Colossus => (2500.0, 120.0),
             Kind::Wasp => (30.0, 4.0),
+            Kind::Breaker => (300.0, 20.0),
+            Kind::Warden => (600.0, 40.0),
             _ => return None,
         };
         Some(Structure { metal, seconds })

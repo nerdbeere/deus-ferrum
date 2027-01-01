@@ -1,5 +1,5 @@
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
-use hb_net::{Playout, Room, Start, connect};
+use hb_net::{Pause, Playout, Room, Start, connect};
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Command, Company, DT, Gifts, Kind, Mission, MissionId, Mode, Skill};
 use std::sync::Arc;
@@ -41,6 +41,16 @@ impl Player {
         loop {
             if let ServerMessage::Start(start) = self.receiver.receive().unwrap() {
                 return start;
+            }
+        }
+    }
+
+    fn pause(&mut self) -> Option<Pause> {
+        loop {
+            match self.receiver.receive().unwrap() {
+                ServerMessage::Paused(pause) => return pause,
+                ServerMessage::Team(update) => self.known.apply(*update),
+                _ => {}
             }
         }
     }
@@ -345,4 +355,35 @@ fn a_match_for_a_film_goes_on_only_when_it_is_told_to() {
         seen.push(host.known.now.tick);
     }
     assert_eq!(seen, [2, 3], "time did not stand still");
+}
+
+#[test]
+fn everyone_can_stop_a_match_and_everyone_else_can_let_it_go_on() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut host = Player::join(&server, "Ada");
+    let mut guest = Player::join(&server, "Bo");
+    host.change(LobbyChange::StartNow);
+    host.start();
+    guest.start();
+    host.watch(|known, _| known.now.tick > 5);
+    guest.sender.send(&ClientMessage::Pause(true));
+    let pause = host.pause().expect("it stands still");
+    assert!(pause.by == 1 && pause.seconds.is_some_and(|left| left > 10.0));
+    let tick = host.known.now.tick;
+    std::thread::sleep(Duration::from_millis(400));
+    host.sender.send(&ClientMessage::Pause(false));
+    assert!(host.pause().is_none());
+    host.watch(|_, _| true);
+    assert!(host.known.now.tick <= tick + 1, "time went on");
+
+    // Each player can do that twice.
+    for _ in 0..2 {
+        host.sender.send(&ClientMessage::Pause(true));
+        assert!(host.pause().is_some());
+        guest.sender.send(&ClientMessage::Pause(false));
+        assert!(host.pause().is_none());
+    }
+    host.sender.send(&ClientMessage::Pause(true));
+    let now = host.known.now.tick;
+    host.watch(|known, _| known.now.tick > now + 15);
 }

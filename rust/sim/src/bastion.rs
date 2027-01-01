@@ -27,7 +27,8 @@ pub(crate) const FACTS: [Fact; 4] = [
 /// Whom it shoots first. Commanders come last among those that can walk.
 fn rank(kind: Kind) -> u8 {
     match kind {
-        Kind::Colossus | Kind::Tank | Kind::Artillery => 0,
+        _ if kind.is_giant() => 0,
+        Kind::Tank | Kind::Artillery => 0,
         _ if kind.is_commander() => 2,
         _ if kind.is_mobile() => 1,
         _ => 3,

@@ -26,7 +26,7 @@ pub struct Member {
 /// Front to back.
 fn rank(kind: Kind) -> u8 {
     match kind {
-        Kind::Colossus => 0,
+        Kind::Colossus | Kind::Breaker => 0,
         Kind::Tank => 1,
         Kind::Kiln | Kind::Barrow | Kind::Paragon | Kind::Tempest | Kind::Brood => 2,
         Kind::Shrike | Kind::Bot | Kind::Drone => 3,

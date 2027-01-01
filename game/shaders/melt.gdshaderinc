@@ -2,6 +2,9 @@
 // Needs land.gdshaderinc.
 
 uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
+/// How fast the glow fades with each meter from the shore. The relief in the lobby uses it, so
+/// that the sea is darker than the map.
+uniform float melt_fade = 0.0;
 
 /// `depth` is the distance from its edge. Returns what it glows with; `up` is its normal.
 vec3 melt_surface(vec2 p, float depth, out vec3 color, out vec3 up) {
@@ -29,6 +32,9 @@ vec3 melt_surface(vec2 p, float depth, out vec3 color, out vec3 up) {
 	glow = mix(glow, vec3(0.012, 0.003, 0.002), skin * 0.94) + vec3(0.17, 0.027, 0.004) * rim;
 
 	color = mix(vec3(0.030, 0.012, 0.010), vec3(0.020, 0.017, 0.020), skin);
+	float fade = exp(-max(depth - 1.0, 0.0) * melt_fade);
+	glow *= fade;
+	color *= fade;
 	// Swells, which the sun glides over.
 	vec2 slope = vec2(fast.b - fast.a, slow.b - slow.a) * (1.0 - skin * 0.6);
 	up = normalize(vec3(slope.x * 0.55, 1.0, slope.y * 0.55));

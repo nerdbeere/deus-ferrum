@@ -169,6 +169,7 @@ mod tests {
             part,
             is_bastion: false,
             is_burst: false,
+            branch: u8::MAX,
         }
     }
 
@@ -201,6 +202,7 @@ mod tests {
             part: crate::stats::ARMY,
             is_bastion: true,
             is_burst: false,
+            branch: u8::MAX,
         };
         let mut world = world();
         assert_eq!(slay(&mut world, bastion, 0).slayer, Slayer::Bastion);

@@ -388,6 +388,8 @@ pub struct PlayerView {
     pub recall: f32,
     /// Levels of the works for bots, tanks and aircraft.
     pub works: [u8; 3],
+    /// The experimental that comes with the next wave.
+    pub sent: Option<Kind>,
     /// What the commander attacks, and what it hit in this tick: the hardest hits first.
     pub target: Option<UnitId>,
     pub hits: Vec<Hit>,
@@ -433,6 +435,7 @@ impl PlayerView {
             recall: me.hero.recall,
             full_health: me.hero.kind.stats().health * me.progress.health(),
             works: world.works_levels(player),
+            sent: me.sent,
             target: world.attacked_by(player),
             hits: world.hits_of(player, MOST_HITS),
             factories: factories

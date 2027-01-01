@@ -101,7 +101,9 @@ fn the_lance_goes_through_everyone_but_not_through_cliffs() {
     let far = spawn(&mut w, Kind::RepairPad, 1, 58.0, 40.0);
     let beside = spawn(&mut w, Kind::RepairPad, 1, 50.0, 48.0);
     w.cast(c, Ability::Lance, vec2(60.0, 40.0));
-    run(&mut w, 0.6);
+    run(&mut w, 0.4);
+    assert!(w.health(near) == 1.0, "it aims first");
+    run(&mut w, 0.7);
     let is_hurt = |id| !w.ids().contains(&id) || w.health(id) < 1.0;
     assert!(is_hurt(near) && is_hurt(far) && !is_hurt(ally) && !is_hurt(beside));
 
@@ -109,7 +111,7 @@ fn the_lance_goes_through_everyone_but_not_through_cliffs() {
     let c = spawn(&mut w, Kind::Shrike, 0, 30.0, 40.0);
     let hidden = spawn(&mut w, Kind::RepairPad, 1, 46.0, 40.0);
     w.cast(c, Ability::Lance, vec2(60.0, 40.0));
-    run(&mut w, 0.6);
+    run(&mut w, 1.1);
     assert!(w.health(hidden) == 1.0);
 }
 

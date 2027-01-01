@@ -83,7 +83,7 @@ fn works(kind: Kind) -> Value {
         let crew = crew(kind, wave).iter();
         crew.map(|unit| format!("{unit:?}")).collect()
     };
-    let prices = (0..max_tier(kind)).map(|tier| upgrade_price(kind, tier, tier as usize));
+    let prices = (0..max_tier(kind)).map(|tier| upgrade_price(kind, tier, [tier, 0, 0]));
     json!({
         "crews": [names(0), names(1), names(2)],
         "prices": prices.collect::<Vec<_>>(),

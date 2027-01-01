@@ -41,8 +41,8 @@ pub const FLASHES: usize = SHOTS + 14;
 pub const BUFFERS: usize = SHOTS + 15;
 
 const NOWHERE: u32 = u32::MAX;
-/// `SIZE` and `STACKS` in works_mesh.gd: a stack for each level.
-const WORKS_SIZE: f32 = 1.25;
+/// `SIZE` and `STACKS` in works_mesh.gd: two stacks for each step.
+const WORKS_SIZE: f32 = 1.6;
 const WORKS_STACKS: [f32; 6] = [-0.37, 0.37, -1.11, 1.11, -1.85, 1.85];
 /// How long the gesture of an ability takes.
 /// The circle around the commander appears this far before it reaches a wreck.
@@ -379,6 +379,7 @@ fn stride(kind: Kind) -> f32 {
         Kind::Bot => 0.3,
         Kind::AntiArmor => 0.35,
         Kind::Colossus => 1.2,
+        Kind::Warden => 0.9,
         _ => 1.0,
     }
 }
@@ -393,6 +394,7 @@ fn icon_pixels(kind: Kind) -> f32 {
         Kind::Tank => 23.0,
         Kind::Artillery => 23.0,
         Kind::Colossus => 50.0,
+        Kind::Breaker | Kind::Warden => 40.0,
         Kind::RadarTower | Kind::Turret | Kind::RepairPad => 26.0,
         Kind::Factory => 34.0,
         Kind::Bastion => 38.0,
@@ -740,7 +742,7 @@ impl SnapshotMaker {
                 None => 0.0,
             };
             let recoil = hero.map_or(look.recoil, |hero| (1.0 - hero.since_attack * 4.0).max(0.0));
-            let is_rig = hero.is_some() || matches!(kind, Kind::Bastion | Kind::Colossus);
+            let is_rig = hero.is_some() || kind == Kind::Bastion || kind.is_giant();
             // Saints wind up before an attack: 1 to 5. From 6 on, the recoil.
             let action = match hero {
                 _ if !is_rig => (recoil * 15.0) as u32,
@@ -760,8 +762,8 @@ impl SnapshotMaker {
                 }
             }
             let grown = match unit.tier {
-                // Cold works lie low.
-                0 => 0.7,
+                // Works grow with each step, up to what `SIZE` in works_mesh.gd says.
+                tier if kind.is_works() => 0.54 + 0.115 * tier as f32,
                 1 if kind.structure().is_some() => 0.8,
                 2 => 0.87,
                 3 => 0.94,
@@ -770,7 +772,7 @@ impl SnapshotMaker {
             let shown = look.reveal * (0.25 + 0.75 * unit.built()) * grown;
             if kind.is_works() && unit.built() >= 1.0 {
                 let side = Vec2::new(-forward.y, forward.x);
-                for (i, z) in WORKS_STACKS.iter().take(unit.tier as usize).enumerate() {
+                for (i, z) in WORKS_STACKS.iter().take(unit.tier as usize * 2).enumerate() {
                     let at = (forward * -1.95 + side * *z) * shown * WORKS_SIZE;
                     let high = (4.9 - 0.4 * (i / 2) as f32) * shown * WORKS_SIZE;
                     let top = position + Vec3::new(at.x, high, at.y);
@@ -828,7 +830,8 @@ impl SnapshotMaker {
                 push(&mut buffers[RINGS], axes, position, color, back, 0.0);
             }
             let health = unit.health();
-            let important = is_hero || matches!(kind, Kind::Colossus | Kind::Bastion | Kind::Core);
+            let important =
+                is_hero || kind.is_giant() || matches!(kind, Kind::Bastion | Kind::Core);
             let is_hurt = health < 1.0 && (selected || stats.radius >= 1.0);
             if is_visible && (important || is_hurt) {
                 let above = match kind {
@@ -853,7 +856,8 @@ impl SnapshotMaker {
                     match kind {
                         _ if is_hero => 11.0,
                         Kind::Core => 11.0,
-                        Kind::Colossus | Kind::Bastion => 7.0,
+                        _ if kind.is_giant() => 7.0,
+                        Kind::Bastion => 7.0,
                         _ => 4.0,
                     },
                 ];
@@ -895,7 +899,7 @@ impl SnapshotMaker {
                 selected as u8 as f32,
             ];
             let out = match kind {
-                Kind::Colossus => big_icons,
+                _ if kind.is_giant() => big_icons,
                 _ if kind.is_commander() => big_icons,
                 _ if !kind.is_mobile() => big_icons,
                 _ => &mut buffers[ICONS],

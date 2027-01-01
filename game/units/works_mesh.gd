@@ -1,10 +1,15 @@
 class_name WorksMesh
 ## The three works that add units to the waves: small foundries, darker than the Core. One
-## sees from above what they cast. Every level adds a stack that smokes.
+## sees from above what they cast. Every step makes them larger and adds two stacks that smoke. The
+## second brings banners, the third a fire on each corner, and the last a crown of flames.
 
 ## Bigger than their footprint, as saints are.
-const SIZE := 1.25
-## Where the stack of each level stands, from side to side. `snapshot.rs` lets them smoke.
+const SIZE := 1.6
+## Share of the steps, for parts that only come later. See `Rig.on`.
+const SECOND := 0.31
+const THIRD := 0.63
+const LAST := 1.0
+## Where the stacks stand, two for each step, from side to side. `snapshot.rs` lets them smoke.
 const STACKS: Array[float] = [-0.37, 0.37, -1.11, 1.11, -1.85, 1.85]
 
 
@@ -20,8 +25,51 @@ static func build(kind: int) -> Rig:
 		GameSim.AIR_WORKS:
 			_air_foundry(rig, body)
 	for i in STACKS.size():
-		_stack(rig, body, Vector3(-1.95, 0, STACKS[i]), 4.6 - 0.4 * (i / 2), i / 5.0)
+		_stack(rig, body, Vector3(-1.95, 0, STACKS[i]), 4.6 - 0.4 * (i / 2), (i / 2) * SECOND)
+	_banners(rig, body)
+	_corner_fires(rig, body)
+	_crown(rig, body)
 	return rig
+
+
+## The colors of the team on tall poles.
+static func _banners(rig: Rig, body: int) -> void:
+	for side: float in [-1.0, 1.0]:
+		var foot := Vector3(2.05, 0.3, side * 2.05)
+		rig.on(body, Rig.BRASS, SECOND)
+		rig.beam(foot, foot + Vector3(0, 5.0, 0), Vector2(0.14, 0.14))
+		rig.beam(foot + Vector3(0, 5.0, 0), foot + Vector3(0, 5.7, 0), Vector2(0.34, 0.34), Vector2.ZERO)
+		rig.beam(foot + Vector3(0, 4.75, -0.52), foot + Vector3(0, 4.75, 0.52), Vector2(0.10, 0.10))
+		rig.on(body, Rig.TEAM, SECOND)
+		rig.box(LowPoly.at(foot + Vector3(0.08, 3.55, 0)), Vector3(0.07, 2.1, 0.85), Vector2(1, 1))
+
+
+## Braziers on the corners of the floor.
+static func _corner_fires(rig: Rig, body: int) -> void:
+	for x: float in [-2.6, 2.6]:
+		for z: float in [-1.0, 1.0]:
+			var at := Vector3(x, 0.0, z * (3.0 if x < 0.0 else 1.25))
+			rig.on(body, Rig.COLD, THIRD)
+			rig.prism(LowPoly.at(at), 6, 0.42, 0.30, 1.25)
+			rig.on(body, Rig.BRASS, THIRD)
+			rig.prism(LowPoly.at(at + Vector3(0, 1.2, 0)), 6, 0.34, 0.60, 0.32)
+			rig.on(body, Rig.FIRE, THIRD)
+			rig.prism(LowPoly.at(at + Vector3(0, 1.45, 0)), 6, 0.48, 0.05, 1.05)
+
+
+## A broken halo over the whole works, as the saints have it.
+static func _crown(rig: Rig, body: int) -> void:
+	var middle := Vector3(-0.2, 6.3, 0)
+	var ring := rig.bone(body, middle, { "axis": Vector3.UP, "spin": 0.35, "pump": 0.10, "rate": 1.1 })
+	for i in 14:
+		var angle := TAU * i / 16.0
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var next := Vector3(cos(angle + TAU / 16.0), 0, sin(angle + TAU / 16.0))
+		rig.on(ring, Rig.EMBER, LAST)
+		rig.beam(middle + out * 1.9, middle + next * 1.9, Vector2(0.22, 0.26))
+		if i % 2 == 0:
+			rig.on(ring, Rig.BRASS, LAST)
+			rig.beam(middle + out * 1.95, middle + out * 2.75 + Vector3(0, 0.35, 0), Vector2(0.26, 0.20), Vector2.ZERO)
 
 
 static func _floor(rig: Rig, body: int) -> void:

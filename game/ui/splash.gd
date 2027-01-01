@@ -173,7 +173,8 @@ func _process(_delta: float) -> void:
 	var time := Time.get_ticks_msec() * 0.001
 	_glow.self_modulate.a = 0.86 + 0.09 * sin(time * 7.3) + 0.05 * sin(time * 17.1)
 	# Use the time for what the menu needs anyway.
-	MatchOptions.prepare(_session)
+	for map in _session.map_names().size():
+		MapPictures.of(map)
 
 
 func _input(event: InputEvent) -> void:

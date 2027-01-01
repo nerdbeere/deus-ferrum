@@ -5,6 +5,7 @@
 use crate::bot::Habits;
 use crate::hero::{Ability, Aim, ZoneKind};
 use crate::kinds::Kind;
+use crate::shrike::LANCE_WINDUP;
 use crate::stats::{ATTACK, Cause};
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
@@ -388,7 +389,7 @@ impl World {
             Kind::Shrike => {
                 let patience = self.charge(scene.player);
                 if patience > 0.55 || foe_share < 0.25 {
-                    self.cast_at_best(scene, Ability::Lance, 1.0 / 80.0, 5.0);
+                    self.cast_at_best(scene, Ability::Lance, LANCE_WINDUP / 20.0 + 1.0 / 80.0, 5.0);
                 }
                 if let Some(foe) = scene.foe_within(Ability::Verdict.range())
                     && foe.share < 0.5

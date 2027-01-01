@@ -12,6 +12,7 @@ var land: Land
 
 var _fogged: Array[ShaderMaterial] = []
 var _ground: ShaderMaterial
+var _melt := ShaderMaterial.new()
 var _cores: Array[MultiMeshInstance3D] = []
 var _sleeper: Node3D
 
@@ -28,11 +29,10 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 	# Flat, so it only receives shadows.
 	_add_mesh(terrain, _ground).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var melt := ShaderMaterial.new()
-	melt.shader = preload("res://game/shaders/water.gdshader")
+	_melt.shader = preload("res://game/shaders/water.gdshader")
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(1500, 1300)
-	var node := _add_mesh(sea, melt)
+	var node := _add_mesh(sea, _melt)
 	# A little lower than where the ground shows it, which is all that anybody can reach.
 	node.position = Vector3(size.x * 0.5, sim.water_level() - 0.05, size.y * 0.5)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -62,9 +62,9 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 	_add_mesh(Relics.build(land, sim.water_level()), relics).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add_sparks(sim.water_level())
 
-	for material: ShaderMaterial in [_ground, melt]:
+	for material: ShaderMaterial in [_ground, _melt]:
 		material.set_shader_parameter("clouds", Land.clouds())
-	for material: ShaderMaterial in [_ground, melt, glass, plants]:
+	for material: ShaderMaterial in [_ground, _melt, glass, plants]:
 		land.share(material)
 	_fogged = [_ground, plants, glass]
 	for material: ShaderMaterial in _fogged:
@@ -115,6 +115,23 @@ func _add_sparks(level: float) -> void:
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+## For a picture of the whole map: a dark sea, and roads that one sees from far away. Buildings
+## are larger than in the match, because they are only a few pixels wide at their real size.
+func draw_as_relief(sim: GameSim) -> void:
+	for material: ShaderMaterial in [_ground, _melt]:
+		material.set_shader_parameter("melt_fade", 0.075)
+	_ground.set_shader_parameter("road_light", 2.0)
+	for core in _cores:
+		core.scale = Vector3.ONE * 1.5
+	land.lamps.update(sim)
+	update_cores(sim)
+	update_sleeper(sim)
+	if _sleeper:
+		_sleeper.scale = Vector3.ONE * 2.2
+		# It has not come yet.
+		_sleeper.position.y = sim.ground_height(Vector2(_sleeper.position.x, _sleeper.position.z))
 
 
 ## Whether the sun casts shadows at the moment. If not, the ground draws those of the rocks.

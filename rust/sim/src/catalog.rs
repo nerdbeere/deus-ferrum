@@ -3,7 +3,7 @@
 
 use crate::hero::Ability;
 use crate::kinds::Kind;
-use crate::{barrow, bastion, brood, hero, paragon, shrike, tempest, toll};
+use crate::{barrow, bastion, brood, giants, hero, paragon, shrike, tempest, toll};
 
 /// One number that a player may want to know.
 pub struct Fact {
@@ -57,6 +57,8 @@ pub fn commander_facts(kind: Kind) -> Option<&'static Facts> {
 pub fn unit_facts(kind: Kind) -> &'static [Fact] {
     match kind {
         Kind::Bastion => &bastion::FACTS,
+        Kind::Breaker => &giants::BREAKER_FACTS,
+        Kind::Warden => &giants::WARDEN_FACTS,
         Kind::RepairPad => &hero::REPAIR_FACTS,
         _ => &[],
     }

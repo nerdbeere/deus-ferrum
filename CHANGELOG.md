@@ -4,6 +4,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **The lobby shows the real map:** you see the ground, the rocks and the melt from above, as in the match. The Cores, bastions and lanes are easy to find. Your side is blue, and the enemy side is red.
+
 ## 0.14.0 (1 January 2027)
 
 ### New

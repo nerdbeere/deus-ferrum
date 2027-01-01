@@ -172,7 +172,7 @@ fn commanders_cannot_use_each_others_abilities() {
 
 #[test]
 fn bots_play_the_commander_of_their_seat() {
-    let seats = [(0, Kind::Barrow), (1, Kind::Kiln)];
+    let seats = [(0, Kind::Barrow), (1, Kind::Brood)];
     let seats = seats.map(|(team, commander)| Seat {
         team,
         commander,
@@ -195,6 +195,6 @@ fn bots_play_the_commander_of_their_seat() {
         }
     }
     assert_eq!(game.world.commander_kind(0), Kind::Barrow);
-    assert_eq!(game.world.commander_kind(1), Kind::Kiln);
+    assert_eq!(game.world.commander_kind(1), Kind::Brood);
     assert_eq!(used, [true; 4], "a bot should find a use for every ability");
 }

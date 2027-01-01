@@ -28,6 +28,8 @@ pub struct Cause {
     pub is_bastion: bool,
     /// Damage next to what an attack really hit.
     pub is_burst: bool,
+    /// For units of waves, the works that they come from, see `tech::branch`. Or `BREAKER`.
+    pub branch: u8,
 }
 
 impl Cause {
@@ -36,6 +38,7 @@ impl Cause {
         part: ARMY,
         is_bastion: false,
         is_burst: false,
+        branch: u8::MAX,
     };
 
     pub fn ability(player: u8, slot: u8) -> Self {
@@ -44,6 +47,7 @@ impl Cause {
             part: slot,
             is_bastion: false,
             is_burst: false,
+            branch: u8::MAX,
         }
     }
 
