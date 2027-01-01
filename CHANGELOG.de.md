@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.18.0 (1. Januar 2027)
+
 ### Neu
 
 - **Chat:** Drücke in einem Match die Eingabetaste, um an dein Team zu schreiben. Halte dabei Umschalt, um an alle Spieler zu schreiben. Während du schreibst, ändert Tab, wer es liest. Wenn kein anderer Mensch in deinem Team ist, schreibst du mit der Eingabetaste an alle Spieler.

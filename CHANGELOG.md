@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.18.0 (1 January 2027)
+
 ### New
 
 - **Chat:** press Enter in a match to write to your team. Press Shift and Enter to write to all players. While you write, Tab changes who can read it. In a match without other people in your team, Enter writes to all players.
