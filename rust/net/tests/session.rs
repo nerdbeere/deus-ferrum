@@ -145,8 +145,13 @@ fn two_players_meet_and_play() {
         let unit = known.unit(mine).unwrap();
         unit.position.get().distance(from) > 8.0
     });
-    // The first wave arrives everywhere.
-    host.watch(|known, _| known.units.iter().any(|unit| unit.kind == Kind::Bot));
+    // The first wave arrives everywhere. Who does not listen for so long loses the connection.
+    let has_wave =
+        |known: &Known, _: &PlayerView| known.units.iter().any(|unit| unit.kind == Kind::Bot);
+    std::thread::scope(|scope| {
+        scope.spawn(|| guest.watch(has_wave));
+        host.watch(has_wave);
+    });
 
     // When the guest leaves, the match goes on.
     guest.sender.close();
