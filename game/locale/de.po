@@ -171,8 +171,11 @@ msgstr "Kern %d   Bank %d / %d (%s)"
 msgid "Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches. Your team shares it."
 msgstr "Metall\nDu bekommst es die ganze Zeit, und aus Wracks im Umkreis von %d m um deinen\nKommandanten: Der Kreis am Boden zeigt, wie weit er reicht. Dein Team teilt es."
 
-msgid "Your part of every wave"
-msgstr "Dein Teil jeder Welle"
+msgid "Strengthens your next wave"
+msgstr "Verstärkt deine nächste Welle"
+
+msgid "It turns into more units with every wave, by itself: first those of\nyour specialization, then the strongest that your metal is enough for."
+msgstr "Mit jeder Welle wird es von selbst zu mehr Einheiten: zuerst zu denen deiner\nSpezialisierung, dann zu den stärksten, für die dein Metall reicht."
 
 msgid "Specializations"
 msgstr "Spezialisierungen"
@@ -1347,8 +1350,8 @@ msgstr "Schrottmulde (passiv)\nGesammelte Wracks füllen Barrows Mulde. Je volle
 msgid "Hook\nA claw on a chain. Pulls the first enemy it meets to Barrow,\nexcept giants and buildings."
 msgstr "Haken\nEine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft,\nzu Barrow. Giganten und Gebäude zieht sie nicht."
 
-msgid "Scrap Wall\nHeaps up a wall that nobody passes, and every shot hits it.\nIt costs eaten scrap: the more, the longer it stands."
-msgstr "Schrottwall\nTürmt einen Wall auf. Niemand kommt hindurch, und jeder Schuss trifft ihn.\nEr kostet gefressenen Schrott: Je mehr, desto länger steht er."
+msgid "Scrap Wall\nHeaps up a wall that stops enemies, and every shot hits it. Your team\nwalks through it. It costs eaten scrap: the more, the longer it stands."
+msgstr "Schrottwall\nTürmt einen Wall auf. Er hält Feinde auf, und jeder Schuss trifft ihn. Dein\nTeam geht hindurch. Er kostet gefressenen Schrott: Je mehr, desto länger steht er."
 
 msgid "Maw\nGrabs an enemy right next to Barrow and throws it far over its\nback, stunned. Not giants."
 msgstr "Schlund\nPackt einen Feind direkt neben Barrow, wirft ihn weit über den Rücken\nund betäubt ihn. Giganten packt er nicht."
@@ -2941,23 +2944,3 @@ msgstr "Ein Hüter mit jeder %d. Welle, kostenlos"
 msgid "A Colossus with one of %d waves, for nothing"
 msgstr "Ein Koloss mit jeder %d. Welle, kostenlos"
 
-msgid "Your metal, and what your squads cost with each wave\nEach part is one squad. Bright: paid. Pale: paid before the wave comes.\nRed: stays at home."
-msgstr "Dein Metall, und was deine Trupps mit jeder Welle kosten\nJeder Teil ist ein Trupp. Hell: bezahlt. Blass: bezahlt, bevor die Welle kommt.\nRot: bleibt daheim."
-
-msgid "Paid. %d metal left"
-msgstr "Bezahlt. %d Metall übrig"
-
-msgid "Paid in %d s"
-msgstr "Bezahlt in %d s"
-
-msgid "%d of %d squads stay at home"
-msgstr "%d von %d Trupps bleiben daheim"
-
-msgid "No squads to pay for"
-msgstr "Keine Trupps zu bezahlen"
-
-msgid "%s\n\n%d in a squad, %d metal per wave.\nClick: one squad more. Right-click: one less."
-msgstr "%s\n\n%d pro Trupp, %d Metall pro Welle.\nKlick: ein Trupp mehr. Rechtsklick: einer weniger."
-
-msgid "The first squad comes with every wave for nothing."
-msgstr "Der erste Trupp kommt kostenlos mit jeder Welle."

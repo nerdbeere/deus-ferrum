@@ -228,15 +228,15 @@ fn nothing_that_brood_does_holds_or_hurts_her_own_children() {
 }
 
 #[test]
-fn only_kiln_orders_an_army_at_the_ford() {
+fn only_the_metal_of_kiln_brings_squads_at_the_ford() {
     let mut game = mission(MissionId::Ford, &[]);
     game.apply(0, Command::Specialize(1));
-    let (kind, count) = (Kind::Tank, 1);
     for player in [0, 1] {
-        game.apply(player, Command::Order { kind, count });
+        game.world.set_metal(player, 155.0);
     }
     run(&mut game, 11.0);
-    assert_eq!(find(&game, 0, Kind::Tank).len(), 2);
-    assert_eq!(find(&game, 0, Kind::Crucible).len(), 1);
-    assert!(find(&game, 1, Kind::Tank).is_empty());
+    // One for nothing and one for metal, and then the metal is enough for wasps.
+    assert_eq!(find(&game, 0, Kind::Crucible).len(), 2);
+    assert_eq!(find(&game, 0, Kind::Wasp).len(), 3);
+    assert!(find(&game, 1, Kind::Wasp).is_empty());
 }

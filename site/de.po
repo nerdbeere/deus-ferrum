@@ -1342,8 +1342,8 @@ msgstr "Für Metall, mit jeder Welle"
 msgid "Every enemy that dies near a commander gives experience to the whole team. Each of the 12 levels makes you and your wave stronger. From minute 20 on the Cores burn out: whoever got further wins."
 msgstr "Jeder Feind, der nahe bei einem Kommandanten stirbt, gibt dem ganzen Team Erfahrung. Jede der 12 Stufen macht dich und deine Welle stärker. Ab Minute 20 brennen die Kerne aus. Dann gewinnt, wer weiter gekommen ist."
 
-msgid "Wrecks give metal to your whole team. Order squads for it: bots, tanks, aircraft or giants. They come with every wave, and so do the units that only your saint has."
-msgstr "Wracks geben deinem ganzen Team Metall. Bestelle dafür Trupps: Bots, Panzer, Flugzeuge oder Giganten. Sie kommen mit jeder Welle, ebenso die Einheiten, die nur dein Heiliger hat."
+msgid "Wrecks give metal to your whole team. With every wave, it turns into more units by itself: first those that only your saint has, then tanks, aircraft or giants."
+msgstr "Wracks geben deinem ganzen Team Metall. Mit jeder Welle wird es von selbst zu mehr Einheiten: zuerst zu denen, die nur dein Heiliger hat, dann zu Panzern, Flugzeugen oder Giganten."
 
 msgid "Q, W and E are there from the start, and get better at levels {levels}. Numbers with several values are for rank 1, 2 and so on. Abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores."
 msgstr "Q, W und E hast du von Anfang an. Auf den Stufen {levels} werden sie besser. Mehrere Werte gelten für Rang 1, 2 und so weiter. Nur Kommandanten erleiden den vollen Schaden von Fähigkeiten. Alle anderen erleiden {percent}%, Bastionen und Kerne nichts."
@@ -1384,8 +1384,8 @@ msgstr "Metall für einen Trupp, mit jeder Welle"
 msgid "Squads for nothing, with each wave"
 msgstr "Kostenlose Trupps, mit jeder Welle"
 
-msgid "You can order it from level"
-msgstr "Bestellbar ab Stufe"
+msgid "Comes from level"
+msgstr "Kommt ab Stufe"
 
 msgid "Stuns for"
 msgstr "Betäubt für"

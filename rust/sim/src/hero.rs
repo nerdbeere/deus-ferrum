@@ -37,7 +37,7 @@ pub enum Ability {
     Eruption,
     /// Barrow's Q: a claw on a chain that pulls the first enemy it meets.
     Hook,
-    /// W: a wall out of the eaten scrap that nobody passes.
+    /// W: a wall out of the eaten scrap that no enemy passes.
     ScrapWall,
     /// E: grabs an enemy close by and throws it over its back.
     Maw,

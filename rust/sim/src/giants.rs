@@ -1,4 +1,4 @@
-//! Experimentals: giants that a player can add to its army, as many as it can pay. Each helps
+//! Experimentals: giants that come with the waves of a player who has enough metal. Each helps
 //! in another part of a match: the Breaker early, the Warden in the middle, the Colossus late.
 
 use crate::catalog::Fact;

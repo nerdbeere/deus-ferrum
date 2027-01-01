@@ -655,7 +655,7 @@ class Pages:
             if squad["is_own"]:
                 pairs.append((t("Squads for nothing, with each wave"), number(1)))
             elif squad["level"] > 1:
-                pairs.append((t("You can order it from level"), number(squad["level"])))
+                pairs.append((t("Comes from level"), number(squad["level"])))
         if unit["metal"]:
             pairs.append((t("Worth in metal"), number(unit["metal"])))
             pairs.append((t("Metal in its wreck"), number(unit["wreck"])))

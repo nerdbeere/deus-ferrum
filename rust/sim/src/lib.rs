@@ -43,7 +43,7 @@ mod vision;
 mod works;
 mod world;
 
-pub use army::{Army, MOST_SQUADS, SQUADS, Squad};
+pub use army::{SQUADS, Squad};
 pub use bastion::{Lock, MAX_WARMTH};
 pub use battle::Battle;
 pub use bot::Skill;

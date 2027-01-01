@@ -1,7 +1,6 @@
 //! What one team knows about a tick, small enough to send over a network. This is where
 //! the fog of war is applied: whatever a team must not know never leaves this file.
 
-use crate::army::Army;
 use crate::combat::{EffectKind, Look};
 use crate::fountain::RECALL_SECONDS;
 use crate::game::Match;
@@ -329,8 +328,6 @@ pub struct LockView {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct StatsView {
     pub level: u8,
-    /// Metal that its army costs with each wave.
-    pub army: u16,
     pub reclaimed: f32,
     pub tally: Tally,
 }
@@ -408,8 +405,6 @@ pub struct PlayerView {
     pub reach: f32,
     /// Seconds until the commander is home, or 0.
     pub recall: f32,
-    /// What comes with every wave, in the order of `SQUADS`.
-    pub army: Army,
     /// 0 for none yet, then 1 to 3.
     pub specialization: u8,
     /// Seconds until a new one works.
@@ -462,7 +457,6 @@ impl PlayerView {
             progress: me.progress,
             recall: me.hero.recall,
             full_health: me.hero.kind.stats().health * me.progress.health(),
-            army: me.army.clone(),
             specialization: me.path.specialization,
             relight: world.relight_seconds(player),
             choices: me.path.choices,
@@ -667,7 +661,6 @@ impl Observer {
         if self.round % STATS_INTERVAL == 1 || game.winner().is_some() {
             let stats = (0..game.setup().seats.len()).map(|player| StatsView {
                 level: world.progress(player).level,
-                army: world.players[player].army.cost() as u16,
                 reclaimed: world.players[player].reclaimed,
                 tally: *world.tally(player),
             });

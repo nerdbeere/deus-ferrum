@@ -3,8 +3,8 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::PlayerView;
 use hb_sim::{
-    ARMY, Ability, Command, DT, Kind, MOST_SQUADS, MapId, Match, Mode, Rules, SQUADS, Seat, Setup,
-    Skill, UnitId, WORKS, World,
+    ARMY, Ability, Command, DT, Kind, MapId, Match, Mode, Rules, Seat, Setup, Skill, UnitId, WORKS,
+    World,
 };
 
 fn game(mode: Mode, is_bot: bool) -> Match {
@@ -519,48 +519,50 @@ fn next_wave(game: &mut Match, kind: Kind, team: u8) -> usize {
 }
 
 #[test]
-fn every_wave_costs_its_army_and_comes_without_what_nobody_can_pay() {
-    let mut game = game(Mode::Lanes, false);
-    let order = |game: &mut Match, kind, count| game.apply(0, Command::Order { kind, count });
-    order(&mut game, Kind::Bot, 0);
-    order(&mut game, Kind::Tank, 2);
-    order(&mut game, Kind::Wasp, 1);
-    // Two squads of tanks and one of wasps.
-    assert_eq!(PlayerView::new(&game.world, 0).army.cost(), 215.0);
-    game.world.set_metal(0, 1000.0);
-    let waited = game.next_wave().unwrap() + 0.1;
-    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 4);
-    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 3);
-    assert!(units(&game.world, Kind::Tank, 1).is_empty());
-    let metal = game.world.metal(0);
-    assert!((metal - 785.0 - 2.0 * waited).abs() < 1.0, "{metal}");
-    // The same again, but the metal is only enough for one squad of tanks.
-    game.world.set_metal(0, 40.0);
-    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 2);
-    assert!(game.world.metal(0) < 20.0);
-    game.world.set_metal(0, 0.0);
-    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 0);
-    assert!(next_wave(&mut game, Kind::Bot, 0) > 0, "the basic wave");
+fn the_first_wave_leaves_time_to_look_around() {
+    let mut game = teams(1);
+    assert_eq!(game.next_wave(), Some(30.0));
+    run(&mut game, 29.0);
+    assert!(units(&game.world, Kind::Bot, 0).is_empty());
+    run(&mut game, 1.1);
+    assert!(!units(&game.world, Kind::Bot, 0).is_empty());
+    assert!((game.next_wave().unwrap() - 19.9).abs() < 0.1);
 }
 
 #[test]
-fn stronger_squads_need_a_level_and_own_ones_a_specialization() {
-    for (level, is_ready) in [(1, false), (8, true)] {
+fn metal_turns_into_squads_by_itself() {
+    let mut game = game(Mode::Lanes, false);
+    let metal = |game: &mut Match, metal| {
+        let left = game.next_wave().unwrap();
+        run(game, left - 0.1);
+        game.world.set_metal(0, metal);
+    };
+    // The strongest first: wasps, tanks, artillery.
+    metal(&mut game, 211.0);
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 2);
+    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 3);
+    assert_eq!(units(&game.world, Kind::Artillery, 0).len(), 1);
+    assert!(game.world.metal(0) < 2.0);
+    // What is not enough for anything stays.
+    metal(&mut game, 20.0);
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 0);
+    assert!(game.world.metal(0) >= 20.0);
+}
+
+#[test]
+fn giants_need_a_level_and_enough_metal() {
+    for (level, metal, count) in [(2, 400.0, 0), (3, 200.0, 0), (3, 300.0, 1)] {
         let mut game = teams(level);
-        for squad in SQUADS {
-            let (kind, count) = (squad.kind, 200);
-            game.apply(0, Command::Order { kind, count });
-        }
-        let army = PlayerView::new(&game.world, 0).army;
-        for (squad, count) in SQUADS.iter().zip(army.0) {
-            let can = !squad.is_own && (is_ready || squad.level == 1);
-            assert_eq!(count, if can { MOST_SQUADS } else { 0 }, "{:?}", squad.kind);
-        }
+        let left = game.next_wave().unwrap();
+        run(&mut game, left - 0.1);
+        game.world.set_metal(0, metal);
+        let breakers = next_wave(&mut game, Kind::Breaker, 0);
+        assert_eq!(breakers, count, "level {level}, {metal} metal");
     }
 }
 
 #[test]
-fn bots_specialize_order_armies_and_gain_levels() {
+fn bots_specialize_use_their_metal_and_gain_levels() {
     let mut game = game(Mode::Lanes, true);
     run(&mut game, 60.0 * 8.0);
     for player in 0..2 {

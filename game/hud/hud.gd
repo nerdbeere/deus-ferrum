@@ -9,10 +9,9 @@ signal build_menu_clicked
 signal recall_clicked
 signal upgrade_clicked
 signal pause_clicked
-## The player picks a specialization, takes a choice of its tree, or orders squads.
+## The player picks a specialization, or takes a choice of its tree.
 signal specialization_picked(specialization: int)
 signal choice_taken(fork: int, option: int)
-signal squads_ordered(kind: int, count: int)
 ## A unit to queue (or to take back, with a negative count), or a building to place.
 signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
@@ -128,7 +127,6 @@ var _selected := -1
 var _factories_label: Label
 var _repeat: Button
 var _income: Label
-var _army_panel: ArmyPanel
 var _clock: Label
 var _wave: Label
 var _wave_left := -1
@@ -413,8 +411,6 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	if sim.next_wave() >= 0.0:
 		_update_wave(ceili(sim.next_wave()))
-	if _army_panel:
-		_army_panel.update(sim)
 	if _bank:
 		_update_bank(sim)
 	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())
@@ -876,10 +872,11 @@ func _add_command_panel(sim: GameSim) -> void:
 	column.add_theme_constant_override("separation", 8)
 	_command_plate.add_child(column)
 
-	# Metal is shown where it is spent.
 	var purse := HBoxContainer.new()
 	purse.add_theme_constant_override("separation", 8)
 	purse.tooltip_text = tr("Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches. Your team shares it.") % roundi(sim.own_reclaim_radius())
+	if _has_works:
+		purse.tooltip_text += "\n" + tr("It turns into more units with every wave, by itself: first those of\nyour specialization, then the strongest that your metal is enough for.")
 	column.add_child(purse)
 	var ingot := Control.new()
 	ingot.custom_minimum_size = Vector2(36, 28)
@@ -899,17 +896,11 @@ func _add_command_panel(sim: GameSim) -> void:
 	_income.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	purse.add_child(_income)
 	# In a defense, nothing stands between the metal and the commands.
-	if sim.mission_waves() == 0:
+	if sim.mission_waves() == 0 and not _has_works:
 		column.add_child(_divider())
 	if _has_works:
-		var line := HBoxContainer.new()
-		column.add_child(line)
-		var heading := Style.heading("Your part of every wave")
-		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(heading)
-		_army_panel = ArmyPanel.new()
-		_army_panel.ordered.connect(squads_ordered.emit)
-		column.add_child(_army_panel)
+		column.add_child(Style.label("Strengthens your next wave", 15, Style.DIM))
+		column.add_child(_divider())
 		var tree := Style.button("Specializations", toggle_tree)
 		tree.focus_mode = Control.FOCUS_NONE
 		column.add_child(tree)

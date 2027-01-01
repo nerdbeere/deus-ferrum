@@ -124,7 +124,7 @@ impl World {
         }
     }
 
-    /// Pieces of scrap side by side. They stop everyone, and every shot hits them.
+    /// Pieces of scrap side by side. They stop enemies, and every shot hits them.
     pub(crate) fn heap_wall(&mut self, player: usize, at: Vec2, direction: Vec2) {
         let hero = &mut self.players[player].hero;
         let scrap = hero.load.min(WALL_LOAD);

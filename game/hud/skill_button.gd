@@ -80,8 +80,6 @@ var needed_level := 0:
 		if value != needed_level:
 			queue_redraw()
 		needed_level = value
-## Metal, shown in the corner; 0 for nothing.
-var price := 0
 ## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
 var picture := 0:
 	set(value):
@@ -223,9 +221,6 @@ func _draw() -> void:
 	if note != "":
 		draw_string_outline(font, Vector2(0, 16), note, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14, 5, Color.BLACK)
 		draw_string(font, Vector2(0, 16), note, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14, INK)
-	if price > 0 and not is_locked:
-		draw_string_outline(font, Vector2(5, size.y - 5), str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
-		draw_string(font, Vector2(5, size.y - 5), str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.BONE)
 	if seconds_left > 0.05:
 		var text := "%.1f" % seconds_left if seconds_left < 1.0 else str(ceili(seconds_left))
 		draw_string_outline(font, Vector2(0, size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, 6, Color.BLACK)
@@ -282,7 +277,7 @@ static func _outline(area: Rect2) -> PackedVector2Array:
 	]
 
 
-## A bar of metal: the sign for its price everywhere.
+## A bar of metal: its sign everywhere.
 static func draw_ingot(on: CanvasItem, middle: Vector2, scale_: float, color: Color) -> void:
 	var shape := func(points: Array[Vector2], tone: Color) -> void:
 		var placed := PackedVector2Array()

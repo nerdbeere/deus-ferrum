@@ -140,6 +140,33 @@ fn the_scrap_wall_stops_everyone_and_falls_apart() {
 }
 
 #[test]
+fn the_scrap_wall_lets_its_own_team_pass() {
+    for kind in [Kind::Barrow, Kind::Kiln, Kind::Bot, Kind::Colossus] {
+        let arrives = |has_wall: bool| {
+            let mut w = open_field();
+            let c = spawn(&mut w, Kind::Barrow, 0, 30.0, 40.0);
+            let id = if kind == Kind::Barrow {
+                c
+            } else {
+                spawn(&mut w, kind, 0, 25.0, 40.0)
+            };
+            if has_wall {
+                w.cast(c, Ability::ScrapWall, vec2(38.0, 40.0));
+            }
+            w.order_move(&[id], vec2(50.0, 40.0), false);
+            let mut waited = 0.0;
+            while w.is_moving(id) && waited < 30.0 {
+                run(&mut w, 0.1);
+                waited += 0.1;
+            }
+            waited
+        };
+        let (free, walled) = (arrives(false), arrives(true));
+        assert!(walled < free + 0.3, "{kind:?}: {free} s, {walled} s");
+    }
+}
+
+#[test]
 fn the_maw_throws_an_enemy_over_its_back_but_no_giants() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Barrow, 0, 40.0, 40.0);

@@ -34,7 +34,7 @@ Playtests decided for Lanes. Factories can no longer be chosen, and may return.
 | Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while until a lane is lost |
 | Core | Can always be attacked | Cannot be hurt while one of its two bastions stands |
 | Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | All of it to the team, in equal parts |
-| The player | Commands an army and a commander | Commands only the commander, orders squads for the waves, and picks a specialization. Nothing gets built by hand |
+| The player | Commands an army and a commander | Commands only the commander, and picks a specialization for the waves. Nothing gets built by hand |
 
 The rest of this document describes the Factories mode, unless it says otherwise.
 
@@ -42,7 +42,8 @@ The rest of this document describes the Factories mode, unless it says otherwise
 
 - **Map:** only Ironway can be chosen for now. The campaign keeps the others.
 - **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Nobody learns an ability by hand: Q, W and E are there from the start, R comes at level 6, and the ranks follow the level.
-- **Army:** a basic wave comes for nothing. On top of it, each player orders squads of bots, anti-armor, tanks, artillery, wasps or giants. The order stays until the player changes it, and the player pays for it again with each wave. A squad that the player cannot pay for stays at home. A bar shows the metal against the cost of the next wave, with one part for each squad.
+- **Waves:** a basic wave comes for nothing. The metal of each player turns into more units by itself, so wrecks and kills make the next wave stronger. Players ordered and paid for each squad in versions 0.17.0 and 0.17.1. That was too complicated: the specialization is the only decision about the waves.
+- **A quiet start:** the first wave comes after 30 s. Players use this time to look around, to walk to the lane and to pick a specialization.
 - **Specializations:** see [below](#specializations). They replace the upgrades of the works.
 - **Works:** scenery in the base that grows with the level of the team. Players can do nothing with them, and nobody can hurt them.
 - **Metal:** the metal of wrecks goes to everyone in the team in equal parts, whoever collects it. There is no team bank.
@@ -102,7 +103,7 @@ A six-legged scrapper with a claw, a crane and an open hopper on its back. It li
 |---|---|---|
 | Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It spills its load when it dies |
 | Q | Hook | Skillshot along a line. Pulls the first enemy it meets to Barrow, except giants and buildings |
-| W | Scrap Wall | Heaps up a wall that nobody passes, and every shot hits it. Costs eaten scrap: the more, the longer it stands |
+| W | Scrap Wall | Heaps up a wall that no enemy passes, and every shot hits it. The own team walks through it. Costs eaten scrap: the more, the longer it stands |
 | E | Maw | Grabs an enemy close by and throws it far over its back, stunned. Not giants |
 | R | Avalanche | Hurls the whole load at an area and throws everyone out of it. The damage depends on how full the hopper was |
 
@@ -189,7 +190,7 @@ Every commander needs:
 
 Each saint has three. A player picks one of them in the match. It changes the waves, never the commander.
 
-- It brings a unit that no other saint has. One squad of it comes with every wave for nothing, and the player can order more.
+- It brings a unit that no other saint has. One squad of it comes with every wave for nothing, and more of them for metal.
 - It has a tree with four forks, at levels 2, 4, 7 and 10. At each fork the player takes one of two choices. Some change only the own unit, others all waves of the team.
 - The first pick is free. A change costs all choices. For 60 s, no own units come and the player cannot choose. Then the player chooses again, up to the level of the team.
 

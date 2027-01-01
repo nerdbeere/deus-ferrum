@@ -138,7 +138,7 @@ const EXTRA: f32 = 0.5;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Specialization {
-    /// Comes with every wave, and the player can order more of it.
+    /// Comes with every wave, and more of it for metal.
     pub unit: Kind,
     pub forks: [[Choice; 2]; FORKS.len()],
 }
@@ -454,7 +454,6 @@ impl World {
         if !is_possible || self.relight_seconds(player) > 0.0 {
             return;
         }
-        self.drop_own_squads(player);
         let wait = if before == 0 {
             0
         } else {

@@ -107,7 +107,7 @@ fn trees(saint: Kind) -> Value {
     list.collect()
 }
 
-/// What players can order for their waves.
+/// What metal and specializations bring into the waves.
 fn army() -> Value {
     let list = SQUADS.iter().map(|squad| {
         json!({

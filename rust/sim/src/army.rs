@@ -1,18 +1,16 @@
-//! The army of each player in Lanes matches: squads that come with every wave, for metal. A
-//! basic wave comes as well, for nothing, and grows with the time.
+//! What comes with a wave on top of the basic one in Lanes matches. Nobody orders it: the metal
+//! of each player turns into squads by itself.
 
 use crate::kinds::Kind;
 use crate::world::World;
-use serde::{Deserialize, Serialize};
 
-/// What a player can order, always in the same size.
+/// Units that come together, always in the same number.
 #[derive(Clone, Copy, Debug)]
 pub struct Squad {
     pub kind: Kind,
     pub count: u8,
-    /// For each wave.
     pub metal: f32,
-    /// Level of the team from which on it can be ordered.
+    /// Level of the team from which on it can come.
     pub level: u8,
     /// Only with the specialization that has this unit. One squad then comes for nothing, and
     /// these are the ones on top.
@@ -71,66 +69,38 @@ pub const SQUADS: [Squad; 29] = [
     own(Kind::Leech, 2, 65.0),
 ];
 
-/// Of one kind in each wave.
-pub const MOST_SQUADS: u8 = 9;
-
-/// How many squads of each kind, in the order of `SQUADS`.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
-pub struct Army(pub Vec<u8>);
-
-impl Default for Army {
-    fn default() -> Self {
-        let mut counts = vec![0; SQUADS.len()];
-        counts[0] = 1;
-        Self(counts)
-    }
-}
-
-impl Army {
-    pub fn cost(&self) -> f32 {
-        let each = self.0.iter().zip(&SQUADS);
-        each.map(|(&count, squad)| count as f32 * squad.metal).sum()
-    }
-}
+/// Squads of one kind that metal can bring in each wave.
+const MOST_SQUADS: u8 = 3;
+/// A giant comes only if it needs at most this part of the metal.
+const GIANT_SHARE: f32 = 0.6;
 
 impl World {
-    /// Whether a player can order this squad now.
-    pub fn can_order(&self, player: usize, squad: &Squad) -> bool {
+    /// Whether metal of this player can bring this squad now.
+    fn can_raise(&self, player: usize, squad: &Squad) -> bool {
         self.players[player].progress.level >= squad.level
             && (!squad.is_own
                 || self.has_unlocked(player, squad.kind) && self.relight_seconds(player) <= 0.0)
     }
 
-    /// Set how many squads of a kind come with each wave.
-    pub fn order_squads(&mut self, player: usize, kind: Kind, count: u8) {
-        let Some(k) = SQUADS.iter().position(|squad| squad.kind == kind) else {
-            return;
-        };
-        if self.can_order(player, &SQUADS[k]) {
-            self.players[player].army.0[k] = count.min(MOST_SQUADS);
-        }
-    }
-
-    /// The squads of a specialization go with it.
-    pub(crate) fn drop_own_squads(&mut self, player: usize) {
-        let army = &mut self.players[player].army;
-        for (count, squad) in army.0.iter_mut().zip(&SQUADS) {
-            if squad.is_own {
-                *count = 0;
-            }
-        }
-    }
-
-    /// Pay for the army of a player, as far as the metal reaches. One squad of each kind comes
-    /// before the second one of any.
-    pub(crate) fn raise_army(&mut self, player: usize) -> Vec<Kind> {
-        let counts = self.players[player].army.0.clone();
+    /// Turn metal of a player into squads, at most `share` of it. The units of its
+    /// specialization come first, then the strongest. One squad of each kind comes before the
+    /// second one of any.
+    pub(crate) fn raise_army(&mut self, player: usize, share: f32) -> Vec<Kind> {
+        let squads = SQUADS.iter().filter(|squad| self.can_raise(player, squad));
+        let mut squads: Vec<&Squad> = squads.collect();
+        squads.sort_by(|a, b| {
+            let own = b.is_own.cmp(&a.is_own);
+            own.then(b.metal.total_cmp(&a.metal))
+        });
+        let mut metal = self.players[player].metal * share;
         let mut kinds = Vec::new();
-        for round in 0..MOST_SQUADS {
-            for (squad, &count) in SQUADS.iter().zip(&counts) {
-                let me = &mut self.players[player];
-                if round < count && me.metal >= squad.metal {
-                    me.metal -= squad.metal;
+        for _ in 0..MOST_SQUADS {
+            for squad in &squads {
+                let is_giant = squad.kind.is_giant();
+                let most = metal * if is_giant { GIANT_SHARE } else { 1.0 };
+                if squad.metal <= most {
+                    metal -= squad.metal;
+                    self.players[player].metal -= squad.metal;
                     kinds.extend(std::iter::repeat_n(squad.kind, squad.count as usize));
                 }
             }

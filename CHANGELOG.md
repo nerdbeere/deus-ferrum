@@ -12,6 +12,12 @@ What changes for players. Each release on GitHub shows its part of this file, an
 ### Changed
 
 - **Titles and menus have a new font:** it is the font of the new logo, and it is easier to read. The iron of the logo is also smoother now, like the map.
+- **You do not order units any more:** the panel with squads and prices is gone. Your metal turns into more units with every wave, by itself. First come the units of your specialization, then the strongest that your metal is enough for.
+- **More time at the start:** the first wave comes after 30 seconds, not after 10. Use the time to walk to the lane and to choose a specialization.
+
+### Fixed
+
+- **Barrow does not get stuck any more:** it ran into its own Scrap Wall. Barrow and its team now walk through the wall. It still stops all enemies.
 
 ## 0.17.1 (1 January 2027)
 

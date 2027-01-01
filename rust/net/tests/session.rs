@@ -68,7 +68,7 @@ impl Player {
         }
     }
 
-    /// Follow the match until something is true.
+    /// Follow the match until something is true. The first wave takes half a minute.
     fn watch(&mut self, until: impl Fn(&Known, &PlayerView) -> bool) {
         let start = Instant::now();
         loop {
@@ -83,7 +83,7 @@ impl Player {
                 _ => {}
             }
             assert!(
-                start.elapsed() < Duration::from_secs(20),
+                start.elapsed() < Duration::from_secs(40),
                 "it never happened"
             );
         }
@@ -437,7 +437,9 @@ fn nobody_can_flood_the_chat() {
 fn everyone_can_stop_a_match_and_everyone_else_can_let_it_go_on() {
     let server = Server::start(false, Mode::Lanes).unwrap();
     let mut host = Player::join(&server, "Ada");
+    host.lobby(|lobby| lobby.slots.len() == 1);
     let mut guest = Player::join(&server, "Bo");
+    host.lobby(|lobby| lobby.slots.len() == 2);
     host.change(LobbyChange::StartNow);
     host.start();
     guest.start();

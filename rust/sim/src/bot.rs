@@ -1,6 +1,5 @@
 //! A simple computer player. It only knows what its team sees.
 
-use crate::army::SQUADS;
 use crate::game::{Mode, march};
 use crate::hero::BASE_RADIUS;
 use crate::kinds::Kind;
@@ -47,7 +46,7 @@ pub(crate) struct Habits {
     pub moves: bool,
     /// Goes home below this health.
     pub caution: f32,
-    /// Part of its metal that it spends with each wave.
+    /// Part of its metal that goes into each wave.
     pub spending: f32,
 }
 
@@ -224,7 +223,7 @@ impl Bot {
         closest == Some(id) && way(id) < 130.0
     }
 
-    /// Choose in the tree, and order an army for the next wave.
+    /// Choose in the tree.
     fn improve(&mut self, world: &mut World) {
         let player = self.player;
         if world.specialization(player).is_none() {
@@ -234,33 +233,6 @@ impl Bot {
         while let Some(fork) = world.open_fork(player) {
             let option = (world.combat.random() > 0.0) as u8;
             world.choose(player, fork, option);
-        }
-        let spending = world.players[player].hero.skill.habits().spending;
-        let mut metal = world.metal(player) * spending;
-        // The strongest it can have first, and never more than half of the metal for one.
-        let mut counts = [0u8; SQUADS.len()];
-        let mut wanted: Vec<usize> = (0..SQUADS.len())
-            .filter(|&k| world.can_order(player, &SQUADS[k]))
-            .collect();
-        // Own units first, then the rest by price.
-        wanted.sort_by(|&a, &b| {
-            let rank = |k: usize| (SQUADS[k].is_own, SQUADS[k].metal);
-            let (a, b) = (rank(a), rank(b));
-            b.0.cmp(&a.0).then(b.1.total_cmp(&a.1))
-        });
-        for most in 1..=3 {
-            for &k in &wanted {
-                let squad = &SQUADS[k];
-                let is_giant = squad.kind.is_giant();
-                let share = if is_giant { 0.6 } else { 1.0 };
-                if counts[k] < most && squad.metal <= metal * share {
-                    counts[k] += 1;
-                    metal -= squad.metal;
-                }
-            }
-        }
-        for (squad, count) in SQUADS.iter().zip(counts) {
-            world.order_squads(player, squad.kind, count);
         }
     }
 

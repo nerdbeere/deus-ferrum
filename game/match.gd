@@ -119,7 +119,6 @@ func _ready() -> void:
 	_hud.pause_clicked.connect(_toggle_pause)
 	_hud.specialization_picked.connect(_specialize)
 	_hud.choice_taken.connect(_choose)
-	_hud.squads_ordered.connect(_order_squads)
 	_hud.stop_clicked.connect(func() -> void: sim.order_stop(selection))
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
@@ -460,11 +459,6 @@ func _specialize(specialization: int) -> void:
 func _choose(fork: int, option: int) -> void:
 	sim.choose(fork, option)
 	Sounds.play("ready")
-
-
-func _order_squads(kind: int, count: int) -> void:
-	sim.order_squads(kind, count)
-	Sounds.play("place")
 
 
 ## The tree. In other matches, the selected buildings, or the Core.

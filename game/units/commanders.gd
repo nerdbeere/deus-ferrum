@@ -76,7 +76,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.SCRAP_WALL,
-				"tip": "Scrap Wall\nHeaps up a wall that nobody passes, and every shot hits it.\nIt costs eaten scrap: the more, the longer it stands.",
+				"tip": "Scrap Wall\nHeaps up a wall that stops enemies, and every shot hits it. Your team\nwalks through it. It costs eaten scrap: the more, the longer it stands.",
 				"accent": BONE,
 			},
 			{

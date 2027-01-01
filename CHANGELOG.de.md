@@ -12,6 +12,12 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 ### Geändert
 
 - **Titel und Menüs haben eine neue Schrift:** Es ist die Schrift des neuen Logos, und du kannst sie leichter lesen. Auch das Eisen des Logos ist jetzt glatter, wie die Karte.
+- **Du bestellst keine Einheiten mehr:** Die Anzeige mit Trupps und Preisen ist weg. Dein Metall wird mit jeder Welle von selbst zu mehr Einheiten. Zuerst kommen die Einheiten deiner Spezialisierung, dann die stärksten, für die dein Metall reicht.
+- **Mehr Zeit am Anfang:** Die erste Welle kommt nach 30 Sekunden, nicht nach 10. Nutze die Zeit, um zur Lane zu gehen und eine Spezialisierung zu wählen.
+
+### Behoben
+
+- **Barrow bleibt nicht mehr stecken:** Er lief gegen seinen eigenen Schrottwall. Barrow und sein Team gehen jetzt durch den Wall. Alle Feinde hält er weiter auf.
 
 ## 0.17.1 (1. Januar 2027)
 

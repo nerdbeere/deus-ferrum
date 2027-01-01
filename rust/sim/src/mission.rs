@@ -332,7 +332,7 @@ impl Script {
             world.care_for(0);
         }
         if self.mission.id == MissionId::Ford {
-            // Nobody orders squads here: Paragon has faith.
+            // Metal brings no squads here: Paragon has faith.
             world.players[1].metal = 0.0;
         }
         if world.tick().is_multiple_of(TICK_RATE / 2) {

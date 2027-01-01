@@ -1,6 +1,5 @@
 //! Players, metal, factories and wrecks.
 
-use crate::army::Army;
 use crate::hero::Hero;
 use crate::kills::Run;
 use crate::kinds::Kind;
@@ -69,8 +68,6 @@ pub(crate) struct Player {
     pub max_units: usize,
     pub strength: Strength,
     pub rule: TeamRule,
-    /// What comes with every wave, see `army.rs`.
-    pub army: Army,
     /// Its specialization, and the choices in its tree.
     pub path: Path,
     /// Of bots.
@@ -94,7 +91,6 @@ impl Player {
             max_units: 1000,
             strength: Strength::default(),
             rule: TeamRule::NONE,
-            army: Army::default(),
             path: Path::default(),
             plan: Plan::default(),
         }

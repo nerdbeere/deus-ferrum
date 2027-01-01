@@ -5,7 +5,7 @@
 //! overlaps with units and walls are resolved on positions.
 
 use crate::field::Field;
-use crate::kinds::{Flight, LARGE, Stats};
+use crate::kinds::{Flight, Kind, LARGE, Stats};
 use crate::shrike::CLOAK_SPEED;
 use crate::status::Status;
 use crate::timing::Phase;
@@ -138,12 +138,12 @@ impl World {
     fn decide(&mut self) {
         let mut units = std::mem::take(&mut self.units);
         let mut decisions = std::mem::take(&mut self.decisions);
-        let buildings: Vec<(Vec2, f32)> = self
+        let buildings: Vec<(Vec2, Body)> = self
             .bodies
             .iter()
             .zip(&self.position)
             .filter(|(body, _)| !body.kind.is_mobile())
-            .map(|(body, &p)| (p, body.radius))
+            .map(|(&body, &p)| (p, body))
             .collect();
         units
             .par_iter_mut()
@@ -203,23 +203,24 @@ impl World {
         i: usize,
         velocity: Vec2,
         goal: Option<Vec2>,
-        buildings: &[(Vec2, f32)],
+        buildings: &[(Vec2, Body)],
     ) -> Vec2 {
         const NOTICE: f32 = 1.5;
         let p = self.position[i];
         let direction = velocity.normalize_or_zero();
         let radius = self.bodies[i].radius;
-        let ahead = buildings.iter().find(|&&(q, r)| {
-            let offset = q - p;
-            let reach = radius + r;
+        let ahead = buildings.iter().find(|(q, building)| {
+            let offset = *q - p;
+            let reach = radius + building.radius;
             let along = offset.dot(direction);
             offset.length_squared() < (reach + NOTICE) * (reach + NOTICE)
                 && along > 0.0
                 && direction.perp_dot(offset).abs() < reach
                 // Not if the goal is in front of it.
                 && goal.is_none_or(|goal| goal.distance_squared(p) > along * along)
+                && !walks_through(&self.bodies[i], building)
         });
-        let Some(&(q, r)) = ahead else {
+        let Some(&(q, Body { radius: r, .. })) = ahead else {
             return velocity;
         };
         let offset = q - p;
@@ -439,7 +440,7 @@ impl World {
             if closing < 1.0 || intent[a].dot(intent[b]) > 0.5 * self.paces[a] * self.paces[b] {
                 continue;
             }
-            if self.bodies[a].kind.flies() != self.bodies[b].kind.flies() {
+            if walks_through(&self.bodies[a], &self.bodies[b]) {
                 continue;
             }
             let offset = self.position[b] - self.position[a];
@@ -602,7 +603,7 @@ impl World {
             let reach = body_a.radius + body_b.radius;
             let near = reach + CONTACT_MARGIN;
             let distance = self.position[a as usize].distance_squared(self.position[b as usize]);
-            if distance >= near * near || body_a.kind.flies() != body_b.kind.flies() {
+            if distance >= near * near || walks_through(body_a, body_b) {
                 continue;
             }
             let is_push = body_a.pushing != body_b.pushing && body_a.team == body_b.team;
@@ -717,6 +718,13 @@ impl World {
 /// How much further than its units the path of a group is solved.
 pub(crate) fn path_margin(crowd_radius: f32) -> f32 {
     crowd_radius * 3.0 + 10.0
+}
+
+/// Whether two bodies never touch: one is in the air, or it is scrap that Barrow heaped up, and
+/// that lets its own team pass.
+fn walks_through(a: &Body, b: &Body) -> bool {
+    let is_own_scrap = a.team == b.team && (a.kind == Kind::Scrap || b.kind == Kind::Scrap);
+    a.kind.flies() != b.kind.flies() || is_own_scrap
 }
 
 /// Enemies, commanders and buildings do not step aside for others.

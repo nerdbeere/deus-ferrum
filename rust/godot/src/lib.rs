@@ -15,8 +15,8 @@ use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, Boon, CANCEL_SECONDS, Choice, Command,
-    DT, EffectKind, FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, MOST_SQUADS, Mode,
-    RECALL_SECONDS, RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, SQUADS, Slayer, Specialization,
+    DT, EffectKind, FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode,
+    RECALL_SECONDS, RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, Specialization,
     TeamRule, UnitId, VISION_CELL, Victim, building_distance, specializations,
 };
 use session::Running;
@@ -87,12 +87,6 @@ impl GameSim {
 
     fn upgrade_price(&self, unit: &UnitState) -> f32 {
         hb_sim::upgrade_price(unit.kind, unit.tier).unwrap_or(-1.0)
-    }
-
-    /// The unit of the specialization.
-    fn own_unit(&self) -> Option<Kind> {
-        let picked = self.snapshot.me.specialization.checked_sub(1)?;
-        Some(specializations(self.my_commander())[picked as usize].unit)
     }
 
     fn my_commander(&self) -> Kind {
@@ -1007,45 +1001,6 @@ impl GameSim {
             .collect()
     }
 
-    /// The squads that can come with every wave: kind, units, metal, the level that it needs,
-    /// how many are ordered, and whether the player can order it now. Own units only once the
-    /// tree has unlocked them.
-    #[func]
-    fn army(&self) -> Array<VarDictionary> {
-        let me = &self.snapshot.me;
-        let own = self.own_unit();
-        let squads = SQUADS.iter().zip(&me.army.0);
-        let squads = squads.filter(|(squad, _)| !squad.is_own || own == Some(squad.kind));
-        let squads = squads.map(|(squad, &count)| {
-            vdict! {
-                "kind": squad.kind as i64,
-                "units": squad.count as i64,
-                "metal": squad.metal,
-                "level": squad.level as i64,
-                "count": count as i64,
-                "is_open": me.progress.level >= squad.level
-                    && !(squad.is_own && me.relight > 0.0),
-                "is_own": squad.is_own,
-            }
-        });
-        squads.collect()
-    }
-
-    /// Metal that the army costs with each wave.
-    #[func]
-    fn army_cost(&self) -> f32 {
-        self.snapshot.me.army.cost()
-    }
-
-    /// Set how many squads of a kind come with every wave.
-    #[func]
-    fn order_squads(&self, kind: i64, count: i64) {
-        self.running.send(Command::Order {
-            kind: Kind::ALL[kind as usize],
-            count: count.clamp(0, MOST_SQUADS as i64) as u8,
-        });
-    }
-
     /// The specialization of the player: 0 for none yet, then 1 to 3.
     #[func]
     fn specialization(&self) -> i64 {
@@ -1281,7 +1236,6 @@ impl GameSim {
                 "is_bot": seat.bot.is_some(),
                 "commander": seat.commander as i64,
                 "level": stats.level as i64,
-                "army": stats.army as i64,
                 "reclaimed": stats.reclaimed,
                 "kills": tally.kills as i64,
                 "deaths": tally.deaths as i64,

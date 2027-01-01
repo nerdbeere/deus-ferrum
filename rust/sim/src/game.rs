@@ -150,14 +150,13 @@ pub enum Command {
         fork: u8,
         option: u8,
     },
-    /// Set how many squads of a kind come with every wave.
-    Order {
-        kind: Kind,
-        count: u8,
-    },
 }
 
 const WAVE_SECONDS: u32 = 20;
+/// When the first wave sets out: time to look around and to pick a specialization. The stories
+/// of the campaign start sooner.
+const FIRST_WAVE: u32 = 30;
+const FIRST_MISSION_WAVE: u32 = 10;
 /// Metal worth of units per lane in the first wave, and how much it grows each time.
 const WAVE_METAL: f32 = 70.0;
 const WAVE_GROWTH: f32 = 2.0;
@@ -171,7 +170,7 @@ const GIANT_WAVE: u32 = 15;
 /// Size of the waves of a team that has lost all bastions on a lane.
 const BROKEN_WAVE: f32 = 0.5;
 /// What a wave consists of for nothing, repeated until its metal is used up. Everything else
-/// comes from the armies of the players.
+/// comes from the specializations and the metal of the players.
 const WAVE_MIX: [Kind; 7] = [
     Kind::Bot,
     Kind::Bot,
@@ -341,9 +340,24 @@ impl Match {
         if self.setup.mode == Mode::Defense {
             return self.script.as_ref()?.next_wave(self.world.tick());
         }
+        let (tick, first) = (self.world.tick(), self.first_wave());
         let interval = WAVE_SECONDS * TICK_RATE;
-        let left = interval - (self.world.tick() + interval / 2) % interval;
+        let left = match tick.checked_sub(first) {
+            Some(since) => interval - since % interval,
+            None => first - tick,
+        };
         (self.setup.mode == Mode::Lanes).then(|| left as f32 / TICK_RATE as f32)
+    }
+
+    /// Tick of the first wave.
+    fn first_wave(&self) -> u32 {
+        let is_mission = self.setup.mission.is_some();
+        TICK_RATE
+            * if is_mission {
+                FIRST_MISSION_WAVE
+            } else {
+                FIRST_WAVE
+            }
     }
 
     /// How far the mission is, in the campaign.
@@ -485,9 +499,8 @@ impl Match {
     }
 
     fn run_waves(&mut self) {
-        let tick = self.world.tick();
-        // The first one is on its way after half of the interval.
-        if (tick + WAVE_SECONDS * TICK_RATE / 2).is_multiple_of(WAVE_SECONDS * TICK_RATE) {
+        let since = self.world.tick().checked_sub(self.first_wave());
+        if since.is_some_and(|since| since.is_multiple_of(WAVE_SECONDS * TICK_RATE)) {
             for team in 0..2 {
                 self.send_wave(team);
             }
@@ -559,12 +572,14 @@ impl Match {
             base
         };
         let crew_player = (self.setup.seats.len() + team) as u8;
-        // What the players paid for, and whose it is.
+        // What the players bring, and whose it is.
         let wave = self.waves.count;
         let mut armies: Vec<(Kind, u8)> = Vec::new();
         for player in 0..self.setup.seats.len() {
             if self.world.players[player].team as usize == team {
-                let mut kinds = self.world.raise_army(player);
+                let bot = self.setup.seats[player].bot;
+                let share = bot.map_or(1.0, |skill| skill.habits().spending);
+                let mut kinds = self.world.raise_army(player, share);
                 kinds.extend(self.world.extra_units(player, wave));
                 armies.extend(kinds.into_iter().map(|kind| (kind, player as u8)));
             }
@@ -708,7 +723,6 @@ impl Match {
             }
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
             Command::UpgradeBuilding(id) => world.upgrade(player, id),
-            Command::Order { kind, count } => world.order_squads(player, kind, count),
             Command::AutoAttack(on) => world.players[player].hero.auto_attack = on,
             Command::Recall => world.recall_commander(player),
             Command::Specialize(picked) => world.specialize(player, picked),

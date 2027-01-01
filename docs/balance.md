@@ -138,7 +138,7 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 | Ability | Cooldown | Values |
 |---|---:|---|
 | Hook | 9 s | 24 m, 340 damage |
-| Scrap Wall | 14 s | 20 m, 14 m wide, 4 s; up to 4 s longer for up to 40% of the hopper |
+| Scrap Wall | 14 s | 20 m, 14 m wide, only for enemies, 4 s; up to 4 s longer for up to 40% of the hopper |
 | Maw | 10 s | 6 m, 420 damage; throws 13 m and stuns for 1 s after the landing |
 | Avalanche | 45 s | 34 m, radius 9 m; 750 damage empty to 2,500 full, after 0.9 s; throws 7 m |
 
@@ -330,11 +330,18 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 | Barrow | 13 m |
 | Toll | 12 m, and 40% of the metal of victims further away, at once |
 
-**Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
+**Waves:** one per lane every 20 s, the first after 30 s (10 s in the campaign). They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
-### The army
+### Metal in the waves
 
-The order of a player counts for every wave. The player pays with each wave, one squad of each kind before the second one of any. At most 9 squads of a kind are possible. The squads go to the lane on which the team has the fewest bastions.
+Nobody orders units. With each wave, the metal of a player turns into squads by itself:
+
+- The own unit of the specialization comes first, then the most expensive squads.
+- One squad of each kind comes before the second one of any. Metal brings at most 3 squads of a kind.
+- A giant comes only if it needs at most 60% of the metal that is left.
+- Metal that is not enough for a squad stays for the next wave.
+- The squads go to the lane on which the team has the fewest bastions.
+- Easy bots use 40% of their metal for each wave, Normal bots 65%, and Hard bots all of it, like people.
 
 | Squad | Units | Metal per wave | From level |
 |---|---:|---:|---:|
@@ -347,7 +354,7 @@ The order of a player counts for every wave. The player pays with each wave, one
 | Warden | 1 | 300 | 5 |
 | Colossus | 1 | 850 | 8 |
 
-At the start, each player has one squad of bots in the order. The units of the saints cost 50 to 110 metal per squad, with 1 to 4 units in it, see `SQUADS` in `rust/sim/src/army.rs`.
+The units of the saints cost 50 to 110 metal per squad, with 1 to 4 units in it, see `SQUADS` in `rust/sim/src/army.rs`.
 
 | Giant | Made for | Values |
 |---|---|---|
