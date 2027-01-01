@@ -25,24 +25,24 @@ const ORB_SPEED: f32 = 30.0;
 /// How long the ball stays where it was thrown.
 const ORB_SECONDS: f32 = 3.0;
 /// Of every shock, to everyone around it.
-const ORB_DAMAGE: f32 = 50.0;
+const ORB_DAMAGE: f32 = 64.0;
 /// In ticks.
 const ORB_INTERVAL: u32 = 9;
 /// Arcs that are seen with every shock.
 const ORB_ARCS: usize = 7;
 
 /// When the ball bursts, by itself or because Tempest wants it.
-const BURST_DAMAGE: f32 = 260.0;
-const BURST_STUN: f32 = 0.9;
+const BURST_DAMAGE: f32 = 340.0;
+const BURST_STUN: f32 = 0.6;
 
 const CHAIN_SECONDS: f32 = 1.6;
-const CHAIN_DAMAGE: f32 = 620.0;
+const CHAIN_DAMAGE: f32 = 780.0;
 /// The chain breaks beyond this distance.
 const CHAIN_REACH: f32 = 25.0;
-const CHAIN_ROOT: f32 = 1.6;
+const CHAIN_ROOT: f32 = 1.1;
 const CHAIN_INTERVAL: u32 = 6;
 
-const FLICKER_DAMAGE: f32 = 300.0;
+const FLICKER_DAMAGE: f32 = 380.0;
 const FLICKER_CHARGE: f32 = 0.5;
 
 pub(crate) const STORM_SECONDS: f32 = 6.0;

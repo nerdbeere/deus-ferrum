@@ -4,6 +4,24 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Runden, eine langsamere Art zu spielen:** Wähle neben der Karte das Tempo eines Matches. Bei „Runden“ kommt eine neue Welle erst nach dem Kampf der letzten. Die Wellen sind größer, und du hast ein paar Sekunden zum Durchatmen. Bei „Nonstop“ kommt wie bisher alle 20 Sekunden eine Welle.
+- **Du siehst, wie ein Wall stehen wird:** Wenn du mit Barrows Schrottwall oder Paragons Lichtwall zielst, zeigt ihn ein Balken am Boden. Vorher hast du nur einen Kreis gesehen.
+- **Großwild, eine neue Verbesserung für Barrows Greifer:** Damit ziehen sie auch Kommandanten heran. Du kannst sie auf Level 7 wählen. Sie ersetzt die größere Reichweite.
+
+### Geändert
+
+- **Greifer halten dich nicht mehr fest:** Sie ziehen alle 9 Sekunden, nicht alle 5, und ohne die Verbesserung lassen sie Kommandanten in Ruhe. Eine dünne Kette zeigt eine Sekunde lang, wen sie als Nächstes ziehen. Verlasse ihre Reichweite oder geh hinter eine Wand, dann verfehlen sie dich. Wen sie gezogen haben, der ist 12 Sekunden lang sicher vor ihnen.
+- **Barrows Haken ist nach 13 Sekunden bereit, nicht nach 9.**
+- **Tempest macht mehr Schaden und betäubt kürzer:** Kugelblitz, Kette und Flackern treffen etwa ein Viertel härter. Die Kugel betäubt für 0,6 Sekunden statt für 0,9. Die Kette hält 1,1 Sekunden lang fest statt 1,6.
+- **Der Lichtwall ist ein richtiger Wall:** Er ist jetzt eine Reihe hoher Fenster aus goldenem Licht. Er wächst aus dem Boden und zerbricht am Ende. Sein Fuß hat die Farbe des Teams.
+
+### Behoben
+
+- **Cherubim reparieren und fliegen nicht mehr in den Feind:** Sie bleiben hinter den Panzern der Welle.
+- **Die Kuppel eines Bollwerks bewegt sich mit ihm:** Vorher sprang sie der Einheit hinterher.
+
 ## 0.18.0 (1. Januar 2027)
 
 ### Neu

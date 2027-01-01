@@ -110,6 +110,7 @@ pub enum LobbyChange {
     Turrets(bool),
     RepairPads(bool),
     StartLevel(u8),
+    Rounds(bool),
     /// Prepare a mission of the campaign, for one person alone.
     Mission(Mission),
     Open(bool),

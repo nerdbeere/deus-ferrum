@@ -137,7 +137,7 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Hook | 9 s | 24 m, 340 damage |
+| Hook | 13 s | 24 m, 340 damage |
 | Scrap Wall | 14 s | 20 m, 14 m wide, only for enemies, 4 s; up to 4 s longer for up to 40% of the hopper |
 | Maw | 10 s | 6 m, 420 damage; throws 13 m and stuns for 1 s after the landing |
 | Avalanche | 45 s | 34 m, radius 9 m; 750 damage empty to 2,500 full, after 0.9 s; throws 7 m |
@@ -188,9 +188,9 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Ball Lightning | 8 s | 30 m at 30 m/s; stays for 3 s; 50 damage every 0.3 s to all enemies within 6.5 m; 260 damage when it bursts. Used again: 0.9 s stun |
-| Chain | 12 s | 20 m, breaks beyond 25 m; 620 damage and half speed for 1.6 s, then 1.6 s root |
-| Flicker | 9 s | 16 m; 300 damage within 5 m of where it was, half a charge |
+| Ball Lightning | 8 s | 30 m at 30 m/s; stays for 3 s; 64 damage every 0.3 s to all enemies within 6.5 m; 340 damage when it bursts. Used again: 0.6 s stun |
+| Chain | 12 s | 20 m, breaks beyond 25 m; 780 damage and half speed for 1.6 s, then 1.1 s root |
+| Flicker | 9 s | 16 m; 380 damage within 5 m of where it was, half a charge |
 | Storm | 48 s | 34 m, radius 12 m, 6 s; 410 damage 6 times per second, but at most once per second to the same enemy (2,460 in total) |
 
 ## Commander: Toll
@@ -332,6 +332,16 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 
 **Waves:** one per lane every 20 s, the first after 30 s (10 s in the campaign). They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
+**Rounds:** the host can choose this slower pace for a match. The numbers are in `rust/sim/src/game.rs`.
+
+- The next wave comes 12 s after the end of a fight.
+- A fight ends when each team has lost three quarters of its wave.
+- A fight takes at least 25 s and at most 100 s.
+- The basic wave is 60% larger than the same wave without rounds.
+- The Cores burn out from minute 30 on, not from minute 20 on.
+
+In matches between bots, a wave comes every 37 to 65 s. A match takes about 13 minutes, as long as one without rounds. Barrow and Paragon win much less in this mode (about 25%), and Tempest and Shrike win more (about 70%). Measure it with `--example balance -- rounds`.
+
 ### Metal in the waves
 
 Nobody orders units. With each wave, the metal of a player turns into squads by itself:
@@ -368,6 +378,8 @@ The units of the saints cost 50 to 110 metal per squad, with 1 to 4 units in it,
 - Forks are at levels 2, 4, 7 and 10. At level 2, the own unit gets better at what only it can do, or 50% more of them come for nothing.
 - Choices for the whole team add up. The sum is divided by the square root of the number of players in the team.
 - A change costs all choices and 60 s without own units.
+- A Cherub flies behind the heaviest unit near it. It does not fly ahead of the wave.
+- A Grapnel aims for 1 s and pulls every 9 s. Who was pulled is safe from all Grapnels for 12 s. It pulls commanders only with the choice "Big Game" from level 7.
 - All numbers of the trees are in `specializations` in `rust/sim/src/tree.rs`, and those of the units in `saint_units.rs` and `kinds.rs`. The website shows them on the page of each saint.
 
 ### Strength of the waves

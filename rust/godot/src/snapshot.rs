@@ -61,7 +61,9 @@ pub const TRACERS: usize = SHOTS + 11;
 pub const MISSILES: usize = SHOTS + 12;
 pub const PUFFS: usize = SHOTS + 13;
 pub const FLASHES: usize = SHOTS + 14;
-pub const BUFFERS: usize = SHOTS + 15;
+/// Walls of light.
+pub const WALLS: usize = SHOTS + 15;
+pub const BUFFERS: usize = SHOTS + 16;
 
 const NOWHERE: u32 = u32::MAX;
 /// `SIZE` and `STACKS` in works_mesh.gd: two stacks for each step.
@@ -158,6 +160,7 @@ pub struct Snapshot {
     /// Whether we won, once the match is decided.
     pub victory: Option<bool>,
     pub next_wave: Option<f32>,
+    pub round: Option<u32>,
     /// Bastions that still stand: ours and theirs.
     pub bastions: [u8; 2],
     pub is_reclaiming: bool,
@@ -477,6 +480,8 @@ pub(crate) const FIRE: Vec3 = Vec3::new(1.7, 0.55, 0.08);
 pub(crate) const STEEL: Vec3 = Vec3::new(0.95, 0.72, 0.5);
 /// Smoke from the chimneys of Kiln. This number is free in `burst.gdshader`.
 const SMOKE: f32 = 9.0;
+/// Height of a wall of light.
+const LIGHT_HEIGHT: f32 = 4.6;
 /// Height of a ball of lightning above the ground.
 const BALL_HEIGHT: f32 = 2.4;
 /// Lightning changes its line after this number of ticks.
@@ -677,6 +682,7 @@ impl SnapshotMaker {
             cores,
             victory: known.now.winner.map(|winner| winner == self.team),
             next_wave: known.now.next_wave,
+            round: known.now.round,
             bastions,
             is_core_guarded: swap(known.now.is_core_guarded, team == 1),
             guard_return: swap(known.now.guard_return, team == 1),
@@ -959,6 +965,21 @@ impl SnapshotMaker {
                 push(&mut buffers[BARS], uniform(1.0), top, color, back, 0.0);
             }
         }
+        if settings.models
+            && kind == Kind::Rampart
+            && let Some(&(_, radius)) = known.now.domes.iter().find(|(id, _)| *id == unit.id)
+        {
+            let color = [(side == ENEMY) as u8 as f32, 0.16, 1.0, 0.0];
+            let middle = position + Vec3::Y * 0.4;
+            push(
+                &mut buffers[SHIELDS],
+                uniform(radius),
+                middle,
+                color,
+                back,
+                0.0,
+            );
+        }
         if kind == Kind::Core && settings.models && known.now.is_core_guarded[unit.team as usize] {
             // Faint, or it would hide the Core all the time.
             let color = [(side == ENEMY) as u8 as f32, 0.07, 1.0, 0.0];
@@ -1201,12 +1222,6 @@ impl SnapshotMaker {
                     flash(size * 1.5, FLASH_GLOW);
                     continue;
                 }
-                EffectKind::Dome => {
-                    let color = [is_enemy, 0.16, 1.0, 0.0];
-                    let (out, middle) = (&mut buffers[SHIELDS], position + Vec3::Y * 0.4);
-                    push(out, uniform(size), middle, color, Vec3::ZERO, 0.0);
-                    continue;
-                }
                 EffectKind::Daze => {
                     stars(position, size, age, &mut buffers[SHOTS]);
                     continue;
@@ -1419,6 +1434,22 @@ impl SnapshotMaker {
             let place = Vec3::new(zone.position.x, height, zone.position.y);
             let is_enemy = (zone.team != self.team) as u8 as f32;
             let kind = zone.kind as u8 as f32;
+            if zone.kind == ZoneKind::LightWall {
+                let across = zone.direction.perp();
+                let facing = Vec3::new(zone.direction.x, 0.0, zone.direction.y);
+                let along = Vec3::new(across.x, 0.0, across.y) * zone.radius;
+                let axes = [along, Vec3::Y * LIGHT_HEIGHT, facing];
+                let color = [is_enemy, zone.duration, seed(place), 0.0];
+                push(
+                    &mut buffers[WALLS],
+                    axes,
+                    place,
+                    color,
+                    Vec3::ZERO,
+                    zone.age,
+                );
+                continue;
+            }
             let color = [kind, saint_index(zone.by), is_enemy, zone.duration];
             let out = &mut buffers[ZONES];
             push(out, flat(zone.radius), place, color, Vec3::ZERO, zone.age);
@@ -1430,7 +1461,6 @@ impl SnapshotMaker {
                 ZoneKind::Storm => Motion::Storm,
                 // Each shell has its own zone.
                 ZoneKind::LastHour
-                | ZoneKind::LightWall
                 | ZoneKind::Trap
                 | ZoneKind::Chain
                 | ZoneKind::Mine

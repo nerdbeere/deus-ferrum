@@ -188,6 +188,42 @@ static func disc() -> ArrayMesh:
 	return tool.commit()
 
 
+## A pane from -1 to 1 along X and from 0 to 1 upward, a narrow pane across it at the end of
+## each window, and a strip on the ground. The camera often looks along the wall, and then only
+## these narrow panes and the strip show it.
+## UV is the place on the piece. UV2.x is 0 for the pane, 1 for a narrow one, 2 for the strip,
+## and UV2.y is the place along the wall.
+static func light_wall() -> ArrayMesh:
+	const WINDOWS := 8
+	const PARTS := WINDOWS * 3
+	const PIER := 1.15
+	const STRIP := 2.1
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const CORNERS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]
+	for part in PARTS:
+		for corner in CORNERS:
+			var x := (part + corner.x) / PARTS * 2.0 - 1.0
+			tool.set_uv2(Vector2(0, x))
+			tool.set_uv(Vector2(x, corner.y))
+			tool.add_vertex(Vector3(x, corner.y, 0))
+	for i in WINDOWS + 1:
+		var x := 2.0 * i / WINDOWS - 1.0
+		for corner in CORNERS:
+			var z := corner.x * 2.0 - 1.0
+			tool.set_uv2(Vector2(1, x))
+			tool.set_uv(Vector2(z, corner.y))
+			tool.add_vertex(Vector3(x, corner.y, z * PIER))
+	for part in PARTS:
+		for corner in CORNERS:
+			var x := (part + corner.x) / PARTS * 2.0 - 1.0
+			var z := corner.y * 2.0 - 1.0
+			tool.set_uv2(Vector2(2, x))
+			tool.set_uv(Vector2(x, z))
+			tool.add_vertex(Vector3(x, 0, z * STRIP))
+	return tool.commit()
+
+
 ## Flat ring with radius 1. UV.x rises from 0 inside to 1 at the edge.
 static func shock() -> ArrayMesh:
 	const SIDES := 40

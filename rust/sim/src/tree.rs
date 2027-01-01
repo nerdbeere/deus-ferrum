@@ -54,11 +54,13 @@ pub enum Boon {
     Zeal,
     /// The unit of the specialization gets better at what only it can do.
     Skill,
+    /// Grapnels also pull commanders.
+    Poach,
     /// More units of this kind in each wave.
     Extra(Kind),
 }
 
-pub const BOONS: usize = 19;
+pub const BOONS: usize = 20;
 /// For `Cause::branch`, units with an attack of their own.
 const BREAKER: u8 = 100;
 pub(crate) const CRUCIBLE: u8 = 101;
@@ -97,6 +99,7 @@ impl Boon {
             Boon::Prey => 16,
             Boon::Zeal => 17,
             Boon::Skill => 18,
+            Boon::Poach => 19,
             Boon::Extra(_) => return None,
         })
     }
@@ -177,7 +180,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Grapnel), EXTRA)])],
                     [team(&[(Prey, 0.5)]), team(&[(Mend, 0.04)])],
-                    [own(&[(Armor, 0.35)]), own(&[(Range, 0.3)])],
+                    [own(&[(Armor, 0.35)]), own(&[(Poach, 1.0)])],
                     [team(&[(Rise, 0.45)]), team(&[(Armor, 0.25), (Bounty, 0.4)])],
                 ],
             ),
@@ -585,7 +588,7 @@ impl World {
         self.own_boon(cause.master, Boon::Skill) > 0.0
     }
 
-    fn own_boon(&self, master: u8, boon: Boon) -> f32 {
+    pub(crate) fn own_boon(&self, master: u8, boon: Boon) -> f32 {
         let master = self.players.get(master as usize);
         let own = master.zip(boon.index());
         own.map_or(0.0, |(player, b)| player.path.own[b])

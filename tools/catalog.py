@@ -81,6 +81,8 @@ def add_tree_texts(units):
             return ["A larger squad in each wave", None]
         if name == "Extra":
             return [now_and_then[boon["unit"]], round(1 / amount)] if amount < 1 else [more[boon["unit"]][0], amount]
+        if name == "Poach":
+            return [effects[boon["number"]], None]
         return [effects[boon["number"]], amount if name in ("Ember", "Slow") else round(amount * 100)]
 
     for unit in units.values():

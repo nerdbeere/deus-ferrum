@@ -55,7 +55,7 @@ fn abilities(kind: Kind) -> Value {
             Aim::Line => "line",
             Aim::Dash => "dash",
             Aim::Around => "around",
-            Aim::Area => "area",
+            Aim::Area | Aim::Wall => "area",
             Aim::Leap => "leap",
         };
         json!({

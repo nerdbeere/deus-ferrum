@@ -877,6 +877,7 @@ impl Hall {
             LobbyChange::Open(on) if is_host => self.lobby.is_open = on,
             LobbyChange::RepairPads(on) if is_host => self.lobby.rules.repair_pads = on,
             LobbyChange::StartLevel(level) if is_host => self.lobby.rules.start_level = level,
+            LobbyChange::Rounds(on) if is_host => self.lobby.rules.has_rounds = on,
             // Rooms on the internet are for people.
             LobbyChange::Mission(mission)
                 if is_host && self.info.is_none() && self.clients.len() == 1 =>

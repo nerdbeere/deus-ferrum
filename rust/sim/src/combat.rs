@@ -16,7 +16,7 @@ use crate::timing::Phase;
 use crate::toll::AGAINST_BUILDINGS;
 use crate::tree::{Boon, CRUCIBLE, branch_of_cause};
 use crate::view::{Hit, Spot3};
-use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
+use crate::world::{CROWD, DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -277,8 +277,6 @@ pub enum EffectKind {
     Flame,
     Daze,
     Bind,
-    /// The dome of a Rampart, drawn again and again.
-    Dome,
     // The attacks of the commanders hit.
     KilnHit,
     BarrowHit,
@@ -344,7 +342,6 @@ impl EffectKind {
             | EffectKind::Piston => 0.5,
             EffectKind::Dust | EffectKind::Hatch | EffectKind::Daze | EffectKind::Bind => 0.6,
             EffectKind::Flame => 0.35,
-            EffectKind::Dome => 0.55,
             EffectKind::Discharge | EffectKind::Swarm => 0.7,
             EffectKind::Slag | EffectKind::Devour | EffectKind::Dive | EffectKind::Skitter => 0.9,
             EffectKind::Forge
@@ -596,11 +593,13 @@ impl World {
     fn pick_targets(&mut self) {
         self.find_threats();
         let mut units = std::mem::take(&mut self.units);
-        units
-            .par_iter_mut()
-            .enumerate()
-            .with_min_len(PARALLEL_CHUNK)
-            .for_each(|(i, unit)| self.pick_target(i, unit));
+        let pick = |(i, unit)| self.pick_target(i, unit);
+        if units.len() < CROWD {
+            units.iter_mut().enumerate().for_each(pick);
+        } else {
+            let all = units.par_iter_mut().enumerate();
+            all.with_min_len(PARALLEL_CHUNK).for_each(pick);
+        }
         self.units = units;
     }
 

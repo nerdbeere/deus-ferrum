@@ -400,6 +400,7 @@ impl Session {
             "turrets": lobby.rules.turrets,
             "repair_pads": lobby.rules.repair_pads,
             "start_level": lobby.rules.start_level as i64,
+            "has_rounds": lobby.rules.has_rounds,
             "is_host": lobby.host == state.me,
             "code": state.code.as_str(),
             "is_alone": self.is_alone,
@@ -487,6 +488,12 @@ impl Session {
     #[func]
     fn set_start_level(&self, level: i64) {
         self.change(LobbyChange::StartLevel(level.clamp(1, 12) as u8));
+    }
+
+    /// Whether a wave waits until the fight of the last one is over.
+    #[func]
+    fn set_rounds(&self, on: bool) {
+        self.change(LobbyChange::Rounds(on));
     }
 
     #[func]

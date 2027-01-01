@@ -30,7 +30,7 @@ var _update_button: Button
 
 var _solo: MatchOptions
 var _select := CommanderSelect.new()
-var _solo_choice := { "map": 0, "size": 1 }
+var _solo_choice := { "map": 0, "size": 1, "has_rounds": false }
 var _size_label: Label
 var _kind := KindSwitch.new()
 var _skills: Array[Button] = []
@@ -341,6 +341,7 @@ func _build_solo() -> Control:
 	_solo = MatchOptions.create(session)
 	_solo.custom_minimum_size = Vector2(590, 0)
 	_solo.map_chosen.connect(_choose_map)
+	_solo.pace_chosen.connect(_choose_pace)
 	column.add_child(_solo)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -378,6 +379,11 @@ func _build_solo() -> Control:
 
 func _choose_map(map: int) -> void:
 	_solo_choice.map = map
+	_show_solo()
+
+
+func _choose_pace(has_rounds: bool) -> void:
+	_solo_choice.has_rounds = has_rounds
 	_show_solo()
 
 
@@ -455,6 +461,8 @@ func _prepare_quick_start(lobby: Dictionary) -> void:
 			session.start()
 	elif lobby.map != _quick_start.map:
 		session.set_map(_quick_start.map)
+	elif lobby.has_rounds != _quick_start.get("has_rounds", false):
+		session.set_rounds(_quick_start.has_rounds)
 	elif sizes[1] < _quick_start.size:
 		session.add_bot(1, Settings.read("player/bot_skill"))
 	elif sizes[0] < _quick_start.size:

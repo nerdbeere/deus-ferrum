@@ -304,6 +304,8 @@ pub struct ZoneView {
     pub team: u8,
     pub position: Vec2,
     pub radius: f32,
+    /// Of a wall: where it faces.
+    pub direction: Vec2,
     pub age: f32,
     pub duration: f32,
 }
@@ -348,6 +350,8 @@ pub struct TeamUpdate {
     pub beams: Vec<BeamView>,
     pub effects: Vec<EffectView>,
     pub zones: Vec<ZoneView>,
+    /// Ramparts, and the radius of their domes.
+    pub domes: Vec<(UnitId, f32)>,
     pub locks: Vec<LockView>,
     /// Commander that reclaims, and the wreck.
     pub reclaiming: Vec<(UnitId, Spot2)>,
@@ -358,8 +362,10 @@ pub struct TeamUpdate {
     /// Two bits per vision cell, sight and radar. Only if it changed.
     pub fog: Option<Vec<u8>>,
     pub winner: Option<u8>,
-    /// Seconds until the next wave.
+    /// Seconds until the next wave. `None` while the waves of a round fight.
     pub next_wave: Option<f32>,
+    /// See `Match::round`.
+    pub round: Option<u32>,
     /// Per team: whether its Core cannot be hurt, and otherwise the seconds until that
     /// is so again.
     pub is_core_guarded: [bool; 2],
@@ -528,6 +534,7 @@ impl Observer {
             step_ms,
             winner: game.winner(),
             next_wave: game.next_wave(),
+            round: game.round(),
             is_core_guarded: [0, 1].map(|team| world.is_core_guarded(team)),
             guard_return: [0, 1].map(|team| game.guard_return(team)),
             is_broken: [0, 1].map(|team| world.is_broken(team)),
@@ -642,6 +649,11 @@ impl Observer {
                 age: (effect.age / DT).round() as u8,
             })
             .collect();
+        update.domes = (0..world.bodies.len())
+            .filter(|&i| world.bodies[i].kind == Kind::Rampart)
+            .filter(|&i| !has_fog || world.known[i].seen & (1 << team) != 0)
+            .map(|i| (world.ids()[i], world.dome_radius(i)))
+            .collect();
         let zones = world.zones().iter();
         update.zones = zones
             .filter(|zone| {
@@ -654,6 +666,7 @@ impl Observer {
                 team: zone.team,
                 position: zone.position,
                 radius: zone.radius,
+                direction: zone.direction,
                 age: zone.age,
                 duration: zone.duration,
             })

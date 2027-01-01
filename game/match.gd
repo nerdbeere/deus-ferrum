@@ -32,6 +32,8 @@ const ULTIMATE := 3
 ## Part of the health in one tick that hurts, and the health at which the heart is heard.
 const HEAVY_HIT := 0.025
 const WEAK := 0.25
+## Half of the thickness of a wall in the preview.
+const WALL_WIDTH := 0.9
 const HEARTBEAT := 1.1
 ## Only abilities that take longer than this tell when they are ready.
 const LONG_COOLDOWN := 15.0
@@ -337,9 +339,9 @@ func _report_changes() -> void:
 		Sounds.play_at("ready", Vector3(_camera.focus.x, 0, _camera.focus.y), 0.35)
 	_army_size = sim.army_size()
 
-	# The countdown starts again when a wave sets out.
+	# The countdown starts again when a wave sets out. In a match with rounds it ends.
 	var wave := sim.next_wave()
-	if wave > _next_wave + 5.0 and _next_wave >= 0.0:
+	if _next_wave >= 0.0 and (wave > _next_wave + 5.0 or wave < 0.0 and sim.round() > 0):
 		Sounds.play("horn")
 	_next_wave = wave
 
@@ -810,6 +812,14 @@ func _update_aim(alpha: float) -> void:
 					var victim := sim.victim(_ability, mouse)
 					if victim != Vector3.ZERO:
 						circles.append(Vector4(victim.x, victim.y, victim.z + 1.2, 2))
+				GameSim.AIM_WALL:
+					# Show how the wall will stand.
+					var way := (mouse - from).normalized()
+					var at := from + (mouse - from).limit_length(reach)
+					circles.append(Vector4(from.x, from.y, reach, 1))
+					from = at - way.orthogonal() * radius
+					to = at + way.orthogonal() * radius
+					line_width = WALL_WIDTH
 				GameSim.AIM_AREA, GameSim.AIM_LEAP:
 					var at := from + (mouse - from).limit_length(reach)
 					circles.append(Vector4(from.x, from.y, reach, 1))
@@ -850,7 +860,7 @@ func _update_aim(alpha: float) -> void:
 			elif sim.commander() >= 0 and sim.is_wreck_near():
 				color = SALVAGE
 				circles.append(Vector4(from.x, from.y, sim.own_reclaim_radius(), 1))
-	_scenery.aim_line(from, to, line_width)
+	_scenery.aim_line(from, to, line_width, line_width == WALL_WIDTH)
 	_scenery.aim_circles(circles, color)
 	_show_places()
 

@@ -1,13 +1,19 @@
 class_name MatchOptions
 extends VBoxContainer
-## Choice of map, for playing alone and for the lobby.
+## Choice of map and pace, for playing alone and for the lobby.
 
 signal map_chosen(map: int)
+signal pace_chosen(has_rounds: bool)
 
 const PICTURE_SIZE := Vector2(166, 104)
+const PACES := [
+	["Nonstop", "A new wave every 20 seconds."],
+	["Rounds", "Slower: a new wave only after the fight."],
+]
 
 var _session: Session
 var _maps: Array[Button] = []
+var _paces: Array[Button] = []
 var _pictures_shown: Array[TextureRect] = []
 ## The change of the light on each picture.
 var _lights: Array[Tween] = []
@@ -54,6 +60,28 @@ func _ready() -> void:
 		maps.add_child(card)
 		_maps.append(card)
 		_lights.append(null)
+	add_child(Style.heading("Pace"))
+	add_child(_build_paces())
+
+
+func _build_paces() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	for i in PACES.size():
+		var card := card(func() -> void: pace_chosen.emit(i == 1))
+		card.button_group = group
+		card.custom_minimum_size = Vector2(0, 62)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var texts := inside(card)
+		texts.alignment = BoxContainer.ALIGNMENT_CENTER
+		texts.add_theme_constant_override("separation", -2)
+		for text: Label in [Style.label(PACES[i][0], 20), Style.label(PACES[i][1], 15, Color(Style.BONE, 0.75))]:
+			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			texts.add_child(text)
+		row.add_child(card)
+		_paces.append(card)
+	return row
 
 
 ## Until a picture is ready, the one before stays.
@@ -70,7 +98,7 @@ func _process(_delta: float) -> void:
 	set_process(not is_complete)
 
 
-## `choice` has the map. `own` is the team of the player.
+## `choice` has the map and the pace. `own` is the team of the player.
 func display(choice: Dictionary, may_change: bool, own := 0) -> void:
 	if own != _own:
 		_own = own
@@ -79,6 +107,10 @@ func display(choice: Dictionary, may_change: bool, own := 0) -> void:
 		_maps[i].set_pressed_no_signal(i == choice.map)
 		_maps[i].disabled = not may_change and i != choice.map
 		_light_up(i)
+	for i in _paces.size():
+		var is_chosen: bool = (i == 1) == choice.has_rounds
+		_paces[i].set_pressed_no_signal(is_chosen)
+		_paces[i].disabled = not may_change and not is_chosen
 
 
 ## Only the chosen map and the map under the mouse have their full light.

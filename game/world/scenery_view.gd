@@ -161,8 +161,9 @@ func share_heights(materials: Array[ShaderMaterial], sim: GameSim) -> void:
 		set_heights(material, heights, Vector4(-margin, -margin, size.x + 2.0 * margin, size.y + 2.0 * margin))
 
 
-## Draws an arrow on the ground; a width of zero hides it.
-func aim_line(from: Vector2, to: Vector2, width: float) -> void:
+## Draws an arrow or a bar on the ground; a width of zero hides it.
+func aim_line(from: Vector2, to: Vector2, width: float, is_bar := false) -> void:
+	_ground.set_shader_parameter("aim_is_bar", is_bar)
 	_ground.set_shader_parameter("aim_line", Vector4(from.x, from.y, to.x, to.y))
 	_ground.set_shader_parameter("aim_width", width)
 

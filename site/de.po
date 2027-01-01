@@ -1510,6 +1510,12 @@ msgstr "Zieht einen Feind alle"
 msgid "From as far as"
 msgstr "Aus bis zu"
 
+msgid "Aims for"
+msgstr "Zielt"
+
+msgid "Then the enemy is safe for"
+msgstr "Danach ist der Feind sicher für"
+
 msgid "A mine every"
 msgstr "Eine Mine alle"
 

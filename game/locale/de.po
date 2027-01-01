@@ -64,8 +64,8 @@ msgstr "Pirscher\nNiemand sieht ihn, bis er zuschlägt. Sein erster Treffer mach
 msgid "Falcon\nAn aircraft with a long gun. Hunts commanders and giants."
 msgstr "Falke\nEin Flugzeug mit langem Rohr. Jagt Kommandanten und Giganten."
 
-msgid "Cherub\nA small aircraft that repairs whoever needs it most. It has no weapon."
-msgstr "Cherub\nEin kleines Flugzeug ohne Waffe. Es repariert den, der es am nötigsten hat."
+msgid "Cherub\nA small aircraft without a weapon. It stays behind tanks and repairs whoever needs it most."
+msgstr "Cherub\nEin kleines Flugzeug ohne Waffe. Es bleibt hinter Panzern und repariert den, der es am nötigsten hat."
 
 msgid "Templar\nVery tough. Allies close to it take less damage."
 msgstr "Templer\nSehr zäh. Verbündete in seiner Nähe erleiden weniger Schaden."
@@ -91,8 +91,8 @@ msgstr "Weber\nSeine Schüsse halten das Opfer fest, wo es steht."
 msgid "Smith\nA heavy walker. Its hammer stuns everyone it hits."
 msgstr "Schmied\nEin schwerer Läufer. Sein Hammer betäubt alle, die er trifft."
 
-msgid "Grapnel\nPulls the heaviest enemy out of its line, again and again."
-msgstr "Greifer\nZieht immer wieder den schwersten Feind aus seiner Reihe."
+msgid "Grapnel\nAims a chain at the heaviest enemy, then pulls it out of its line."
+msgstr "Greifer\nZielt mit einer Kette auf den schwersten Feind und zieht ihn dann aus seiner Reihe."
 
 msgid "Sower\nLeaves mines behind that burst under the enemy."
 msgstr "Säer\nLegt Minen, die unter dem Feind explodieren."
@@ -645,6 +645,21 @@ msgstr "Das Spiel lädt Version %s herunter. Du kannst spielen, wenn sie install
 
 msgid "Players per side"
 msgstr "Spieler pro Seite"
+
+msgid "Pace"
+msgstr "Tempo"
+
+msgid "Nonstop"
+msgstr "Nonstop"
+
+msgid "A new wave every 20 seconds."
+msgstr "Alle 20 Sekunden eine neue Welle."
+
+msgid "Rounds"
+msgstr "Runden"
+
+msgid "Slower: a new wave only after the fight."
+msgstr "Langsamer: neue Welle erst nach dem Kampf."
 
 msgid "Endless battle"
 msgstr "Endlose Schlacht"
@@ -1473,6 +1488,12 @@ msgstr "+%d pro Sekunde"
 
 msgid "Wave in %d s"
 msgstr "Welle in %d s"
+
+msgid "Round %d"
+msgstr "Runde %d"
+
+msgid "Round %d in %d s"
+msgstr "Runde %d in %d s"
 
 msgid "Destroy the enemy Core!"
 msgstr "Zerstöre den feindlichen Kern!"
@@ -2847,6 +2868,12 @@ msgstr "Selbstreparatur"
 
 msgid "Nest Hulls"
 msgstr "Nesthüllen"
+
+msgid "Big Game"
+msgstr "Großwild"
+
+msgid "They also pull commanders"
+msgstr "Sie ziehen auch Kommandanten heran"
 
 msgid "Easy Prey"
 msgstr "Leichte Beute"

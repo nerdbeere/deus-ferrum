@@ -1,13 +1,13 @@
 //! Crowd control: what takes the control over a unit or a commander away for a moment, and
 //! walls of light that no shot passes.
 
-use crate::combat::{Beam, EffectKind, Look};
+use crate::combat::EffectKind;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
 use crate::map::size_class;
 use crate::status::Status;
 use crate::world::{DT, TICK_RATE, UnitId, World};
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 
 /// Giants shake it off in this part of the time.
 const GIANTS: f32 = 0.5;
@@ -210,23 +210,6 @@ impl World {
                 let side = |p: Vec2, q: Vec2, r: Vec2| (q - p).perp_dot(r - p) > 0.0;
                 side(a, b, c) != side(a, b, d) && side(c, d, a) != side(c, d, b)
             })
-    }
-
-    /// Bright bars show where the wall stands.
-    pub(crate) fn draw_wall(&mut self, at: Vec2, direction: Vec2, half: f32, team: u8) {
-        let along = direction.perp() * half;
-        let ground = self.map.ground().height(at);
-        for (height, width) in [(0.4, 0.3), (1.7, 0.16), (3.0, 0.22)] {
-            let point = |p: Vec2| Vec3::new(p.x, ground + height, p.y);
-            self.combat.beams.push(Beam {
-                from: point(at - along),
-                to: point(at + along),
-                look: Look::Verse,
-                team,
-                width,
-                age: 1,
-            });
-        }
     }
 }
 

@@ -99,6 +99,8 @@ pub enum Aim {
     Area,
     /// The same, and the commander jumps there.
     Leap,
+    /// A wall at the cursor, across the way from the commander.
+    Wall,
 }
 
 impl Ability {
@@ -157,6 +159,7 @@ impl Ability {
                 Aim::Around
             }
             Ability::Pounce | Ability::Flicker => Aim::Leap,
+            Ability::ScrapWall | Ability::LightWall => Aim::Wall,
             _ => Aim::Area,
         }
     }
@@ -190,7 +193,7 @@ impl Ability {
             Ability::Breath => (11.0, 0.0, 11.0),
             Ability::Hammer => (9.0, 8.5, 5.0),
             Ability::Eruption => (45.0, 38.0, 8.0),
-            Ability::Hook => (9.0, 24.0, 1.2),
+            Ability::Hook => (13.0, 24.0, 1.2),
             Ability::ScrapWall => (14.0, 20.0, 7.0),
             Ability::Maw => (10.0, 0.0, 6.0),
             Ability::Avalanche => (45.0, 34.0, 9.0),
@@ -1093,9 +1096,6 @@ impl World {
                 ZoneKind::Chain => return self.hold_chain(zone),
                 ZoneKind::Trap => return self.watch_trap(zone),
                 ZoneKind::Mine => return self.watch_mine(zone),
-                ZoneKind::LightWall => {
-                    self.draw_wall(zone.position, zone.direction, zone.radius, zone.team);
-                }
                 ZoneKind::Banner => return self.wave_banner(zone),
                 ZoneKind::Web => self.close_web(zone),
                 ZoneKind::Echo if zone.age >= zone.duration => self.echo(zone),

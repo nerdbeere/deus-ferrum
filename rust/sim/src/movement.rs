@@ -11,7 +11,7 @@ use crate::status::Status;
 use crate::timing::Phase;
 use crate::tree::HASTE;
 use crate::world::{
-    Body, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
+    Body, CROWD, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
 };
 use glam::Vec2;
 use rayon::prelude::*;
@@ -145,19 +145,22 @@ impl World {
             .filter(|(body, _)| !body.kind.is_mobile())
             .map(|(&body, &p)| (p, body))
             .collect();
-        units
-            .par_iter_mut()
-            .enumerate()
-            .with_min_len(PARALLEL_CHUNK)
-            .map(|(i, unit)| {
-                let mut decision = self.desired_velocity(i, unit);
-                if decision.velocity != Vec2::ZERO && !self.bodies[i].kind.flies() {
-                    let goal = unit.orders.front().map(|order| order.place);
-                    decision.velocity = self.go_around(i, decision.velocity, goal, &buildings);
-                }
-                decision
-            })
-            .collect_into_vec(&mut decisions);
+        let decide = |(i, unit): (usize, &mut Unit)| {
+            let mut decision = self.desired_velocity(i, unit);
+            if decision.velocity != Vec2::ZERO && !self.bodies[i].kind.flies() {
+                let goal = unit.orders.front().map(|order| order.place);
+                decision.velocity = self.go_around(i, decision.velocity, goal, &buildings);
+            }
+            decision
+        };
+        if units.len() < CROWD {
+            decisions.clear();
+            decisions.extend(units.iter_mut().enumerate().map(decide));
+        } else {
+            let all = units.par_iter_mut().enumerate();
+            let all = all.with_min_len(PARALLEL_CHUNK).map(decide);
+            all.collect_into_vec(&mut decisions);
+        }
         for (i, decision) in decisions.iter_mut().enumerate() {
             if decision.is_waiting
                 && let Some(index) = decision.unsolved_field
@@ -250,6 +253,9 @@ impl World {
             || self.bodies[i].kind.is_commander() && unit.gun.windup > 0.0
         {
             return Decision::go(Vec2::ZERO);
+        }
+        if self.bodies[i].kind == Kind::Cherub {
+            return Decision::go(self.stay_behind(i, unit));
         }
         let p = self.position[i];
         match self.fight_or_move(i, unit) {
@@ -400,6 +406,26 @@ impl World {
             return Fight::Approach(p + Vec2::from_angle(side).rotate(q - p));
         }
         Fight::Approach(q)
+    }
+
+    /// A Cherub has no weapon that would stop it, so it does not march on its own. It flies
+    /// behind its fellow, on the side of its own base.
+    fn stay_behind(&self, i: usize, unit: &Unit) -> Vec2 {
+        const GAP: f32 = 3.5;
+        let Some(k) = unit.fellow.and_then(|id| self.find(id)) else {
+            return Vec2::ZERO;
+        };
+        let (p, q) = (self.position[i], self.position[k]);
+        let back = (self.map.base(self.bodies[i].team as usize) - q).normalize_or_zero();
+        // Several of them do not want the same place.
+        let side = (self.ids[i] % 3) as f32 - 1.0;
+        let away = self.bodies[k].radius + GAP;
+        let offset = q + back * away + back.perp() * side * 2.2 - p;
+        let distance = offset.length();
+        if distance < 0.5 {
+            return Vec2::ZERO;
+        }
+        offset / distance * arrival_speed(self.bodies[i].kind.stats(), distance)
     }
 
     /// Idle units make way for others and walk back afterwards.
@@ -555,31 +581,33 @@ impl World {
             }
         };
         self.row_pairs.resize_with(grid.rows, Vec::new);
-        self.row_pairs
-            .par_iter_mut()
-            .enumerate()
-            .with_min_len(4)
-            .for_each(|(row, pairs)| {
-                pairs.clear();
-                for column in 0..grid.columns {
-                    let here = grid.span(row, column, column);
-                    if here.is_empty() {
-                        continue;
-                    }
-                    // Half of the surrounding cells; the other half finds this one.
-                    let last = (column + 1).min(grid.columns - 1);
-                    let right = grid.span(row, column, last);
-                    let below = if row + 1 < grid.rows {
-                        grid.span(row + 1, column.saturating_sub(1), last)
-                    } else {
-                        &[]
-                    };
-                    for (k, &item) in here.iter().enumerate() {
-                        test(pairs, item, &right[k + 1..]);
-                        test(pairs, item, below);
-                    }
+        let find = |(row, pairs): (usize, &mut Vec<(u32, u32)>)| {
+            pairs.clear();
+            for column in 0..grid.columns {
+                let here = grid.span(row, column, column);
+                if here.is_empty() {
+                    continue;
                 }
-            });
+                // Half of the surrounding cells; the other half finds this one.
+                let last = (column + 1).min(grid.columns - 1);
+                let right = grid.span(row, column, last);
+                let below = if row + 1 < grid.rows {
+                    grid.span(row + 1, column.saturating_sub(1), last)
+                } else {
+                    &[]
+                };
+                for (k, &item) in here.iter().enumerate() {
+                    test(pairs, item, &right[k + 1..]);
+                    test(pairs, item, below);
+                }
+            }
+        };
+        if self.neighbors.len() < CROWD {
+            self.row_pairs.iter_mut().enumerate().for_each(find);
+        } else {
+            let rows = self.row_pairs.par_iter_mut().enumerate();
+            rows.with_min_len(4).for_each(find);
+        }
         for pairs in &self.row_pairs {
             self.pairs.extend_from_slice(pairs);
         }

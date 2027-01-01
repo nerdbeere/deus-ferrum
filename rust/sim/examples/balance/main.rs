@@ -3,6 +3,7 @@
 //!
 //! - `duels`: every commander against every other, on all maps. Who is too strong, and
 //!   against whom? How do matches go?
+//! - `rounds`: duels in the slower mode, in which a wave waits for the end of the fight.
 //! - `levers`: duels in which health, attack, each ability, the reach for wrecks and metal of both sides are a bit
 //!   stronger or weaker by chance. What does a change of a number do?
 //! - `team-levers`: the same three against three. What decides there?
@@ -33,8 +34,9 @@ use std::path::Path;
 /// How much stronger or weaker a lever makes something.
 const NUDGE: f32 = 0.25;
 
-const NAMES: [&str; 10] = [
+const NAMES: [&str; 11] = [
     "duels",
+    "rounds",
     "levers",
     "team-levers",
     "rules",
@@ -62,7 +64,12 @@ fn main() {
         // The only map that can be chosen for now.
         let map = MapId::OneLane;
         let seed = (dice.roll() * u32::MAX as f64) as u32;
-        Job { map, seed, players }
+        Job {
+            map,
+            seed,
+            players,
+            has_rounds: name == "rounds",
+        }
     });
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/balance");
     std::fs::create_dir_all(&folder).expect("the target folder is there");
@@ -71,7 +78,7 @@ fn main() {
     let outcomes = play::play_all(jobs.collect(), Some(&file));
     report::facts(&outcomes);
     match name {
-        "duels" => report::duels(&outcomes),
+        "duels" | "rounds" => report::duels(&outcomes),
         "levers" | "team-levers" | "rules" => report::levers(&outcomes),
         "plans" => report::plans(&outcomes),
         "tuned" => report::tuned(&outcomes),

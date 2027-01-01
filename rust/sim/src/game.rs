@@ -46,6 +46,8 @@ pub struct Rules {
     pub repair_pads: bool,
     /// Level of the commanders in Lanes at the start.
     pub start_level: u8,
+    /// Lanes at a slower pace: a wave only sets out when the fight of the last one is over.
+    pub has_rounds: bool,
 }
 
 impl Default for Rules {
@@ -54,11 +56,21 @@ impl Default for Rules {
             turrets: true,
             repair_pads: true,
             start_level: 1,
+            has_rounds: false,
         }
     }
 }
 
 impl Rules {
+    /// Minute from which on the Cores burn out.
+    pub fn burnout_minute(self) -> u32 {
+        if self.has_rounds {
+            ROUNDS_BURNOUT_MINUTE
+        } else {
+            BURNOUT_MINUTE
+        }
+    }
+
     pub fn allow(self, kind: Kind) -> bool {
         match kind {
             Kind::Turret => self.turrets,
@@ -157,6 +169,15 @@ const WAVE_SECONDS: u32 = 20;
 /// of the campaign start sooner.
 const FIRST_WAVE: u32 = 30;
 const FIRST_MISSION_WAVE: u32 = 10;
+/// In a match with rounds, seconds between the end of a fight and the next wave.
+const ROUND_BREAK: u32 = 12;
+/// A fight is over when each team has lost all but this part of its wave.
+const ROUND_REST: f32 = 0.25;
+/// But it takes at least and at most so many seconds.
+const SHORTEST_ROUND: u32 = 25;
+const LONGEST_ROUND: u32 = 100;
+/// Waves come less often, so they are larger.
+const ROUND_SIZE: f32 = 1.6;
 /// Metal worth of units per lane in the first wave, and how much it grows each time.
 const WAVE_METAL: f32 = 70.0;
 const WAVE_GROWTH: f32 = 2.0;
@@ -187,7 +208,8 @@ const GUARD_SECONDS: u32 = 120;
 /// From this minute on, the Cores burn out: they lose this part of their health per second,
 /// as much again for each lost bastion on a lane, and half as much for whoever reclaimed
 /// less.
-pub const BURNOUT_MINUTE: u32 = 20;
+const BURNOUT_MINUTE: u32 = 20;
+const ROUNDS_BURNOUT_MINUTE: u32 = 30;
 const BURNOUT: f32 = 0.0018;
 
 /// It does not rise while enemies are this close.
@@ -209,6 +231,11 @@ struct Waves {
     marching: Vec<(UnitId, usize)>,
     /// Metal that was left over, per team and lane.
     change: [Vec<f32>; 2],
+    /// Tick at which the next one sets out. `None` while a round is not over.
+    next: Option<u32>,
+    /// Tick at which the last one set out, and how many units it had per team.
+    since: u32,
+    sent: [usize; 2],
 }
 
 pub struct Match {
@@ -310,12 +337,17 @@ impl Match {
         if let Some(mission) = setup.mission {
             mission.prepare(&mut world);
         }
+        let first_wave = match setup.mission {
+            Some(_) => FIRST_MISSION_WAVE,
+            None => FIRST_WAVE,
+        };
         Self {
             guards,
             bots: bots.map(|player| Bot::new(&world, player)).collect(),
             finale: 0,
             waves: Waves {
                 change: [vec![0.0; lanes[0].len()], vec![0.0; lanes[1].len()]],
+                next: Some(TICK_RATE * first_wave),
                 ..Waves::default()
             },
             battle: (setup.mode == Mode::Battle).then(|| Battle::new(2500)),
@@ -335,29 +367,22 @@ impl Match {
         self.world.winner()
     }
 
-    /// Seconds until the next wave.
+    /// Seconds until the next wave. `None` while the waves of a round fight.
     pub fn next_wave(&self) -> Option<f32> {
         if self.setup.mode == Mode::Defense {
             return self.script.as_ref()?.next_wave(self.world.tick());
         }
-        let (tick, first) = (self.world.tick(), self.first_wave());
-        let interval = WAVE_SECONDS * TICK_RATE;
-        let left = match tick.checked_sub(first) {
-            Some(since) => interval - since % interval,
-            None => first - tick,
-        };
-        (self.setup.mode == Mode::Lanes).then(|| left as f32 / TICK_RATE as f32)
+        let next = self.waves.next.filter(|_| self.setup.mode == Mode::Lanes)?;
+        Some(next.saturating_sub(self.world.tick()) as f32 / TICK_RATE as f32)
     }
 
-    /// Tick of the first wave.
-    fn first_wave(&self) -> u32 {
-        let is_mission = self.setup.mission.is_some();
-        TICK_RATE
-            * if is_mission {
-                FIRST_MISSION_WAVE
-            } else {
-                FIRST_WAVE
-            }
+    /// In a match with rounds, how many have begun.
+    pub fn round(&self) -> Option<u32> {
+        self.has_rounds().then_some(self.waves.count)
+    }
+
+    fn has_rounds(&self) -> bool {
+        self.setup.mode == Mode::Lanes && self.setup.rules.has_rounds
     }
 
     /// How far the mission is, in the campaign.
@@ -421,7 +446,7 @@ impl Match {
 
     /// Long matches end in favor of whoever got further.
     fn burn_out(&mut self) {
-        if self.world.tick() < BURNOUT_MINUTE * 60 * TICK_RATE {
+        if self.world.tick() < self.setup.rules.burnout_minute() * 60 * TICK_RATE {
             return;
         }
         let layout = self.setup.map.layout();
@@ -499,14 +524,35 @@ impl Match {
     }
 
     fn run_waves(&mut self) {
-        let since = self.world.tick().checked_sub(self.first_wave());
-        if since.is_some_and(|since| since.is_multiple_of(WAVE_SECONDS * TICK_RATE)) {
-            for team in 0..2 {
-                self.send_wave(team);
+        let tick = self.world.tick();
+        match self.waves.next {
+            Some(next) if tick >= next => {
+                for team in 0..2 {
+                    self.waves.sent[team] = self.send_wave(team);
+                }
+                self.waves.count += 1;
+                self.waves.since = tick;
+                let has_rounds = self.has_rounds();
+                self.waves.next = (!has_rounds).then_some(tick + WAVE_SECONDS * TICK_RATE);
             }
-            self.waves.count += 1;
+            None if tick.is_multiple_of(TICK_RATE) && self.is_round_over() => {
+                self.waves.next = Some(tick + ROUND_BREAK * TICK_RATE);
+            }
+            _ => {}
         }
         self.keep_marching();
+    }
+
+    /// Both waves have fallen but for a few, or it took too long.
+    fn is_round_over(&self) -> bool {
+        let seconds = (self.world.tick() - self.waves.since) / TICK_RATE;
+        let is_beaten = |team: usize| {
+            let alive = self.waves.marching.iter().filter(|&&(id, _)| {
+                self.world.is_alive(id) && self.world.team(id) as usize == team
+            });
+            alive.count() as f32 <= self.waves.sent[team] as f32 * ROUND_REST
+        };
+        seconds >= LONGEST_ROUND || seconds >= SHORTEST_ROUND && is_beaten(0) && is_beaten(1)
     }
 
     /// Send everyone on who has stopped on the way.
@@ -557,14 +603,16 @@ impl Match {
             .any(|p| lane_distance(lane, p) < 14.0)
     }
 
-    fn send_wave(&mut self, team: usize) {
+    /// Returns how many units set out.
+    fn send_wave(&mut self, team: usize) -> usize {
         let seats = &self.setup.seats;
         let players = seats.iter().filter(|seat| seat.team as usize == team);
         let players = players.count().max(1) as f32;
         let lanes = self.lanes[team].len() as f32;
+        let size = if self.has_rounds() { ROUND_SIZE } else { 1.0 };
         let count = self.waves.count as f32;
         let growth = WAVE_METAL + (WAVE_GROWTH + WAVE_ESCALATION * count) * count;
-        let base = growth * (1.0 + 0.35 * (players - 1.0)) / lanes.sqrt();
+        let base = size * growth * (1.0 + 0.35 * (players - 1.0)) / lanes.sqrt();
         let base = base * self.setup.mission.map_or(1.0, |m| m.wave_size(team));
         let base = if self.world.is_broken[team] {
             base * BROKEN_WAVE
@@ -589,6 +637,7 @@ impl Match {
             let turn = (l + self.waves.count as usize) % self.lanes[team].len();
             (self.bastions_on(team, &self.lanes[team][l]), turn)
         });
+        let mut sent = 0;
         for (l, lane) in self.lanes[team].iter().enumerate() {
             let mut metal = base + self.waves.change[team][l];
             let mut kinds = Vec::new();
@@ -624,7 +673,9 @@ impl Match {
             }
             march(&mut self.world, &ids, lane);
             self.waves.marching.extend(ids.iter().map(|&id| (id, l)));
+            sent += ids.len();
         }
+        sent
     }
 
     /// Do what a player asked for, as far as it is allowed.

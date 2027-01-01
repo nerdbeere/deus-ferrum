@@ -197,6 +197,7 @@ func _build_field() -> Control:
 	column.add_child(choice)
 	_options = MatchOptions.create(session)
 	_options.map_chosen.connect(session.set_map)
+	_options.pace_chosen.connect(session.set_rounds)
 	choice.add_child(_options)
 	return column
 

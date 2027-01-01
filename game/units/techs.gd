@@ -40,12 +40,13 @@ const SKILLS := {
 const BOONS: Array[String] = [
 	"Stronger Arms", "Thick Plates", "Oath of the Line", "Siege Plates", "Wall Breakers", "Giant Slayers", "Forced March",
 	"Long Guns", "Self-Repair", "Live Coals", "Graveborn", "Grave Tax", "Live Wire", "First Blood", "Shock Rounds",
-	"Nest Hulls", "Easy Prey", "Follow the Saint", "", "Reinforcements",
+	"Nest Hulls", "Easy Prey", "Follow the Saint", "", "Big Game", "Reinforcements",
 ]
 const EMBER := 9
 const SLOW := 14
 const SKILL := 18
-const EXTRA := 19
+const POACH := 19
+const EXTRA := 20
 
 
 static func _choice(saint: int, specialization: int, fork: int, option: int) -> Dictionary:
@@ -121,6 +122,8 @@ static func _line(effect: Dictionary) -> String:
 		root.tr("A wasp comes out of %s%% of the fallen"),
 		root.tr("%s%% more damage to enemies who are\nslow, rooted, stunned or marked"),
 		root.tr("%s%% more damage close to a commander"),
+		"",
+		root.tr("They also pull commanders"),
 	]
 	var units := {
 		GameSim.BOT: root.tr("+%s bots in each wave, for nothing"),
@@ -138,4 +141,6 @@ static func _line(effect: Dictionary) -> String:
 			return text % str(roundi(effect.amount))
 		SLOW:
 			return text % Language.decimal(effect.amount)
+		POACH:
+			return text
 	return text % str(roundi(effect.amount * 100.0))

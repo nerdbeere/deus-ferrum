@@ -43,6 +43,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 - **Map:** only Ironway can be chosen for now. The campaign keeps the others.
 - **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Nobody learns an ability by hand: Q, W and E are there from the start, R comes at level 6, and the ranks follow the level.
 - **Waves:** a basic wave comes for nothing. The metal of each player turns into more units by itself, so wrecks and kills make the next wave stronger. Players ordered and paid for each squad in versions 0.17.0 and 0.17.1. That was too complicated: the specialization is the only decision about the waves.
+- **Two paces:** in the normal one, a wave comes every 20 s. With rounds, a wave comes only after the fight of the last one. So two waves of a team are less often on a lane at the same time. This mode is an experiment after a playtest.
 - **A quiet start:** the first wave comes after 30 s. Players use this time to look around, to walk to the lane and to pick a specialization.
 - **Specializations:** see [below](#specializations). They replace the upgrades of the works.
 - **Works:** scenery in the base that grows with the level of the team. Players can do nothing with them, and nobody can hurt them.
@@ -56,7 +57,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 - **Kills:** everyone sees each kill in the feed and as an announcement. The last player who hurt the victim in the previous 10 s gets the kill, also if a bastion finished it. The others are helpers. A kill within 12 s after the previous one continues a combo. A streak lasts until the own death. Code: `rust/sim/src/kills.rs`.
 - **Catching up:** metal and experience are worth more to whoever is behind. For metal, this bonus is small, because a lead must count.
 - **A broken line:** whoever loses both bastions on a lane is in danger. A Colossus joins every enemy wave there, the own waves shrink, and bastions and Core break faster and do not return. So an attack that gets through can finish the match.
-- **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out.
+- **An end:** the longer it takes, the weaker bastions and Cores get, and from minute 20 on the Cores burn out. In a match with rounds, this starts at minute 30.
 
 ### Flow of a match
 
@@ -201,11 +202,11 @@ Each saint has three. A player picks one of them in the match. It changes the wa
 | | The Anvil | Smith | Its hammer stuns |
 | Barrow | The Feast | Ghoul | Eats wrecks for the team |
 | | The Graveyard | Gravedigger | Raises the fallen |
-| | The Crane | Grapnel | Pulls the heaviest enemy out of its line |
+| | The Crane | Grapnel | Aims, then pulls the heaviest enemy out of its line. Commanders only after an upgrade |
 | Shrike | The Ambush | Stalker | Hidden until it strikes |
 | | The Talons | Falcon | Aircraft that hunts commanders and giants |
 | | The Thornfield | Sower | Leaves mines behind |
-| Paragon | The Choir | Cherub | Aircraft that repairs |
+| Paragon | The Choir | Cherub | Aircraft that stays behind tanks and repairs |
 | | The Order | Templar | Protects allies close to it |
 | | The Heavens | Seraph | Aircraft that drops bombs |
 | Tempest | The Conductor | Coil | Its bolts jump to more enemies |

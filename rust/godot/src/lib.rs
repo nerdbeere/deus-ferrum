@@ -14,10 +14,10 @@ use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
-    Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, Boon, CANCEL_SECONDS, Choice, Command,
-    DT, EffectKind, FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode,
-    RECALL_SECONDS, RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, Specialization,
-    TeamRule, UnitId, VISION_CELL, Victim, building_distance, specializations,
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, Boon, CANCEL_SECONDS, Choice, Command, DT, EffectKind,
+    FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, RECALL_SECONDS,
+    RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, Specialization, TeamRule, UnitId,
+    VISION_CELL, Victim, building_distance, specializations,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState, shade};
@@ -110,6 +110,8 @@ impl GameSim {
     const AIM_AREA: i64 = Aim::Area as i64;
     #[constant]
     const AIM_LEAP: i64 = Aim::Leap as i64;
+    #[constant]
+    const AIM_WALL: i64 = Aim::Wall as i64;
 
     #[constant]
     const KILN: i64 = Kind::Kiln as i64;
@@ -236,6 +238,8 @@ impl GameSim {
     const ZONES: i64 = snapshot::ZONES as i64;
     #[constant]
     const SHIELDS: i64 = snapshot::SHIELDS as i64;
+    #[constant]
+    const WALLS: i64 = snapshot::WALLS as i64;
     #[constant]
     const WRECKS: i64 = snapshot::WRECKS as i64;
     #[constant]
@@ -623,6 +627,12 @@ impl GameSim {
     #[func]
     fn next_wave(&self) -> f32 {
         self.snapshot.next_wave.unwrap_or(-1.0)
+    }
+
+    /// In a match with rounds, how many have begun. Otherwise -1.
+    #[func]
+    fn round(&self) -> i64 {
+        self.snapshot.round.map_or(-1, |round| round as i64)
     }
 
     #[func]
@@ -1133,7 +1143,7 @@ impl GameSim {
     /// Minute from which on the Cores burn out.
     #[func]
     fn burnout_minute(&self) -> i64 {
-        BURNOUT_MINUTE as i64
+        self.running.start.setup.rules.burnout_minute() as i64
     }
 
     /// Stop the match for a moment, or let it go on.

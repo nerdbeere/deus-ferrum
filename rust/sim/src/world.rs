@@ -44,6 +44,9 @@ const LINE_SECTION: f32 = 12.0;
 const CHASE_INTERVAL: u32 = 12;
 /// Splitting work into smaller pieces than this costs more than it saves.
 pub(crate) const PARALLEL_CHUNK: usize = 256;
+/// With fewer units there is only one piece. To wake another thread for it costs more time than
+/// the work itself.
+pub(crate) const CROWD: usize = 2 * PARALLEL_CHUNK;
 const DEAD: u32 = u32::MAX;
 
 /// Stays valid for the whole match and is never used again after a unit's death.
@@ -101,6 +104,10 @@ pub(crate) struct Unit {
     pub(crate) patron: u8,
     /// Tick at which it falls apart, or 0.
     pub(crate) expires: u32,
+    /// Whom a Cherub follows, or whom a Grapnel pulls next.
+    pub(crate) fellow: Option<UnitId>,
+    /// Tick until which no Grapnel pulls it again.
+    pub(crate) free_until: u32,
 }
 
 impl Unit {
@@ -559,6 +566,8 @@ impl World {
             is_risen: false,
             patron: u8::MAX,
             expires: 0,
+            fellow: None,
+            free_until: 0,
         });
         self.bodies.push(Body {
             radius: stats.radius,

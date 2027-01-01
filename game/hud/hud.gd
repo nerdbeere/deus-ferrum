@@ -42,7 +42,7 @@ const TIPS := {
 	GameSim.GRAVEDIGGER: "Gravedigger\nRaises the last of the fallen around it, again and again.",
 	GameSim.STALKER: "Stalker\nNobody sees it until it strikes. Its first hit does three times the damage.",
 	GameSim.FALCON: "Falcon\nAn aircraft with a long gun. Hunts commanders and giants.",
-	GameSim.CHERUB: "Cherub\nA small aircraft that repairs whoever needs it most. It has no weapon.",
+	GameSim.CHERUB: "Cherub\nA small aircraft without a weapon. It stays behind tanks and repairs whoever needs it most.",
 	GameSim.TEMPLAR: "Templar\nVery tough. Allies close to it take less damage.",
 	GameSim.COIL: "Coil\nEach of its bolts jumps to two more enemies.",
 	GameSim.THUNDERHEAD: "Thunderhead\nA slow storm above the crowd. Hurts and slows many at once.",
@@ -51,7 +51,7 @@ const TIPS := {
 	GameSim.HATCHERY: "Hatchery\nBuilds a new bot every few seconds while it marches.",
 	GameSim.WEAVER: "Weaver\nIts shots hold the victim where it stands.",
 	GameSim.SMITH: "Smith\nA heavy walker. Its hammer stuns everyone it hits.",
-	GameSim.GRAPNEL: "Grapnel\nPulls the heaviest enemy out of its line, again and again.",
+	GameSim.GRAPNEL: "Grapnel\nAims a chain at the heaviest enemy, then pulls it out of its line.",
 	GameSim.SOWER: "Sower\nLeaves mines behind that burst under the enemy.",
 	GameSim.SERAPH: "Seraph\nAn aircraft that drops heavy bombs on whoever is below.",
 	GameSim.ZEPHYR: "Zephyr\nA very fast skiff. Its bolts stun for a moment.",
@@ -71,6 +71,8 @@ const GREEN := Color(0.35, 0.80, 0.45)
 const DARK := Color(0.04, 0.04, 0.05)
 ## The wave timer gets hot in the last seconds.
 const WAVE_WARNING := 5
+## No time of a wave is on the screen yet.
+const UNKNOWN := -100
 ## Metal that comes or goes at once and is worth a note, and how long the note stays.
 const GREAT_CHANGE := 10.0
 const CHANGE_SHOWN := 1.2
@@ -129,7 +131,8 @@ var _repeat: Button
 var _income: Label
 var _clock: Label
 var _wave: Label
-var _wave_left := -1
+## Seconds, or less than 0 while the waves of a round fight.
+var _wave_left := UNKNOWN
 var _top_plate: Plate
 var _core_bars: Array[CoreBar] = []
 var _bank: Button
@@ -303,7 +306,7 @@ func _write_texts() -> void:
 	_charge.queue_redraw()
 	if _has_works:
 		_level.text = tr("Level %d") % _level_shown
-	_wave_left = -1
+	_wave_left = UNKNOWN
 	for button in _buttons:
 		button.queue_redraw()
 	for kind in _items:
@@ -409,8 +412,8 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	var seconds := int(sim.seconds())
 	@warning_ignore("integer_division")
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
-	if sim.next_wave() >= 0.0:
-		_update_wave(ceili(sim.next_wave()))
+	if _wave:
+		_update_wave(ceili(sim.next_wave()), sim.round())
 	if _bank:
 		_update_bank(sim)
 	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())
@@ -506,16 +509,22 @@ func _update_metal(metal: float, delta: float) -> void:
 		_metal.text = "%d" % _metal_shown
 
 
-func _update_wave(left: int) -> void:
-	if left == _wave_left:
+## `rounds` is how many have begun, or -1 in a match without rounds.
+func _update_wave(left: int, rounds: int) -> void:
+	if left == _wave_left or left < 0 and rounds < 0:
 		return
-	var is_near := left <= WAVE_WARNING
-	if is_near != (_wave_left <= WAVE_WARNING) or _wave_left < 0:
+	var is_near := left >= 0 and left <= WAVE_WARNING
+	if is_near != (_wave_left <= WAVE_WARNING) or _wave_left < 0 or left < 0:
 		_wave.add_theme_color_override("font_color", Style.WHITE_HEAT if is_near else Style.BONE)
 	if is_near and _wave_left > 0:
 		Motion.pulse(_wave, 0.16)
 	_wave_left = left
-	_wave.text = tr("Wave in %d s") % left
+	if rounds < 0:
+		_wave.text = tr("Wave in %d s") % left
+	elif left < 0:
+		_wave.text = tr("Round %d") % rounds
+	else:
+		_wave.text = tr("Round %d in %d s") % [rounds + 1, left]
 
 
 ## What to do now, in one sentence.
@@ -811,7 +820,7 @@ func _add_top_bar(sim: GameSim) -> void:
 	_clock.add_theme_font_override("font", Style.BOLD_FONT)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	middle.add_child(_clock)
-	if sim.next_wave() >= 0.0:
+	if sim.next_wave() >= 0.0 or sim.round() >= 0:
 		_wave = _label(16)
 		_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		middle.add_child(_wave)

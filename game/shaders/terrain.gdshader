@@ -8,6 +8,8 @@ uniform vec2 fog_extent = vec2(384.0, 256.0);
 /// From, to; and half the width, 0 for none.
 uniform vec4 aim_line;
 uniform float aim_width = 0.0;
+// A bar without an arrow head, for a wall.
+uniform bool aim_is_bar = false;
 /// Center, radius, and style: 0 none, 1 outline, 2 filled.
 uniform vec4 aim_circles[3];
 uniform vec3 aim_color : source_color = vec3(1.0, 0.55, 0.15);
@@ -282,11 +284,14 @@ float aim_strength(vec2 p) {
 		vec2 q = p - aim_line.xy;
 		float along = dot(q, dir);
 		float side = abs(dot(q, vec2(-dir.y, dir.x)));
-		// The end is an arrow head.
-		float width = aim_width * (1.0 - smoothstep(len - aim_width * 1.6, len, along));
-		if (along > 0.0 && side < width) {
+		// The end is an arrow head, but not for a wall.
+		float width = aim_is_bar ? aim_width : aim_width * (1.0 - smoothstep(len - aim_width * 1.6, len, along));
+		if (along > 0.0 && along < len && side < width) {
 			float border = step(width - 0.16, side);
-			strength = max(0.18 + 0.32 * along / len, border * 0.85);
+			if (aim_is_bar) {
+				border = max(border, step(min(along, len - along), 0.16));
+			}
+			strength = max(aim_is_bar ? 0.45 : 0.18 + 0.32 * along / len, border * 0.85);
 		}
 	}
 	for (int i = 0; i < 3; i++) {

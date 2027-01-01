@@ -4,6 +4,24 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Rounds, a slower way to play:** choose the pace of a match next to the map. In "Rounds", a new wave comes only after the fight of the last one. The waves are larger, and you have some seconds to breathe. In "Nonstop", a wave comes every 20 seconds, as before.
+- **See how a wall will stand:** when you aim the Scrap Wall of Barrow or the Wall of Light of Paragon, a bar on the ground shows it. Before, you only saw a circle.
+- **Big Game, a new upgrade for the Grapnels of Barrow:** with it, they also pull commanders. You can choose it at level 7. It replaces the longer range.
+
+### Changed
+
+- **Grapnels do not hold you any more:** they pull every 9 seconds, not every 5, and they leave commanders alone without the upgrade. A thin chain shows for one second whom they pull next. Leave their reach or go behind a wall, and they miss. Whoever they pulled is safe from them for 12 seconds.
+- **The Hook of Barrow is ready after 13 seconds, not after 9.**
+- **Tempest does more damage and stuns for less time:** Ball Lightning, Chain and Flicker hurt about a quarter more. The ball stuns for 0.6 seconds, not for 0.9. The Chain roots for 1.1 seconds, not for 1.6.
+- **The Wall of Light is a real wall:** it is now a row of tall windows of golden light. It rises from the ground and breaks apart at the end. Its foot has the color of the team.
+
+### Fixed
+
+- **Cherubs repair, and do not fly into the enemy:** they stay behind the tanks of the wave.
+- **The dome of a Rampart moves with it:** it jumped behind the unit before.
+
 ## 0.18.0 (1 January 2027)
 
 ### New

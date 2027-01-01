@@ -7,7 +7,8 @@ use crate::hero::{Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
 use crate::status::Status;
-use crate::world::{TICK_RATE, World};
+use crate::tree::Boon;
+use crate::world::{TICK_RATE, UnitId, World};
 use glam::{Vec2, Vec3};
 
 /// Rounds per second.
@@ -30,8 +31,14 @@ const MINE_DAMAGE: f32 = 420.0;
 const MINES: usize = 24;
 const DRINK: f32 = 60.0;
 const DRINK_REACH: f32 = 7.0;
-const GRAB_SECONDS: u32 = 5;
+const GRAB_SECONDS: u32 = 9;
+/// The chain aims for so long. Who gets out of its reach or behind something is not pulled.
+const GRAB_WARNING: u32 = 1;
 const GRAB_REACH: f32 = 20.0;
+/// Who was pulled is safe from all Grapnels for so long.
+const GRAB_PAUSE: u32 = 12;
+/// How far a Cherub looks for somebody to follow, before it takes whoever is closest.
+const FOLLOW_REACH: f32 = 45.0;
 const DOME: f32 = 5.5;
 /// Seconds without an attack until a Stalker is hidden, and who is this close sees it.
 const STALK_SECONDS: f32 = 3.0;
@@ -80,9 +87,11 @@ pub(crate) fn facts(kind: Kind) -> &'static [Fact] {
             &F
         }
         Kind::Grapnel => {
-            const F: [Fact; 2] = [
+            const F: [Fact; 4] = [
                 Fact::new("Pulls an enemy every", GRAB_SECONDS as f32, "s"),
                 Fact::new("From as far as", GRAB_REACH, "m"),
+                Fact::new("Aims for", GRAB_WARNING as f32, "s"),
+                Fact::new("Then the enemy is safe for", GRAB_PAUSE as f32, "s"),
             ];
             &F
         }
@@ -129,7 +138,10 @@ impl World {
                         self.dig(i);
                     }
                 }
-                Kind::Cherub => self.care(i),
+                Kind::Cherub => {
+                    self.units[i].fellow = self.pick_fellow(i);
+                    self.care(i);
+                }
                 Kind::Templar => {
                     let (p, team) = (self.position[i], self.bodies[i].team);
                     let is_skilled = self.is_skilled(i);
@@ -144,8 +156,7 @@ impl World {
                 }
                 Kind::Sower if turn.is_multiple_of(MINE_SECONDS * ROUNDS) => self.sow(i),
                 Kind::Leech => self.drink(i),
-                Kind::Grapnel if turn.is_multiple_of(GRAB_SECONDS * ROUNDS) => self.grab(i),
-                Kind::Rampart => self.show_dome(i),
+                Kind::Grapnel => self.grapple(i, turn % (GRAB_SECONDS * ROUNDS)),
                 _ => {}
             }
         }
@@ -185,6 +196,32 @@ impl World {
                 self.wake(id);
             }
         }
+    }
+
+    /// Whom a Cherub follows: a heavy unit on the ground, better a damaged one. It does not
+    /// change without a reason.
+    fn pick_fellow(&self, i: usize) -> Option<UnitId> {
+        let (p, team) = (self.position[i], self.bodies[i].team);
+        let all = (0..self.bodies.len()).filter(|&k| {
+            let body = &self.bodies[k];
+            body.team == team && body.kind.is_wave_unit() && !body.kind.flies()
+        });
+        let distance = |k: usize| self.position[k].distance(p);
+        let worth = |k: usize| {
+            let lost = 1.0 - self.units[k].health / self.full_health(k);
+            let is_same = self.units[i].fellow == Some(self.ids[k]);
+            let stays = if is_same { 6.0 } else { 0.0 };
+            self.bodies[k].mass.min(20.0) + lost * 10.0 + stays - distance(k) * 0.2
+        };
+        let (near, far): (Vec<usize>, Vec<usize>) = all.partition(|&k| distance(k) < FOLLOW_REACH);
+        let best = near
+            .into_iter()
+            .max_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+        let closest = || {
+            far.into_iter()
+                .min_by(|&a, &b| distance(a).total_cmp(&distance(b)))
+        };
+        best.or_else(closest).map(|k| self.ids[k])
     }
 
     /// Repairs the ally who needs it most.
@@ -275,36 +312,60 @@ impl World {
         }
     }
 
-    /// Pull an enemy out of its line.
-    fn grab(&mut self, i: usize) {
-        let (p, team) = (self.position[i], self.bodies[i].team);
-        let prey = self.enemies_in(p, GRAB_REACH, team).into_iter();
-        let prey = prey
-            .filter(|&k| {
-                let kind = self.bodies[k].kind;
-                !kind.is_giant() && !kind.flies() && self.position[k].distance(p) > 6.0
-            })
-            .filter(|&k| self.map.open_line(p, self.position[k]))
-            // The heaviest one is worth most.
-            .max_by(|&a, &b| self.bodies[a].mass.total_cmp(&self.bodies[b].mass));
-        let Some(k) = prey else { return };
-        let q = self.position[k];
+    /// Aim at an enemy, and then pull it out of its line.
+    fn grapple(&mut self, i: usize, turn: u32) {
+        if turn == 0 {
+            self.units[i].fellow = self.pick_prey(i);
+        }
+        if turn > GRAB_WARNING * ROUNDS {
+            return;
+        }
+        let prey = self.units[i].fellow.and_then(|id| self.find(id));
+        let Some(k) = prey.filter(|&k| self.can_grab(i, k)) else {
+            self.units[i].fellow = None;
+            return;
+        };
+        if turn < GRAB_WARNING * ROUNDS {
+            self.tether(i, k, Look::Hook, 0.07);
+            let (at, body) = (self.position[k], self.bodies[k]);
+            self.effect(EffectKind::Bind, at, 0.2, body.radius, body.team);
+            return;
+        }
+        let (p, q) = (self.position[i], self.position[k]);
         let to = p + (q - p).normalize_or(Vec2::X) * 3.4;
         self.toss(k, to, 0.5, 1.6);
-        if self.is_skilled(i) {
+        if self.is_skilled(i) && !self.bodies[k].kind.is_commander() {
             self.stun(k, 1.6);
         }
+        self.units[k].free_until = self.tick + GRAB_PAUSE * TICK_RATE;
+        self.units[i].fellow = None;
         self.tether(i, k, Look::Hook, 0.22);
     }
 
-    fn dome_radius(&self, i: usize) -> f32 {
-        DOME * if self.is_skilled(i) { 1.5 } else { 1.0 }
+    /// The heaviest one is worth most. Commanders only once the Grapnels have learned it.
+    fn pick_prey(&self, i: usize) -> Option<UnitId> {
+        let (p, team) = (self.position[i], self.bodies[i].team);
+        let prey = self.enemies_in(p, GRAB_REACH, team).into_iter();
+        let prey = prey.filter(|&k| self.can_grab(i, k));
+        let best = prey.max_by(|&a, &b| self.bodies[a].mass.total_cmp(&self.bodies[b].mass));
+        best.map(|k| self.ids[k])
     }
 
-    fn show_dome(&mut self, i: usize) {
-        let radius = self.dome_radius(i);
-        let (p, team) = (self.position[i], self.bodies[i].team);
-        self.effect(EffectKind::Dome, p, 0.2, radius, team);
+    fn can_grab(&self, i: usize, k: usize) -> bool {
+        let kind = self.bodies[k].kind;
+        let (p, q) = (self.position[i], self.position[k]);
+        let can_hold =
+            !kind.is_commander() || self.own_boon(self.bodies[i].master, Boon::Poach) > 0.0;
+        can_hold
+            && !kind.is_giant()
+            && !kind.flies()
+            && self.tick >= self.units[k].free_until
+            && (6.0..GRAB_REACH).contains(&p.distance(q))
+            && self.map.open_line(p, q)
+    }
+
+    pub(crate) fn dome_radius(&self, i: usize) -> f32 {
+        DOME * if self.is_skilled(i) { 1.5 } else { 1.0 }
     }
 
     /// The Rampart whose dome a shot meets. It takes the damage itself.
@@ -370,7 +431,6 @@ mod tests {
     use crate::map::Map;
     use crate::paragon::Fallen;
     use crate::tree::specializations;
-    use crate::world::UnitId;
     use glam::vec2;
 
     /// A Lanes match without lanes. Players 2 and 3 own the units of the waves.
@@ -704,6 +764,72 @@ mod tests {
             assert!(s.w.position(prey).x < 46.0, "{}", s.w.position(prey));
             stunned
         });
+    }
+
+    #[test]
+    fn a_cherub_stays_behind_the_heaviest_friend() {
+        let mut s = Scene::new(Kind::Cherub, false);
+        let tank = s.add(Kind::Tank, 2, 50.0, 40.0);
+        s.add(Kind::Bot, 2, 44.0, 40.0);
+        s.w.order_move(&[s.unit, tank], vec2(120.0, 40.0), false);
+        s.run(2.0);
+        for _ in 0..8 {
+            s.run(1.0);
+            let (me, friend) = (s.w.position(s.unit), s.w.position(tank));
+            assert!(me.x < friend.x - 1.0, "in front: {me} {friend}");
+            assert!(me.distance(friend) < 9.0, "left behind: {me} {friend}");
+        }
+    }
+
+    #[test]
+    fn a_grapnel_warns_and_pulls_nobody_again_and_again() {
+        let pulls = |has_learned: bool, kind: Kind, grapnels: usize, flees: bool| {
+            let mut s = Scene::new(Kind::Grapnel, false);
+            if has_learned {
+                s.w.choose(0, 2, 1);
+            }
+            for k in 1..grapnels {
+                let id = s.add(Kind::Grapnel, 2, 40.0, 40.0 + 3.0 * k as f32);
+                let i = s.w.slot(id);
+                s.w.enlist(i, 0);
+            }
+            let prey = if kind.is_commander() {
+                let id = s.w.spawn_commander(1).unwrap();
+                let k = s.w.slot(id);
+                s.w.position[k] = vec2(55.0, 40.0);
+                s.w.units[k].settle(vec2(55.0, 40.0), 0.0);
+                id
+            } else {
+                s.dummy(kind, 55.0, 40.0)
+            };
+            let (mut pulls, mut free_until) = (0, 0);
+            for _ in 0..TICK_RATE * 11 {
+                // Nobody falls in this test.
+                for unit in &mut s.w.units {
+                    unit.health = unit.health.max(1e6);
+                }
+                let (k, grapnel) = (s.w.slot(prey), s.w.slot(s.unit));
+                let before = s.w.position[k];
+                if flees && s.w.units[grapnel].fellow == Some(prey) {
+                    s.w.position[k].x += 6.5 / TICK_RATE as f32;
+                    s.w.units[k].anchor = s.w.position[k];
+                }
+                s.w.step();
+                let k = s.w.slot(prey);
+                if s.w.units[k].free_until != free_until {
+                    free_until = s.w.units[k].free_until;
+                    pulls += 1;
+                    s.w.position[k] = before;
+                    s.w.tosses.clear();
+                }
+            }
+            pulls
+        };
+        assert_eq!(pulls(false, Kind::Tank, 1, false), 1);
+        assert_eq!(pulls(false, Kind::Tank, 4, false), 1, "one after the other");
+        assert_eq!(pulls(false, Kind::Kiln, 4, false), 0, "not commanders");
+        assert_eq!(pulls(true, Kind::Kiln, 4, false), 1, "only with the choice");
+        assert_eq!(pulls(true, Kind::Kiln, 1, true), 0, "one can get away");
     }
 
     #[test]

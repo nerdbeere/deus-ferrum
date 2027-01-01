@@ -1,7 +1,7 @@
 //! Plays one match and writes down what happened.
 
 use hb_sim::view::PlayerView;
-use hb_sim::{DT, Kind, MapId, Match, Mode, Plan, Seat, Setup, Skill, Strength, Tally};
+use hb_sim::{DT, Kind, MapId, Match, Mode, Plan, Rules, Seat, Setup, Skill, Strength, Tally};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -13,7 +13,7 @@ use std::time::Instant;
 /// When to look at who is ahead.
 pub const MINUTES: [usize; 4] = [4, 8, 12, 16];
 /// Longer matches count as undecided. They burn out long before.
-const LONGEST: usize = 40;
+const LONGEST: usize = 50;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Player {
@@ -39,6 +39,7 @@ pub struct Job {
     pub map: MapId,
     pub seed: u32,
     pub players: Vec<Player>,
+    pub has_rounds: bool,
 }
 
 pub struct Outcome {
@@ -120,7 +121,10 @@ pub fn play(job: Job) -> Outcome {
         mode: Mode::Lanes,
         map: job.map,
         fog: true,
-        rules: Default::default(),
+        rules: Rules {
+            has_rounds: job.has_rounds,
+            ..Rules::default()
+        },
         mission: None,
         seats: seats.collect(),
     });

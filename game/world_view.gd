@@ -93,7 +93,9 @@ func _ready() -> void:
 	_add_layer(GameSim.SHOCKS, EffectMeshes.shock(), shock)
 	var zone := _material(preload("res://game/shaders/zone.gdshader"))
 	_add_layer(GameSim.ZONES, EffectMeshes.disc(), zone)
-	on_ground = [shock, zone]
+	var wall := _material(preload("res://game/shaders/light_wall.gdshader"))
+	_add_layer(GameSim.WALLS, EffectMeshes.light_wall(), wall)
+	on_ground = [shock, zone, wall]
 
 	_add_layer(GameSim.PUFFS, EffectMeshes.cloud(), _material(preload("res://game/shaders/puff.gdshader")))
 	_add_layer(GameSim.MISSILES, EffectMeshes.missile(), _material(preload("res://game/shaders/missile.gdshader")))
