@@ -13,7 +13,7 @@ extends SceneTree
 
 const FPS := 60.0
 const FLOATS := 20
-## At the start, so that the commanders know all abilities.
+## At the start, so that the commanders have their ultimate ability.
 const LEVEL := 6
 ## Ticks for one picture before the good part.
 const HURRY := 10
@@ -222,7 +222,9 @@ class Film extends Stage:
 			var data := sim.buffer(kind, count)
 			for i in count:
 				var at := i * FLOATS
-				if int(data[at + 12]) & 1 == side:
+				# The color of its player, see `shade` in `snapshot.rs`. The last ones are of the enemy.
+				var shade := int(data[at + 13] / 32000.0)
+				if int(shade == GameSim.ENEMY or shade >= 8) == side:
 					found.append(Vector2(data[at + 3], data[at + 11]))
 		return found
 

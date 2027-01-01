@@ -67,7 +67,7 @@ Epic, dark and solemn. The machines mean every word they say. Everything is at s
 
 Mostly soot and iron, some bone and brass, very little ember. If everything glows, nothing does.
 
-**Team colors stay blue and red in a match.** Being able to tell friend from enemy goes before mood. The dark look comes from the ground, sky, light and interface.
+**Team colors stay blue and red in a match.** Being able to tell friend from enemy goes before mood. Each other player has an own shade of the color of the team, and so have the units of that player's army. All shades of one team stay close together: no shade of blue may look like red. The dark look comes from the ground, sky, light and interface.
 
 ## In a match
 
@@ -84,7 +84,7 @@ The map is what the fire left behind. Every part of it also tells the player som
 | Chokes | Ember crystals | Worth fighting for |
 | Core | A foundry with four smokestacks between blades in the team color; the ember burns small and bright between eight claws | Defend it; claws break off as it takes damage |
 | Bastion | Horned mask of iron with one eye, on a pillar | The eye is brighter the more it has shot at a commander |
-| Works | Small foundries, open above, so that one sees what they cast | One smokestack for each level |
+| Works | Small foundries, open above, so that one sees what they cast | Scenery. They grow with the level of the team, and nobody can use or hurt them |
 
 Saints are black iron, burnt on the side that faced the furnace, with one place where their ember burns. Each has one relic that no other has, and one can see it from above:
 
@@ -111,6 +111,8 @@ Common engines were cast in great numbers, so they carry no relic. They are iron
 | Warden | Shrine on four legs, with a fire inside and two rings around it |
 | Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
 
+The units of a specialization belong to one saint. Each of them takes a shape from that saint, for example a furnace for the Stoker of Kiln, or a bell for the Bombard of Toll. They still have the plates in the color of their player. What they do must show in their shape: a dome, a crane, a hammer, mines.
+
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
 
 The sun is low and weak, and smoke drifts across it. The fires in towers and works light up the ground and the units around them, in the same warm color for both teams. This light does not show the range of a tower. Only the ground and the rocks are dark: units keep their bright team colors.
@@ -123,7 +125,7 @@ A player must understand it at first sight. That is more important than how it l
 
 - Plates of dark iron with a rivet in each corner. No texture behind text.
 - Things stand where they are used: metal next to what it buys, the state of a Core next to its health.
-- A button that can be used now has a bright frame. Everything else is gray. A lock means "not learned yet".
+- A button that can be used now has a bright frame. Everything else is gray. A lock means "comes at a later level".
 - Every button shows its name. The tooltip only adds details.
 - One line at the top says what to do now.
 - Pirata One only for the name of the commander and for announcements.

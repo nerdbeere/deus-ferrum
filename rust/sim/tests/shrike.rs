@@ -1,6 +1,7 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::{
-    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, TICK_RATE, UnitId, World,
+    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, Status, TICK_RATE, UnitId, World,
+    ZoneKind,
 };
 
 fn open_field() -> World {
@@ -30,6 +31,7 @@ fn a_patient_attack_hits_harder() {
         let c = spawn(&mut w, Kind::Shrike, 0, 30.0, 40.0);
         run(&mut w, wait);
         let target = spawn(&mut w, Kind::Core, 1, 55.0, 40.0);
+        w.step();
         w.order_attack(&[c], target);
         for _ in 0..300 {
             w.step();
@@ -44,14 +46,14 @@ fn a_patient_attack_hits_harder() {
 }
 
 #[test]
-fn the_cloak_hides_from_sight_and_radar_until_someone_is_close() {
+fn a_calm_shrike_hides_from_sight_and_radar_until_someone_is_close() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Shrike, 0, 30.0, 40.0);
     let watcher = spawn(&mut w, Kind::Kiln, 1, 60.0, 40.0);
-    run(&mut w, 0.3);
+    w.cast(c, Ability::Trap, vec2(20.0, 20.0));
+    run(&mut w, 3.5);
     assert!(w.is_seen(1, c));
-    w.cast(c, Ability::Cloak, Vec2::ZERO);
-    run(&mut w, 0.3);
+    run(&mut w, 1.0);
     assert!(!w.is_seen(1, c) && !w.is_on_radar(1, c));
     assert!(w.is_seen(0, c), "its own team lost it");
     // It does not give itself away with an enemy in reach, and is not shot at.
@@ -68,16 +70,17 @@ fn attacks_abilities_and_damage_end_the_cloak() {
     let cloaked = || {
         let mut w = open_field();
         let c = spawn(&mut w, Kind::Shrike, 0, 30.0, 40.0);
-        let enemy = spawn(&mut w, Kind::Factory, 1, 52.0, 40.0);
-        w.cast(c, Ability::Cloak, Vec2::ZERO);
+        let enemy = spawn(&mut w, Kind::Factory, 1, 62.0, 40.0);
         run(&mut w, 0.5);
         assert!(w.is_cloaked(c));
         (w, c, enemy)
     };
     let (mut w, c, enemy) = cloaked();
     w.order_attack(&[c], enemy);
-    run(&mut w, 1.5);
-    assert!(!w.is_cloaked(c) && w.health(enemy) < 1.0);
+    while w.health(enemy) == 1.0 {
+        w.step();
+    }
+    assert!(!w.is_cloaked(c));
 
     let (mut w, c, _) = cloaked();
     w.cast(c, Ability::Lance, vec2(60.0, 40.0));
@@ -89,6 +92,65 @@ fn attacks_abilities_and_damage_end_the_cloak() {
     w.cast(kiln, Ability::Eruption, w.position(c));
     run(&mut w, 1.2);
     assert!(!w.is_cloaked(c) && w.health(c) < 1.0);
+}
+
+#[test]
+fn a_trap_waits_for_commanders_and_giants() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Shrike, 0, 30.0, 20.0);
+    let at = vec2(44.0, 30.0);
+    w.cast(c, Ability::Trap, at);
+    run(&mut w, 1.0);
+    w.order_move(&[c], vec2(5.0, 5.0), false);
+    spawn(&mut w, Kind::Sower, 1, at.x, at.y);
+    run(&mut w, 0.5);
+    let waits = |w: &World| w.zones().iter().any(|zone| zone.kind == ZoneKind::Trap);
+    assert!(waits(&w), "not for a light unit");
+    let prey = spawn(&mut w, Kind::Kiln, 1, 58.0, 30.0);
+    w.order_move(&[prey], vec2(20.0, 30.0), false);
+    while waits(&w) {
+        w.step();
+    }
+    let place = w.position(prey);
+    run(&mut w, 1.5);
+    assert!(w.has_status(prey, Status::Rooted) && w.position(prey).distance(place) < 0.5);
+    assert!(w.tally(0).damage[1] > 300.0);
+    run(&mut w, 1.0);
+    assert!(w.position(prey).x < place.x - 2.0);
+}
+
+#[test]
+fn a_fourth_trap_replaces_the_oldest() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Shrike, 0, 40.0, 40.0);
+    for k in 0..4 {
+        w.cast(c, Ability::Trap, vec2(40.0, 30.0 + k as f32 * 5.0));
+        run(&mut w, Ability::Trap.cooldown() + 0.1);
+    }
+    let places: Vec<f32> = w.zones().iter().map(|zone| zone.position.y).collect();
+    assert_eq!(places, [35.0, 40.0, 45.0]);
+}
+
+#[test]
+fn a_kill_makes_the_pounce_ready_again() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Shrike, 0, 40.0, 40.0);
+    w.cast(c, Ability::Pounce, vec2(50.0, 40.0));
+    run(&mut w, 1.0);
+    let prey = spawn(&mut w, Kind::Kiln, 1, 66.0, 40.0);
+    assert!(w.cooldowns(0)[2] > 10.0);
+    w.order_attack(&[c], prey);
+    let mut left = w.cooldowns(0)[2];
+    while w.is_alive(prey) {
+        left = w.cooldowns(0)[2];
+        w.cast(c, Ability::Lance, w.position(prey));
+        w.step();
+        if w.cooldowns(0)[2] == 0.0 && w.is_alive(prey) {
+            // It took longer than the cooldown, so leap once more.
+            w.cast(c, Ability::Pounce, w.position(c));
+        }
+    }
+    assert!(left > 0.0 && w.cooldowns(0)[2] == 0.0, "{left}");
 }
 
 #[test]
@@ -155,9 +217,12 @@ fn a_verdict_without_a_victim_is_not_spent_and_cover_saves_from_it() {
     let mut w = walled(50.0, 54.0);
     let c = spawn(&mut w, Kind::Shrike, 0, 30.0, 8.0);
     let prey = spawn(&mut w, Kind::Shrike, 1, 48.0, 8.0);
+    // An ability shows where it is.
+    w.cast(prey, Ability::Trap, vec2(60.0, 8.0));
     run(&mut w, 0.2);
     w.cast(c, Ability::Verdict, vec2(48.0, 8.0));
-    assert!(w.cooldowns(0)[3] > 0.0 && w.zones().len() == 1);
+    let is_marked = |w: &World| w.zones().iter().any(|zone| zone.kind == ZoneKind::Mark);
+    assert!(w.cooldowns(0)[3] > 0.0 && is_marked(&w));
     w.cast(prey, Ability::Pounce, vec2(60.0, 24.0));
     let before = w.health(prey);
     run(&mut w, 1.2);

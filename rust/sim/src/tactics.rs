@@ -155,7 +155,7 @@ impl World {
                     && body.kind == Kind::Bastion
                     && q.distance(foe.place) < range(Kind::Bastion) + 2.0
                 {
-                    danger += 600.0;
+                    danger += 2000.0;
                 }
             }
             to_die = self.toughness(id) / danger * self.players[player].plan.nerve;
@@ -188,6 +188,9 @@ impl World {
                     | ZoneKind::LastHour
                     | ZoneKind::Ball
                     | ZoneKind::Lava
+                    | ZoneKind::Hammer
+                    | ZoneKind::Echo
+                    | ZoneKind::Web
             );
             let out = zone.radius + radius + 0.8;
             if is_harmful && zone.position.distance(p) < out {
@@ -350,26 +353,24 @@ impl World {
             Kind::Kiln => {
                 self.cast_at_best(scene, Ability::SlagShot, 1.0 / 44.0, 3.0);
                 self.cast_at_best(scene, Ability::Eruption, 0.9, big);
-                if is_hit && (is_close(24.0) || scene.count(p, 24.0) >= 5) {
-                    self.cast(id, Ability::Stoke, p);
+                let reach = Ability::Hammer.range();
+                if is_close(reach) {
+                    self.cast_roughly(scene, Ability::Hammer, foe_at);
+                } else if scene.count(p, reach) >= 4 {
+                    self.cast_at_best(scene, Ability::Hammer, 0.0, 3.0);
                 }
-                if is_leaving && is_close(28.0) {
-                    self.cast(id, Ability::PistonDash, home);
-                } else if chases(scene.range + 10.0) {
-                    self.cast(id, Ability::PistonDash, foe_at);
+                if is_close(10.0) || scene.count(p, 11.0) >= 4 {
+                    self.cast(id, Ability::Breath, p);
                 }
             }
             Kind::Barrow => {
-                let food: f32 = self
-                    .wrecks()
-                    .iter()
-                    .filter(|wreck| wreck.position.distance(p) < Ability::Devour.radius())
-                    .map(|wreck| wreck.metal)
-                    .sum();
-                let lane = self.allies_around(scene, Ability::Devour.radius());
-                let helps = lane >= 5 && scene.units.len() >= 4;
-                if helps || scene.share < 0.8 && food > 40.0 || scene.share < 0.5 && is_hit {
-                    self.cast(id, Ability::Devour, p);
+                let follows = is_leaving && is_close(24.0);
+                if follows {
+                    self.cast(id, Ability::ScrapWall, p + (foe_at - p) * 0.5);
+                } else if chases(20.0) {
+                    // Behind the enemy, so that it cannot get away.
+                    let way = (foe_at - p).normalize_or(Vec2::X);
+                    self.cast(id, Ability::ScrapWall, foe_at + way * 4.0);
                 }
                 if is_good
                     && let Some(foe) = scene.foe_within(Ability::Hook.range() - 1.0)
@@ -379,8 +380,8 @@ impl World {
                     let at = foe.place + foe.way * lead * foe.distance / 42.0;
                     self.cast_roughly(scene, Ability::Hook, at);
                 }
-                if is_leaving && is_close(26.0) || chases(30.0) || scene.count(p, 9.0) >= 5 {
-                    self.cast(id, Ability::Stampede, p);
+                if is_close(Ability::Maw.radius() + 1.0) {
+                    self.cast(id, Ability::Maw, p);
                 }
                 if self.charge(scene.player) > 0.5 {
                     self.cast_at_best(scene, Ability::Avalanche, 0.9, big);
@@ -403,23 +404,40 @@ impl World {
                 } else if is_leaving && is_close(22.0) {
                     self.cast(id, Ability::Pounce, home);
                 }
-                let lane = self.allies_around(scene, 14.0);
-                let calls = lane >= 6 && scene.count(p, 28.0) >= 5;
-                if calls || is_hit && (is_leaving || scene.share < 0.6) {
-                    self.cast(id, Ability::Cloak, p);
+                if is_close(20.0) {
+                    // Where it will step: behind itself when it flees, or under the enemy.
+                    let at = if is_leaving { p } else { foe_at };
+                    self.cast_roughly(scene, Ability::Trap, at);
                 }
             }
             Kind::Paragon => {
-                self.cast_at_best(scene, Ability::Decree, 0.0, 3.0);
-                let around = self.allies_around(scene, Ability::ShieldWall.radius());
-                if is_hit && (around >= 5 || is_close(22.0)) {
-                    self.cast(id, Ability::ShieldWall, p);
+                let around = self.allies_around(scene, 20.0);
+                if is_close(Ability::Decree.range()) {
+                    self.cast(id, Ability::Decree, foe_at);
+                } else if around >= 5
+                    && let Some(at) = self.bastion_near(scene, Ability::Decree.range())
+                {
+                    self.cast(id, Ability::Decree, at);
                 }
-                if is_leaving && is_close(28.0) {
-                    self.cast(id, Ability::Advance, home);
-                } else if chases(scene.range + 10.0) || around >= 8 && scene.units.len() >= 6 {
-                    let ahead = scene.units.first().copied().unwrap_or(foe_at);
-                    self.cast(id, Ability::Advance, p + (ahead - p).clamp_length_max(8.0));
+                if is_hit && is_close(30.0) {
+                    self.cast(
+                        id,
+                        Ability::LightWall,
+                        p + (foe_at - p).clamp_length_max(5.0),
+                    );
+                }
+                let hero = &self.players[scene.player].hero;
+                match hero.banner {
+                    Some((at, _)) => {
+                        let hits = foe.is_some_and(|(q, _)| q.distance(at) < 6.0);
+                        if hits || is_leaving && at.distance(p) > 10.0 && !is_close(6.0) {
+                            self.cast(id, Ability::Banner, p);
+                        }
+                    }
+                    None if around >= 5 && (!scene.units.is_empty() || is_close(30.0)) => {
+                        self.cast(id, Ability::Banner, p);
+                    }
+                    None => {}
                 }
                 let (at, count) = self.best_miracle(id);
                 if count >= 8 {
@@ -427,30 +445,35 @@ impl World {
                 }
             }
             Kind::Tempest => {
-                self.cast_at_best(scene, Ability::BallLightning, 0.6, 3.0);
+                match self
+                    .ball_of(scene.player)
+                    .map(|ball| self.zones[ball].position)
+                {
+                    Some(at) => {
+                        let hits = foe.is_some_and(|(q, _)| q.distance(at) < 6.0);
+                        if hits {
+                            self.cast(id, Ability::BallLightning, p);
+                        }
+                    }
+                    None => {
+                        self.cast_at_best(scene, Ability::BallLightning, 0.6, 3.0);
+                    }
+                }
                 self.cast_at_best(scene, Ability::Storm, 0.5, big - 2.0);
-                let reach = Ability::StaticField.radius();
-                let lane = self.allies_around(scene, reach);
-                let charges = lane >= 5 && scene.units.len() >= 4;
-                if charges || is_close(reach) || scene.count(p, reach) >= 3 {
-                    self.cast(id, Ability::StaticField, p);
+                if is_close(Ability::Chain.range()) {
+                    self.cast(id, Ability::Chain, foe_at);
                 }
                 if is_leaving && is_close(26.0) {
                     self.cast(id, Ability::Flicker, home);
                 } else if chases(scene.range + 10.0) {
-                    self.cast(
-                        id,
-                        Ability::Flicker,
-                        p + (foe_at - p).clamp_length_max(10.0),
-                    );
+                    let to = p + (foe_at - p).clamp_length_max(10.0);
+                    self.cast(id, Ability::Flicker, to);
                 }
             }
             Kind::Toll => {
                 self.cast_at_best(scene, Ability::Knell, 1.0, 3.0);
                 self.cast_at_best(scene, Ability::LastHour, 1.0, big);
-                let lane = self.allies_around(scene, Ability::Peal.radius());
-                let steadies = lane >= 5 && scene.count(p, 34.0) >= 4;
-                if steadies || is_close(12.0) || scene.count(p, 11.0) >= 4 {
+                if is_close(14.0) || scene.count(p, 14.0) >= 3 {
                     self.cast(id, Ability::Peal, p);
                 }
                 self.besiege(scene, is_leaving);
@@ -461,16 +484,25 @@ impl World {
                 } else {
                     self.cast_at_best(scene, Ability::Swarm, 0.5, 3.0);
                 }
-                if !scene.units.is_empty() || foe.is_some() {
-                    self.cast(id, Ability::Clutch, p);
+                self.cast_at_best(scene, Ability::Infest, 0.0, 3.0);
+                if is_leaving && is_close(22.0) {
+                    self.cast(id, Ability::Web, p + (foe_at - p) * 0.6);
+                } else {
+                    self.cast_at_best(scene, Ability::Web, 0.6, 5.0);
                 }
                 self.cast_at_best(scene, Ability::Hive, 0.0, big - 4.0);
-                if is_leaving && is_close(26.0) {
-                    self.cast(id, Ability::Skitter, home);
-                }
             }
             _ => {}
         }
+    }
+
+    /// The closest bastion of the enemy.
+    fn bastion_near(&self, scene: &Scene, reach: f32) -> Option<Vec2> {
+        let bodies = self.bodies.iter().zip(&self.position);
+        bodies
+            .filter(|(body, _)| body.team != scene.team && body.kind == Kind::Bastion)
+            .map(|(_, &q)| q)
+            .find(|q| q.distance(scene.place) < reach)
     }
 
     fn allies_around(&self, scene: &Scene, radius: f32) -> usize {

@@ -66,6 +66,50 @@ static func build(kind: int) -> ArrayMesh:
 			return _artillery()
 		GameSim.WASP:
 			return _wasp()
+		GameSim.STOKER:
+			return SaintUnitsOne.stoker()
+		GameSim.CRUCIBLE:
+			return SaintUnitsOne.crucible()
+		GameSim.GHOUL:
+			return SaintUnitsOne.ghoul()
+		GameSim.GRAVEDIGGER:
+			return SaintUnitsOne.gravedigger()
+		GameSim.STALKER:
+			return SaintUnitsOne.stalker()
+		GameSim.FALCON:
+			return SaintUnitsOne.falcon()
+		GameSim.SCRAP:
+			return SaintUnitsOne.scrap()
+		GameSim.CHERUB:
+			return SaintUnitsTwo.cherub()
+		GameSim.TEMPLAR:
+			return SaintUnitsTwo.templar()
+		GameSim.COIL:
+			return SaintUnitsTwo.coil()
+		GameSim.THUNDERHEAD:
+			return SaintUnitsTwo.thunderhead()
+		GameSim.BOMBARD:
+			return SaintUnitsTwo.bombard()
+		GameSim.SAPPER:
+			return SaintUnitsTwo.sapper()
+		GameSim.HATCHERY:
+			return SaintUnitsTwo.hatchery()
+		GameSim.WEAVER:
+			return SaintUnitsTwo.weaver()
+		GameSim.SMITH:
+			return SaintUnitsOne.smith()
+		GameSim.GRAPNEL:
+			return SaintUnitsOne.grapnel()
+		GameSim.SOWER:
+			return SaintUnitsOne.sower()
+		GameSim.SERAPH:
+			return SaintUnitsOne.seraph()
+		GameSim.ZEPHYR:
+			return SaintUnitsTwo.zephyr()
+		GameSim.RAMPART:
+			return SaintUnitsTwo.rampart()
+		GameSim.LEECH:
+			return SaintUnitsTwo.leech()
 	return null
 
 
@@ -285,6 +329,50 @@ static func _wasp() -> ArrayMesh:
 static func build_shadow(kind: int) -> ArrayMesh:
 	var mesh := _start(1.0, 0.0)
 	match kind:
+		GameSim.STOKER:
+			return SaintUnitsOne.stoker_shadow()
+		GameSim.CRUCIBLE:
+			return SaintUnitsOne.crucible_shadow()
+		GameSim.GHOUL:
+			return SaintUnitsOne.ghoul_shadow()
+		GameSim.GRAVEDIGGER:
+			return SaintUnitsOne.gravedigger_shadow()
+		GameSim.STALKER:
+			return SaintUnitsOne.stalker_shadow()
+		GameSim.FALCON:
+			return SaintUnitsOne.falcon_shadow()
+		GameSim.SCRAP:
+			return SaintUnitsOne.scrap_shadow()
+		GameSim.CHERUB:
+			return SaintUnitsTwo.cherub_shadow()
+		GameSim.TEMPLAR:
+			return SaintUnitsTwo.templar_shadow()
+		GameSim.COIL:
+			return SaintUnitsTwo.coil_shadow()
+		GameSim.THUNDERHEAD:
+			return SaintUnitsTwo.thunderhead_shadow()
+		GameSim.BOMBARD:
+			return SaintUnitsTwo.bombard_shadow()
+		GameSim.SAPPER:
+			return SaintUnitsTwo.sapper_shadow()
+		GameSim.HATCHERY:
+			return SaintUnitsTwo.hatchery_shadow()
+		GameSim.WEAVER:
+			return SaintUnitsTwo.weaver_shadow()
+		GameSim.SMITH:
+			return SaintUnitsOne.smith_shadow()
+		GameSim.GRAPNEL:
+			return SaintUnitsOne.grapnel_shadow()
+		GameSim.SOWER:
+			return SaintUnitsOne.sower_shadow()
+		GameSim.SERAPH:
+			return SaintUnitsOne.seraph_shadow()
+		GameSim.ZEPHYR:
+			return SaintUnitsTwo.zephyr_shadow()
+		GameSim.RAMPART:
+			return SaintUnitsTwo.rampart_shadow()
+		GameSim.LEECH:
+			return SaintUnitsTwo.leech_shadow()
 		GameSim.BOT:
 			mesh = _start(0.42, 0.3)
 			_legs_shadow(mesh, 0.18, 0.42, 0.16)

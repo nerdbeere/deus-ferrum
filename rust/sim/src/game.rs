@@ -10,7 +10,6 @@ use crate::mission::{Mission, MissionId, MissionView, Script};
 use crate::progress::Progress;
 use crate::team_rule::TeamRule;
 use crate::trial::Plan;
-use crate::works::crew;
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
@@ -144,12 +143,18 @@ pub enum Command {
     UpgradeBuilding(UnitId),
     /// Take the commander home.
     Recall,
-    /// Improve an ability, by its number from 0 to 3.
-    Learn {
-        slot: u8,
+    /// Pick one of the three specializations (0 to 2), or change it.
+    Specialize(u8),
+    /// Take the first or the second choice (0 or 1) at a fork of the tree.
+    Choose {
+        fork: u8,
+        option: u8,
     },
-    /// Pay for an experimental that comes with the next wave.
-    SendGiant(Kind),
+    /// Set how many squads of a kind come with every wave.
+    Order {
+        kind: Kind,
+        count: u8,
+    },
 }
 
 const WAVE_SECONDS: u32 = 20;
@@ -158,18 +163,15 @@ const WAVE_METAL: f32 = 70.0;
 const WAVE_GROWTH: f32 = 2.0;
 /// Grows with the square of the number, so that long matches come to an end.
 const WAVE_ESCALATION: f32 = 0.08;
-/// Part of the reclaimed metal that is spent with every wave.
-const WAVE_SPENDING: f32 = 0.5;
-/// Units worth this much come for every metal that is spent. So collecting more than the
-/// enemy decides how strong the waves are, not only the time.
-const WAVE_WORTH: f32 = 2.0;
+/// Every so many waves, one more tank comes with each of them for nothing.
+const WAVES_PER_TANK: u32 = 8;
 /// Every so many waves a Colossus comes along, and with every wave on lanes where the enemy
 /// has no bastions any more.
 const GIANT_WAVE: u32 = 15;
 /// Size of the waves of a team that has lost all bastions on a lane.
 const BROKEN_WAVE: f32 = 0.5;
-/// What a wave consists of, repeated until the metal is used up. Everything heavier, and
-/// aircraft, come from works.
+/// What a wave consists of for nothing, repeated until its metal is used up. Everything else
+/// comes from the armies of the players.
 const WAVE_MIX: [Kind; 7] = [
     Kind::Bot,
     Kind::Bot,
@@ -179,18 +181,6 @@ const WAVE_MIX: [Kind; 7] = [
     Kind::Bot,
     Kind::AntiArmor,
 ];
-/// Metal worth of units that a bank adds to the next wave, over all lanes.
-fn reinforcements(bank: f32) -> f32 {
-    bank * WAVE_SPENDING * WAVE_WORTH
-}
-
-/// About how many units that is.
-pub fn reinforcement_units(bank: f32) -> usize {
-    let price = |kind: &Kind| kind.production().map_or(0.0, |cost| cost.metal);
-    let mix: f32 = WAVE_MIX.iter().map(price).sum();
-    (reinforcements(bank) / mix * WAVE_MIX.len() as f32) as usize
-}
-
 /// A guard of a Core stands again this long after its fall, until its team has lost all
 /// bastions on a lane. All other bastions are lost for good.
 const GUARD_SECONDS: u32 = 120;
@@ -286,7 +276,6 @@ impl Match {
             }
         }
         if setup.mode == Mode::Lanes {
-            world.team_share = 0.5;
             world.is_lanes = true;
         }
         world.has_fountains = setup.mode != Mode::Battle;
@@ -452,6 +441,7 @@ impl Match {
         if tick.is_multiple_of(TICK_RATE) {
             self.world.steel = self.world.measure_steel();
             self.world.blessings = self.world.measure_blessings();
+            self.world.grow_works();
             self.world.is_broken = [0, 1].map(|team| {
                 self.lanes[team]
                     .iter()
@@ -568,15 +558,15 @@ impl Match {
         } else {
             base
         };
-        let bank = &mut self.world.teams[team].bank;
-        let extra = reinforcements(*bank);
-        *bank -= *bank * WAVE_SPENDING;
-
         let crew_player = (self.setup.seats.len() + team) as u8;
-        let mut giants: Vec<Kind> = Vec::new();
-        for player in &mut self.world.players {
-            if player.team as usize == team {
-                giants.extend(player.sent.take());
+        // What the players paid for, and whose it is.
+        let wave = self.waves.count;
+        let mut armies: Vec<(Kind, u8)> = Vec::new();
+        for player in 0..self.setup.seats.len() {
+            if self.world.players[player].team as usize == team {
+                let mut kinds = self.world.raise_army(player);
+                kinds.extend(self.world.extra_units(player, wave));
+                armies.extend(kinds.into_iter().map(|kind| (kind, player as u8)));
             }
         }
         // They go where the team has lost most, or from lane to lane.
@@ -585,15 +575,13 @@ impl Match {
             (self.bastions_on(team, &self.lanes[team][l]), turn)
         });
         for (l, lane) in self.lanes[team].iter().enumerate() {
-            let mut metal = base + extra / lanes + self.waves.change[team][l];
+            let mut metal = base + self.waves.change[team][l];
             let mut kinds = Vec::new();
-            let is_giant_wave = self.waves.count % GIANT_WAVE == GIANT_WAVE - 1;
+            let is_giant_wave = wave % GIANT_WAVE == GIANT_WAVE - 1;
             if is_giant_wave || self.is_breached(1 - team, lane) {
                 kinds.push(Kind::Colossus);
             }
-            if fewest == Some(l) {
-                kinds.append(&mut giants);
-            }
+            kinds.extend((0..wave / WAVES_PER_TANK).map(|_| Kind::Tank));
             for kind in WAVE_MIX.iter().copied().cycle() {
                 let price = kind.production().map_or(0.0, |cost| cost.metal);
                 if price > metal || kinds.len() >= 150 {
@@ -603,41 +591,22 @@ impl Match {
                 kinds.push(kind);
             }
             self.waves.change[team][l] = metal.min(100.0);
+            let mut all: Vec<(Kind, u8)> = kinds.iter().map(|&kind| (kind, u8::MAX)).collect();
+            if fewest == Some(l) {
+                all.append(&mut armies);
+            }
             let start = lane[0];
             let ahead = (lane[1] - start).normalize();
-            let ids: Vec<UnitId> = kinds
-                .iter()
-                .enumerate()
-                .filter_map(|(i, &kind)| {
-                    let (row, column) = ((i / 8) as f32, (i % 8) as f32 - 3.5);
-                    let at = start + ahead * (6.0 - row * 1.8) + ahead.perp() * column * 1.8;
-                    self.world.spawn(kind, crew_player, at)
-                })
-                .collect();
-            march(&mut self.world, &ids, lane);
-            self.waves.marching.extend(ids.iter().map(|&id| (id, l)));
-        }
-        let wave = self.waves.count;
-        let extra = self.world.extra_crews(team, wave);
-        for (works, tier, l) in self.world.works(team, &self.lanes[team], wave) {
-            let (kind, place) = (self.world.kind(works), self.world.position(works));
-            let mut kinds = crew(kind, wave).repeat(tier as usize);
-            for (from, more) in &extra {
-                if *from == works {
-                    kinds.extend(more);
+            let mut ids: Vec<UnitId> = Vec::with_capacity(all.len());
+            for (i, (kind, patron)) in all.into_iter().enumerate() {
+                let (row, column) = ((i / 8) as f32, (i % 8) as f32 - 3.5);
+                let at = start + ahead * (6.0 - row * 1.8) + ahead.perp() * column * 1.8;
+                if let Some(id) = self.world.spawn(kind, crew_player, at) {
+                    let k = self.world.slot(id);
+                    self.world.enlist(k, patron);
+                    ids.push(id);
                 }
             }
-            let lane = &self.lanes[team][l];
-            let ahead = (lane[next_corner(lane, place)] - place).normalize_or(Vec2::X);
-            let ids: Vec<UnitId> = kinds
-                .iter()
-                .enumerate()
-                .filter_map(|(i, &unit)| {
-                    let (row, column) = ((i / 4) as f32, (i % 4) as f32 - 1.5);
-                    let at = place + ahead * (4.2 + row * 1.9) + ahead.perp() * column * 2.1;
-                    self.world.spawn(unit, crew_player, at)
-                })
-                .collect();
             march(&mut self.world, &ids, lane);
             self.waves.marching.extend(ids.iter().map(|&id| (id, l)));
         }
@@ -739,10 +708,11 @@ impl Match {
             }
             Command::Upgrade => world.start_upgrade(world.players[player].team as usize),
             Command::UpgradeBuilding(id) => world.upgrade(player, id),
-            Command::SendGiant(kind) => world.send_giant(player, kind),
+            Command::Order { kind, count } => world.order_squads(player, kind, count),
             Command::AutoAttack(on) => world.players[player].hero.auto_attack = on,
             Command::Recall => world.recall_commander(player),
-            Command::Learn { slot } => world.learn(player, slot as usize),
+            Command::Specialize(picked) => world.specialize(player, picked),
+            Command::Choose { fork, option } => world.choose(player, fork as usize, option),
             Command::CancelUpgrade => world.cancel_upgrade(world.players[player].team as usize),
         }
     }

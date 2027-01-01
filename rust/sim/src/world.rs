@@ -2,6 +2,7 @@
 //! Movement is in `movement.rs`, weapons are in `combat.rs`.
 
 use crate::combat::{Combat, Gun};
+use crate::control::Toss;
 use crate::economy::{Factory, Player, Team, Wreck};
 use crate::field::{Field, Traffic};
 use crate::formation::{self, Member, Spot};
@@ -18,9 +19,9 @@ use crate::shrike::Lance;
 use crate::sleeper::Sleeper;
 use crate::stats::Cause;
 use crate::status::{Status, Statuses};
-use crate::tech::{Blessings, Rising};
 use crate::tempest::Orb;
 use crate::timing::{Phase, Timing};
+use crate::tree::{Blessings, Rising};
 use crate::view::Hit;
 use crate::vision::{TEAMS, Vision};
 use crate::works::TIER_RADAR;
@@ -96,6 +97,10 @@ pub(crate) struct Unit {
     pub tier: u8,
     /// It fell before and came back, see `Boon::Rise`.
     pub is_risen: bool,
+    /// Player whose army it belongs to, or `u8::MAX`.
+    pub(crate) patron: u8,
+    /// Tick at which it falls apart, or 0.
+    pub(crate) expires: u32,
 }
 
 impl Unit {
@@ -127,6 +132,8 @@ pub(crate) struct Body {
     pub pushing: bool,
     /// Factor on the speed.
     pub boost: f32,
+    /// Player whose specialization this unit belongs to, or `u8::MAX`.
+    pub master: u8,
 }
 
 /// One bit per team for each.
@@ -204,7 +211,7 @@ pub struct World {
     pub(crate) is_core_guarded: [bool; TEAMS],
     /// Teams that have lost all bastions on a lane.
     pub(crate) is_broken: [bool; TEAMS],
-    /// How much stronger the works make the units of each team, see `measure_steel`.
+    /// How much stronger the level makes the units of each team, see `measure_steel`.
     pub(crate) steel: [f32; TEAMS],
     /// See `measure_blessings`.
     pub(crate) blessings: [Blessings; TEAMS],
@@ -223,6 +230,9 @@ pub struct World {
     /// Came back from the dead and have no orders yet.
     pub(crate) raised: Vec<UnitId>,
     pub(crate) zones: Vec<Zone>,
+    pub(crate) tosses: Vec<Toss>,
+    /// Infested units that fell: whose drones come out, and where.
+    pub(crate) hosts: Vec<(usize, Vec2)>,
 
     // Scratch buffers reused between ticks.
     pub(crate) desired: Vec<Vec2>,
@@ -300,6 +310,8 @@ impl World {
             fallen: Vec::new(),
             raised: Vec::new(),
             zones: Vec::new(),
+            tosses: Vec::new(),
+            hosts: Vec::new(),
             desired: Vec::new(),
             intent: Vec::new(),
             pairs: Vec::new(),
@@ -545,6 +557,8 @@ impl World {
             build_left: 0.0,
             tier: 1,
             is_risen: false,
+            patron: u8::MAX,
+            expires: 0,
         });
         self.bodies.push(Body {
             radius: stats.radius,
@@ -554,6 +568,7 @@ impl World {
             owner,
             pushing: false,
             boost: 1.0,
+            master: u8::MAX,
         });
         self.position.push(position);
         self.previous.push(position);

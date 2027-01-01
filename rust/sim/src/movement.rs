@@ -4,12 +4,12 @@
 //! is clear, otherwise along the flow field), adjusts it to pass others, and then
 //! overlaps with units and walls are resolved on positions.
 
-use crate::barrow::STAMPEDE_SPEED;
 use crate::field::Field;
 use crate::kinds::{Flight, LARGE, Stats};
 use crate::shrike::CLOAK_SPEED;
-use crate::tech::{HASTE, branch};
+use crate::status::Status;
 use crate::timing::Phase;
+use crate::tree::HASTE;
 use crate::world::{
     Body, DT, Neighbor, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, World, wrap_angle,
 };
@@ -173,15 +173,14 @@ impl World {
         self.desired.clear();
         for ((decision, unit), body) in decisions.iter().zip(&units).zip(&mut self.bodies) {
             let hero = &self.players[body.owner as usize].hero;
-            body.boost = if body.kind.is_commander() && hero.stampede > 0.0 {
-                STAMPEDE_SPEED
-            } else if body.kind.is_commander() && hero.cloak > 0.0 {
+            body.boost = if hero.cloak > 0.0 && body.kind.is_commander() {
                 CLOAK_SPEED
+            } else if self.is_lanes && body.kind.is_wave_unit() {
+                let master = self.players.get(body.master as usize);
+                let own = master.map_or(0.0, |player| player.path.own[HASTE]);
+                1.0 + self.blessings[body.team as usize][HASTE] + own
             } else {
-                match branch(body.kind) {
-                    Some(k) if self.is_lanes => 1.0 + self.blessings[body.team as usize][k][HASTE],
-                    _ => 1.0,
-                }
+                1.0
             } * unit.status.speed(self.tick);
             self.desired.push(decision.velocity * body.boost);
             body.pushing = decision.velocity != Vec2::ZERO && !unit.orders.is_empty();
@@ -243,7 +242,12 @@ impl World {
         if stats.speed == 0.0 {
             return Decision::go(Vec2::ZERO);
         }
-        if self.is_rooted(i) || self.bodies[i].kind.is_commander() && unit.gun.windup > 0.0 {
+        let status = &unit.status;
+        if status.has(Status::Stunned, self.tick)
+            || status.has(Status::Rooted, self.tick)
+            || self.is_rooted(i)
+            || self.bodies[i].kind.is_commander() && unit.gun.windup > 0.0
+        {
             return Decision::go(Vec2::ZERO);
         }
         let p = self.position[i];

@@ -7,19 +7,25 @@ use crate::kinds::{Kind, Weapon};
 use crate::stats::Cause;
 use crate::world::{TICK_RATE, Unit, UnitId, World};
 
-/// Commanders take this much more from every shot.
-const AGAINST_COMMANDERS: f32 = 1.35;
-/// Every shot at a commander is stronger than the one before, up to this many times.
-const WARMING: f32 = 0.5;
-pub const MAX_WARMTH: u8 = 3;
-/// It cools down this long after the last shot at a commander, whoever that was.
+/// Commanders take this much more from every shot, and more with their level, so that they
+/// fall after five or six shots in a row at any time of a match.
+const AGAINST_COMMANDERS: f32 = 2.4;
+const AGAINST_GIANTS: f32 = 1.5;
+/// Every shot at a commander or a giant is stronger than the one before, up to this many
+/// times.
+const WARMING: f32 = 0.4;
+pub const MAX_WARMTH: u8 = 5;
+/// It cools down this long after the last of those shots, whoever it hit.
 const COOL_TICKS: u32 = 5 * TICK_RATE;
 /// Commanders this close to a bastion of their team can count on it.
 const CALL_RADIUS: f32 = 56.0;
 
 pub(crate) const FACTS: [Fact; 4] = [
     Fact::share("Extra damage to commanders", AGAINST_COMMANDERS - 1.0),
-    Fact::share("More with every further shot at a commander", WARMING),
+    Fact::share(
+        "More with every further shot at a commander or giant",
+        WARMING,
+    ),
     Fact::share("More at most", WARMING * MAX_WARMTH as f32),
     Fact::share("Extra damage taken once its line is broken", BRITTLE - 1.0),
 ];
@@ -125,17 +131,21 @@ impl World {
         }
     }
 
-    /// Damage factor of its next shot. Shooting at commanders heats it up.
+    /// Damage factor of its next shot. Shooting at commanders and giants heats it up.
     pub(crate) fn heat_bastion(&mut self, i: usize) -> f32 {
         let target = self.units[i].gun.target.and_then(|id| self.find(id));
-        if !target.is_some_and(|k| self.bodies[k].kind.is_commander()) {
-            return 1.0;
-        }
+        let base = match target.map(|k| self.bodies[k]) {
+            Some(body) if body.kind.is_commander() => {
+                AGAINST_COMMANDERS * self.players[body.owner as usize].progress.health()
+            }
+            Some(body) if body.kind.is_giant() => AGAINST_GIANTS,
+            _ => return 1.0,
+        };
         let warmth = self.warmth(i);
         let gun = &mut self.units[i].gun;
         gun.warmth = (warmth + 1).min(MAX_WARMTH);
         gun.cold_from = self.tick + COOL_TICKS;
-        AGAINST_COMMANDERS * (1.0 + WARMING * warmth as f32)
+        base * (1.0 + WARMING * warmth as f32)
     }
 
     fn warmth(&self, i: usize) -> u8 {

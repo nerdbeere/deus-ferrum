@@ -77,7 +77,6 @@ var _hunters := 0
 var _kills := 0
 var _ultimate_wait := 0.0
 var _level := 1
-var _works := 0
 var _sleeper := { "wait": 1.0, "claim": 0.0, "side": 0 }
 var _is_burning_out := false
 var _has_begun := false
@@ -113,11 +112,12 @@ func _ready() -> void:
 
 	_hud.ability_clicked.connect(_aim)
 	_hud.attack_clicked.connect(_arm_attack)
-	_hud.learn_clicked.connect(_learn)
 	_hud.recall_clicked.connect(_recall)
 	_hud.upgrade_clicked.connect(_upgrade)
 	_hud.pause_clicked.connect(_toggle_pause)
-	_hud.giant_clicked.connect(_send_giant)
+	_hud.specialization_picked.connect(_specialize)
+	_hud.choice_taken.connect(_choose)
+	_hud.squads_ordered.connect(_order_squads)
 	_hud.stop_clicked.connect(func() -> void: sim.order_stop(selection))
 	_hud.build_menu_clicked.connect(_toggle_build_menu)
 
@@ -373,12 +373,8 @@ func _report_changes() -> void:
 
 	if sim.commander_level() > _level:
 		_level = sim.commander_level()
-		_hud.say(tr("Level %d: learn or improve an ability") % _level, "level_up")
+		_hud.say(tr("Level %d") % _level, "level_up")
 	if sim.has_works():
-		var works := sim.works(GameSim.BOT_WORKS) + sim.works(GameSim.TANK_WORKS) + sim.works(GameSim.AIR_WORKS)
-		if works > _works:
-			Sounds.play("ready")
-		_works = works
 		_report_sleeper()
 		if not _is_burning_out and sim.seconds() >= sim.burnout_minute() * 60.0:
 			_is_burning_out = true
@@ -426,10 +422,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(event.position)
 	elif event is InputEventKey and not event.echo:
 		var action := Settings.action_of(event)
-		if action.begins_with("ability_") and event.ctrl_pressed:
-			if event.pressed:
-				_learn(action.trim_prefix("ability_").to_int() - 1)
-		elif action.begins_with("ability_"):
+		if action.begins_with("ability_"):
 			_press_ability(action.trim_prefix("ability_").to_int() - 1, event.pressed)
 		elif action == "statistics":
 			_hud.show_statistics(event.pressed)
@@ -446,20 +439,22 @@ func _toggle_pause() -> void:
 	sim.set_pause(sim.pause().is_empty())
 
 
-## An experimental comes with the next wave.
-func _send_giant(kind: int) -> void:
-	if not sim.can_forge():
-		_hud.say(tr("Return to your base first (%s)") % Settings.key_label("recall"))
-	elif sim.sent_giant() >= 0:
-		_hud.say("One is already waiting for the next wave")
-	elif GameSim.send_price(kind) > sim.metal():
-		_hud.say("Not enough metal")
-	else:
-		sim.send_giant(kind)
-		Sounds.play("place")
+func _specialize(specialization: int) -> void:
+	sim.specialize(specialization)
+	Sounds.play("ready")
 
 
-## The upgrades of the base. Without works, the selected buildings, or the Core.
+func _choose(fork: int, option: int) -> void:
+	sim.choose(fork, option)
+	Sounds.play("ready")
+
+
+func _order_squads(kind: int, count: int) -> void:
+	sim.order_squads(kind, count)
+	Sounds.play("place")
+
+
+## The tree. In other matches, the selected buildings, or the Core.
 func _upgrade() -> void:
 	if sim.has_works():
 		_hud.toggle_tree()
@@ -479,9 +474,6 @@ func _upgrade_buildings(ids: PackedInt32Array) -> void:
 		var building := sim.building(id)
 		if building.is_empty() or building.built < 1.0 or building.price < 0.0:
 			continue
-		if sim.has_works() and not sim.can_forge():
-			_hud.say(tr("Return to your base first (%s)") % Settings.key_label("recall"))
-			return
 		if building.price > metal:
 			_hud.say("Not enough metal")
 			return
@@ -500,24 +492,6 @@ func _recall() -> void:
 		_cancel()
 		sim.recall()
 		Sounds.play("order")
-
-
-func _learn(ability: int) -> void:
-	if sim.can_learn(ability):
-		sim.learn(ability)
-		Sounds.play("place")
-	elif sim.has_works():
-		_explain_lock(ability)
-
-
-func _explain_lock(ability: int) -> void:
-	var level := sim.learn_level(ability)
-	if sim.can_learn(ability):
-		_hud.say(tr("Learn this ability first: Ctrl + %s") % Settings.key_label("ability_%d" % (ability + 1)))
-	elif level > sim.commander_level():
-		_hud.say(tr("You can learn this from level %d") % level)
-	else:
-		_hud.say("You get a point with the next level")
 
 
 func _press_ability(ability: int, is_pressed: bool) -> void:
@@ -552,7 +526,9 @@ func _do(action: String) -> void:
 		"help":
 			_hud.toggle_help()
 		_:
-			_hud.use_item(action.trim_prefix("item_").to_int() - 1)
+			var item := action.trim_prefix("item_").to_int() - 1
+			if item > 2 or not _hud.take_choice(item):
+				_hud.use_item(item)
 
 
 ## Escape: whatever is open or armed comes first, then the menu.
@@ -609,8 +585,8 @@ func _handle_number(number: int, assign: bool) -> void:
 ## A unit to queue or a building to place, from the panel or its key.
 func _use_item(kind: int, count: int) -> void:
 	if sim.has_works():
-		_upgrade_buildings([sim.find_building(kind)])
-	elif _hud.is_build_menu_open():
+		return
+	if _hud.is_build_menu_open():
 		_choose_structure(kind)
 	elif sim.factories().is_empty():
 		_hud.say(tr("Build a factory first (%s)") % Settings.key_label("build"))
@@ -751,14 +727,17 @@ func _aim(ability: int) -> void:
 	if sim.commander() < 0:
 		return
 	if sim.rank(ability) == 0:
-		_explain_lock(ability)
+		_hud.say(tr("This ability comes at level %d") % sim.unlock_level())
 		return
 	if sim.cooldown(ability) > 0.0:
 		Sounds.play("deny")
 		return
 	_cancel()
-	_mode = Mode.AIM
 	_ability = ability
+	if sim.has_second_use(ability):
+		_cast()
+		return
+	_mode = Mode.AIM
 
 
 func _cast() -> void:
@@ -814,12 +793,12 @@ func _update_aim(alpha: float) -> void:
 					line_width = radius
 				GameSim.AIM_AROUND:
 					circles.append(Vector4(from.x, from.y, radius, 2))
-				GameSim.AIM_AREA when sim.commander_kind() == GameSim.SHRIKE:
-					# Show who is going to get the mark.
+				GameSim.AIM_AREA when sim.needs_victim(_ability):
+					# Show who is going to be the victim.
 					circles.append(Vector4(from.x, from.y, reach, 1))
 					var at := from + (mouse - from).limit_length(reach)
 					circles.append(Vector4(at.x, at.y, radius, 1))
-					var victim := sim.verdict_victim(mouse)
+					var victim := sim.victim(_ability, mouse)
 					if victim != Vector3.ZERO:
 						circles.append(Vector4(victim.x, victim.y, victim.z + 1.2, 2))
 				GameSim.AIM_AREA, GameSim.AIM_LEAP:

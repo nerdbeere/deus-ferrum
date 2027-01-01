@@ -11,11 +11,17 @@ SITE = "https://deusferrum.dev/"
 KEYS = "QWER"
 AIMS = {
     "line": "Aimed: a line",
-    "dash": "Aimed: a direction",
+    "dash": "Aimed: a line",
     "around": "Around the commander",
     "area": "Aimed: a place",
     "leap": "Aimed: a place to land",
 }
+# The circle that the game draws for these is the length of the wall, or the length of the fire.
+WALLS = {"LightWall", "ScrapWall"}
+CONES = {"Breath"}
+AHEAD = {"Breath", "Hammer"}
+# Gone with its first hit.
+BURSTS = {"Stoker"}
 FLIGHTS = {
     "beam": "Beam, hits at once",
     "bullet": "Shell, can miss",
@@ -23,7 +29,7 @@ FLIGHTS = {
     "homing": "Follows its target",
     "arc": "High arc, over obstacles",
 }
-GROUPS = {"commander": "Commanders", "army": "Army", "building": "Buildings", "retired": "Not in the game right now"}
+GROUPS = {"commander": "Commanders", "army": "Army", "saint": "Units of the saints", "building": "Buildings", "retired": "Not in the game right now"}
 # What the database compares: its name in the page, its title, and its unit.
 MEASURES = [
     ("health", "Health", ""),
@@ -46,11 +52,18 @@ def with_unit(text, unit):
     return text + (unit if unit == "%" else f" {unit}" if unit else "")
 
 
+def specializations(unit):
+    """Of a commander. Numbers from before they came have none."""
+    return unit["commander"].get("specializations", [])
+
+
 def group(unit):
     if unit["is_commander"]:
         return "commander"
     if unit.get("is_retired"):
         return "retired"
+    if unit.get("saint"):
+        return "saint"
     return "army" if unit["is_mobile"] else "building"
 
 
@@ -81,6 +94,10 @@ class Pages:
         self.units = catalog["units"]
         self.by_id = {unit["id"]: unit for unit in self.units}
         self.commanders = [unit for unit in self.units if unit["is_commander"]]
+        for saint in self.commanders:
+            for one in specializations(saint):
+                self.by_id[one["unit"]].update(saint=saint["id"], specialization=one["name"])
+        self.squads = {squad["unit"]: squad for squad in catalog.get("army", [])}
 
     # ------------------------------------------------------------- numbers and names
 
@@ -103,7 +120,7 @@ class Pages:
         pairs = []
         for fact in facts:
             values = [fact["value"] * (rank["power"] if fact["grows"] else 1.0) for rank in ranks]
-            if fact["unit"] == "drones":
+            if fact["unit"] in ("drones", "traps"):
                 pairs.append((self.t(fact["name"]), self.ranked([math.floor(value + 0.5) for value in values])))
             else:
                 pairs.append((self.t(fact["name"]), self.ranked(values, fact["unit"])))
@@ -154,8 +171,8 @@ class Pages:
             for unit in self.commanders
         )
         machines = "".join(
-            f'<a href="{home}{address(unit)}"><img src="{up}media/units/{unit["number"]}.webp" alt="" loading="lazy"><b>{escape(self.name(unit))}</b></a>'
-            for unit in self.in_game()
+            f'<a href="{home}{address(unit)}">{self.picture(unit, up)}<b>{escape(self.name(unit))}</b></a>'
+            for unit in self.in_game() if group(unit) != "saint"
         )
         return f"""<header class="top">
 	<a class="home" href="{home}index.html"><img src="{up}images/emblem.svg" alt="" width="46" height="46"><img src="{up}images/wordmark.svg" alt="Deus Ferrum" width="182" height="40"></a>
@@ -264,11 +281,11 @@ class Pages:
         return f'<div class="figure"><img class="halo" src="{up}images/layers/ring.webp" alt="" width="1200" height="1200" loading="lazy"><img class="portrait" src="{up}{self.portrait(unit)}" alt="{escape(self.name(unit))}" loading="lazy"></div>'
 
     def in_game(self):
-        return [unit for unit in self.units if group(unit) in ("army", "building")]
+        return [unit for unit in self.units if group(unit) in ("army", "saint", "building")]
 
     def unit_strip(self):
         return "\n".join(
-            f'<a href="{address(unit)}"><img src="{self.up("")}media/units/{unit["number"]}.webp" alt="" loading="lazy"><span>{escape(self.name(unit))}</span></a>'
+            f'<a href="{address(unit)}">{self.picture(unit, self.up(""))}<span>{escape(self.name(unit))}</span></a>'
             for unit in self.in_game()
         )
 
@@ -284,7 +301,14 @@ class Pages:
     def portrait(self, unit):
         """The painted look if there is one, or the one from the game."""
         own = f"images/{unit['id'].lower()}.webp"
-        return own if self.changed(own) else f"media/units/{unit['number']}.webp"
+        return own if self.changed(own) else self.picture_of(unit)
+
+    def picture_of(self, unit):
+        """From the game. As long as nobody took it, the crest of its saint."""
+        own = f"media/units/{unit['number']}.webp"
+        if self.changed(own):
+            return own
+        return f"images/crests/{unit['saint'].lower()}.svg" if unit.get("saint") else "images/emblem.svg"
 
     # ----------------------------------------------------------------- commanders
 
@@ -304,7 +328,9 @@ class Pages:
             f'<a href="{other["id"].lower()}.html"{" aria-current=page" if other is unit else ""}><img src="{up}images/crests/{other["id"].lower()}.svg" alt="" width="34" height="48">{escape(other["name"])}</a>'
             for other in self.commanders
         )
-        against_waves = t("Every level gives one point to learn or improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
+        against_waves = t("Q, W and E are there from the start, and get better at levels {levels}. Numbers with several values are for rank 1, 2 and so on. Abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
+        each = self.catalog.get("levels_per_rank", 3)
+        better = self.listed(1 + each * rank for rank in range(1, self.catalog["max_ranks"][0]))
         body = f"""<main id="content" class="commander" style="--own: {unit['color']}">
 	<nav class="others" aria-label="{t("All commanders")}">{others}</nav>
 	<section class="first">
@@ -340,10 +366,11 @@ class Pages:
 
 	<section id="abilities">
 		<h2>{t("Abilities")}</h2>
-		<p>{against_waves.format(percent=round(self.catalog['against_waves'] * 100))}</p>
+		<p>{against_waves.format(levels=better, percent=round(self.catalog['against_waves'] * 100))}</p>
 		{self.passive(unit, up)}
 		<div class="abilities">{"".join(self.ability(unit, slot, up) for slot in range(4))}</div>
 	</section>
+	{self.trees(unit, up)}
 
 	<section class="pair">
 		<div>
@@ -360,6 +387,46 @@ class Pages:
         head = t("{name}, {title}: stats and abilities | Deus Ferrum").format(name=name, title=title)
         description = t("{text} All stats and abilities of {name} in Deus Ferrum, with film.").format(text=t(unit["text"]), name=name)
         return self.page(head, description, path, body, "commanders", ["catalog.js"])
+
+    def listed(self, numbers):
+        """2, 4, 7 and 10"""
+        *most, last = [self.number(number) for number in numbers]
+        return self.t("{most} and {last}").format(most=", ".join(most), last=last)
+
+    def trees(self, unit, up):
+        """The specializations, each with its unit and the choices in its tree."""
+        t, all_ = self.t, specializations(unit)
+        if not all_:
+            return ""
+        levels = self.catalog["fork_levels"]
+        intro = t("In a match, you pick one of three. It brings a unit that no other saint has: one squad comes with every wave for nothing. At levels {levels}, you take one of two choices. If you change the specialization, you lose all choices, and no units of it come for {seconds} seconds.")
+        trees = "".join(self.tree(one, levels, up) for one in all_)
+        return f"""<section id="specializations">
+		<h2>{t("Specializations")}</h2>
+		<p>{intro.format(levels=self.listed(levels), seconds=self.number(self.catalog["relight_seconds"]))}</p>
+		<div class="trees">{trees}</div>
+	</section>"""
+
+    def tree(self, one, levels, up):
+        t, own = self.t, self.by_id[one["unit"]]
+
+        def line(text, value):
+            return escape(t(text) if value is None else t(text) % self.number(value))
+
+        def choice(choice):
+            lines = "".join(f"<p>{line(*effect)}</p>" for effect in choice["lines"])
+            return f"""<div><h4>{escape(t(choice["name"]))}</h4><p class="dim">{t("Only for this unit" if choice["is_own"] else "For all waves of the team")}</p>{lines}</div>"""
+
+        forks = "".join(
+            f'<li><span>{t("Level {level}").format(level=level)}</span><div>{"".join(choice(each) for each in fork)}</div></li>'
+            for level, fork in zip(levels, one["forks"])
+        )
+        return f"""<article class="tree">
+	<h3>{escape(t(one["name"]))}</h3>
+	<a href="../{address(own)}">{self.picture(own, up)}<b>{escape(self.name(own))}</b></a>
+	<p>{escape(t(own["text"]))}</p>
+	<ol>{forks}</ol>
+</article>"""
 
     def bars(self, unit):
         """How it compares to the other commanders. Two of them grow with the level."""
@@ -390,19 +457,22 @@ class Pages:
         ability = unit["commander"]["abilities"][slot]
         ranks = self.catalog["ranks"][:self.catalog["max_ranks"][slot]]
         pairs = [(t("Cooldown"), self.ranked([ability["cooldown"] * rank["cooldown"] for rank in ranks], "s"))]
+        name = ability.get("id", "")
         if ability["range"]:
             pairs.append((t("Range"), with_unit(self.number(ability["range"]), "m")))
         if ability["radius"]:
-            is_line = ability["aim"] in ("line", "dash")
-            pairs.append((t("Width"), with_unit(self.number(ability["radius"] * 2), "m")) if is_line else (t("Radius"), with_unit(self.number(ability["radius"]), "m")))
+            is_wide = ability["aim"] in ("line", "dash") and name not in AHEAD or name in WALLS
+            title = "Width" if is_wide else "Range" if name in CONES else "Radius"
+            pairs.append((t(title), with_unit(self.number(ability["radius"] * (2 if is_wide else 1)), "m")))
         pairs += self.fact_rows(ability["facts"], ranks)
+        aim = "Aimed: an enemy" if ability.get("needs_victim") else "Ahead of the commander" if name in AHEAD else AIMS[ability["aim"]]
         later = ""
         if slot == 3:
             first, second, third = self.catalog["ultimate_levels"]
             later = f'<p class="dim">{t("From level {first}. Rank 2 from level {second}, rank 3 from level {third}.").format(first=first, second=second, third=third)}</p>'
         return f"""<article class="ability">
 	<img src="{up}media/icons/{unit['id'].lower()}_{slot + 1}.webp" alt="" width="72" height="72" loading="lazy">
-	<div><p class="role"><kbd>{KEYS[slot]}</kbd> {t("Ultimate" if slot == 3 else AIMS[ability['aim']])}</p><h3>{escape(t(ability['name']))}</h3><p>{escape(t(ability['text']))}</p>{later}</div>
+	<div><p class="role"><kbd>{KEYS[slot]}</kbd> {t("Ultimate" if slot == 3 else aim)}</p><h3>{escape(t(ability['name']))}</h3><p>{escape(t(ability['text']))}</p>{later}</div>
 	<dl>{rows(pairs)}</dl>
 </article>"""
 
@@ -438,9 +508,9 @@ class Pages:
         """The values of `MEASURES`. `None` if the unit has no such value."""
         weapon = unit["weapon"]
         return {
-            "health": None if self.is_untouchable(unit) else unit["health"],
+            "health": unit["health"],
             "damage": weapon and weapon["damage"],
-            "dps": weapon and damage_per_second(unit),
+            "dps": damage_per_second(unit) if weapon and unit["id"] not in BURSTS else None,
             "range": weapon and weapon["range"],
             "speed": unit["speed"] or None,
             "metal": unit["metal"],
@@ -488,13 +558,13 @@ class Pages:
         return f'data-id="{unit["id"].lower()}" data-group="{group(unit)}" data-name="{escape(self.name(unit))}"'
 
     def picture(self, unit, up, loading="lazy"):
-        return f'<img src="{up}media/units/{unit["number"]}.webp" alt="" loading="{loading}" decoding="sync">'
+        return f'<img src="{up}{self.picture_of(unit)}" alt="" loading="{loading}" decoding="sync">'
 
     def tile(self, unit):
         values = self.measured(unit)
         few = [("health", "Health", ""), ("dps", "Per second", ""), ("range", "Range", "m")]
         numbers = "".join(f"<div><dt>{self.t(name)}</dt><dd>{self.shown(values[key], sign)}</dd></div>" for key, name, sign in few)
-        kind = self.t(unit["commander"]["title"]) if unit["is_commander"] else self.t(GROUPS[group(unit)])
+        kind = self.source(unit) if unit.get("saint") else self.t(unit["commander"]["title"] if unit["is_commander"] else GROUPS[group(unit)])
         return f"""<article class="tile" {self.marks(unit)}>
 	<a href="{address(unit)}">{self.picture(unit, self.up("units.html"), "eager")}<p class="role">{escape(kind)}</p><h2>{escape(self.name(unit))}</h2></a>
 	<dl>{numbers}</dl>
@@ -508,9 +578,9 @@ class Pages:
         )
         return f'<tr {self.marks(unit)}><th scope="row"><a href="{address(unit)}">{self.picture(unit, self.up("units.html"))}{escape(self.name(unit))}</a></th>{cells}</tr>'
 
-    def is_untouchable(self, unit):
-        """Works stand in every base, but nobody can hurt them."""
-        return bool(unit["works"])
+    def source(self, unit):
+        """Where a unit comes from."""
+        return f"{unit['saint']}: {self.t(unit['specialization'])}" if unit.get("saint") else self.t(unit["source"])
 
     def unit_page(self, unit):
         t = self.t
@@ -530,7 +600,7 @@ class Pages:
 	<nav class="crumbs" aria-label="{t("You are here")}"><a href="../units.html">{t("All units")}</a><a href="../units.html?group={group(unit)}">{t(GROUPS[group(unit)])}</a><span aria-current="page">{name}</span></nav>
 	<section class="first">
 		<div>
-			<p class="role">{escape(t(unit['source']))}</p>
+			<p class="role">{escape(self.source(unit))}</p>
 			<h1>{name}</h1>
 			<p class="lead">{escape(t(unit['text']))}</p>
 			<dl class="large">{large}</dl>
@@ -555,12 +625,14 @@ class Pages:
     def unit_numbers(self, unit):
         t, number = self.t, self.number
         weapon = unit["weapon"]
-        pairs = [(t("Health"), t("Cannot be hurt") if self.is_untouchable(unit) else number(unit["health"]))]
+        pairs = [(t("Health"), number(unit["health"]))]
         if weapon:
             pairs += [
                 (t("Damage"), number(weapon["damage"])),
-                (t("Time between shots"), f"{number(weapon['reload'])} s"),
-                (t("Damage per second"), number(damage_per_second(unit))),
+                *([] if unit["id"] in BURSTS else [
+                    (t("Time between shots"), f"{number(weapon['reload'])} s"),
+                    (t("Damage per second"), number(damage_per_second(unit))),
+                ]),
                 (t("Range"), f"{self.between(weapon['min_range'], weapon['range'])} m" if weapon["min_range"] else f"{number(weapon['range'])} m"),
                 (t("Shot"), t(FLIGHTS[weapon["flight"]])),
             ]
@@ -576,41 +648,27 @@ class Pages:
         if unit["radar"]:
             pairs.append((t("Radar"), f"{number(unit['radar'])} m"))
         pairs += self.fact_rows(unit["facts"], self.catalog["ranks"][:1])
-        if unit["works"]:
-            pairs += self.works(unit["works"], unit["seconds"])
-        elif unit["metal"]:
+        squad = self.squads.get(unit["id"])
+        if squad:
+            pairs.append((t("Units in a squad"), number(squad["count"])))
+            pairs.append((t("Metal for a squad, with each wave"), number(squad["metal"])))
+            if squad["is_own"]:
+                pairs.append((t("Squads for nothing, with each wave"), number(1)))
+            elif squad["level"] > 1:
+                pairs.append((t("You can order it from level"), number(squad["level"])))
+        if unit["metal"]:
             pairs.append((t("Worth in metal"), number(unit["metal"])))
             pairs.append((t("Metal in its wreck"), number(unit["wreck"])))
         return pairs
 
-    def works(self, works, seconds):
-        def crew(names):
-            counts = {name: names.count(name) for name in dict.fromkeys(names)}
-            return ", ".join(f"{count} × {self.name(self.by_id[name])}" for name, count in counts.items())
-
-        t, number = self.t, self.number
-        usual, special = crew(works["crews"][0]), crew(works["crews"][2])
-        pairs = [(t("Every level adds to each wave"), usual)]
-        if special != usual:
-            pairs.append((t("To every third wave"), special))
-        prices = works["prices"]
-        pairs.append((t("Metal for level 1 to {last}, if you upgrade nothing else").format(last=len(prices)), " / ".join(number(price) for price in prices)))
-        pairs.append((t("Time for each level"), f"{number(seconds)} s"))
-        return pairs
-
     def family(self, unit, up):
-        """Who sends this unit, or whom these works send."""
-        def makes(maker, made):
-            return bool(maker["works"]) and any(made["id"] in crew for crew in maker["works"]["crews"])
-
-        made = [one for one in self.units if makes(unit, one)]
-        makers = [one for one in self.units if makes(one, unit)]
-        if unit["id"] == "Drone":
-            makers = [self.by_id["Brood"]]
-        if not made and not makers:
+        """The saint to whom this unit belongs."""
+        saint = "Brood" if unit["id"] == "Drone" else unit.get("saint")
+        if not saint:
             return ""
-        links = "".join(f'<a href="../{address(one)}">{self.picture(one, up)}<span>{escape(self.name(one))}</span></a>' for one in made or makers)
-        return f'<div><h2>{self.t("Sends into battle" if made else "Comes from")}</h2><div class="strip">{links}</div></div>'
+        one = self.by_id[saint]
+        link = f'<a href="../{address(one)}">{self.picture(one, up)}<span>{escape(one["name"])}</span></a>'
+        return f'<div><h2>{self.t("Comes from")}</h2><div class="strip">{link}</div></div>'
 
     def duel(self, unit, target):
         """Shots and seconds until one unit has destroyed another, if every shot hits.
@@ -618,10 +676,12 @@ class Pages:
         weapon = unit["weapon"]
         # Bastions only shoot at what comes to them.
         is_out_of_reach = not unit["is_mobile"] and not target["is_mobile"]
-        if not weapon or self.is_untouchable(target) or is_out_of_reach or (target["flies"] and not unit["hits_air"]):
+        if not weapon or is_out_of_reach or (target["flies"] and not unit["hits_air"]):
             return None
         damage = weapon["damage"] * (weapon["against_light"] if target["is_light"] else 1.0)
         shots = math.ceil(target["health"] / damage)
+        if shots > 1 and unit["id"] in BURSTS:
+            return None
         return shots, (shots - 1) * weapon["reload"]
 
     def duels(self, unit, up):

@@ -333,6 +333,17 @@ dl > div { min-width: 0; }
 .ability dt, .numbers dt { color: var(--dim); }
 .ability dd, .numbers dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 dd i { color: var(--brass); font-style: normal; padding: 0 .3em; }
+.trees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 30px; }
+.tree { background: linear-gradient(160deg, #1d1a20, var(--plate) 50%); padding: 26px; border-top: 4px solid var(--own); }
+.tree h3 { font-size: 40px; }
+.tree > a { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; color: var(--hot); font-size: 24px; }
+.tree > a img { width: 92px; height: 80px; object-fit: contain; }
+.tree ol { list-style: none; padding: 0; margin-top: 20px; }
+.tree li { padding: 12px 0; border-top: 1px solid var(--iron); }
+.tree li > span { color: var(--own); font-weight: 600; }
+.tree li > div { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 4px; }
+.tree h4 { font-size: 21px; line-height: 1.2; }
+.tree li p { margin: 2px 0 0; font-size: 18px; line-height: 1.25; }
 .tips { padding-left: 22px; }
 .tips li { margin-bottom: 14px; }
 .turn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 28px; padding: 0 var(--side) 60px; }
@@ -479,7 +490,7 @@ tbody td { padding: 5px 14px; text-align: right; }
 	.commander .first .figure, .machine .first .figure { order: -1; min-height: 380px; }
 	.commander .portrait, .machine .portrait { max-height: 320px; }
 	.commander .figure .halo, .machine .figure .halo { width: min(100%, 440px); }
-	.passive dl { grid-template-columns: minmax(0, 1fr); }
+	.passive dl, .trees { grid-template-columns: minmax(0, 1fr); }
 	.map, .grid { grid-template-columns: 1fr 1fr; }
 	.tools { position: static; }
 	.knowledge { gap: 50px; }

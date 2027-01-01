@@ -1,5 +1,6 @@
 //! Levels of the commanders in Lanes matches: experience from everyone who dies nearby,
-//! more strength with every level, and a point each time to improve one ability.
+//! more strength with every level, and a choice in the tree at some of them. A team learns
+//! together, so all its players always have the same level.
 
 use crate::combat::EffectKind;
 use crate::kinds::Kind;
@@ -22,9 +23,12 @@ const GRIT_PER_LEVEL: f32 = 0.04;
 const POWER_PER_RANK: f32 = 0.22;
 const COOLDOWN_PER_RANK: f32 = 0.08;
 
+/// Every so many levels, the abilities on Q, W and E get better.
+pub const LEVELS_PER_RANK: u8 = 3;
+
 const XP_RADIUS: f32 = 42.0;
-/// With company, everyone gets less, but together they get more.
-const XP_COMPANY: f32 = 0.3;
+/// A team with more players meets more enemies, so each of them gets less.
+const XP_COMPANY: f32 = 0.7;
 /// Extra experience per level that a player is behind.
 const UNDERDOG_XP: f32 = 0.15;
 const COMMANDER_XP: f32 = 140.0;
@@ -32,9 +36,15 @@ const COMMANDER_XP_PER_LEVEL: f32 = 35.0;
 /// For everyone in the team, wherever they are.
 const BASTION_XP: f32 = 140.0;
 
+fn ranks_at(level: u8) -> [u8; 4] {
+    let usual = (1 + (level - 1) / LEVELS_PER_RANK).min(MAX_RANKS[0]);
+    let ultimate = ULTIMATE_LEVELS.iter().filter(|&&from| level >= from);
+    [usual, usual, usual, ultimate.count() as u8]
+}
+
 /// Experience from this level to the next.
 fn needed(level: u8) -> f32 {
-    150.0 + 100.0 * level as f32
+    220.0 + 230.0 * level as f32
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
@@ -42,7 +52,7 @@ pub struct Progress {
     pub level: u8,
     /// Since the last level.
     pub xp: f32,
-    /// 0 means that the ability is not learned yet.
+    /// 0 means that the ability is not there yet.
     pub ranks: [u8; 4],
 }
 
@@ -58,25 +68,14 @@ impl Default for Progress {
 }
 
 impl Progress {
-    /// With levels, it starts without abilities. Each level gives one point, also the first.
+    /// With levels, the abilities get better on their own. The ultimate comes later.
     pub fn at_level(level: u8) -> Self {
+        let level = level.clamp(1, MAX_LEVEL);
         Self {
-            level: level.clamp(1, MAX_LEVEL),
+            level,
             xp: 0.0,
-            ranks: [0; 4],
+            ranks: ranks_at(level),
         }
-    }
-
-    /// Points that are not spent yet.
-    pub fn points(&self) -> u8 {
-        self.level.saturating_sub(self.ranks.iter().sum())
-    }
-
-    pub fn can_learn(&self, slot: usize) -> bool {
-        let rank = self.ranks[slot];
-        self.points() > 0
-            && rank < MAX_RANKS[slot]
-            && (slot < 3 || self.level >= ULTIMATE_LEVELS[rank as usize])
     }
 
     /// How far it is to the next level, from 0 to 1.
@@ -119,6 +118,10 @@ impl Progress {
             self.xp -= needed(self.level);
             self.level += 1;
         }
+        // Veterans of the campaign keep what they know.
+        for (rank, usual) in self.ranks.iter_mut().zip(ranks_at(self.level)) {
+            *rank = usual.max(*rank);
+        }
         self.level - before
     }
 }
@@ -146,14 +149,6 @@ impl World {
         }
     }
 
-    /// Spend a point on an ability.
-    pub fn learn(&mut self, player: usize, slot: usize) {
-        let progress = &mut self.players[player].progress;
-        if slot < 4 && progress.can_learn(slot) {
-            progress.ranks[slot] += 1;
-        }
-    }
-
     /// Someone of `team` died. The commanders of the other team learn from it.
     pub(crate) fn award(&mut self, kind: Kind, owner: u8, at: Vec2) {
         if !self.is_lanes {
@@ -169,32 +164,31 @@ impl World {
             let cost = kind.production().or(kind.structure());
             cost.map_or(0.0, |cost| cost.metal.min(300.0))
         };
-        let students: Vec<(usize, UnitId)> = self
-            .players
-            .iter()
-            .enumerate()
-            .filter(|(_, player)| player.team != team)
-            .filter_map(|(k, player)| Some((k, player.commander?)))
-            .filter(|&(_, id)| {
-                kind == Kind::Bastion
-                    || self
-                        .find(id)
-                        .is_some_and(|i| self.position[i].distance(at) < XP_RADIUS)
-            })
-            .collect();
-        let count = students.len() as f32;
-        let each = if kind == Kind::Bastion {
-            xp
-        } else {
-            xp * (1.0 + XP_COMPANY * (count - 1.0)) / count
+        let is_near = |id: UnitId| {
+            let i = self.find(id);
+            kind == Kind::Bastion || i.is_some_and(|i| self.position[i].distance(at) < XP_RADIUS)
         };
-        for (player, id) in students {
-            self.learn_from(player, id, each);
+        let mut others = self.players.iter().filter(|player| player.team != team);
+        if others.any(|player| player.commander.is_some_and(is_near)) {
+            self.teach(1 - team, xp);
+        }
+    }
+
+    /// Give experience to everyone in a team.
+    pub(crate) fn teach(&mut self, team: u8, xp: f32) {
+        let plays = |k: &usize| {
+            let player = &self.players[*k];
+            player.team == team && (player.commander.is_some() || player.respawn.is_some())
+        };
+        let students: Vec<usize> = (0..self.players.len()).filter(plays).collect();
+        let each = xp / (1.0 + XP_COMPANY * (students.len() as f32 - 1.0).max(0.0));
+        for player in students {
+            self.learn_from(player, each);
         }
     }
 
     /// Give experience to a player. Those behind the average of their enemies learn faster.
-    pub(crate) fn learn_from(&mut self, player: usize, id: UnitId, xp: f32) {
+    fn learn_from(&mut self, player: usize, xp: f32) {
         let me = &self.players[player];
         let enemies = self.players.iter().filter(|p| p.team != me.team);
         // The players without a commander stay at the first level.
@@ -209,7 +203,8 @@ impl World {
             return;
         }
         let gained = self.players[player].progress.health() - before;
-        if let Some(i) = self.find(id)
+        let commander = self.players[player].commander;
+        if let Some(i) = commander.and_then(|id| self.find(id))
             && self.units[i].health > 0.0
         {
             let strength = self.players[player].strength.health;
@@ -226,78 +221,66 @@ mod tests {
     use crate::hero::Ability;
 
     #[test]
-    fn it_starts_with_one_ability_and_gets_the_ultimate_at_level_6() {
+    fn abilities_improve_with_the_level_and_the_ultimate_comes_at_level_6() {
         let mut progress = Progress::at_level(1);
-        assert_eq!(progress.points(), 1);
-        assert!((0..3).all(|slot| progress.can_learn(slot)));
-        assert!(!progress.can_learn(3));
-        progress.ranks[1] = 1;
-        assert!(!(0..4).any(|slot| progress.can_learn(slot)));
-        while progress.level < 5 {
-            progress.gain(needed(progress.level));
+        let mut ranks = vec![progress.ranks];
+        while progress.level < MAX_LEVEL {
+            assert_eq!(progress.gain(needed(progress.level)), 1);
+            ranks.push(progress.ranks);
         }
-        assert_eq!(progress.points(), 4);
-        assert!(!progress.can_learn(3), "too early");
-        progress.gain(needed(5));
-        assert!(progress.can_learn(3));
-        progress.ranks[3] = 1;
-        assert!(!progress.can_learn(3), "the next rank comes later");
-        progress.gain(1e6);
-        for _ in 0..2 {
-            assert!(progress.can_learn(3));
-            progress.ranks[3] += 1;
-        }
-        assert!(!progress.can_learn(3));
-        assert_eq!((progress.level, progress.points()), (MAX_LEVEL, 8));
+        let usual = ranks.iter().map(|ranks| ranks[0]).collect::<Vec<u8>>();
+        let ultimate = ranks.iter().map(|ranks| ranks[3]).collect::<Vec<u8>>();
+        assert_eq!(usual, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4]);
+        assert_eq!(ultimate, [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3]);
+        assert_eq!(progress.gain(1e6), 0);
     }
 
     #[test]
-    fn ranks_improve_every_ability_of_the_newer_commanders() {
+    fn ranks_improve_every_ability() {
         use crate::map::Map;
-        use crate::status::Status;
-        // What each ability does within three seconds, on its first or its highest rank.
-        let effect = |kind: Kind, slot: usize, is_learned: bool| {
+        // What each ability does within six seconds, on its first or its highest rank.
+        let effect = |kind: Kind, slot: usize, is_best: bool| {
             let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
             let c = w.spawn(kind, 0, Vec2::new(40.0, 40.0)).unwrap();
-            let giant = w.spawn(Kind::Colossus, 1, Vec2::new(46.5, 40.0)).unwrap();
-            let ally = w.spawn(Kind::RepairPad, 0, Vec2::new(40.0, 48.0)).unwrap();
+            // Barrow cannot grab a giant.
+            let victim = match (kind, slot) {
+                (Kind::Barrow, 2) => Kind::Rampart,
+                _ => Kind::Colossus,
+            };
+            let prey = w.spawn(victim, 1, Vec2::new(46.5, 40.0)).unwrap();
             // Unfinished, so it does not fight back.
-            let k = w.slot(giant);
+            let k = w.slot(prey);
             w.units[k].build_left = 100.0;
-            if is_learned {
+            if is_best {
                 w.players[0].progress.ranks[slot] = MAX_RANKS[slot];
             }
+            w.step();
             let ability = Ability::of(kind)[slot];
-            if slot == 0 && kind == Kind::Brood {
-                w.cast(c, Ability::Clutch, Vec2::ZERO);
-            }
             w.cast(c, ability, Vec2::new(46.5, 40.0));
-            // Walking away, it does not shoot.
-            w.order_move(&[c], Vec2::new(4.0, 40.0), false);
-            let mut protected = 0;
+            if ability == Ability::Banner {
+                w.cast(c, ability, Vec2::ZERO);
+            }
+            let mut lasts = 0;
             for _ in 0..180 {
                 w.step();
-                let has = |status| w.has_status(ally, status) as u32;
-                protected += has(Status::Walled) + has(Status::Hastened);
+                lasts += (ability == Ability::LightWall && !w.zones().is_empty()) as u32;
+                lasts += w.ids().iter().any(|&id| w.kind(id) == Kind::Scrap) as u32;
             }
             let drones = w.ids().iter().filter(|&&id| w.kind(id) == Kind::Drone);
-            let damage = (1.0 - w.health(giant)) * Kind::Colossus.stats().health;
-            // More drones are all that this one is about.
-            let damage = if ability == Ability::Clutch {
-                0.0
-            } else {
-                damage
-            };
-            damage + (protected + 100 * drones.count() as u32) as f32
+            let made = if ability == Ability::Hive { 100 } else { 0 };
+            w.tally(0).damage[slot] + (lasts + made * drones.count() as u32) as f32
         };
-        for kind in [Kind::Paragon, Kind::Tempest, Kind::Toll, Kind::Brood] {
+        for kind in Kind::COMMANDERS {
             for slot in 0..4 {
-                // Nobody fell here that a miracle could bring back.
-                if (kind, slot) == (Kind::Paragon, 3) {
+                // Nobody fell here that a miracle could bring back, or that is infested.
+                if [(Kind::Paragon, 3), (Kind::Brood, 2)].contains(&(kind, slot)) {
                     continue;
                 }
                 let (first, last) = (effect(kind, slot, false), effect(kind, slot, true));
-                assert!(last > first * 1.1, "{kind:?} {slot}: {first}, {last}");
+                assert!(
+                    first > 0.0 && last > first * 1.1,
+                    "{kind:?} {slot}: {first}, {last}"
+                );
             }
         }
     }

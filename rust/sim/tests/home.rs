@@ -84,7 +84,7 @@ fn a_recall_takes_a_commander_home_unless_something_interrupts_it() {
     game.apply(0, Command::Recall);
     run(&mut game, 1.0);
     let at = game.world.position(id);
-    game.world.cast(id, Ability::Stoke, at);
+    game.world.cast(id, Ability::SlagShot, at - vec2(20.0, 0.0));
     assert_eq!(game.world.recall_seconds(0), 0.0, "an ability");
 
     let bot = game.world.spawn(Kind::Bot, 3, at + vec2(8.0, 0.0)).unwrap();
@@ -272,7 +272,6 @@ fn statistics_tell_who_did_what() {
     };
     game.apply(0, command);
     let at = game.world.position(foe);
-    game.world.learn(0, 0);
     game.world.cast(id, Ability::Lance, at);
     let mut left = 60.0;
     while game.world.is_alive(foe) && left > 0.0 {

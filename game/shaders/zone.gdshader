@@ -1,16 +1,16 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabled;
 // All areas on the ground. The kinds are:
-// - 0 to 8: the zones, in the order of `ZoneKind`
-// - 9: the range of a bastion
-// - 10: the Sleeper
-// - 11: the range of a commander in siege mode
+// - 0 to 16: the zones, in the order of `ZoneKind`
+// - 20: the range of a bastion
+// - 21: the Sleeper
+// - 22: the range of a commander in siege mode
 // - 31: the light of a ball in flight
 // - from 32: the waves of abilities, 16 times the `Motion` plus the commander
 // - from 256: the marks of abilities, plus the commander
 //
-// COLOR:           kind; commander (0 to 8), strength (9), claimed part or -1 when it sleeps (10),
-//                  or seed (waves and marks); 1 for an enemy, or 1 when it hunts the player (9);
+// COLOR:           kind; commander (0 to 8), strength (20), claimed part or -1 when it sleeps (21),
+//                  or seed (waves and marks); 1 for an enemy, or 1 when it hunts the player (20);
 //                  duration
 // INSTANCE_CUSTOM: way back to the previous tick, age in w
 // UV.x:            0 in the middle, 1 at the edge
@@ -215,6 +215,40 @@ vec4 ball(vec2 p, float edge, float is_enemy) {
 	return color;
 }
 
+vec4 trap(vec2 p, float edge, float is_enemy) {
+	// Thorns that point to the center.
+	float angle = atan(p.y, p.x);
+	float thorn = step(0.35 + 0.6 * teeth(angle, 8.0), edge) * step(edge, 0.95);
+	vec4 color = vec4(vec3(0.05, 0.0, 0.005), 0.4);
+	color = over(color, GLOW[SHRIKE], thorn * (0.55 + 0.25 * sin(TIME * 3.0)));
+	return with_border(color, edge, is_enemy, 0.9);
+}
+
+vec4 banner(vec2 p, float edge, float is_enemy) {
+	float angle = atan(p.y, p.x);
+	float rays = smoothstep(0.7, 1.0, teeth(angle + TIME * 0.15, 12.0)) * (1.0 - edge);
+	vec4 color = vec4(GLOW[PARAGON], 0.05);
+	color = over(color, FLASH[PARAGON] * 0.8, rays * 0.3);
+	// The ring burns down with the time that is left.
+	float turn = fract(atan(p.x, -p.y) / TAU + 1.0);
+	color = over(color, GLOW[PARAGON], line((edge - 0.93) * radius, 0.3) * step(progress, turn));
+	return with_border(color, edge, is_enemy, 1.0);
+}
+
+vec4 web(vec2 p, float edge, float is_enemy) {
+	// A third of the time it opens. Then it closes, and is tight.
+	float shut = smoothstep(0.0, 0.37, progress);
+	float angle = atan(p.y, p.x);
+	float spokes = line((0.5 - teeth(angle, 10.0) * 0.5) / 10.0 * TAU * edge * radius, 0.14);
+	float corner = cos(mod(angle, TAU / 10.0) - PI / 10.0);
+	float rings = line((fract(edge * corner * 5.0 + shut) - 0.5) * radius / 5.0, 0.13);
+	vec4 color = vec4(vec3(0.05, 0.03, 0.01), 0.35);
+	color = over(color, mix(GLOW[BROOD], FLASH[BROOD], step(0.99, shut) * 0.6), max(spokes, rings) * mix(0.45, 0.95, shut));
+	color = with_border(color, edge, is_enemy, 1.0);
+	color.a *= 1.0 - smoothstep(0.9, 1.0, progress);
+	return color;
+}
+
 // The wave on the ground when a commander uses an ability.
 vec4 wave(int motion, int saint, vec2 p, float edge, float seed, float is_enemy) {
 	float angle = atan(p.y, p.x);
@@ -379,11 +413,28 @@ void fragment() {
 		color = hive(p, edge, state.y);
 	} else if (which == 8) {
 		color = ball(p, edge, state.y);
+	} else if (which == 9) {
+		color = warning(p, edge, state.y);
+	} else if (which == 10) {
+		color = trap(p, edge, state.y);
+	} else if (which == 11) {
+		// The bars of light show where the wall is.
+		color = vec4(0.0);
+	} else if (which == 12) {
+		color = banner(p, edge, state.y);
+	} else if (which == 13) {
+		color = ball(p, edge, state.y);
+	} else if (which == 14) {
+		color = falling(TOLL, p, edge, state.y);
+	} else if (which == 15) {
+		color = web(p, edge, state.y);
+	} else if (which == 16) {
+		color = trap(p, edge, state.y);
 	} else if (which == 31) {
 		color = vec4(GLOW[TEMPEST], (1.0 - edge) * (1.0 - edge) * 0.35);
-	} else if (which == 9) {
+	} else if (which == 20) {
 		color = bastion_reach(p, edge);
-	} else if (which == 11) {
+	} else if (which == 22) {
 		color = siege_reach(p, edge);
 	} else {
 		color = sleeper(p, edge);

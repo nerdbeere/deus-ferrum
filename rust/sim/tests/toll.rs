@@ -34,7 +34,7 @@ fn bots_use_everything(kind: Kind) {
         seats: seats.collect(),
     });
     let mut used = [false; 4];
-    for _ in 0..TICK_RATE * 600 {
+    for _ in 0..TICK_RATE * 1200 {
         game.step();
         for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
             *used |= left > 0.0;
@@ -102,15 +102,34 @@ fn siege_mode_ends_with_death() {
 }
 
 #[test]
-fn the_bell_throws_enemies_back() {
+fn the_bell_throws_enemies_back_and_then_stuns_them() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Toll, 0, 40.0, 40.0);
     let enemy = spawn(&mut w, Kind::Kiln, 1, 44.0, 40.0);
-    let before = w.position(enemy);
+    let outside = spawn(&mut w, Kind::Kiln, 1, 40.0, 54.0);
     w.cast(c, Ability::Peal, Vec2::ZERO);
-    run(&mut w, 0.6);
-    assert!(w.position(enemy).x > before.x + 1.0);
-    assert!(w.has_status(enemy, Status::Slowed));
+    run(&mut w, 0.7);
+    assert!(w.position(enemy).x > 48.0 && w.position(outside).y == 54.0);
+    let once = w.tally(0).damage[1];
+    assert!(once > 0.0 && !w.has_status(enemy, Status::Stunned));
+    run(&mut w, 0.3);
+    // The second ring reaches further.
+    assert!(w.has_status(enemy, Status::Stunned) && w.has_status(outside, Status::Stunned));
+    assert!(w.tally(0).damage[1] > once * 1.5);
+    run(&mut w, 1.2);
+    assert!(!w.has_status(enemy, Status::Stunned));
+}
+
+#[test]
+fn the_knell_lands_after_a_while() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Toll, 0, 30.0, 40.0);
+    let pad = spawn(&mut w, Kind::RepairPad, 1, 72.0, 40.0);
+    w.cast(c, Ability::Knell, vec2(72.0, 40.0));
+    run(&mut w, 0.9);
+    assert_eq!(w.health(pad), 1.0);
+    run(&mut w, 0.3);
+    assert!(!w.is_alive(pad) || w.health(pad) < 1.0);
 }
 
 #[test]

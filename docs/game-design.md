@@ -33,21 +33,24 @@ Playtests decided for Lanes. Factories can no longer be chosen, and may return.
 | Units | Players build factories, queue units and command every one | Waves arrive every 20 s and march down the lanes on their own |
 | Defenses | Turrets that players build | Two bastions per lane, which stay down once destroyed, and two at the Core, which return after a while until a lane is lost |
 | Core | Can always be attacked | Cannot be hurt while one of its two bastions stands |
-| Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | Half to the player, half into bigger waves |
-| The player | Commands an army and a commander | Commands only the commander, improves it with every level, and upgrades three works that make the waves better. Nothing gets built by hand |
+| Reclaimed metal | 75% to the player, 25% to the bank for Core upgrades | All of it to the team, in equal parts |
+| The player | Commands an army and a commander | Commands only the commander, orders squads for the waves, and picks a specialization. Nothing gets built by hand |
 
 The rest of this document describes the Factories mode, unless it says otherwise.
 
 ### What Lanes adds
 
-- **Levels:** commanders gain experience near dying enemies. Each level makes them stronger and lets the player improve one ability.
-- **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold. Each of their four steps adds a crew to every wave and makes all units of the waves stronger. They cannot be destroyed. To take a step, the commander has to be in the base, or dead.
-- **Lane upgrades:** the second and the fourth step of each works belong to the saint. They change only the units of the waves, never a commander. Only one works of each player can take the fourth step, so every match is a choice. The works grow with each step: more chimneys, banners, fires, and a halo at the end.
-- **Experimentals:** instead of a permanent step, a player can send a giant with the next wave. The Breaker helps early, the Warden in the middle, the Colossus late.
+- **Map:** only Ironway can be chosen for now. The campaign keeps the others.
+- **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Nobody learns an ability by hand: Q, W and E are there from the start, R comes at level 6, and the ranks follow the level.
+- **Army:** a basic wave comes for nothing. On top of it, each player orders squads of bots, anti-armor, tanks, artillery, wasps or giants. The order stays until the player changes it, and the player pays for it again with each wave. A squad that the player cannot pay for stays at home.
+- **Specializations:** see [below](#specializations). They replace the upgrades of the works.
+- **Works:** scenery in the base that grows with the level of the team. Players can do nothing with them, and nobody can hurt them.
+- **Metal:** the metal of wrecks goes to everyone in the team in equal parts, whoever collects it. There is no team bank.
+- **Shades:** each player has an own shade of the color of the team. The units of the army of a player have the same shade, so everyone sees whose they are. Units of the basic wave have the color of the team.
 - **Pause:** everyone can stop a match for a moment, and everyone else can end that.
 - **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
-- **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
+- **Bounties:** a fallen commander pays its killer and helpers. The stronger the victim, the more.
 - **Kills:** everyone sees each kill in the feed and as an announcement. The last player who hurt the victim in the previous 10 s gets the kill, also if a bastion finished it. The others are helpers. A kill within 12 s after the previous one continues a combo. A streak lasts until the own death. Code: `rust/sim/src/kills.rs`.
 - **Catching up:** metal and experience are worth more to whoever is behind. For metal, this bonus is small, because a lead must count.
 - **A broken line:** whoever loses both bastions on a lane is in danger. A Colossus joins every enemy wave there, the own waves shrink, and bastions and Core break faster and do not return. So an attack that gets through can finish the match.
@@ -72,10 +75,10 @@ It plays like a champion in League of Legends:
 - **Auto-attacks:** single shots that follow their target and cannot miss. They need an order, a right-click on an enemy or an attack move; a setting lets a standing commander attack on its own. Attacking needs a stand, and walking away cancels it, so good players attack between steps.
 - **Abilities:** Q, W, E and the ultimate R, with cooldowns and no other cost. Holding the key shows a preview on the ground, releasing it casts. Right-click or Escape cancels.
 - **Abilities are for units:** they do nothing to bastions, turrets and Cores. Those fall to attacks and armies.
-- **Sanctuary:** a large paved headland behind the Core, with smokestacks around it and a crucible in the middle. Commanders start and rise there. Up to its ring of brass it heals quickly and burns enemies, and whoever leaves it is faster for a moment. A commander that stands still for 6 s returns to it from anywhere.
+- **Sanctuary:** a large paved headland behind the Core, with smokestacks around it and a crucible in the middle. Commanders start and rise there. Up to its ring of brass it heals quickly and burns enemies, and whoever leaves it is faster for a moment. A commander that stands still for 6 s returns to it from anywhere. Nobody has to go home for the army or the tree.
 - **Passive:** something that gives each commander its own rhythm.
 - **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
-- **Upgrades:** a click on an own building opens its menu, where it can be upgraded to level 3. In Lanes, see [What Lanes adds](#what-lanes-adds).
+- **Upgrades:** outside of Lanes, a click on an own building opens its menu, where it can be upgraded to level 3.
 - **Reclaim:** automatically collects wrecks within a radius, even while fighting. The radius is different for each commander and balances them. A circle on the ground shows it when a wreck is close, and the choice of commanders compares it.
 
 ### Kiln, the Walking Foundry
@@ -86,9 +89,9 @@ The first commander: a furnace on legs that carries an open crucible of molten m
 |---|---|---|
 | Passive | Heat | Attacks and abilities build up heat; it fades when Kiln stops fighting. At full heat it melts down: attacks are twice as fast and explode for a few seconds |
 | Q | Slag Shot | Skillshot along a line. Goes through light units, bursts on heavy ones and leaves burning ground |
-| W | Stoke | Shields Kiln. Allies around it move and fire faster |
-| E | Piston Dash | Charges forward and throws enemies aside |
-| R | Eruption | After a short warning the ground erupts under an area and leaves lava |
+| W | Furnace Breath | Breathes fire ahead for 3 s while it walks. Slows enemies and shields Kiln |
+| E | Hammer | Slams the ground ahead and stuns. The hotter Kiln is, the larger the slam and the longer the stun |
+| R | Eruption | After a short warning the ground erupts, throws everyone into the air and leaves lava |
 
 ### Barrow, the Wreck Eater
 
@@ -98,9 +101,9 @@ A six-legged scrapper with a claw, a crane and an open hopper on its back. It li
 |---|---|---|
 | Passive | Hopper | Everything Barrow reclaims also fills its hopper. The fuller, the less damage it takes and the harder its attacks hit. It spills its load when it dies |
 | Q | Hook | Skillshot along a line. Pulls the first enemy it meets to Barrow, except giants and buildings |
-| W | Devour | Swallows the wrecks around it at once and repairs itself. Allies around it get plates from the scrap and take less damage |
-| E | Stampede | Runs much faster for a while and tramples a way through a wave |
-| R | Avalanche | Hurls the whole load at an area. The damage depends on how full the hopper was |
+| W | Scrap Wall | Heaps up a wall that nobody passes, and every shot hits it. Costs eaten scrap: the more, the longer it stands |
+| E | Maw | Grabs an enemy close by and throws it far over its back, stunned. Not giants |
+| R | Avalanche | Hurls the whole load at an area and throws everyone out of it. The damage depends on how full the hopper was |
 
 ### Shrike, the Impaler
 
@@ -108,10 +111,10 @@ A lean raptor with a rail lance and cloaking vanes on its back. It hunts single 
 
 | Key | Ability | Effect |
 |---|---|---|
-| Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits. Grows faster while cloaked, and heals it meanwhile |
+| Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits, and the faster it recovers. After 4 calm seconds it is hidden from sight and radar until it strikes, uses an ability or gets hurt |
 | Q | Lance | Shrike stands and aims for half a second, and everyone sees the line. Then a wide lance goes through a whole wave, and hurts giants and commanders most |
-| W | Call of the Hunt | Allies around it charge: they move and fire faster. Shrike itself is hidden from sight and radar, and faster, until it attacks, uses an ability or gets hurt |
-| E | Pounce | Leaps to a place, also over cliffs, and crushes a group of units where it lands |
+| W | Thorn Trap | A hidden trap that roots the first commander or giant who steps on it. Three can wait at the same time |
+| E | Pounce | Leaps to a place, also over cliffs, and hurts everyone where it lands. Ready again at once after it kills a commander or a giant |
 | R | Verdict | Marks the commander or giant that the player points at, and executes it after 1.6 s. The more health it has lost, the more this hurts. Cover or distance saves it, and everyone sees the line |
 
 ### Paragon, the Standard Bearer
@@ -121,9 +124,9 @@ An upright knight with a tower shield and a banner. It leads the army instead of
 | Key | Ability | Effect |
 |---|---|---|
 | Passive | Devotion | The more allied units follow it, the harder it hits and the less damage it takes. All allies around it take a little less damage |
-| Q | Decree | Skillshot along a line. Goes through everyone; those it hits take more damage from everything for a while |
-| W | Shield Wall | Allies around it take less than half the damage for a moment |
-| E | Advance | Charges ahead. Allies around it run much faster |
+| Q | Decree | Names one enemy or a bastion. All units of the waves near it attack it, and it takes more damage |
+| W | Wall of Light | A wall that stops every enemy shot, also those of commanders and bastions. Everybody can walk through it |
+| E | Banner | Plants a banner: allies around it fight and move faster. Used again, Paragon is back at the banner at once and stuns everyone there |
 | R | Miracle | Units of its team that fell in an area shortly before come back, and their wrecks are used up |
 
 ### Tempest, the Caged Storm
@@ -133,8 +136,8 @@ A hovering engine built around a crystal. It is made against crowds and has to k
 | Key | Ability | Effect |
 |---|---|---|
 | Passive | Current | Moving charges it. The fuller the charge, the more enemies its next attack jumps to. A lone enemy gets all of it |
-| Q | Ball Lightning | A ball that stays where it lands for 3 s and shocks all enemies around it |
-| W | Static Field | Charges allies around it, who move and fire faster. Hurts and slows enemies, and shields Tempest |
+| Q | Ball Lightning | A ball that stays where it lands for 3 s and shocks everyone around it. Used again, it bursts and stuns |
+| W | Chain | Ties lightning to an enemy. It hurts and slows. If the enemy does not get away in time, it is rooted |
 | E | Flicker | Is somewhere else at once, also across cliffs, and leaves a discharge behind |
 | R | Storm | Lightning strikes again and again within an area and slows everyone in it |
 
@@ -146,7 +149,7 @@ A bell tower on four legs with a long gun. In siege mode, it reaches further tha
 |---|---|---|
 | Passive | Siege Gun | Its attacks burst, and are strongest against buildings |
 | Q | Knell | A heavy shell on an area, with a long way to fall |
-| W | Peal | Rings its bell, which throws enemies back and slows them. Allies who hear it take less damage |
+| W | Peal | Rings its bell twice. The first ring throws everyone back, the second one reaches further and stuns |
 | E | Siege | Starts or ends the siege mode: it cannot move, but reaches almost twice as far, hits harder and attacks on its own. The spades throw back who is close |
 | R | Last Hour | Shells rain on an area from very far away |
 
@@ -158,43 +161,66 @@ A low crawler with brood chambers on its back. It never fights alone: it builds 
 |---|---|---|
 | Passive | Drones | Builds a drone every few seconds, up to a limit. They follow it, repair it and die with it |
 | Q | Swarm | Sends all drones to a place, where they first dive on everyone. They come back after a while |
-| W | Clutch | Several drones at once. Allies around it are repaired |
-| E | Skitter | Jumps to a place, also over cliffs, and calls its drones along |
+| W | Web | A web that slows. After a moment it closes and roots everyone who is still in it |
+| E | Infest | Puts drones into up to six enemies. They eat them from inside. Whoever falls meanwhile bursts, and a drone comes out |
 | R | Hive | A hive that makes one drone after the other, beyond the usual limit; those too many soon fall apart |
 
 Every commander needs:
 
 - one theme that shows in its silhouette, its colors, its passive and all of its abilities,
-- an ability that strengthens the units and commanders around it,
-- an ability besides the ultimate that clears a wave.
+- an ability that takes control away from enemies,
+- an ability that changes what the wave does, or that clears a wave.
+
+### Crowd control
+
+| Effect | What the victim can still do |
+|---|---|
+| Slow | Everything, but at half speed |
+| Root | Shoot and use abilities, but not walk |
+| Stun | Nothing |
+| Toss | Nothing until it lands. The throw also moves it |
+
+- Buildings are immune.
+- Giants are stunned and rooted for half the time, and nobody can throw them.
+- Sparks turn over the head of a stunned unit, and a bond lies around a rooted one.
+
+### Specializations
+
+Each saint has three. A player picks one of them in the match. It changes the waves, never the commander.
+
+- It brings a unit that no other saint has. One squad of it comes with every wave for nothing, and the player can order more.
+- It has a tree with four forks, at levels 2, 4, 7 and 10. At each fork the player takes one of two choices. Some change only the own unit, others all waves of the team.
+- The first pick is free. A change costs all choices. For 60 s, no own units come and the player cannot choose. Then the player chooses again, up to the level of the team.
+
+| Saint | Specialization | Unit | What it does |
+|---|---|---|---|
+| Kiln | The Pyre | Stoker | Runs into the enemy and bursts |
+| | The Foundry | Crucible | Its shells leave burning ground |
+| | The Anvil | Smith | Its hammer stuns |
+| Barrow | The Feast | Ghoul | Eats wrecks for the team |
+| | The Graveyard | Gravedigger | Raises the fallen |
+| | The Crane | Grapnel | Pulls the heaviest enemy out of its line |
+| Shrike | The Ambush | Stalker | Hidden until it strikes |
+| | The Talons | Falcon | Aircraft that hunts commanders and giants |
+| | The Thornfield | Sower | Leaves mines behind |
+| Paragon | The Choir | Cherub | Aircraft that repairs |
+| | The Order | Templar | Protects allies close to it |
+| | The Heavens | Seraph | Aircraft that drops bombs |
+| Tempest | The Conductor | Coil | Its bolts jump to more enemies |
+| | The Thundercloud | Thunderhead | Slow aircraft that hurts and slows many |
+| | The Squall | Zephyr | Fast, and its bolts stun |
+| Toll | The Cannonade | Bombard | Reaches further than a bastion |
+| | The Breach | Sapper | Tears buildings down |
+| | The Vault | Rampart | Carries a dome that stops shots |
+| Brood | The Nest | Hatchery | Builds bots on the march |
+| | The Web | Weaver | Its shots root |
+| | The Thirst | Leech | Drinks from victims and repairs those around it |
 
 ### Death and respawn
 
 - The commander respawns in the sanctuary behind the Core. The respawn time grows with match time, up to a cap.
 - While dead, the player can still command units, queue production and place buildings, but collects no reclaim.
 - A dead commander leaves a wreck worth a fixed amount of metal. **(proposed)**
-
-### Commander types and tech trees
-
-Each commander type has its own abilities and its own tech tree. All seven can be played; everyone picks theirs on the selection screen, which shows the model, the strengths and all abilities. Their styles, and proposed tree branches:
-
-The lane upgrades in Lanes matches are built, see [balance.md](balance.md). The branches in this table are about the commander itself and only proposed.
-
-| Type | Style | Tree branches |
-|---|---|---|
-| Kiln | Fights in the front line and heats up | Armor, fire, mobility |
-| Barrow | Feeds on wrecks and spends them | Hopper, claw, reclaim |
-| Paragon | Strengthens the army around it | Protection, unit bonuses, miracles |
-| Tempest | Strikes crowds and keeps moving | Charge, area, mobility |
-| Toll | Digs in and outranges | Range, siege mode |
-| Brood | Fights through its drones | Numbers, drone types, hives |
-| Shrike | Seeks out commanders and giants | Single-target damage, stealth, reclaim |
-
-### Team level
-
-The team shares one level, gained from destroyed enemy value and time. Each level gives every player one point for the commander's tech tree. There are no items, no individual experience and no last hits.
-
-To keep it readable for new players, a tree has three short branches, and only the next upgrade of each branch can be picked. Every pick is therefore a choice of 1 out of 3. **(proposed)**
 
 ## Controls
 
@@ -210,14 +236,15 @@ The commander is the default selection, and it moves like any other unit.
 | A + left-click | Attack-move. The commander attacks the enemy closest to the cursor that it can reach, and then goes on. On an enemy: attack it, wherever it is |
 | A + left-drag | Attack area: attack everything inside the circle and nothing else. Artillery shells it even without seeing anyone |
 | Right-drag with several units | Draw a line, straight or curved. The preview shows where each unit will stand and look. With Alt they fight on the way |
-| Ctrl + Q, W, E or R | Lanes: spend a point on this ability |
+| Z, X or C | Lanes: take this card, if there is a choice |
+| Ball Lightning or Banner again | Use its second part |
 | H | Show all keybindings |
 | Esc | Cancel; otherwise the menu |
 | Minimap | Left-click looks there, right-click sends the selection |
 | B | Build menu; the bottom row of the keyboard chooses the building |
 | Bottom row (Z X C V) and G | Queue a unit; with Shift 5, with Ctrl or Cmd 20. Right-click on its button takes one back |
 | T | Repeat: finished units go back into the queue |
-| U | Lanes: show the lane upgrades and the experimentals. Otherwise: upgrade the selected building, or the Core; again to cancel the upgrade of the Core |
+| U | Lanes: show the tree of the specialization. Otherwise: upgrade the selected building, or the Core; again to cancel the upgrade of the Core |
 | P | Pause, and go on |
 | Right-click with a factory selected | Set its rally point; with A its units fight on the way |
 | S | Stop |
@@ -371,7 +398,7 @@ A team shares everything its units, buildings and commanders see.
 - **Sight** is blocked by cliffs and rocks, so ambushes behind a choke are possible.
 - **Radar** reaches much further than sight but is blocked by cliffs and rocks as well. It comes from commanders and from a new building, the **radar tower**.
 - **Firing at blips** is possible but inaccurate. Artillery needs a spotter to be precise.
-- **Cloak** hides a unit from both sight and radar. It ends when the unit attacks, uses an ability or takes damage. Enemies that are very close see it anyway. Only Shrike can cloak, as an ability with a cooldown.
+- **Cloak** hides a unit from both sight and radar. It ends when the unit attacks, uses an ability or takes damage. Enemies that are very close see it anyway. Only Shrike and its Stalkers can cloak, after a few calm seconds.
 - Radar jammers are left out at first, to keep the rules easy to learn.
 
 ## Strategic zoom
@@ -410,11 +437,11 @@ Every map works in both modes. Principles:
 
 ## Not built yet
 
-Energy, T2 and giants other than the Colossus, building slots at the chokes, tech trees and team levels, and voices.
+Energy, T2 and giants other than the Colossus, building slots at the chokes, and voices.
 
 ## Deliberately left out
 
-Last hitting, item shop, individual experience, builder units, extractors, generators, metal/energy conversion, squads, free starting units, large tech trees.
+Last hitting, item shop, individual experience, abilities that are learned by hand, builder units, extractors, generators, metal/energy conversion, free starting units, large tech trees.
 
 ## Later
 

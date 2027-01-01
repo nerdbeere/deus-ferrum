@@ -10,7 +10,6 @@ const EXPERIMENTS := 4
 const FIXED := [
 	["Move or attack", "Right-click"],
 	["Attack-move", "Attack key, click"],
-	["Improve an ability", "Ctrl + its key"],
 	["Give the next order already", "Shift"],
 	["Commander (twice: go there)", "1"],
 	["Move the camera", "Arrows, middle mouse"],
@@ -19,11 +18,11 @@ const FIXED := [
 ]
 
 ## The heading above each key.
-const KEY_GROUPS := ["Abilities", "Commander", "Works", "Camera", "Overview"]
+const KEY_GROUPS := ["Abilities", "Commander", "Specializations", "Camera", "Overview"]
 const GROUP_OF_KEY := {
 	"ability_1": "Abilities", "ability_2": "Abilities", "ability_3": "Abilities", "ability_4": "Abilities",
 	"attack": "Commander", "stop": "Commander", "recall": "Commander",
-	"item_1": "Works", "item_2": "Works", "item_3": "Works", "upgrade": "Works",
+	"item_1": "Specializations", "item_2": "Specializations", "item_3": "Specializations", "upgrade": "Specializations",
 	"jump": "Camera", "follow": "Camera",
 	"statistics": "Overview", "help": "Overview",
 }

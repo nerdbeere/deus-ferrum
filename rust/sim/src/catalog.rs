@@ -3,7 +3,7 @@
 
 use crate::hero::Ability;
 use crate::kinds::Kind;
-use crate::{barrow, bastion, brood, giants, hero, paragon, shrike, tempest, toll};
+use crate::{barrow, bastion, brood, giants, hero, paragon, saint_units, shrike, tempest, toll};
 
 /// One number that a player may want to know.
 pub struct Fact {
@@ -60,7 +60,7 @@ pub fn unit_facts(kind: Kind) -> &'static [Fact] {
         Kind::Breaker => &giants::BREAKER_FACTS,
         Kind::Warden => &giants::WARDEN_FACTS,
         Kind::RepairPad => &hero::REPAIR_FACTS,
-        _ => &[],
+        _ => saint_units::facts(kind),
     }
 }
 
@@ -68,7 +68,7 @@ pub fn unit_facts(kind: Kind) -> &'static [Fact] {
 /// circle that the game draws has no effect of its own.
 pub fn effect_radius(ability: Ability) -> Option<f32> {
     match ability {
-        Ability::Cloak | Ability::Hive => None,
+        Ability::Hive => None,
         _ => Some(ability.radius()),
     }
 }

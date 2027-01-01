@@ -338,10 +338,7 @@ pub fn levers(outcomes: &[Outcome]) {
 }
 
 /// Every choice of a plan; the first of each group is what bots do by default.
-const CHOICES: [&[&str]; 6] = [
-    &["Q first", "W first", "E first"],
-    &["each once", "focused"],
-    &["mixed works", "only bots", "only tanks", "only wasps"],
+const CHOICES: [&[&str]; 3] = [
     &["usual distance", "closer", "further"],
     &["usual nerve", "timid", "bold"],
     &["usual caution", "stays longer", "leaves earlier"],
@@ -350,20 +347,7 @@ const CHOICES: [&[&str]; 6] = [
 fn choices_of(player: &Player) -> [usize; CHOICES.len()] {
     let plan = &player.plan;
     let level = |x: f32| if x == 1.0 { 0 } else { 1 + (x > 1.0) as usize };
-    let works = match (plan.works[0], plan.works[1]) {
-        (a, b) if a != b => 0,
-        (Kind::BotWorks, _) => 1,
-        (Kind::TankWorks, _) => 2,
-        _ => 3,
-    };
-    [
-        plan.first,
-        plan.is_focused as usize,
-        works,
-        level(plan.distance),
-        level(plan.nerve),
-        level(plan.caution),
-    ]
+    [level(plan.distance), level(plan.nerve), level(plan.caution)]
 }
 
 pub fn plans(outcomes: &[Outcome]) {

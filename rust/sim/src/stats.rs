@@ -28,8 +28,10 @@ pub struct Cause {
     pub is_bastion: bool,
     /// Damage next to what an attack really hit.
     pub is_burst: bool,
-    /// For units of waves, the works that they come from, see `tech::branch`. Or `BREAKER`.
+    /// For units of waves, what the unit can do with a hit, see `tree::branch_of_cause`.
     pub branch: u8,
+    /// Player whose specialization the unit belongs to, or `u8::MAX`.
+    pub master: u8,
 }
 
 impl Cause {
@@ -39,6 +41,7 @@ impl Cause {
         is_bastion: false,
         is_burst: false,
         branch: u8::MAX,
+        master: u8::MAX,
     };
 
     pub fn ability(player: u8, slot: u8) -> Self {
@@ -48,6 +51,7 @@ impl Cause {
             is_bastion: false,
             is_burst: false,
             branch: u8::MAX,
+            master: u8::MAX,
         }
     }
 
@@ -111,11 +115,13 @@ impl World {
         if player.team == body.team {
             return;
         }
+        let is_led = player.commander.is_some() || player.respawn.is_some();
         let tally = &mut player.tally;
         tally.damage[cause.part as usize] += amount;
         if is_commander {
             tally.to_commanders += amount;
-            if cause.is_commander() {
+            // Burning ground of a Crucible belongs to nobody who could get a kill.
+            if cause.is_commander() && is_led {
                 let now = self.tick;
                 let hurt_by = &mut self.players[body.owner as usize].hurt_by;
                 hurt_by.retain(|(by, _)| by.player != cause.player);
@@ -157,8 +163,7 @@ impl World {
         }
     }
 
-    /// Metal for a fallen commander, and as much for the waves. Stronger victims are worth
-    /// more, weaker ones less.
+    /// Metal for a fallen commander. Stronger victims are worth more, weaker ones less.
     fn earn_bounty(&mut self, player: usize, level: f32, share: f32) {
         if !self.is_lanes {
             return;
@@ -168,6 +173,5 @@ impl World {
         let worth = (1.0 + 0.2 * ahead).clamp(0.5, 2.0);
         let metal = (BOUNTY + BOUNTY_PER_LEVEL * level) * worth * share;
         player.metal += metal;
-        self.teams[player.team as usize].bank += metal;
     }
 }

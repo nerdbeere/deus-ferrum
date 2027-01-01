@@ -1,5 +1,6 @@
 //! A simple computer player. It only knows what its team sees.
 
+use crate::army::SQUADS;
 use crate::game::{Mode, march};
 use crate::hero::BASE_RADIUS;
 use crate::kinds::Kind;
@@ -46,8 +47,8 @@ pub(crate) struct Habits {
     pub moves: bool,
     /// Goes home below this health.
     pub caution: f32,
-    /// Metal it wants to have before it improves its works, as a multiple of the price.
-    pub thrift: f32,
+    /// Part of its metal that it spends with each wave.
+    pub spending: f32,
 }
 
 impl Skill {
@@ -63,7 +64,7 @@ impl Skill {
                 pause: 4.0,
                 moves: false,
                 caution: 0.2,
-                thrift: 2.6,
+                spending: 0.4,
             },
             Skill::Normal => Habits {
                 reaction: 0.5,
@@ -73,7 +74,7 @@ impl Skill {
                 pause: 2.2,
                 moves: true,
                 caution: 0.27,
-                thrift: 1.7,
+                spending: 0.65,
             },
             Skill::Hard => Habits {
                 reaction: 0.28,
@@ -83,16 +84,11 @@ impl Skill {
                 pause: 0.3,
                 moves: true,
                 caution: 0.32,
-                thrift: 1.0,
+                spending: 1.0,
             },
         }
     }
 }
-
-/// How much more metal than the price a bot wants to have before it goes home for its works.
-const WORTH_A_TRIP: f32 = 1.2;
-/// How much more a bot pays for an experimental than for a step of its works, as a share.
-const GIANT_TASTE: f32 = 0.9;
 
 pub(crate) struct Bot {
     pub player: usize,
@@ -101,10 +97,6 @@ pub(crate) struct Bot {
     is_retreating: bool,
     made: usize,
     attacks: usize,
-    /// It has the metal for its works, but has to go home for that.
-    wants_forge: bool,
-    /// Experimentals that it has sent. Never more than steps of its works.
-    giants: usize,
 }
 
 impl Bot {
@@ -117,8 +109,6 @@ impl Bot {
             is_retreating: false,
             made: 0,
             attacks: 0,
-            wants_forge: false,
-            giants: 0,
         }
     }
 
@@ -159,16 +149,6 @@ impl Bot {
             // Take the short way if nobody is near.
             let is_far = p.distance(world.home(team)) > 60.0;
             if is_far && seen_enemies(world, team, p, 34.0).is_empty() {
-                world.recall_commander(self.player);
-            }
-            if world.recall_seconds(self.player) <= 0.0 {
-                world.order_move(&[id], world.home(team), false);
-            }
-            return;
-        }
-        if self.wants_forge && !world.can_forge(self.player) {
-            // On foot if an enemy could interrupt it, until nobody is near.
-            if seen_enemies(world, team, p, 34.0).is_empty() {
                 world.recall_commander(self.player);
             }
             if world.recall_seconds(self.player) <= 0.0 {
@@ -244,75 +224,43 @@ impl Bot {
         closest == Some(id) && way(id) < 130.0
     }
 
-    /// Spend points on abilities and metal on works.
+    /// Choose in the tree, and order an army for the next wave.
     fn improve(&mut self, world: &mut World) {
-        let plan = world.players[self.player].plan;
-        let first = plan.first;
-        if !plan.is_focused {
-            // Each ability once.
-            let others = (0..4).filter(|&slot| slot != first);
-            for slot in std::iter::once(first).chain(others) {
-                if world.progress(self.player).ranks[slot] == 0 {
-                    world.learn(self.player, slot);
+        let player = self.player;
+        if world.specialization(player).is_none() {
+            let picked = ((world.combat.random() * 0.5 + 0.5) * 3.0) as u8;
+            world.specialize(player, picked.min(2));
+        }
+        while let Some(fork) = world.open_fork(player) {
+            let option = (world.combat.random() > 0.0) as u8;
+            world.choose(player, fork, option);
+        }
+        let spending = world.players[player].hero.skill.habits().spending;
+        let mut metal = world.metal(player) * spending;
+        // The strongest it can have first, and never more than half of the metal for one.
+        let mut counts = [0u8; SQUADS.len()];
+        let mut wanted: Vec<usize> = (0..SQUADS.len())
+            .filter(|&k| world.can_order(player, &SQUADS[k]))
+            .collect();
+        // Own units first, then the rest by price.
+        wanted.sort_by(|&a, &b| {
+            let rank = |k: usize| (SQUADS[k].is_own, SQUADS[k].metal);
+            let (a, b) = (rank(a), rank(b));
+            b.0.cmp(&a.0).then(b.1.total_cmp(&a.1))
+        });
+        for most in 1..=3 {
+            for &k in &wanted {
+                let squad = &SQUADS[k];
+                let is_giant = squad.kind.is_giant();
+                let share = if is_giant { 0.6 } else { 1.0 };
+                if counts[k] < most && squad.metal <= metal * share {
+                    counts[k] += 1;
+                    metal -= squad.metal;
                 }
             }
         }
-        let others = [2, 1, 0].into_iter().filter(|&slot| slot != first);
-        let next = |world: &World| {
-            let progress = world.progress(self.player);
-            let new = others.clone().filter(|&slot| progress.ranks[slot] == 0);
-            let mut order = [3, first].into_iter().chain(new).chain(others.clone());
-            order.find(|&slot| progress.can_learn(slot))
-        };
-        while let Some(slot) = next(world) {
-            world.learn(self.player, slot);
-        }
-        let wanted = plan.works[self.made % plan.works.len()];
-        let works: Vec<UnitId> = world.works_of(self.player).collect();
-        let is_wanted = |&&id: &&UnitId| world.kind(id) == wanted;
-        let next = works.iter().find(is_wanted).copied();
-        // At its best already: take whatever is left.
-        let next = next.filter(|&id| world.upgrade_price(id).is_some());
-        let open = works
-            .into_iter()
-            .filter(|&id| world.upgrade_price(id).is_some());
-        let next = next.or_else(|| open.min_by_key(|&id| world.tier(id)));
-        let thrift = world.players[self.player].hero.skill.habits().thrift;
-        let can_spare = |&id: &UnitId| {
-            let price = world.upgrade_price(id);
-            price.is_some_and(|price| world.metal(self.player) >= price * thrift)
-        };
-        let next = next.filter(can_spare);
-        let is_home = world.can_forge(self.player);
-        // Steps get more expensive all the time. Then an experimental is the better deal.
-        let minute = world.tick() as f32 / (60 * TICK_RATE) as f32;
-        let giant = match minute {
-            ..7.0 => Kind::Breaker,
-            ..13.0 => Kind::Warden,
-            _ => Kind::Colossus,
-        };
-        let giant_price = giant.send_price().unwrap_or(f32::INFINITY);
-        let step = next.and_then(|id| world.upgrade_price(id));
-        let prefers_giant = step.is_none_or(|step| step * GIANT_TASTE > giant_price);
-        if prefers_giant && world.players[self.player].sent.is_none() {
-            let has_enough = world.metal(self.player) >= giant_price * thrift;
-            self.wants_forge = has_enough && !world.can_forge(self.player);
-            if has_enough && self.giants < self.made {
-                world.send_giant(self.player, giant);
-                self.giants += world.players[self.player].sent.is_some() as usize;
-                return;
-            }
-        }
-        // A way home has to be worth it, unless it is there anyway.
-        self.wants_forge = !is_home
-            && next.is_some_and(|id| {
-                let price = world.upgrade_price(id).unwrap_or(f32::INFINITY);
-                world.metal(self.player) >= price * thrift * WORTH_A_TRIP
-            });
-        if let Some(id) = next.filter(|_| is_home) {
-            let before = world.tier(id);
-            world.upgrade(self.player, id);
-            self.made += (world.tier(id) != before) as usize;
+        for (squad, count) in SQUADS.iter().zip(counts) {
+            world.order_squads(player, squad.kind, count);
         }
     }
 

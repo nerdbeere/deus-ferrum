@@ -51,6 +51,8 @@ func _ready() -> void:
 		var label := Style.label(names[i], 16)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(label)
+		# There is only one map to play on for now. The campaign has the others.
+		card.visible = i == 0
 		maps.add_child(card)
 		_maps.append(card)
 		_lights.append(null)

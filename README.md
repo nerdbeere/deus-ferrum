@@ -5,6 +5,7 @@
 A low poly strategy game with thousands of units, in which you fight in the front line yourself, as a commander. Early playtest version: numbers are not balanced, and a lot is missing.
 
 - Waves march down the lanes on their own. Lead them as a commander, and break the towers that stop them.
+- Order squads for your waves, and pick a specialization with units that only your commander has.
 - 1v1 to 5v5 over the internet or in your own network, with bots for empty places, or alone against bots.
 
 ## Download

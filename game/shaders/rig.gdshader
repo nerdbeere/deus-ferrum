@@ -13,7 +13,7 @@ const int BONES = 32;
 const int LEGS = 8;
 
 uniform float alpha = 1.0;
-uniform vec3 team_colors[3] : source_color;
+uniform vec3 team_colors[13] : source_color;
 
 /// Pivot, and the bone that carries it. Bone 1 is the body.
 uniform vec4 bone_pivot[BONES];
@@ -248,12 +248,13 @@ void vertex() {
 	float remaining = 1.0 - alpha;
 	int packed = int(COLOR.r + 0.5);
 	// Own, enemy or ally.
-	int team = (packed & 1) + ((packed >> 23) & 1) * 2;
+	int team = int(COLOR.g / 32000.0);
 	float flash = float((packed >> 1) & 15) / 15.0;
 	float size = float((packed >> 5) & 15) / 15.0;
 	float heat = float((packed >> 14) & 31) / 31.0;
-	float condition = floor(COLOR.g / 2000.0);
-	float rest = COLOR.g - condition * 2000.0;
+	float walk = COLOR.g - float(team) * 32000.0;
+	float condition = floor(walk / 2000.0);
+	float rest = walk - condition * 2000.0;
 	float action = floor(rest / 8.0);
 	cloaked = condition == 1.0 ? 1.0 : 0.0;
 	tint = vec3(0.0);
@@ -263,6 +264,12 @@ void vertex() {
 		tint = vec3(0.45, 0.05, 0.02);
 	} else if (condition == 4.0) {
 		tint = vec3(0.05, 0.16, 0.4);
+	} else if (condition == 5.0) {
+		tint = vec3(0.08, 0.42, 0.22);
+	} else if (condition == 6.0) {
+		tint = vec3(0.6, 0.48, 0.1);
+	} else if (condition == 7.0) {
+		tint = vec3(0.5, 0.3, 0.02);
 	}
 
 	Pose pose;

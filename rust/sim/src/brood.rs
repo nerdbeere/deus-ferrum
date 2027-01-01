@@ -8,7 +8,7 @@ use crate::combat::EffectKind;
 use crate::hero::{Ability, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
-use crate::status::{HASTENED_SPEED, Status};
+use crate::status::{HASTENED_SPEED, SLOWED_SPEED, Status};
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 
@@ -16,7 +16,6 @@ use glam::Vec2;
 const ESCORT: usize = 8;
 const SWARM: usize = 14;
 const BUILD_SECONDS: f32 = 3.5;
-const CLUTCH: usize = 5;
 /// In ticks.
 const RECALL_INTERVAL: u32 = 15;
 const LEASH: f32 = 9.0;
@@ -28,16 +27,21 @@ const SWARM_HASTE_SECONDS: f32 = 3.0;
 const DECAY: f32 = 0.12;
 /// Health per second that a full swarm repairs.
 pub(crate) const NURSED_RECOVERY: f32 = 95.0;
-/// Allies around a clutch are repaired: part of their health per second. Commanders have
-/// much more of it, so they get less.
-const NURSE_SECONDS: f32 = 5.0;
-const NURSE_RATE: f32 = 0.03;
-const NURSE_COMMANDERS: f32 = 0.01;
+const WEB_SECONDS: f32 = 3.5;
+/// When the web closes, and how long it holds.
+const WEB_CLOSES: f32 = 1.3;
+const WEB_ROOT: f32 = 1.4;
+const WEB_DAMAGE: f32 = 260.0;
+const INFEST_SECONDS: f32 = 8.0;
+/// Part of the health of a victim that the brood eats per second. Commanders lose less.
+const INFEST_RATE: f32 = 0.07;
+const INFEST_COMMANDERS: f32 = 0.012;
+const INFEST_MOST: usize = 6;
+const INFEST_BURST: f32 = 150.0;
+const INFEST_RADIUS: f32 = 3.5;
 /// The swarm dives onto the place it is sent to.
 const DIVE_DELAY: f32 = 0.8;
 const DIVE_DAMAGE: f32 = 140.0;
-/// Where it lands after a jump.
-pub(crate) const SKITTER_DAMAGE: f32 = 200.0;
 const HIVE_INTERVAL: u32 = 18;
 pub(crate) const HIVE_SECONDS: f32 = 9.0;
 
@@ -58,13 +62,18 @@ pub(crate) const FACTS: Facts = [
         Fact::new("Back after", SWARM_SECONDS, "s"),
     ],
     &[
-        Fact::new("New drones", CLUTCH as f32, "drones").grows(),
-        Fact::new("At most in all", SWARM as f32, "drones").grows(),
-        Fact::share("Allies: health repaired per second", NURSE_RATE),
-        Fact::share("Commanders: health repaired per second", NURSE_COMMANDERS),
-        Fact::new("Repairs for", NURSE_SECONDS, "s").grows(),
+        Fact::share("Enemies move slower", 1.0 - SLOWED_SPEED),
+        Fact::new("Closes after", WEB_CLOSES, "s"),
+        Fact::new("Then roots for", WEB_ROOT, "s"),
+        Fact::new("Damage when it closes", WEB_DAMAGE, "").grows(),
     ],
-    &[Fact::new("Landing damage", SKITTER_DAMAGE, "").grows()],
+    &[
+        Fact::new("Units at most", INFEST_MOST as f32, ""),
+        Fact::new("For", INFEST_SECONDS, "s"),
+        Fact::share("Units: health lost per second", INFEST_RATE),
+        Fact::share("Commanders: health lost per second", INFEST_COMMANDERS),
+        Fact::new("Burst damage when one falls", INFEST_BURST, "").grows(),
+    ],
     &[
         Fact::new("Lasts", HIVE_SECONDS, "s"),
         Fact::new(
@@ -87,7 +96,7 @@ impl World {
     }
 
     pub(crate) fn update_broods(&mut self) {
-        self.nurse();
+        self.eat_infested();
         for player in 0..self.players.len() {
             if self.players[player].hero.kind != Kind::Brood {
                 continue;
@@ -160,7 +169,7 @@ impl World {
         self.effect(EffectKind::Hatch, at, 0.4, 2.8, team);
     }
 
-    /// How many can stay with it. Every rank of `Clutch` makes room for more.
+    /// How many can stay with it. Higher levels make room for more.
     fn most_drones(&self, player: usize) -> usize {
         (SWARM as f32 * self.ability_power(player, 1)).round() as usize
     }
@@ -176,16 +185,83 @@ impl World {
         self.attack_power(player) * swarm
     }
 
-    pub(crate) fn clutch(&mut self, player: usize, i: usize) {
-        let room = self
-            .most_drones(player)
-            .saturating_sub(self.drones(player).len());
-        let count = (CLUTCH as f32 * self.ability_power(player, 1)).round() as usize;
-        let (p, team) = (self.position[i], self.bodies[i].team);
-        self.hatch(player, p, count.min(room));
-        let seconds = NURSE_SECONDS * self.ability_power(player, 1);
-        self.bless(p, Ability::Clutch.radius(), team, Status::Nursed, seconds);
-        self.effect(EffectKind::Clutch, p, 0.2, Ability::Clutch.radius(), team);
+    pub(crate) fn spin_web(&mut self, player: usize, at: Vec2) {
+        let team = self.players[player].team;
+        let damage = WEB_DAMAGE * self.ability_power(player, 1);
+        let radius = Ability::Web.radius();
+        let by = (team, player as u8);
+        let mut web = Zone::new(ZoneKind::Web, at, radius, by, WEB_SECONDS, damage);
+        web.slot = 1;
+        self.zones.push(web);
+        self.effect(EffectKind::Clutch, at, 0.2, radius, team);
+    }
+
+    /// The web slows, and closes once.
+    pub(crate) fn close_web(&mut self, zone: &Zone) {
+        let (at, team) = (zone.position, zone.team);
+        let until = self.tick + TICK_RATE / 5;
+        for k in self.enemies_in(at, zone.radius, team) {
+            self.units[k].status.give(Status::Slowed, until);
+        }
+        if zone.age >= WEB_CLOSES && zone.age - DT < WEB_CLOSES {
+            self.blast(at, zone.radius, zone.damage, zone.cause(), 0.0);
+            self.root_all(at, zone.radius, team, WEB_ROOT);
+            self.effect(EffectKind::Skitter, at, 0.2, zone.radius, team);
+        }
+    }
+
+    /// Put drones into enemy units. The healthiest first, so that they have time to grow.
+    pub(crate) fn infest(&mut self, player: usize, at: Vec2) {
+        let team = self.players[player].team;
+        let radius = Ability::Infest.radius();
+        let mut hosts = self.enemies_in(at, radius, team);
+        hosts.sort_by(|&a, &b| self.units[b].health.total_cmp(&self.units[a].health));
+        let until = self.tick + (INFEST_SECONDS * TICK_RATE as f32) as u32;
+        for &k in hosts.iter().take(INFEST_MOST) {
+            self.units[k].status.give(Status::Infested, until);
+            self.effect(EffectKind::Hatch, self.position[k], 1.0, 1.4, team);
+        }
+        self.effect(EffectKind::Swarm, at, 0.2, radius, team);
+    }
+
+    /// The Brood that fights against this team.
+    fn mother_against(&self, team: u8) -> Option<usize> {
+        let is_mother = |p: &crate::economy::Player| p.hero.kind == Kind::Brood && p.team != team;
+        self.players.iter().position(is_mother)
+    }
+
+    fn eat_infested(&mut self) {
+        for k in 0..self.units.len() {
+            if !self.units[k].status.has(Status::Infested, self.tick) {
+                continue;
+            }
+            let Some(mother) = self.mother_against(self.bodies[k].team) else {
+                continue;
+            };
+            let rate = if self.bodies[k].kind.is_commander() {
+                INFEST_COMMANDERS
+            } else {
+                INFEST_RATE
+            };
+            let damage = rate * self.full_health(k) * DT;
+            let cause = Cause::ability(mother as u8, 2);
+            self.combat.damage.push((k as u32, damage, cause));
+        }
+        for (mother, at) in std::mem::take(&mut self.hosts) {
+            let damage = INFEST_BURST * self.ability_power(mother, 2);
+            let cause = Cause::ability(mother as u8, 2);
+            self.blast(at, INFEST_RADIUS, damage, cause, 3.0);
+            self.hatch(mother, at, 1);
+        }
+    }
+
+    /// A unit falls. If it is a host, its drones come out.
+    pub(crate) fn open_host(&mut self, k: usize) {
+        if self.units[k].status.has(Status::Infested, self.tick)
+            && let Some(mother) = self.mother_against(self.bodies[k].team)
+        {
+            self.hosts.push((mother, self.position[k]));
+        }
     }
 
     /// Send all drones at something.
@@ -215,24 +291,11 @@ impl World {
             owner: player as u8,
             slot: 0,
             victim: None,
+            direction: Vec2::ZERO,
             age: 0.0,
             duration: DIVE_DELAY,
             damage: DIVE_DAMAGE * self.ability_power(player, 0),
         });
-    }
-
-    /// Everyone under the care of a machine mother.
-    fn nurse(&mut self) {
-        for i in 0..self.units.len() {
-            if self.units[i].status.has(Status::Nursed, self.tick) {
-                let rate = if self.bodies[i].kind.is_commander() {
-                    NURSE_COMMANDERS
-                } else {
-                    NURSE_RATE
-                };
-                self.heal(i, rate * self.full_health(i) * DT);
-            }
-        }
     }
 
     pub(crate) fn run_hive(&mut self, zone: &Zone) {

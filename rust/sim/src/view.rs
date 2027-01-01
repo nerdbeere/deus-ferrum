@@ -1,10 +1,11 @@
 //! What one team knows about a tick, small enough to send over a network. This is where
 //! the fog of war is applied: whatever a team must not know never leaves this file.
 
+use crate::army::Army;
 use crate::combat::{EffectKind, Look};
 use crate::fountain::RECALL_SECONDS;
 use crate::game::Match;
-use crate::hero::ZoneKind;
+use crate::hero::{Ability, ZoneKind};
 use crate::kills::Kill;
 use crate::kinds::Kind;
 use crate::mission::MissionView;
@@ -12,6 +13,7 @@ use crate::progress::Progress;
 use crate::sleeper::SleeperView;
 use crate::stats::Tally;
 use crate::status::Status;
+use crate::tree::FORKS;
 use crate::world::{DT, UnitId, World};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -72,6 +74,8 @@ pub struct UnitView {
     pub condition: Condition,
     /// Level of a building, starting at 1.
     pub tier: u8,
+    /// Player whose army it belongs to, or `NO_PATRON`.
+    pub patron: u8,
 }
 
 /// The most important thing that is going on with a unit, as far as it can be seen.
@@ -81,19 +85,25 @@ pub enum Condition {
     Normal,
     /// Only its own team, and whoever is very close, gets to see it.
     Cloaked,
-    /// Protected by a commander: takes less damage.
+    /// Protected: takes less damage.
     Walled,
     Branded,
     Slowed,
+    Rooted,
+    Stunned,
+    Infested,
 }
 
 impl Condition {
-    const ALL: [Condition; 5] = [
+    const ALL: [Condition; 8] = [
         Condition::Normal,
         Condition::Cloaked,
         Condition::Walled,
         Condition::Branded,
         Condition::Slowed,
+        Condition::Rooted,
+        Condition::Stunned,
+        Condition::Infested,
     ];
 
     /// Of the unit at this index.
@@ -101,7 +111,13 @@ impl Condition {
         let has = |status| world.units[i].status.has(status, world.tick);
         if world.is_cloaked_at(i) {
             Condition::Cloaked
-        } else if has(Status::Walled) || has(Status::Plated) {
+        } else if has(Status::Stunned) {
+            Condition::Stunned
+        } else if has(Status::Rooted) {
+            Condition::Rooted
+        } else if has(Status::Infested) {
+            Condition::Infested
+        } else if has(Status::Plated) {
             Condition::Walled
         } else if has(Status::Branded) {
             Condition::Branded
@@ -112,6 +128,9 @@ impl Condition {
         }
     }
 }
+
+/// For units of no player's army.
+pub const NO_PATRON: u8 = u8::MAX;
 
 /// `UnitView` as plain numbers, for packing: the first four change evenly while it moves.
 pub const UNIT_WORDS: usize = 10;
@@ -125,7 +144,7 @@ impl UnitView {
             self.aim as u16,
             self.health as u16,
             self.flash as u16,
-            self.condition as u16,
+            self.condition as u16 | (self.patron as u16) << 8,
             self.kind as u16,
             self.team as u16 | (self.owner as u16) << 8,
             self.built as u16 | (self.is_stoked as u16) << 8 | (self.tier as u16) << 9,
@@ -158,7 +177,8 @@ impl UnitView {
             built: state as u8,
             flash: flash as u8,
             is_stoked: state >> 8 & 1 != 0,
-            condition: *Condition::ALL.get(condition as usize)?,
+            condition: *Condition::ALL.get(condition as u8 as usize)?,
+            patron: (condition >> 8) as u8,
             tier: (state >> 9) as u8,
         })
     }
@@ -187,6 +207,7 @@ impl UnitView {
             flash: ((1.0 - since_hit * 6.0).max(0.0) * 15.0) as u8,
             is_stoked: unit.status.has(Status::Stoked, world.tick),
             condition: Condition::of(world, i),
+            patron: unit.patron,
             tier: unit.tier,
         }
     }
@@ -308,7 +329,8 @@ pub struct LockView {
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct StatsView {
     pub level: u8,
-    pub works: u8,
+    /// Metal that its army costs with each wave.
+    pub army: u16,
     pub reclaimed: f32,
     pub tally: Tally,
 }
@@ -386,10 +408,16 @@ pub struct PlayerView {
     pub reach: f32,
     /// Seconds until the commander is home, or 0.
     pub recall: f32,
-    /// Levels of the works for bots, tanks and aircraft.
-    pub works: [u8; 3],
-    /// The experimental that comes with the next wave.
-    pub sent: Option<Kind>,
+    /// What comes with every wave, in the order of `SQUADS`.
+    pub army: Army,
+    /// 0 for none yet, then 1 to 3.
+    pub specialization: u8,
+    /// Seconds until a new one works.
+    pub relight: f32,
+    /// At each fork of the tree: 0 as long as it is open, then 1 or 2.
+    pub choices: [u8; FORKS.len()],
+    /// One bit for each ability that waits for its second use.
+    pub second_uses: u8,
     /// What the commander attacks, and what it hit in this tick: the hardest hits first.
     pub target: Option<UnitId>,
     pub hits: Vec<Hit>,
@@ -434,8 +462,15 @@ impl PlayerView {
             progress: me.progress,
             recall: me.hero.recall,
             full_health: me.hero.kind.stats().health * me.progress.health(),
-            works: world.works_levels(player),
-            sent: me.sent,
+            army: me.army.clone(),
+            specialization: me.path.specialization,
+            relight: world.relight_seconds(player),
+            choices: me.path.choices,
+            second_uses: Ability::of(me.hero.kind)
+                .into_iter()
+                .filter(|&ability| world.can_use_again(player, ability))
+                .map(|ability| 1 << ability.slot())
+                .sum(),
             target: world.attacked_by(player),
             hits: world.hits_of(player, MOST_HITS),
             factories: factories
@@ -615,7 +650,10 @@ impl Observer {
             .collect();
         let zones = world.zones().iter();
         update.zones = zones
-            .filter(|zone| zone.team as usize == team || sees(zone.position))
+            .filter(|zone| {
+                let is_hidden = matches!(zone.kind, ZoneKind::Trap | ZoneKind::Mine);
+                zone.team as usize == team || !is_hidden && sees(zone.position)
+            })
             .map(|zone| ZoneView {
                 kind: zone.kind,
                 by: world.players[zone.owner as usize].hero.kind,
@@ -629,7 +667,7 @@ impl Observer {
         if self.round % STATS_INTERVAL == 1 || game.winner().is_some() {
             let stats = (0..game.setup().seats.len()).map(|player| StatsView {
                 level: world.progress(player).level,
-                works: world.works_levels(player).iter().sum(),
+                army: world.players[player].army.cost() as u16,
                 reclaimed: world.players[player].reclaimed,
                 tally: *world.tally(player),
             });

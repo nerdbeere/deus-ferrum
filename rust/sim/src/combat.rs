@@ -12,9 +12,9 @@ use crate::mission::{self, Gift};
 use crate::paragon::Fallen;
 use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
-use crate::tech::{Boon, branch_of_cause};
 use crate::timing::Phase;
 use crate::toll::AGAINST_BUILDINGS;
+use crate::tree::{Boon, CRUCIBLE, branch_of_cause};
 use crate::view::{Hit, Spot3};
 use crate::world::{DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
 use glam::{Vec2, Vec3};
@@ -32,6 +32,8 @@ const GRAVITY: f32 = 20.0;
 /// How high direct shots rise above the straight line, per meter of distance. This low
 /// arc is what lets the ranks further back fire over those in front.
 const LOB: f32 = 0.06;
+/// Part of the damage of a shot that a dome passes on to its Rampart.
+const DOME_SHARE: f32 = 0.6;
 const HIT_CELL: f32 = 3.0;
 const TARGET_CELL: f32 = 8.0;
 const BUILDING_HEIGHT: f32 = 5.0;
@@ -51,7 +53,8 @@ pub(crate) const MELTDOWN_SHARE: f32 = 0.6;
 pub(crate) const SCRAP_SPLASH: f32 = 2.8;
 pub(crate) const SCRAP_SHARE: f32 = 0.5;
 /// The blast of a bastion's shot, which spares commanders.
-const JUDGEMENT_SPLASH: f32 = 2.4;
+const JUDGEMENT_SPLASH: f32 = 4.2;
+const JUDGEMENT_SHARE: f32 = 0.75;
 pub(crate) const BELL_SPLASH: f32 = 3.6;
 pub(crate) const BELL_SHARE: f32 = 0.6;
 /// Damage of abilities to everyone but commanders in Lanes matches: whoever clears waves
@@ -78,6 +81,8 @@ pub(crate) struct Gun {
     pub(crate) windup: f32,
     /// It did not shoot for a while before this shot.
     pub is_rested: bool,
+    /// A Stalker strikes out of hiding.
+    pub is_hidden: bool,
     /// A unit goes for a commander until this tick, because it attacked another one.
     pub angry_until: u32,
     /// The target was set from outside, so nobody checked yet what is in between.
@@ -102,11 +107,17 @@ impl Gun {
             ground: None,
             windup: 0.0,
             is_rested: false,
+            is_hidden: false,
             angry_until: 0,
             is_new: false,
             warmth: 0,
             cold_from: 0,
         }
+    }
+
+    /// Whether it did not shoot for this long, though it could.
+    pub(crate) fn is_idle_for(&self, seconds: f32) -> bool {
+        self.reload < -seconds
     }
 
     /// An attack that does not leave costs no time.
@@ -262,6 +273,12 @@ pub enum EffectKind {
     Skitter,
     // Toll: the spades of its siege mode hit the ground.
     Plant,
+    // Kiln's breath, stars over someone who is stunned, a bond around someone who is rooted.
+    Flame,
+    Daze,
+    Bind,
+    /// The dome of a Rampart, drawn again and again.
+    Dome,
     // The attacks of the commanders hit.
     KilnHit,
     BarrowHit,
@@ -325,7 +342,9 @@ impl EffectKind {
             | EffectKind::Stride
             | EffectKind::Drag
             | EffectKind::Piston => 0.5,
-            EffectKind::Dust | EffectKind::Hatch => 0.6,
+            EffectKind::Dust | EffectKind::Hatch | EffectKind::Daze | EffectKind::Bind => 0.6,
+            EffectKind::Flame => 0.35,
+            EffectKind::Dome => 0.55,
             EffectKind::Discharge | EffectKind::Swarm => 0.7,
             EffectKind::Slag | EffectKind::Devour | EffectKind::Dive | EffectKind::Skitter => 0.9,
             EffectKind::Forge
@@ -514,6 +533,8 @@ impl World {
         self.run_structures();
         self.run_fountains();
         self.run_wardens();
+        self.run_saint_units();
+        self.fly_tosses();
         self.apply_damage();
         self.combat.beams.retain_mut(|beam| {
             beam.age += 1;
@@ -622,6 +643,7 @@ impl World {
                 && self.keeps_target(i, unit, weapon);
             if lost || !is_loyal && turn.is_multiple_of(RETARGET_INTERVAL) {
                 unit.gun.target = self.choose_target(i, unit, weapon);
+                unit.gun.angry_until = 0;
             }
         }
         unit.gun.ground = match area {
@@ -662,6 +684,10 @@ impl World {
             return;
         };
         if self.units[i].build_left > 0.0 {
+            return;
+        }
+        if self.is_stunned(i) {
+            self.units[i].gun.cancel_windup();
             return;
         }
         let team = self.bodies[i].team;
@@ -795,6 +821,7 @@ impl World {
         }
         if !kind.is_commander() {
             self.units[i].gun.is_rested = self.units[i].gun.reload < -RESTED_SECONDS;
+            self.units[i].gun.is_hidden = self.is_stalking(i);
             self.units[i].gun.reload = weapon.reload * (1.0 + 0.05 * self.combat.random());
         }
         self.shoot(i, weapon, muzzle, goal);
@@ -1015,6 +1042,20 @@ impl World {
 
     fn shoot(&mut self, i: usize, weapon: &'static Weapon, muzzle: Vec3, goal: Vec3) {
         let team = self.bodies[i].team;
+        if self.bodies[i].kind == Kind::Stoker {
+            // It bursts with its only attack.
+            self.combat.damage.push((i as u32, f32::MAX, Cause::NOBODY));
+            if self.is_skilled(i) {
+                self.pour(
+                    self.position[i],
+                    team,
+                    Cause {
+                        player: self.bodies[i].owner,
+                        ..Cause::NOBODY
+                    },
+                );
+            }
+        }
         let angle = weapon.spread * self.combat.random();
         let offset = Vec2::from_angle(angle).rotate(ground_plane(goal - muzzle));
         let distance = offset.length().max(0.1);
@@ -1033,6 +1074,7 @@ impl World {
             is_bastion,
             is_burst: false,
             branch: branch_of_cause(ARMY, self.bodies[i].kind),
+            master: self.bodies[i].master,
         };
         // Clients know themselves when a commander attacks.
         if cause.part != ATTACK {
@@ -1147,6 +1189,7 @@ impl World {
 
     fn fly_projectiles(&mut self) {
         let mut projectiles = std::mem::take(&mut self.combat.projectiles);
+        let has_domes = self.bodies.iter().any(|body| body.kind == Kind::Rampart);
         projectiles.retain_mut(|shot| {
             shot.previous = shot.position;
             shot.life -= DT;
@@ -1156,6 +1199,27 @@ impl World {
             let next =
                 shot.position + shot.velocity * DT - Vec3::Y * (0.5 * shot.gravity * DT * DT);
             shot.velocity.y -= shot.gravity * DT;
+            let (a, b) = (ground_plane(shot.position), ground_plane(next));
+            let dome = has_domes
+                .then(|| self.dome_between(shot.team, a, b))
+                .flatten();
+            if let Some(rampart) = dome {
+                let damage = shot.weapon.damage * shot.power * DOME_SHARE;
+                self.combat
+                    .damage
+                    .push((rampart as u32, damage, shot.cause));
+            }
+            if dome.is_some() || self.is_stopped(shot.team, a, b) {
+                let size = 0.8;
+                self.combat.effects.push(Effect {
+                    kind: EffectKind::ParagonHit,
+                    position: next,
+                    size,
+                    team: 1 - shot.team,
+                    age: 0.0,
+                });
+                return false;
+            }
 
             if matches!(shot.weapon.flight, Flight::Homing(_)) {
                 return self.follow_target(shot);
@@ -1241,7 +1305,7 @@ impl World {
             kind: shot.look.strike(),
             position: goal,
             // Stronger attacks hit with more of a show.
-            size: shot.power.sqrt().clamp(0.9, 1.9),
+            size: shot.power.sqrt().clamp(0.9, 3.0),
             team: shot.team,
             age: 0.0,
         });
@@ -1252,7 +1316,7 @@ impl World {
         let burst = match shot.look {
             Look::HotIngot => Some((MELTDOWN_SPLASH, damage * MELTDOWN_SHARE)),
             Look::Scrap => Some((SCRAP_SPLASH, damage * SCRAP_SHARE)),
-            Look::Judgement => Some((JUDGEMENT_SPLASH, shot.weapon.damage * 0.5)),
+            Look::Judgement => Some((JUDGEMENT_SPLASH, shot.weapon.damage * JUDGEMENT_SHARE)),
             Look::Bell => Some((BELL_SPLASH, damage * BELL_SHARE)),
             _ => None,
         };
@@ -1298,6 +1362,9 @@ impl World {
     ) {
         let full = weapon.damage * power;
         let at = ground_plane(place);
+        if cause.branch == CRUCIBLE {
+            self.pour(at, team, cause);
+        }
         let factor = |kind: Kind| {
             if kind.is_light() {
                 weapon.against_light
@@ -1423,6 +1490,7 @@ impl World {
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;
                 owner.hero.recall = 0.0;
+                owner.hero.since_hurt = 0.0;
                 owner.hero.absorb(amount)
             } else {
                 amount
@@ -1469,6 +1537,8 @@ impl World {
             if body.kind == Kind::Core && self.winner.is_none() {
                 self.winner = Some(1 - body.team);
             }
+            self.open_host(i);
+            self.taste_blood(cause, body.kind);
             let rises = self.blessed_death(i, cause);
             if !rises {
                 let due = self.take_due(cause, p, body.kind);
@@ -1486,6 +1556,7 @@ impl World {
                     team: body.team,
                     position: p,
                     tick: self.tick,
+                    patron: self.units[i].patron,
                 });
             }
             self.remove(i);

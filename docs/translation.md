@@ -82,14 +82,33 @@ Use only these words. They are the same in the game, on the website and in the c
 | metal | Metall |
 | range | Reichweite |
 | to reclaim | sammeln |
+| to root | festhalten |
 | sanctuary, fountain | Heiligtum |
 | shield | Schild |
 | slag, slag glass | Schlacke, Schlackenglas |
 | Sleeper | Schläfer |
+| specialization | Spezialisierung |
 | speed | Tempo |
+| squad | Trupp |
+| to stun | betäuben |
 | tank, anti-armor, artillery, wasp | Panzer, Panzerabwehr, Artillerie, Wespe |
-| to upgrade, to improve an ability | ausbauen, eine Fähigkeit verbessern |
+| tree (of a specialization) | Baum |
+| upgrade, to upgrade | Ausbau, ausbauen |
+| to improve an ability | eine Fähigkeit verbessern |
 | wave | Welle |
 | wreck | Wrack |
 
 Names of commanders and maps stay as they are. Their titles and the names of abilities are translated.
+
+### Units of the saints and giants
+
+| Saint | English | German |
+|---|---|---|
+| Kiln | Stoker, Crucible, Smith | Heizer, Tiegel, Schmied |
+| Barrow | Ghoul, Gravedigger, Grapnel | Ghul, Totengräber, Greifer |
+| Shrike | Stalker, Falcon, Sower | Pirscher, Falke, Säer |
+| Paragon | Cherub, Templar, Seraph | Cherub, Templer, Seraph |
+| Tempest | Coil, Thunderhead, Zephyr | Spule, Donnerwolke, Zephyr |
+| Toll | Bombard, Sapper, Rampart | Bombarde, Pionier, Bollwerk |
+| Brood | Hatchery, Weaver, Leech | Brüter, Weber, Egel |
+| All | Breaker, Warden, Colossus | Brecher, Hüter, Koloss |

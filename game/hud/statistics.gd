@@ -21,7 +21,7 @@ const COLUMNS := [
 	["Level", 66], ["K / D / A", 124], ["Units", 74], ["Metal", 82], ["Damage", 92],
 	["Q", 54], ["W", 54], ["E", 54], ["R", 54], ["Attack", 60], ["Drones", 60], ["Army", 58],
 	["Duels", 60], ["Buildings", 72], ["Taken", 60], ["Healed", 60],
-	["Towers", 56], ["Sleeper", 66], ["Works", 54],
+	["Towers", 56], ["Sleeper", 66], ["Army", 54],
 ]
 const MAIN := 5
 ## The first columns of the groups after that.
@@ -89,7 +89,7 @@ func _read() -> void:
 			values.append(part)
 			values[MAIN - 1] += part
 			_most = maxf(_most, part)
-		values.append_array([row.to_commanders, row.to_buildings, row.taken, row.healed, row.bastions, row.sleepers, row.works])
+		values.append_array([row.to_commanders, row.to_buildings, row.taken, row.healed, row.bastions, row.sleepers, row.army])
 		_values.append(values)
 	_shown.clear()
 	_best.clear()
@@ -232,14 +232,14 @@ static func write_log(sim: GameSim) -> void:
 	if is_new:
 		file.store_csv_line([
 			"date", "version", "mode", "map_width", "minutes", "won", "player", "is_bot", "commander", "level", "kills", "deaths", "assists",
-			"units", "bastions", "sleepers", "metal", "works", "casts_q", "casts_w", "casts_e", "casts_r", "damage_q", "damage_w", "damage_e", "damage_r",
+			"units", "bastions", "sleepers", "metal", "army", "casts_q", "casts_w", "casts_e", "casts_r", "damage_q", "damage_w", "damage_e", "damage_r",
 			"damage_attack", "damage_drones", "damage_army", "to_commanders", "to_buildings", "taken", "healed",
 		])
 	for row: Dictionary in rows:
 		var line: PackedStringArray = [
 			Time.get_datetime_string_from_system(), Updater.current_version(), "lanes" if sim.has_works() else "factories", str(roundi(sim.map_size().x)),
 			"%.1f" % (sim.seconds() / 60.0), str(int((sim.result() > 0) == (row.side == 0))), row.name, str(int(row.is_bot)), Commanders.of(row.commander).name,
-			str(row.level), str(row.kills), str(row.deaths), str(row.assists), str(row.units), str(row.bastions), str(row.sleepers), str(roundi(row.reclaimed)), str(row.works),
+			str(row.level), str(row.kills), str(row.deaths), str(row.assists), str(row.units), str(row.bastions), str(row.sleepers), str(roundi(row.reclaimed)), str(row.army),
 		]
 		for count: int in row.casts:
 			line.append(str(count))

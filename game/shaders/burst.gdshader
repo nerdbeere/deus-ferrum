@@ -10,7 +10,7 @@ render_mode unshaded, shadows_disabled;
 const float TICK = 1.0 / 30.0;
 
 uniform float alpha = 1.0;
-uniform vec3 team_colors[3] : source_color;
+uniform vec3 team_colors[13] : source_color;
 
 varying flat vec3 color;
 

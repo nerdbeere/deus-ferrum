@@ -3,14 +3,22 @@ extends Node3D
 ## Draws everything that moves, with one MultiMesh per kind of thing. The simulation
 ## prepares the buffers once per tick; the shaders interpolate in between.
 
-## Own units, enemies and allies.
-const TEAM_COLORS: PackedColorArray = [Color(0.2, 0.5, 1.0), Color(1.0, 0.3, 0.2), Color(0.12, 0.72, 0.66)]
+## Own units, and the units of each team that belong to nobody. Then a shade of blue for each
+## other player of our team, and a shade of red for each enemy. See `shade` in `snapshot.rs`.
+const TEAM_COLORS: PackedColorArray = [
+	Color(0.16, 0.48, 1.0), Color(0.60, 0.27, 0.22), Color(0.34, 0.47, 0.60),
+	Color(0.10, 0.82, 0.88), Color(0.42, 0.28, 1.0), Color(0.62, 0.84, 1.0), Color(0.05, 0.20, 0.62), Color(0.10, 0.62, 0.55),
+	Color(1.0, 0.20, 0.12), Color(1.0, 0.52, 0.10), Color(0.95, 0.16, 0.46), Color(0.58, 0.04, 0.06), Color(1.0, 0.60, 0.50),
+]
 const UNIT_KINDS: Array[int] = [
 	GameSim.KILN, GameSim.BARROW, GameSim.SHRIKE, GameSim.PARAGON,
 	GameSim.TEMPEST, GameSim.TOLL, GameSim.BROOD, GameSim.DRONE, GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK,
 	GameSim.ARTILLERY, GameSim.COLOSSUS, GameSim.RADAR_TOWER, GameSim.TURRET,
 	GameSim.REPAIR_PAD, GameSim.FACTORY, GameSim.BASTION, GameSim.WASP,
 	GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS, GameSim.BREAKER, GameSim.WARDEN,
+	GameSim.STOKER, GameSim.CRUCIBLE, GameSim.GHOUL, GameSim.GRAVEDIGGER, GameSim.STALKER, GameSim.FALCON, GameSim.SCRAP,
+	GameSim.CHERUB, GameSim.TEMPLAR, GameSim.COIL, GameSim.THUNDERHEAD, GameSim.BOMBARD, GameSim.SAPPER, GameSim.HATCHERY, GameSim.WEAVER,
+	GameSim.SMITH, GameSim.GRAPNEL, GameSim.SOWER, GameSim.SERAPH, GameSim.ZEPHYR, GameSim.RAMPART, GameSim.LEECH,
 ]
 const FLOATS_PER_INSTANCE := 20
 ## Buffers grow in steps of this many instances, because resizing them is slow.

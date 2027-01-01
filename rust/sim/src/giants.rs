@@ -1,4 +1,4 @@
-//! Experimentals: giants that a player pays for at home and sends with the next wave. Each helps
+//! Experimentals: giants that a player can add to its army, as many as it can pay. Each helps
 //! in another part of a match: the Breaker early, the Warden in the middle, the Colossus late.
 
 use crate::catalog::Fact;
@@ -64,19 +64,6 @@ impl World {
                     self.heal(k, full * WARD_REPAIR * 0.5);
                 }
             }
-        }
-    }
-
-    /// Pay for an experimental. It comes with the next wave; one at a time.
-    pub fn send_giant(&mut self, player: usize, kind: Kind) {
-        let Some(price) = kind.send_price() else {
-            return;
-        };
-        let can_pay = self.players[player].metal >= price;
-        if self.is_lanes && can_pay && self.players[player].sent.is_none() && self.can_forge(player)
-        {
-            self.players[player].metal -= price;
-            self.players[player].sent = Some(kind);
         }
     }
 }

@@ -104,10 +104,10 @@ fn every_shot_at_a_commander_is_stronger_until_it_cools_down() {
         }
         health = w.health(kiln);
     }
-    for (hit, factor) in hits.iter().zip([1.0, 1.5, 2.0, 2.5, 2.5]) {
+    for (hit, factor) in hits.iter().zip([1.0, 1.4, 1.8, 2.2, 2.6]) {
         assert!((hit / hits[0] - factor).abs() < 0.03, "{hits:?}");
     }
-    assert_eq!(lock(&w).unwrap().warmth, 3);
+    assert_eq!(lock(&w).unwrap().warmth, 5);
     w.order_move(&[kiln], TOWER - vec2(50.0, 0.0), false);
     run(&mut w, 9.0);
     w.order_move(&[kiln], TOWER - vec2(29.0, 0.0), false);

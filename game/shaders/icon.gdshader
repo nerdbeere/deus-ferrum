@@ -8,10 +8,10 @@ uniform float alpha = 1.0;
 /// Visibility of unit icons; blips are always there.
 uniform float fade = 1.0;
 uniform float pixel_scale = 1.0;
-uniform vec3 team_colors[3] : source_color;
+uniform vec3 team_colors[13] : source_color;
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 
-const vec2 GRID = vec2(4.0, 8.0);
+const vec2 GRID = vec2(4.0, 12.0);
 
 varying flat vec3 color;
 varying flat float selected;

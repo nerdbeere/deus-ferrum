@@ -3,14 +3,13 @@
 //! Shrike hunts single large targets. The longer it holds back, the harder its next hit, so
 //! it strikes, slips away and waits, instead of standing in the front line.
 
-use crate::brood::SKITTER_DAMAGE;
 use crate::catalog::{Fact, Facts};
-use crate::combat::{Beam, EffectKind, Look, Projectile, STOKED_FIRE, ground_plane};
+use crate::combat::{Beam, EffectKind, Look, Projectile, ground_plane};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::map::size_class;
+use crate::saint_units::STALK_REVEAL;
 use crate::stats::Cause;
-use crate::status::{HASTENED_SPEED, STOKED_SPEED, Status};
 use crate::world::{Body, DT, UnitId, World};
 use glam::{Vec2, Vec3};
 
@@ -29,15 +28,17 @@ const LANCE_DAMAGE: f32 = 520.0;
 /// Factor against giants and commanders.
 const AGAINST_GREAT: f32 = 1.4;
 
-pub(crate) const CLOAK_SECONDS: f32 = 6.0;
-pub(crate) const CLOAK_SPEED: f32 = 1.3;
-/// Vanishing, it calls its allies to the hunt.
-const CALL_RADIUS: f32 = 14.0;
-const CALL_SECONDS: f32 = 4.0;
-/// The first part of it, in which they charge.
-const CHARGE_SECONDS: f32 = CALL_SECONDS * 0.5;
+/// After this long without an attack, an ability or a hit, nobody sees it.
+const HIDES_AFTER: f32 = 4.0;
+pub(crate) const CLOAK_SPEED: f32 = 1.15;
 /// An enemy this close sees it anyway.
-const CLOAK_REVEAL: f32 = 8.0;
+const CLOAK_REVEAL: f32 = 12.0;
+
+const TRAP_ARMS: f32 = 0.8;
+const TRAP_SECONDS: f32 = 60.0;
+const TRAP_ROOT: f32 = 1.7;
+const TRAP_DAMAGE: f32 = 380.0;
+const TRAP_MOST: usize = 3;
 
 const LEAP_SPEED: f32 = 34.0;
 const LEAP_HEIGHT: f32 = 8.0;
@@ -62,6 +63,8 @@ pub(crate) const FACTS: Facts = [
         ),
         Fact::share("Full: stronger attack or Lance", PATIENT_POWER),
         Fact::new("Full: health per second", PATIENT_RECOVERY, ""),
+        Fact::new("Hidden after", HIDES_AFTER, "s"),
+        Fact::new("Hidden: seen by enemies within", CLOAK_REVEAL, "m"),
     ],
     &[
         Fact::new("Damage", LANCE_DAMAGE, "").grows(),
@@ -69,15 +72,11 @@ pub(crate) const FACTS: Facts = [
         Fact::new("Flies after", LANCE_WINDUP, "s"),
     ],
     &[
-        Fact::new("Hidden for", CLOAK_SECONDS, "s").grows(),
-        Fact::share("Hidden: faster", CLOAK_SPEED - 1.0),
-        Fact::new("Seen by enemies within", CLOAK_REVEAL, "m"),
-        Fact::new("Allies within", CALL_RADIUS, "m"),
-        Fact::share("Allies charge: faster", HASTENED_SPEED - 1.0),
-        Fact::new("Charge lasts", CHARGE_SECONDS, "s"),
-        Fact::share("Allies move faster", STOKED_SPEED - 1.0),
-        Fact::share("Allies fire faster", STOKED_FIRE - 1.0),
-        Fact::new("For", CALL_SECONDS, "s").grows(),
+        Fact::new("Damage", TRAP_DAMAGE, "").grows(),
+        Fact::new("Roots for", TRAP_ROOT, "s"),
+        Fact::new("Ready after", TRAP_ARMS, "s"),
+        Fact::new("Waits for", TRAP_SECONDS, "s"),
+        Fact::new("At most", TRAP_MOST as f32, "traps"),
     ],
     &[
         Fact::new("Landing damage", LANDING_DAMAGE, "").grows(),
@@ -117,7 +116,7 @@ impl Leap {
     }
 }
 
-/// A shot that goes through everyone: `Lance` and `Decree`.
+/// A shot that goes through everyone.
 pub(crate) struct Lance {
     pub shot: Projectile,
     owner: u8,
@@ -126,8 +125,6 @@ pub(crate) struct Lance {
     /// Factor against giants and commanders.
     against_great: f32,
     radius: f32,
-    /// What it does to whoever it hits, and for how many ticks.
-    pub brand: Option<(Status, u32)>,
     hit: Vec<UnitId>,
 }
 
@@ -144,6 +141,10 @@ impl Hero {
     pub fn update_patience(&mut self) {
         self.cloak = (self.cloak - DT).max(0.0);
         if self.kind == Kind::Shrike {
+            let calm = self.since_attack.min(self.since_cast).min(self.since_hurt);
+            if calm > HIDES_AFTER && self.lance_aim.is_none() {
+                self.cloak = 0.2;
+            }
             let rate = if self.cloak > 0.0 {
                 CLOAKED_PATIENCE
             } else {
@@ -163,43 +164,86 @@ impl World {
     pub(crate) fn is_cloaked_at(&self, i: usize) -> bool {
         let body = &self.bodies[i];
         body.kind.is_commander() && self.players[body.owner as usize].hero.cloak > 0.0
+            || self.is_stalking(i)
     }
 
     /// How high a leaping commander is above the ground.
     pub fn leap_height(&self, player: usize) -> f32 {
         let hero = &self.players[player].hero;
-        hero.leap.as_ref().map_or(0.0, |leap| {
+        let tossed = self.players[player].commander;
+        let tossed = tossed.map_or(0.0, |id| self.toss_height(id));
+        hero.leap.as_ref().map_or(tossed, |leap| {
             let ground = self.map.ground().height(leap.position());
             (leap.height() - ground).max(0.0)
         })
     }
 
-    /// Take cloaked commanders out of what the other team knows.
+    /// Take whoever is hidden out of what the other team knows.
     pub(crate) fn hide_cloaked(&mut self) {
-        for player in &self.players {
-            if player.hero.cloak <= 0.0 {
+        for i in 0..self.bodies.len() {
+            let body = self.bodies[i];
+            let may_hide = body.kind == Kind::Shrike || body.kind == Kind::Stalker;
+            if !may_hide || !self.is_cloaked_at(i) {
                 continue;
             }
-            let Some(i) = player.commander.and_then(|id| self.find(id)) else {
-                continue;
+            let reveal = if body.kind == Kind::Stalker {
+                STALK_REVEAL
+            } else {
+                CLOAK_REVEAL
             };
             let p = self.position[i];
-            let is_close = |(body, q): (&Body, &Vec2)| {
-                body.team != player.team && q.distance(p) - body.radius < CLOAK_REVEAL
+            let is_close = |(other, q): (&Body, &Vec2)| {
+                other.team != body.team && q.distance(p) - other.radius < reveal
             };
             if !self.bodies.iter().zip(&self.position).any(is_close) {
-                self.known[i].seen = 1 << player.team;
-                self.known[i].radar &= 1 << player.team;
+                self.known[i].seen = 1 << body.team;
+                self.known[i].radar &= 1 << body.team;
             }
         }
     }
 
-    /// The signal for the hunt: allies around it charge.
-    pub(crate) fn call_hunt(&mut self, i: usize, power: f32) {
-        let (p, team) = (self.position[i], self.bodies[i].team);
-        self.bless(p, CALL_RADIUS, team, Status::Stoked, CALL_SECONDS * power);
-        self.bless(p, CALL_RADIUS, team, Status::Hastened, CHARGE_SECONDS);
-        self.effect(EffectKind::Hunt, p, 0.4, CALL_RADIUS, team);
+    /// The oldest trap makes room for a new one.
+    pub(crate) fn set_trap(&mut self, player: usize, at: Vec2) {
+        let is_mine = |z: &Zone| z.kind == ZoneKind::Trap && z.owner as usize == player;
+        if self.zones.iter().filter(|zone| is_mine(zone)).count() >= TRAP_MOST
+            && let Some(oldest) = self.zones.iter().position(is_mine)
+        {
+            self.zones.remove(oldest);
+        }
+        let team = self.players[player].team;
+        let damage = TRAP_DAMAGE * self.ability_power(player, 1);
+        let (radius, by) = (Ability::Trap.radius(), (team, player as u8));
+        let mut trap = Zone::new(ZoneKind::Trap, at, radius, by, TRAP_SECONDS, damage);
+        trap.slot = 1;
+        self.zones.push(trap);
+    }
+
+    /// It waits for a commander or a giant. Returns whether it still does.
+    pub(crate) fn watch_trap(&mut self, zone: &Zone) -> bool {
+        if zone.age < TRAP_ARMS {
+            return true;
+        }
+        let near = self.enemies_in(zone.position, zone.radius, zone.team);
+        let Some(&k) = near.iter().find(|&&k| is_great(self.bodies[k].kind)) else {
+            return zone.age < zone.duration;
+        };
+        self.root(k, TRAP_ROOT);
+        let damage = (k as u32, zone.damage, zone.cause());
+        self.combat.damage.push(damage);
+        let (at, radius) = (zone.position, zone.radius);
+        self.effect(EffectKind::Hunt, at, 0.3, radius + 1.0, zone.team);
+        false
+    }
+
+    /// After a kill, it can leap again at once.
+    pub(crate) fn taste_blood(&mut self, cause: Cause, victim: Kind) {
+        let by = self.players.get_mut(cause.player as usize);
+        if let Some(player) = by.filter(|p| p.hero.kind == Kind::Shrike)
+            && cause.is_commander()
+            && is_great(victim)
+        {
+            player.hero.cooldowns[2] = 0.0;
+        }
     }
 
     /// Shrike stands until the lance flies. A thin line warns everyone in its way.
@@ -259,7 +303,6 @@ impl World {
             damage,
             against_great: 1.0,
             radius: ability.radius(),
-            brand: None,
             hit: Vec::new(),
         }
     }
@@ -272,6 +315,9 @@ impl World {
             shot.position += shot.velocity * DT;
             lance.way_left -= LANCE_SPEED * DT;
             let (a, b) = (ground_plane(shot.previous), ground_plane(shot.position));
+            if self.is_stopped(shot.team, a, b) {
+                return false;
+            }
             let way = b - a;
             let mut found = Vec::new();
             for target in self.combat.near_line(a, b, lance.radius) {
@@ -298,16 +344,7 @@ impl World {
                     lance.damage * factor,
                     Cause::ability(lance.owner, 0),
                 ));
-                if let Some((status, ticks)) = lance.brand {
-                    self.units[k].status.give(status, self.tick + ticks);
-                }
-                // Only a decree has a brand.
-                let kind = if lance.brand.is_some() {
-                    EffectKind::Brand
-                } else {
-                    EffectKind::Pierce
-                };
-                self.effect(kind, self.position[k], 1.4, 1.8, shot.team);
+                self.effect(EffectKind::Pierce, self.position[k], 1.4, 1.8, shot.team);
             }
             lance.way_left > 0.0 && !self.is_solid(shot.position)
         });
@@ -330,12 +367,7 @@ impl World {
         });
         self.units[i].orders.clear();
         let team = self.bodies[i].team;
-        let kind = if self.bodies[i].kind == Kind::Shrike {
-            EffectKind::Pounce
-        } else {
-            EffectKind::Skitter
-        };
-        self.effect(kind, from, 0.2, 2.0, team);
+        self.effect(EffectKind::Pounce, from, 0.2, 2.0, team);
     }
 
     /// The closest place to `to` where a unit fits and from where it can walk back.
@@ -366,12 +398,8 @@ impl World {
         if landed {
             let hero = &mut self.players[player].hero;
             hero.leap = None;
-            let (ability, damage, effect) = if hero.kind == Kind::Shrike {
-                hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
-                (Ability::Pounce, LANDING_DAMAGE, EffectKind::Pounce)
-            } else {
-                (Ability::Skitter, SKITTER_DAMAGE, EffectKind::Skitter)
-            };
+            hero.patience = (hero.patience + LANDING_PATIENCE).min(1.0);
+            let (ability, damage) = (Ability::Pounce, LANDING_DAMAGE);
             let heading = self.heading[i];
             self.units[i].settle(at, heading);
             let (radius, team) = (ability.radius(), self.bodies[i].team);
@@ -382,7 +410,7 @@ impl World {
                 Cause::ability(player as u8, 2),
                 6.0,
             );
-            self.effect(effect, at, 0.2, radius, team);
+            self.effect(EffectKind::Pounce, at, 0.2, radius, team);
         }
         true
     }
@@ -396,16 +424,16 @@ impl World {
     }
 
     /// The enemy in the circle that is closest to its middle. Commanders and giants come first.
-    pub(crate) fn find_victim(&self, i: usize, target: Vec2) -> Option<UnitId> {
+    pub(crate) fn find_victim(&self, i: usize, target: Vec2, ability: Ability) -> Option<UnitId> {
         let (p, team) = (self.position[i], self.bodies[i].team);
-        let at = p + (target - p).clamp_length_max(Ability::Verdict.range());
+        let at = p + (target - p).clamp_length_max(ability.range());
         (0..self.bodies.len())
             .filter(|&k| {
                 let body = &self.bodies[k];
                 body.team != team
-                    && body.kind.is_mobile()
+                    && ability.can_pick(body.kind)
                     && self.known[k].seen & (1 << team) != 0
-                    && self.position[k].distance(at) - body.radius < Ability::Verdict.radius()
+                    && self.position[k].distance(at) - body.radius < ability.radius()
             })
             .min_by(|&a, &b| {
                 let rank = |k: usize| {
@@ -428,6 +456,7 @@ impl World {
             owner: player as u8,
             slot: 3,
             victim: Some(victim),
+            direction: Vec2::ZERO,
             age: 0.0,
             duration: VERDICT_DELAY,
             damage: VERDICT_DAMAGE * self.ability_power(player, 3),

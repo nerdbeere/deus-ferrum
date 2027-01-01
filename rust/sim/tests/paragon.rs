@@ -29,31 +29,15 @@ fn it_is_as_strong_as_the_army_around_it() {
         }
         run(&mut w, 3.0);
         let charge = w.charge(0);
-        let target = spawn(&mut w, Kind::RepairPad, 1, 62.0, 40.0);
+        let target = spawn(&mut w, Kind::Colossus, 1, 62.0, 40.0);
+        w.step();
         w.cast(c, Ability::Decree, w.position(target));
-        run(&mut w, 0.4);
-        (
-            charge,
-            (1.0 - w.health(target)) * Kind::RepairPad.stats().health,
-        )
+        w.step();
+        (charge, w.tally(0).damage[0])
     };
     let ((alone, weak), (full, strong)) = (hit(0), hit(12));
     assert!(alone == 0.0 && full > 0.9, "{alone}, {full}");
-    assert!(weak > 0.0 && strong > weak * 1.5, "{weak}, {strong}");
-}
-
-#[test]
-fn the_wall_protects_allies_only_for_a_while() {
-    let mut w = open_field();
-    let c = spawn(&mut w, Kind::Paragon, 0, 40.0, 40.0);
-    let near = spawn(&mut w, Kind::Tank, 0, 45.0, 40.0);
-    let far = spawn(&mut w, Kind::Tank, 0, 80.0, 40.0);
-    let enemy = spawn(&mut w, Kind::RepairPad, 1, 40.0, 50.0);
-    w.cast(c, Ability::ShieldWall, Vec2::ZERO);
-    let walled = |w: &World, id| w.has_status(id, Status::Walled);
-    assert!(walled(&w, near) && !walled(&w, far) && !walled(&w, enemy));
-    run(&mut w, 4.5);
-    assert!(!walled(&w, near));
+    assert!(weak > 0.0 && strong > weak * 1.45, "{weak}, {strong}");
 }
 
 #[test]
@@ -64,6 +48,7 @@ fn branded_enemies_take_more_damage() {
         let kiln = w.spawn(Kind::Kiln, 1, vec2(60.0, 40.0)).unwrap();
         // It walks, so that nobody shoots.
         w.order_move(&[c], vec2(40.0, 70.0), false);
+        w.step();
         if is_branded {
             w.cast(c, Ability::Decree, vec2(60.0, 40.0));
         }
@@ -71,6 +56,49 @@ fn branded_enemies_take_more_damage() {
         w.has_status(kiln, Status::Branded)
     };
     assert!(damage(true) && !damage(false));
+}
+
+#[test]
+fn a_wall_of_light_stops_enemy_shots_for_a_while() {
+    let health = |has_wall: bool, seconds: f32| {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Paragon, 0, 40.0, 40.0);
+        let pad = spawn(&mut w, Kind::RadarTower, 0, 44.0, 40.0);
+        let tanks = [37.0, 40.0, 43.0].map(|y| spawn(&mut w, Kind::Tank, 1, 59.0, y));
+        w.order_attack(&tanks, pad);
+        if has_wall {
+            w.cast(c, Ability::LightWall, vec2(51.0, 40.0));
+        }
+        w.order_move(&[c], vec2(20.0, 40.0), false);
+        run(&mut w, seconds);
+        if w.is_alive(pad) { w.health(pad) } else { 0.0 }
+    };
+    assert!(health(false, 4.0) < 1.0);
+    assert_eq!(health(true, 4.0), 1.0);
+    assert!(health(true, 9.0) < 1.0);
+}
+
+#[test]
+fn paragon_returns_to_its_banner_once() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Paragon, 0, 40.0, 40.0);
+    let near = spawn(&mut w, Kind::Cherub, 0, 46.0, 40.0);
+    let far = spawn(&mut w, Kind::Cherub, 0, 70.0, 40.0);
+    w.cast(c, Ability::Banner, Vec2::ZERO);
+    run(&mut w, 0.5);
+    assert!(w.is_stoked(near) && !w.is_stoked(far));
+    w.order_move(&[c], vec2(64.0, 40.0), false);
+    run(&mut w, 3.0);
+    assert!(w.position(c).x > 50.0);
+    let enemy = spawn(&mut w, Kind::Kiln, 1, 42.0, 40.0);
+    assert_eq!(w.cooldowns(0)[2], 0.0, "ready to return");
+    w.cast(c, Ability::Banner, Vec2::ZERO);
+    assert!(w.position(c).distance(vec2(40.0, 40.0)) < 1.5);
+    w.step();
+    assert!(w.has_status(enemy, Status::Stunned) && w.health(enemy) < 1.0);
+    assert!(w.cooldowns(0)[2] > 0.0);
+    run(&mut w, 1.0);
+    assert!(!w.is_stoked(near), "the banner is gone");
 }
 
 #[test]

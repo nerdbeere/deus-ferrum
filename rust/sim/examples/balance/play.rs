@@ -51,6 +51,8 @@ pub struct Outcome {
     pub leads: Vec<[f32; 2]>,
     /// Share of the match that each player was dead or at home.
     pub absent: Vec<f32>,
+    /// Specialization of each player (1 to 3), and its choices.
+    pub paths: Vec<(u8, [u8; 4])>,
 }
 
 impl Outcome {
@@ -79,9 +81,6 @@ impl Outcome {
                     "taken": strength.taken,
                 },
                 "plan": {
-                    "first": plan.first,
-                    "focused": plan.is_focused,
-                    "works": plan.works.map(|kind| format!("{kind:?}")),
                     "distance": plan.distance,
                     "nerve": plan.nerve,
                     "caution": plan.caution,
@@ -96,6 +95,8 @@ impl Outcome {
                 "taken": tally.taken,
                 "sleepers": tally.sleepers,
                 "absent": self.absent[i],
+                "specialization": self.paths[i].0,
+                "choices": self.paths[i].1,
             })
         });
         json!({
@@ -161,6 +162,10 @@ pub fn play(job: Job) -> Outcome {
         ticks: ticks as u32,
         tallies: (0..count).map(|p| *game.world.tally(p)).collect(),
         leads,
+        paths: (0..count)
+            .map(|p| PlayerView::new(&game.world, p))
+            .map(|view| (view.specialization, view.choices))
+            .collect(),
         absent: absent.iter().map(|&n| n as f32 / ticks as f32).collect(),
         job,
     }

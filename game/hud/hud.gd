@@ -3,14 +3,16 @@ extends CanvasLayer
 ## Everything on the screen during a match, except the world itself.
 
 signal ability_clicked(ability: int)
-signal learn_clicked(ability: int)
 signal attack_clicked
 signal stop_clicked
 signal build_menu_clicked
 signal recall_clicked
 signal upgrade_clicked
 signal pause_clicked
-signal giant_clicked(kind: int)
+## The player picks a specialization, takes a choice of its tree, or orders squads.
+signal specialization_picked(specialization: int)
+signal choice_taken(fork: int, option: int)
+signal squads_ordered(kind: int, count: int)
 ## A unit to queue (or to take back, with a negative count), or a building to place.
 signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
@@ -21,24 +23,41 @@ signal minimap_ordered(place: Vector2)
 signal end_clicked
 
 const PRODUCTS: Array[int] = [GameSim.BOT, GameSim.ANTI_ARMOR, GameSim.TANK, GameSim.ARTILLERY, GameSim.COLOSSUS]
-## In Lanes matches, instead of the factory.
-const WORKS: Array[int] = [GameSim.BOT_WORKS, GameSim.TANK_WORKS, GameSim.AIR_WORKS]
 const STRUCTURES: Array[int] = [GameSim.FACTORY, GameSim.TURRET, GameSim.RADAR_TOWER, GameSim.REPAIR_PAD]
 const TIPS := {
 	GameSim.BOT: "Bot\nFast and cheap. Good in masses, bad against tanks.",
 	GameSim.ANTI_ARMOR: "Anti-armor\nRockets against tanks, giants and commanders. Weak against bots.",
 	GameSim.TANK: "Tank\nHolds the front line. Good against bots and turrets.",
 	GameSim.ARTILLERY: "Artillery\nFires rockets at targets far away, but not at close ones.",
-	GameSim.COLOSSUS: "Colossus\nWalking siege machine. Only one per team at a time.",
-	GameSim.BREAKER: "Breaker\nA ram on wheels. Fast, breaks buildings, and bastions hardly hurt it.\nFor the early game.",
-	GameSim.WARDEN: "Warden\nA shrine that walks. Units around it take a third less damage and repair.\nFor the middle of the game.",
+	GameSim.COLOSSUS: "Colossus\nThe heaviest guns and the thickest walls of the war.",
+	GameSim.BREAKER: "Breaker\nA ram on wheels. Breaks buildings, and bastions hardly hurt it.",
+	GameSim.WARDEN: "Warden\nA shrine that walks. Units around it take a third less damage and repair.",
 	GameSim.FACTORY: "Factory\nProduces units. Has to be near your Core.",
 	GameSim.TURRET: "Turret\nDefends the area around it.",
 	GameSim.RADAR_TOWER: "Radar tower\nShows enemies far away as blips.",
 	GameSim.REPAIR_PAD: "Repair pad\nRepairs allies around it.",
-	GameSim.BOT_WORKS: "Bot works\nAdds crews of bots to your waves, and what your saint knows about them.",
-	GameSim.TANK_WORKS: "Tank works\nAdds crews of tanks to your waves, and what your saint knows about them.",
-	GameSim.AIR_WORKS: "Air works\nAdds wasps to your waves, and what your saint knows about them. They fly\nover cliffs, and tanks and artillery cannot hit them.",
+	GameSim.WASP: "Wasp\nAn aircraft. Flies over cliffs, and tanks and artillery cannot hit it.",
+	GameSim.STOKER: "Stoker\nRuns into the enemy and bursts. Cheap, fast, and gone at once.",
+	GameSim.CRUCIBLE: "Crucible\nIts shells leave burning ground behind.",
+	GameSim.GHOUL: "Ghoul\nEats wrecks: that repairs it, and the metal goes to your whole team.",
+	GameSim.GRAVEDIGGER: "Gravedigger\nRaises the last of the fallen around it, again and again.",
+	GameSim.STALKER: "Stalker\nNobody sees it until it strikes. Its first hit does three times the damage.",
+	GameSim.FALCON: "Falcon\nAn aircraft with a long gun. Hunts commanders and giants.",
+	GameSim.CHERUB: "Cherub\nA small aircraft that repairs whoever needs it most. It has no weapon.",
+	GameSim.TEMPLAR: "Templar\nVery tough. Allies close to it take less damage.",
+	GameSim.COIL: "Coil\nEach of its bolts jumps to two more enemies.",
+	GameSim.THUNDERHEAD: "Thunderhead\nA slow storm above the crowd. Hurts and slows many at once.",
+	GameSim.BOMBARD: "Bombard\nReaches further than any bastion. Helpless when someone is close.",
+	GameSim.SAPPER: "Sapper\nTears buildings down. Bastions hardly hurt it.",
+	GameSim.HATCHERY: "Hatchery\nBuilds a new bot every few seconds while it marches.",
+	GameSim.WEAVER: "Weaver\nIts shots hold the victim where it stands.",
+	GameSim.SMITH: "Smith\nA heavy walker. Its hammer stuns everyone it hits.",
+	GameSim.GRAPNEL: "Grapnel\nPulls the heaviest enemy out of its line, again and again.",
+	GameSim.SOWER: "Sower\nLeaves mines behind that burst under the enemy.",
+	GameSim.SERAPH: "Seraph\nAn aircraft that drops heavy bombs on whoever is below.",
+	GameSim.ZEPHYR: "Zephyr\nA very fast skiff. Its bolts stun for a moment.",
+	GameSim.RAMPART: "Rampart\nCarries a dome that stops enemy shots.",
+	GameSim.LEECH: "Leech\nDrinks from its victims and feeds everyone around it.",
 }
 ## What the next level of a building brings.
 const UPGRADES := {
@@ -46,9 +65,6 @@ const UPGRADES := {
 	GameSim.TURRET: "40% more damage",
 	GameSim.RADAR_TOWER: "Reaches 30% further",
 	GameSim.REPAIR_PAD: "Repairs 50% faster",
-	GameSim.BOT_WORKS: "+8 bots per wave",
-	GameSim.TANK_WORKS: "+3 tanks per wave",
-	GameSim.AIR_WORKS: "+4 wasps per wave",
 }
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
@@ -73,8 +89,6 @@ var _metal_before := 0.0
 var _change: Label
 var _change_left := 0.0
 var _goal: Label
-var _advice: Label
-var _advice_plate: PanelContainer
 var _passive_name := ""
 var _health: Control
 var _health_trail := Trail.new()
@@ -94,7 +108,6 @@ var _return_left := 0.0
 var _statistics := Statistics.new()
 var _experience: Control
 var _experience_share := 0.0
-var _learn: Array[Button] = []
 var _abilities: Array[SkillButton] = []
 ## All buttons that have a key.
 var _buttons: Array[SkillButton] = []
@@ -115,7 +128,7 @@ var _selected := -1
 var _factories_label: Label
 var _repeat: Button
 var _income: Label
-var _reinforcements: Label
+var _army_panel: ArmyPanel
 var _clock: Label
 var _wave: Label
 var _wave_left := -1
@@ -230,11 +243,9 @@ func build(sim: GameSim, is_host: bool) -> void:
 	_statistics.hide()
 	if _has_works:
 		_tree = TechTree.create(sim.commander_kind())
-		_tree.closed.connect(_tree.hide)
-		_tree.wanted.connect(func(kind: int) -> void: item_clicked.emit(kind, 1))
-		_tree.sent.connect(giant_clicked.emit)
+		_tree.picked.connect(specialization_picked.emit)
+		_tree.chosen.connect(choice_taken.emit)
 		add_child(_tree)
-		_tree.hide()
 	_pause.resumed.connect(pause_clicked.emit)
 	add_child(_pause)
 	if _director:
@@ -261,8 +272,6 @@ func _arrive() -> void:
 	for plate in plates:
 		Motion.enter(plate, plates[plate] * 1.6, delay)
 		delay += Motion.STEP
-	if _has_works and _advice_plate.visible:
-		Motion.enter(_advice_plate, Motion.FROM_BELOW * 0.5, delay)
 
 
 ## A key moves its button like a click.
@@ -273,12 +282,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	for button in _buttons:
 		if button.action != action or not button.is_visible_in_tree():
 			continue
-		var ability := _abilities.find(button)
-		if ability >= 0 and _learn[ability].visible and (event.ctrl_pressed or button.is_locked):
-			# This is where the player can learn it.
-			Motion.pulse(_learn[ability], 0.3)
-		elif ability < 0 or not event.ctrl_pressed:
-			button.push()
+		button.push()
 
 
 ## Texts that are put together do not follow a new language on their own.
@@ -296,21 +300,13 @@ func _write_texts() -> void:
 	_charge.queue_redraw()
 	if _has_works:
 		_level.text = tr("Level %d") % _level_shown
-		_advice.text = "Choose your first ability" if _abilities.all(func(button: SkillButton) -> bool: return button.is_locked) else "Learn or improve an ability"
 	_wave_left = -1
 	for button in _buttons:
 		button.queue_redraw()
-	for i in _learn.size():
-		var tip := tr("Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)")
-		if _abilities[i].is_locked:
-			tip = tr("Learn this ability (Ctrl + %s)")
-		_learn[i].tooltip_text = tip % Settings.key_label("ability_%d" % (i + 1))
 	for kind in _items:
 		var more := ""
 		if kind in PRODUCTS:
 			more = tr("Shift: 5, %s: 20. Right-click takes back.") % ("Cmd" if OS.get_name() == "macOS" else tr("Ctrl"))
-		elif kind in WORKS:
-			more = tr("Click to take the next step. Your commander has to be in your base, or dead.\n%s shows all steps.") % Settings.key_label("upgrade")
 		elif kind != GameSim.FACTORY:
 			more = tr("The commander walks there if it is too far away.")
 		_items[kind].tooltip_text = (tr(TIPS[kind]) + "\n\n" + more).strip_edges()
@@ -341,13 +337,10 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		if _has_works:
 			button.rank = sim.rank(i)
 			button.max_rank = sim.max_rank(i)
-			button.is_learnable = sim.can_learn(i)
-			if button.is_locked != (button.rank == 0):
-				button.is_locked = button.rank == 0
-				_write_texts()
-			button.needed_level = sim.learn_level(i) if button.is_locked and sim.learn_level(i) > sim.commander_level() else 0
+			button.is_locked = button.rank == 0
+			button.needed_level = sim.unlock_level() if button.is_locked else 0
+			button.caption = tr("Again") if sim.has_second_use(i) else ""
 	if _has_works:
-		_update_learning()
 		_update_level(sim)
 	_pause.update(sim)
 	if _tree:
@@ -383,20 +376,9 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		_update_factories()
 	for kind in _items:
 		var button := _items[kind]
-		var is_structure := kind in STRUCTURES or kind in WORKS
+		var is_structure := kind in STRUCTURES
 		button.is_active = is_structure and placing == kind
-		if kind in WORKS:
-			var works := sim.building(sim.find_building(kind))
-			if works.is_empty():
-				continue
-			var card: WorksCard = button
-			card.level = works.level
-			card.max_level = works.max_level
-			card.caption = str(roundi(works.price)) if works.price >= 0.0 else ""
-			card.cooldown = 1.0 - works.built
-			card.is_disabled = works.price < 0.0 or works.price > sim.metal() or not sim.can_forge()
-			card.saint = sim.commander_kind()
-		elif is_structure:
+		if is_structure:
 			button.is_disabled = sim.metal() < sim.cost(kind) or kind != GameSim.FACTORY and not is_alive
 			button.caption = str(roundi(sim.cost(kind)))
 		else:
@@ -424,8 +406,8 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_clock.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	if sim.next_wave() >= 0.0:
 		_update_wave(ceili(sim.next_wave()))
-	if _reinforcements:
-		_reinforcements.text = tr("Next wave: +%d units from the metal of your team") % sim.reinforcements()
+	if _army_panel:
+		_army_panel.update(sim)
 	if _bank:
 		_update_bank(sim)
 	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())
@@ -479,26 +461,6 @@ func _light_crest(from: Color) -> void:
 	_crest.self_modulate = from
 	_crest_tween = create_tween()
 	_crest_tween.tween_property(_crest, "self_modulate", Color.WHITE if _was_alive else Color(0.28, 0.26, 0.28), 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-
-
-## Above each ability that a point can be spent on, there is a tab. The name makes room for them.
-func _update_learning() -> void:
-	var count := 0
-	for i in _learn.size():
-		var is_offered := _abilities[i].is_learnable
-		if is_offered and not _learn[i].visible:
-			Motion.enter(_learn[i], Motion.FROM_ABOVE * 0.7, count * Motion.STEP, Motion.SHORT)
-		elif not is_offered:
-			_learn[i].hide()
-		count += int(is_offered)
-	if (count > 0) == _advice_plate.visible:
-		return
-	_advice_plate.visible = count > 0
-	if count > 0:
-		_title.hide()
-		Motion.enter(_advice_plate, Motion.FROM_BELOW * 0.5, 0.0, Motion.SHORT)
-	else:
-		Motion.enter(_title, Vector2.ZERO)
 
 
 func _update_level(sim: GameSim) -> void:
@@ -597,7 +559,7 @@ func show_names(names: Array, camera: Camera3D) -> void:
 		label.visible = i < names.size() and not camera.is_position_behind(names[i].position)
 		if label.visible:
 			label.text = "%s  %d" % [names[i].name, names[i].level] if _has_works and names[i].has("level") else names[i].name
-			label.modulate = names[i].get("color", WorldView.TEAM_COLORS[names[i].side].lightened(0.45))
+			label.modulate = names[i].get("color", WorldView.TEAM_COLORS[names[i].get("shade", names[i].side)].lightened(0.45))
 			var top: Vector3 = names[i].position + Vector3(0, names[i].get("height", 8.4), 0)
 			label.position = camera.unproject_position(top) - Vector2(80, 18)
 
@@ -655,10 +617,12 @@ func use_item(index: int) -> void:
 
 
 func toggle_tree() -> void:
-	if _tree.visible:
-		_tree.hide()
-	else:
-		_tree.open()
+	_tree.toggle()
+
+
+## Take one of the cards. False if the player has nothing to choose.
+func take_choice(option: int) -> bool:
+	return _tree != null and _tree.take(option)
 
 
 func toggle_menu() -> void:
@@ -709,8 +673,7 @@ func show_build_menu(shown: bool) -> void:
 
 
 func is_build_menu_open() -> bool:
-	# In Lanes the works are always there.
-	return _structure_row.visible and not _has_works
+	return _structure_row.visible
 
 
 func show_drag_box(rect: Rect2) -> void:
@@ -755,7 +718,7 @@ func _add_commander_panel() -> void:
 		left.add_child(_level)
 		_experience = _bar(8, _draw_experience)
 		_experience.mouse_filter = Control.MOUSE_FILTER_STOP
-		_experience.tooltip_text = "Experience\nEnemies that die near your commander fill this bar. A full bar is a new level."
+		_experience.tooltip_text = "Experience\nEnemies that die near one of your commanders fill this bar. Your whole\nteam always has the same level."
 		left.add_child(_experience)
 
 	var column := VBoxContainer.new()
@@ -779,17 +742,8 @@ func _add_commander_panel() -> void:
 		var ability: Dictionary = _commander.abilities[i]
 		var button := SkillButton.create(ability.symbol, "ability_%d" % (i + 1), ability.tip)
 		button.accent = ability.accent
-		# There is nothing else to do with an ability that waits to be learned.
-		button.pressed.connect(func() -> void:
-			if button.is_locked and button.is_learnable:
-				learn_clicked.emit(i)
-			else:
-				ability_clicked.emit(i)
-		)
+		button.pressed.connect(ability_clicked.emit.bind(i))
 		_abilities.append(button)
-		var learn := _learn_tab(i)
-		button.add_child(learn)
-		_learn.append(learn)
 		row.add_child(_named(button, 90))
 
 	_health = _bar(24, _draw_health)
@@ -798,40 +752,6 @@ func _add_commander_panel() -> void:
 	_charge.mouse_filter = Control.MOUSE_FILTER_STOP
 	_charge.tooltip_text = _commander.passive.tip
 	column.add_child(_charge)
-	if _has_works:
-		_advice = _label(18)
-		_advice.add_theme_font_override("font", Style.BOLD_FONT)
-		_advice.add_theme_color_override("font_color", Style.WHITE_HEAT)
-		_advice_plate = PanelContainer.new()
-		_advice_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var back := Style.panel(4)
-		back.content_margin_left = 16
-		back.content_margin_right = 16
-		_advice_plate.add_theme_stylebox_override("panel", back)
-		_advice_plate.add_child(_advice)
-		_advice_plate.hide()
-		add_child(_advice_plate)
-		_advice_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 224)
-		_advice_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_advice_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
-
-
-## Stands above its ability and points to it, so that one still sees what one learns.
-func _learn_tab(ability: int) -> Button:
-	var tab := Style.button("+", learn_clicked.emit.bind(ability))
-	tab.focus_mode = Control.FOCUS_NONE
-	tab.add_theme_font_size_override("font_size", 24)
-	for state: String in ["normal", "hover", "pressed"]:
-		var box := Style.box(Color("4a230d") if state == "normal" else Style.EMBER, Style.EMBER if state == "normal" else Style.WHITE_HEAT, 2, 4)
-		box.corner_detail = 1
-		tab.add_theme_stylebox_override(state, box)
-	tab.add_theme_color_override("font_color", Style.WHITE_HEAT)
-	tab.add_theme_color_override("font_hover_color", Style.SOOT)
-	tab.position = Vector2(0, -37)
-	tab.size = Vector2(64, 28)
-	tab.draw.connect(func() -> void: tab.draw_colored_polygon([Vector2(25, 28), Vector2(39, 28), Vector2(32, 34)], Style.EMBER))
-	tab.hide()
-	return tab
 
 
 ## A button with its name below, which is the first line of its tooltip.
@@ -938,7 +858,7 @@ func _add_command_panel(sim: GameSim) -> void:
 	# Metal is shown where it is spent.
 	var purse := HBoxContainer.new()
 	purse.add_theme_constant_override("separation", 8)
-	purse.tooltip_text = tr("Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches.\nSpend it here.") % roundi(sim.own_reclaim_radius())
+	purse.tooltip_text = tr("Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches. Your team shares it.") % roundi(sim.own_reclaim_radius())
 	column.add_child(purse)
 	var ingot := Control.new()
 	ingot.custom_minimum_size = Vector2(36, 28)
@@ -961,10 +881,17 @@ func _add_command_panel(sim: GameSim) -> void:
 	if sim.mission_waves() == 0:
 		column.add_child(_divider())
 	if _has_works:
-		column.add_child(Style.heading("Strengthen your waves"))
-		var forge := Style.button("Show all steps", toggle_tree)
-		forge.focus_mode = Control.FOCUS_NONE
-		column.add_child(forge)
+		var line := HBoxContainer.new()
+		column.add_child(line)
+		var heading := Style.heading("Your part of every wave")
+		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(heading)
+		_army_panel = ArmyPanel.new()
+		_army_panel.ordered.connect(squads_ordered.emit)
+		column.add_child(_army_panel)
+		var tree := Style.button("Specializations", toggle_tree)
+		tree.focus_mode = Control.FOCUS_NONE
+		column.add_child(tree)
 
 	_army = _label(14)
 	column.add_child(_army)
@@ -979,17 +906,12 @@ func _add_command_panel(sim: GameSim) -> void:
 	for i in PRODUCTS.size():
 		_add_item(_product_row, PRODUCTS[i], i)
 	_structure_row = BoxContainer.new()
-	_structure_row.vertical = _has_works
 	column.add_child(_structure_row)
-	var structures := WORKS if _has_works else STRUCTURES if _has_factories else STRUCTURES.slice(1)
+	var structures := STRUCTURES if _has_factories else STRUCTURES.slice(1)
 	structures = structures.filter(func(kind: int) -> bool: return sim.is_allowed(kind))
 	for i in structures.size():
 		_add_item(_structure_row, structures[i], i)
-	_structure_row.visible = _has_works
-	if _has_works:
-		_structure_row.add_theme_constant_override("separation", 6)
-		_reinforcements = _label(14)
-		column.add_child(_reinforcements)
+	_structure_row.hide()
 	_building_panel = HBoxContainer.new()
 	column.add_child(_building_panel)
 	_upgrade = SkillButton.create(SkillButton.Symbol.UPGRADE, "upgrade", "Upgrade this building. It is out of service until that is done.", 48)
@@ -1035,16 +957,15 @@ func _add_command_panel(sim: GameSim) -> void:
 
 func _add_item(row: Container, kind: int, index: int) -> void:
 	var action := "item_%d" % (index + 1)
-	var button := WorksCard.create_card(kind, action) if kind in WORKS else SkillButton.create_for(kind, action, "", 48)
-	button.accent = Style.WHITE_HEAT if kind in WORKS else GREEN if kind in STRUCTURES else COOL
+	var button := SkillButton.create_for(kind, action, "", 48)
+	button.accent = GREEN if kind in STRUCTURES else COOL
 	button.pressed.connect(func() -> void: item_clicked.emit(kind, _count()))
 	button.taken_back.connect(func() -> void:
-		if kind not in STRUCTURES and kind not in WORKS:
+		if kind not in STRUCTURES:
 			item_clicked.emit(kind, -_count())
 	)
 	_items[kind] = button
-	# The cards of the works show their names themselves.
-	row.add_child(button if kind in WORKS else _named(button, 74))
+	row.add_child(_named(button, 74))
 
 
 static func _count() -> int:
@@ -1058,7 +979,7 @@ func _update_building(sim: GameSim, selection: PackedInt32Array) -> void:
 	var id := selection[0] if not selection.is_empty() else -1
 	var building := sim.building(id) if id >= 0 else {}
 	var is_core := id >= 0 and sim.unit_kind(id) == GameSim.CORE
-	_building_panel.visible = is_core or not building.is_empty()
+	_building_panel.visible = not _has_works and (is_core or not building.is_empty())
 	if not _building_panel.visible:
 		_shown_building = -1
 		return
@@ -1066,7 +987,7 @@ func _update_building(sim: GameSim, selection: PackedInt32Array) -> void:
 	var price: float = sim.upgrade_cost() if is_core else building.price
 	var title := tr("Core") if is_core else tr(TIPS[building.kind]).get_slice("\n", 0)
 	var effect := tr("More metal for the whole team,\npaid by the bank") if is_core else tr(UPGRADES[building.kind])
-	if not is_core and building.kind not in WORKS:
+	if not is_core:
 		effect = tr("%s,\n40%% more health") % effect
 	_upgrade.rank = 0 if is_core else level
 	_upgrade.max_rank = 0 if is_core or building.max_level > 3 else building.max_level

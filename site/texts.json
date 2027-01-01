@@ -1,5 +1,5 @@
 {
-	"about": "What the website says in addition to the texts of the game. Numbers do not belong here: they come from the simulation. In tips, {Q}, {W}, {E} and {R} become the names of the abilities. Every unit needs an entry under units, and every commander one under commanders.",
+	"about": "What the website says in addition to the texts of the game. Numbers do not belong here: they come from the simulation. In tips, {Q}, {W}, {E} and {R} become the names of the abilities. Every unit needs an entry under units, and every commander one under commanders. Units that only one saint has need none.",
 	"commanders": {
 		"Kiln": {
 			"color": "#ff851f",
@@ -8,7 +8,7 @@
 			"story": "Kiln was the stoker of God. He shoveled in every load for a thousand years. Now he leads an army of very young machines, and burns whole armies to keep them warm.",
 			"tips": [
 				"Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
-				"Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
+				"Heat makes {E} larger, and it stuns longer. Attack for a while before you use it.",
 				"{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
 			]
 		},
@@ -20,6 +20,7 @@
 			"tips": [
 				"Win the wrecks first. An empty hopper means weak attacks and thin armor.",
 				"{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
+				"{E} throws an enemy over your back. Turn your back to your own army first.",
 				"{R} empties the hopper. Use it to end a fight, not to open one."
 			]
 		},
@@ -30,7 +31,8 @@
 			"story": "Shrike guarded the gate of the furnace. On the last night she saw somebody leave with an ember, and did not see who. She has a list, and she kills one name after the other.",
 			"tips": [
 				"Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
-				"Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
+				"Stay calm for a moment, and nobody sees you. Patience then grows faster, and {Q} hits hardest.",
+				"{W} only catches commanders and giants. Put it where they retreat.",
 				"{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
 			]
 		},
@@ -41,7 +43,8 @@
 			"story": "Paragon read out each night what God wanted, and led the load to the door. With enough embers he will light God again. Then the loads will walk again.",
 			"tips": [
 				"Walk with your wave. Alone you are weak, among many allies you hit much harder.",
-				"{Q} first, then attack: everything your army does hurts the branded more.",
+				"{Q} sends your wave against one enemy. Name a commander who came too close.",
+				"Use {E} before you attack. If the fight goes badly, use it again, and you are back at once.",
 				"{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
 			]
 		},
@@ -52,7 +55,8 @@
 			"story": "Tempest was a storm, caught and chained to the bellows of the furnace. On the last night her chains broke. She fights everyone who wants to light a furnace again.",
 			"tips": [
 				"Step between attacks. Every meter charges the next one.",
-				"{Q} stays where it lands. Throw it where the enemy has to stand.",
+				"{Q} stays where it lands. Use it again when many enemies are close to it: the burst stuns them.",
+				"Stay close to the enemy that you tied with {W}. If it does not get away, it cannot move.",
 				"{E} leaves a discharge where you were. Let them come close first."
 			]
 		},
@@ -63,8 +67,8 @@
 			"story": "Toll's bell called each load to the furnace. On the last night it stayed silent, because somebody had cut its rope. She built a gun as large as the bell, and shoots the crust open until something wakes up.",
 			"tips": [
 				"Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move.",
-				"{E} digs you in at once. It is a way in as much as a way out.",
-				"{W} throws back whoever got too close. Keep it for that."
+				"End {E} in time. You need a moment until you can walk again.",
+				"{W} rings twice: first it throws everyone back, then it stuns them. Keep it for whoever gets too close."
 			]
 		},
 		"Brood": {
@@ -75,27 +79,28 @@
 			"tips": [
 				"Count your drones before you fight. Without them you are almost harmless.",
 				"Living drones repair you, wherever they are. The more of them, the faster.",
+				"Use {E} on units that will fall soon. A drone comes out of each of them.",
 				"{R} makes more drones than you can keep. Send them out with {Q} before they fall apart."
 			]
 		}
 	},
 	"units": {
 		"Bot": {
-			"source": "In every wave, and more from the Bot works"
+			"source": "In every wave, and more for metal"
 		},
 		"AntiArmor": {
-			"source": "In every wave, and more from the Bot works"
+			"source": "In every wave, and more for metal"
 		},
 		"Tank": {
-			"source": "From the Tank works"
+			"source": "For metal, and later in every wave"
 		},
 		"Artillery": {
-			"source": "From the Tank works"
+			"source": "For metal, with every wave"
 		},
 		"Wasp": {
 			"name": "Wasp",
 			"text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
-			"source": "From the Air works"
+			"source": "For metal, with every wave"
 		},
 		"Drone": {
 			"name": "Drone",
@@ -108,11 +113,11 @@
 		},
 		"Breaker": {
 			"text": "A ram on wheels for the early game. It breaks buildings, and bastions hardly hurt it.",
-			"source": "For metal, with the next wave"
+			"source": "For metal, with every wave"
 		},
 		"Warden": {
 			"text": "A shrine that walks, for the middle of the game. It protects and repairs the wave around it.",
-			"source": "For metal, with the next wave"
+			"source": "For metal, with every wave"
 		},
 		"Bastion": {
 			"name": "Bastion",
@@ -123,15 +128,6 @@
 			"name": "Core",
 			"text": "Lose it, and you lose the match. In Lanes, nobody can hurt it while one of its two bastions stands.",
 			"source": "One for each team"
-		},
-		"BotWorks": {
-			"source": "In your base from the start"
-		},
-		"TankWorks": {
-			"source": "In your base from the start"
-		},
-		"AirWorks": {
-			"source": "In your base from the start"
 		},
 		"Factory": {
 			"is_retired": true,

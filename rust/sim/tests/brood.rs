@@ -1,6 +1,6 @@
-use hb_sim::glam::{Vec2, vec2};
+use hb_sim::glam::vec2;
 use hb_sim::{
-    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, TICK_RATE, UnitId, World,
+    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, Status, TICK_RATE, UnitId, World,
 };
 
 fn open_field() -> World {
@@ -78,30 +78,81 @@ fn it_builds_an_escort_that_follows_and_dies_with_it() {
 }
 
 #[test]
-fn the_swarm_goes_where_it_is_sent_and_comes_back() {
+fn the_swarm_goes_where_it_is_sent_dives_and_comes_back() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Brood, 0, 30.0, 40.0);
-    w.cast(c, Ability::Clutch, Vec2::ZERO);
-    assert_eq!(drones(&w).len(), 5);
+    run(&mut w, 20.0);
+    let sent = drones(&w);
+    assert!(sent.len() >= 5);
+    let pad = spawn(&mut w, Kind::RepairPad, 1, 65.0, 44.0);
     w.cast(c, Ability::Swarm, vec2(65.0, 40.0));
-    run(&mut w, 4.0);
-    assert!(drones(&w).iter().take(5).all(|&id| w.position(id).x > 55.0));
-    run(&mut w, 10.0);
-    assert!(drones(&w).iter().all(|&id| w.position(id).x < 45.0));
+    run(&mut w, 1.0);
+    assert!(w.tally(0).damage[0] > 100.0);
+    run(&mut w, 3.0);
+    // They get into each other's way, so not all of them have to survive.
+    let all = |w: &World, test: &dyn Fn(f32) -> bool| {
+        let mut alive = sent.iter().filter(|&&id| w.is_alive(id)).peekable();
+        alive.peek().is_some() && alive.all(|&id| test(w.position(id).x))
+    };
+    assert!(all(&w, &|x| x > 50.0));
+    while w.is_alive(pad) {
+        w.step();
+    }
+    run(&mut w, 12.0);
+    assert!(all(&w, &|x| x < 45.0));
 }
 
 #[test]
-fn a_clutch_never_exceeds_the_limit_and_a_hive_does_only_for_a_while() {
+fn a_web_slows_and_then_closes() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Brood, 0, 40.0, 40.0);
+    let enemy = spawn(&mut w, Kind::Kiln, 1, 62.0, 40.0);
+    let quick = spawn(&mut w, Kind::Kiln, 1, 62.0, 46.0);
+    w.cast(c, Ability::Web, vec2(62.0, 40.0));
+    w.order_move(&[quick], vec2(62.0, 75.0), false);
+    run(&mut w, 1.0);
+    assert!(w.has_status(enemy, Status::Slowed) && !w.has_status(enemy, Status::Rooted));
+    assert_eq!(w.tally(0).damage[1], 0.0);
+    run(&mut w, 0.5);
+    assert!(w.has_status(enemy, Status::Rooted) && w.tally(0).damage[1] > 100.0);
+    assert!(!w.has_status(quick, Status::Rooted), "it got out in time");
+    run(&mut w, 2.5);
+    assert!(!w.has_status(enemy, Status::Rooted) && w.zones().is_empty());
+}
+
+#[test]
+fn infested_enemies_lose_health_and_burst_into_drones() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Brood, 0, 40.0, 40.0);
+    let bots: Vec<UnitId> = (0..8)
+        .map(|k| spawn(&mut w, Kind::Bot, 1, 64.0 + (k % 4) as f32, 38.0 + k as f32))
+        .collect();
+    w.cast(c, Ability::Infest, vec2(65.0, 41.0));
+    let hosts = bots
+        .iter()
+        .filter(|&&id| w.has_status(id, Status::Infested));
+    assert_eq!(hosts.count(), 6, "not more than it can");
+    w.order_move(&bots, vec2(155.0, 40.0), false);
+    run(&mut w, 2.0);
+    assert!(w.tally(0).damage[2] > 100.0);
+    // Something else kills them.
+    for k in 0..6 {
+        spawn(&mut w, Kind::Tank, 0, 75.0 + k as f32 * 3.0, 50.0);
+    }
+    run(&mut w, 5.0);
+    let young = drones(&w).into_iter().filter(|&id| w.position(id).x > 60.0);
+    assert!(young.count() >= 2);
+}
+
+#[test]
+fn a_hive_exceeds_the_limit_only_for_a_while() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Brood, 0, 30.0, 40.0);
-    for _ in 0..4 {
-        w.cast(c, Ability::Clutch, Vec2::ZERO);
-        run(&mut w, 14.2);
-    }
-    assert_eq!(drones(&w).len(), 14);
+    run(&mut w, 40.0);
+    assert_eq!(drones(&w).len(), 8);
     w.cast(c, Ability::Hive, vec2(45.0, 40.0));
-    run(&mut w, 6.0);
-    assert!(drones(&w).len() > 18);
+    run(&mut w, 8.0);
+    assert!(drones(&w).len() > 16, "{}", drones(&w).len());
     run(&mut w, 25.0);
     assert_eq!(drones(&w).len(), 14);
 }

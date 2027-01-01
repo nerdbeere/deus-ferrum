@@ -52,10 +52,9 @@ fn main() {
             let levels: Vec<u8> = views.iter().map(|v| v.progress.level).collect();
             let metal: f32 = views.iter().map(|v| v.metal).sum();
             format!(
-                "units {:3} wasps {:2} works {:2} bastions {} levels {levels:?} metal {metal:4.0}",
+                "units {:3} wasps {:2} bastions {} levels {levels:?} metal {metal:4.0}",
                 count(team, &|k| k.is_mobile() && !k.is_commander()),
                 count(team, &|k| k == Kind::Wasp),
-                count(team, &|k| k.is_works()),
                 count(team, &|k| k == Kind::Bastion),
             )
         };

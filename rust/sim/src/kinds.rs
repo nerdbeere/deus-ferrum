@@ -44,6 +44,50 @@ pub enum Kind {
     Breaker,
     /// Experimental: a walking shrine that protects and repairs the wave around it.
     Warden,
+    /// Kiln's: runs into the enemy and bursts.
+    Stoker,
+    /// Kiln's: its shells leave burning ground.
+    Crucible,
+    /// Barrow's: eats wrecks.
+    Ghoul,
+    /// Barrow's: raises the fallen.
+    Gravedigger,
+    /// Shrike's: hidden until it strikes.
+    Stalker,
+    /// Shrike's: an aircraft that hunts commanders and giants.
+    Falcon,
+    /// Paragon's: an aircraft that repairs.
+    Cherub,
+    /// Paragon's: a shield for those around it.
+    Templar,
+    /// Tempest's: its lightning jumps.
+    Coil,
+    /// Tempest's: a slow aircraft above the crowd.
+    Thunderhead,
+    /// Toll's: reaches very far.
+    Bombard,
+    /// Toll's: tears buildings down.
+    Sapper,
+    /// Brood's: builds bots on the march.
+    Hatchery,
+    /// Brood's: its shots hold the victim.
+    Weaver,
+    /// A piece of Barrow's wall, for a few seconds.
+    Scrap,
+    /// Kiln's: a walker whose hammer stuns.
+    Smith,
+    /// Barrow's: pulls enemies out of their line.
+    Grapnel,
+    /// Shrike's: leaves mines behind.
+    Sower,
+    /// Paragon's: an aircraft that drops bombs.
+    Seraph,
+    /// Tempest's: a fast skiff that stuns with its bolts.
+    Zephyr,
+    /// Toll's: carries a dome that stops shots.
+    Rampart,
+    /// Brood's: drinks from its victims and feeds those around it.
+    Leech,
 }
 
 /// How a shot gets to its target.
@@ -114,11 +158,11 @@ const WORKS: Stats = Stats {
     weapon: None,
 };
 
-static STATS: [Stats; 25] = [
+static STATS: [Stats; 47] = [
     Stats {
         radius: 1.4,
         height: 4.2,
-        health: 10400.0,
+        health: 14400.0,
         speed: 7.8,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -130,7 +174,7 @@ static STATS: [Stats; 25] = [
             range: 21.0,
             min_range: 0.0,
             reload: 0.63,
-            damage: 235.0,
+            damage: 292.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(80.0),
@@ -318,7 +362,7 @@ static STATS: [Stats; 25] = [
     Stats {
         radius: 2.0,
         height: 10.0,
-        health: 16000.0,
+        health: 24000.0,
         speed: 0.0,
         acceleration: 1.0,
         turn_rate: 0.0,
@@ -354,7 +398,7 @@ static STATS: [Stats; 25] = [
     Stats {
         radius: 1.5,
         height: 3.6,
-        health: 9200.0,
+        health: 8900.0,
         speed: 7.2,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -366,7 +410,7 @@ static STATS: [Stats; 25] = [
             range: 17.0,
             min_range: 0.0,
             reload: 0.98,
-            damage: 240.0,
+            damage: 212.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(64.0),
@@ -400,7 +444,7 @@ static STATS: [Stats; 25] = [
     Stats {
         radius: 1.4,
         height: 4.3,
-        health: 8700.0,
+        health: 9300.0,
         speed: 7.6,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -412,7 +456,7 @@ static STATS: [Stats; 25] = [
             range: 20.0,
             min_range: 0.0,
             reload: 0.88,
-            damage: 225.0,
+            damage: 240.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(88.0),
@@ -423,7 +467,7 @@ static STATS: [Stats; 25] = [
     Stats {
         radius: 1.3,
         height: 4.2,
-        health: 13600.0,
+        health: 15200.0,
         speed: 8.2,
         acceleration: 180.0,
         turn_rate: 24.0,
@@ -435,7 +479,7 @@ static STATS: [Stats; 25] = [
             range: 20.0,
             min_range: 0.0,
             reload: 0.83,
-            damage: 385.0,
+            damage: 470.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(150.0),
@@ -458,7 +502,7 @@ static STATS: [Stats; 25] = [
             range: 20.0,
             min_range: 0.0,
             reload: 1.78,
-            damage: 380.0,
+            damage: 312.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(72.0),
@@ -469,7 +513,7 @@ static STATS: [Stats; 25] = [
     Stats {
         radius: 1.5,
         height: 3.4,
-        health: 7200.0,
+        health: 8200.0,
         speed: 7.4,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -584,6 +628,492 @@ static STATS: [Stats; 25] = [
             spread: 0.0,
         }),
     },
+    Stats {
+        radius: 0.5,
+        height: 1.0,
+        health: 420.0,
+        speed: 10.5,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 1.2,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 2.4,
+            min_range: 0.0,
+            reload: 1.0,
+            damage: 430.0,
+            against_light: 1.0,
+            splash: 4.2,
+            flight: Flight::Beam,
+            muzzle: 0.6,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.1,
+        height: 1.7,
+        health: 1300.0,
+        speed: 4.6,
+        acceleration: 14.0,
+        turn_rate: 5.0,
+        vehicle: true,
+        mass: 7.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 34.0,
+            min_range: 8.0,
+            reload: 3.4,
+            damage: 150.0,
+            against_light: 1.0,
+            splash: 3.2,
+            flight: Flight::Arc(20.0),
+            muzzle: 1.5,
+            spread: 0.03,
+        }),
+    },
+    Stats {
+        radius: 0.6,
+        height: 1.0,
+        health: 480.0,
+        speed: 8.6,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 1.6,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 3.0,
+            min_range: 0.0,
+            reload: 0.6,
+            damage: 50.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 0.7,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.1,
+        height: 2.2,
+        health: 2300.0,
+        speed: 5.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 8.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 16.0,
+            min_range: 0.0,
+            reload: 1.4,
+            damage: 90.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Bullet(50.0),
+            muzzle: 1.6,
+            spread: 0.02,
+        }),
+    },
+    Stats {
+        radius: 0.6,
+        height: 1.3,
+        health: 620.0,
+        speed: 8.8,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 1.6,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 15.0,
+            min_range: 0.0,
+            reload: 1.8,
+            damage: 195.0,
+            against_light: 0.7,
+            splash: 0.0,
+            flight: Flight::Bullet(75.0),
+            muzzle: 1.0,
+            spread: 0.01,
+        }),
+    },
+    Stats {
+        radius: 1.0,
+        height: 1.0,
+        health: 650.0,
+        speed: 9.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 2.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 30.0,
+            min_range: 0.0,
+            reload: 3.2,
+            damage: 125.0,
+            against_light: 0.5,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 0.2,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 0.6,
+        height: 1.0,
+        health: 540.0,
+        speed: 8.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 1.4,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: None,
+    },
+    Stats {
+        radius: 1.0,
+        height: 2.4,
+        health: 2450.0,
+        speed: 6.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 12.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 14.0,
+            min_range: 0.0,
+            reload: 1.2,
+            damage: 95.0,
+            against_light: 1.0,
+            splash: 1.4,
+            flight: Flight::Bullet(50.0),
+            muzzle: 1.6,
+            spread: 0.01,
+        }),
+    },
+    Stats {
+        radius: 1.0,
+        height: 2.4,
+        health: 1500.0,
+        speed: 5.4,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 6.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 20.0,
+            min_range: 0.0,
+            reload: 1.6,
+            damage: 190.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 2.2,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.5,
+        height: 1.6,
+        health: 3300.0,
+        speed: 4.6,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 6.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 10.0,
+            min_range: 0.0,
+            reload: 2.2,
+            damage: 320.0,
+            against_light: 1.0,
+            splash: 3.6,
+            flight: Flight::Beam,
+            muzzle: 0.2,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.3,
+        height: 2.2,
+        health: 1000.0,
+        speed: 3.4,
+        acceleration: 14.0,
+        turn_rate: 5.0,
+        vehicle: true,
+        mass: 10.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 68.0,
+            min_range: 18.0,
+            reload: 6.0,
+            damage: 330.0,
+            against_light: 0.8,
+            splash: 4.4,
+            flight: Flight::Arc(26.0),
+            muzzle: 2.0,
+            spread: 0.02,
+        }),
+    },
+    Stats {
+        radius: 0.8,
+        height: 1.4,
+        health: 2100.0,
+        speed: 7.4,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 4.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 3.4,
+            min_range: 0.0,
+            reload: 1.1,
+            damage: 170.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 0.8,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.3,
+        height: 2.0,
+        health: 2300.0,
+        speed: 4.6,
+        acceleration: 14.0,
+        turn_rate: 5.0,
+        vehicle: true,
+        mass: 10.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 16.0,
+            min_range: 0.0,
+            reload: 0.9,
+            damage: 40.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Bullet(50.0),
+            muzzle: 1.4,
+            spread: 0.02,
+        }),
+    },
+    Stats {
+        radius: 0.8,
+        height: 1.4,
+        health: 1050.0,
+        speed: 7.4,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 2.4,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 20.0,
+            min_range: 0.0,
+            reload: 2.4,
+            damage: 150.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Rocket(40.0),
+            muzzle: 0.9,
+            spread: 0.01,
+        }),
+    },
+    Stats {
+        radius: 1.5,
+        height: 2.6,
+        health: 1500.0,
+        speed: 0.0,
+        acceleration: 1.0,
+        turn_rate: 0.0,
+        vehicle: false,
+        mass: 1000.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: None,
+    },
+    Stats {
+        radius: 1.2,
+        height: 2.6,
+        health: 5200.0,
+        speed: 5.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 14.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 3.4,
+            min_range: 0.0,
+            reload: 1.9,
+            damage: 400.0,
+            against_light: 1.0,
+            splash: 2.6,
+            flight: Flight::Beam,
+            muzzle: 1.0,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.1,
+        height: 1.8,
+        health: 2000.0,
+        speed: 5.0,
+        acceleration: 14.0,
+        turn_rate: 5.0,
+        vehicle: true,
+        mass: 9.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 20.0,
+            min_range: 0.0,
+            reload: 2.6,
+            damage: 110.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 1.4,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 0.8,
+        height: 1.4,
+        health: 1050.0,
+        speed: 8.4,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 2.4,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 16.0,
+            min_range: 0.0,
+            reload: 0.7,
+            damage: 60.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Bullet(55.0),
+            muzzle: 1.0,
+            spread: 0.02,
+        }),
+    },
+    Stats {
+        radius: 1.3,
+        height: 1.3,
+        health: 1100.0,
+        speed: 7.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 4.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 6.0,
+            min_range: 0.0,
+            reload: 2.4,
+            damage: 420.0,
+            against_light: 1.0,
+            splash: 4.2,
+            flight: Flight::Beam,
+            muzzle: 0.1,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 0.8,
+        height: 1.3,
+        health: 1100.0,
+        speed: 11.5,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 2.2,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 15.0,
+            min_range: 0.0,
+            reload: 1.5,
+            damage: 175.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 0.9,
+            spread: 0.0,
+        }),
+    },
+    Stats {
+        radius: 1.4,
+        height: 2.4,
+        health: 2000.0,
+        speed: 4.4,
+        acceleration: 14.0,
+        turn_rate: 5.0,
+        vehicle: true,
+        mass: 16.0,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 18.0,
+            min_range: 0.0,
+            reload: 1.4,
+            damage: 60.0,
+            against_light: 1.0,
+            splash: 1.6,
+            flight: Flight::Bullet(45.0),
+            muzzle: 1.6,
+            spread: 0.02,
+        }),
+    },
+    Stats {
+        radius: 0.7,
+        height: 1.0,
+        health: 760.0,
+        speed: 8.0,
+        acceleration: 30.0,
+        turn_rate: 12.0,
+        vehicle: false,
+        mass: 1.8,
+        sight: UNIT_SIGHT,
+        radar: 0.0,
+        weapon: Some(Weapon {
+            range: 4.0,
+            min_range: 0.0,
+            reload: 0.5,
+            damage: 65.0,
+            against_light: 1.0,
+            splash: 0.0,
+            flight: Flight::Beam,
+            muzzle: 0.5,
+            spread: 0.0,
+        }),
+    },
 ];
 
 /// What a building costs.
@@ -594,7 +1124,7 @@ pub struct Structure {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 25] = [
+    pub const ALL: [Kind; 47] = [
         Kind::Kiln,
         Kind::Bot,
         Kind::AntiArmor,
@@ -620,6 +1150,28 @@ impl Kind {
         Kind::AirWorks,
         Kind::Breaker,
         Kind::Warden,
+        Kind::Stoker,
+        Kind::Crucible,
+        Kind::Ghoul,
+        Kind::Gravedigger,
+        Kind::Stalker,
+        Kind::Falcon,
+        Kind::Cherub,
+        Kind::Templar,
+        Kind::Coil,
+        Kind::Thunderhead,
+        Kind::Bombard,
+        Kind::Sapper,
+        Kind::Hatchery,
+        Kind::Weaver,
+        Kind::Scrap,
+        Kind::Smith,
+        Kind::Grapnel,
+        Kind::Sower,
+        Kind::Seraph,
+        Kind::Zephyr,
+        Kind::Rampart,
+        Kind::Leech,
     ];
 
     /// What a player can send with the next wave, for the early, the middle and the late part of
@@ -667,7 +1219,18 @@ impl Kind {
     }
 
     pub fn is_light(self) -> bool {
-        matches!(self, Kind::Bot | Kind::AntiArmor | Kind::Drone)
+        matches!(
+            self,
+            Kind::Bot
+                | Kind::AntiArmor
+                | Kind::Drone
+                | Kind::Stoker
+                | Kind::Ghoul
+                | Kind::Stalker
+                | Kind::Cherub
+                | Kind::Weaver
+                | Kind::Leech
+        )
     }
 
     pub fn is_works(self) -> bool {
@@ -676,22 +1239,15 @@ impl Kind {
 
     /// Goes over cliffs and everyone else.
     pub fn flies(self) -> bool {
-        self == Kind::Wasp
+        matches!(
+            self,
+            Kind::Wasp | Kind::Falcon | Kind::Cherub | Kind::Thunderhead | Kind::Seraph
+        )
     }
 
     /// There are only a few of them, and whoever hunts large prey hunts them.
     pub fn is_giant(self) -> bool {
         Self::EXPERIMENTALS.contains(&self)
-    }
-
-    /// Metal for which a player sends one with the next wave. `None` for everything else.
-    pub fn send_price(self) -> Option<f32> {
-        match self {
-            Kind::Breaker => Some(220.0),
-            Kind::Warden => Some(500.0),
-            Kind::Colossus => Some(1400.0),
-            _ => None,
-        }
     }
 
     /// Marches in waves, instead of following someone.
@@ -703,7 +1259,19 @@ impl Kind {
     pub fn hits_air(self) -> bool {
         !matches!(
             self,
-            Kind::Tank | Kind::Artillery | Kind::Colossus | Kind::Breaker
+            Kind::Tank
+                | Kind::Artillery
+                | Kind::Colossus
+                | Kind::Breaker
+                | Kind::Stoker
+                | Kind::Crucible
+                | Kind::Ghoul
+                | Kind::Thunderhead
+                | Kind::Bombard
+                | Kind::Sapper
+                | Kind::Smith
+                | Kind::Seraph
+                | Kind::Rampart
         )
     }
 
@@ -733,6 +1301,22 @@ impl Kind {
             Kind::Wasp => (30.0, 4.0),
             Kind::Breaker => (300.0, 20.0),
             Kind::Warden => (600.0, 40.0),
+            Kind::Stoker => (12.0, 2.0),
+            Kind::Ghoul => (20.0, 3.0),
+            Kind::Stalker => (22.0, 3.0),
+            Kind::Cherub | Kind::Weaver => (35.0, 4.0),
+            Kind::Leech => (32.0, 4.0),
+            Kind::Sower => (25.0, 3.0),
+            Kind::Zephyr => (38.0, 4.0),
+            Kind::Grapnel => (80.0, 7.0),
+            Kind::Smith => (100.0, 8.0),
+            Kind::Seraph => (55.0, 5.0),
+            Kind::Rampart => (110.0, 9.0),
+            Kind::Templar | Kind::Sapper => (40.0, 5.0),
+            Kind::Falcon => (45.0, 5.0),
+            Kind::Crucible | Kind::Coil => (80.0, 7.0),
+            Kind::Gravedigger => (90.0, 8.0),
+            Kind::Thunderhead | Kind::Bombard | Kind::Hatchery => (110.0, 9.0),
             _ => return None,
         };
         Some(Structure { metal, seconds })

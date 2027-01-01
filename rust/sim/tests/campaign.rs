@@ -1,6 +1,7 @@
 use hb_sim::glam::vec2;
 use hb_sim::{
-    Command, Company, Gift, Gifts, Kind, Match, Mission, MissionId, Mode, TICK_RATE, UnitId,
+    Ability, Command, Company, Gift, Gifts, Kind, Match, Mission, MissionId, Mode, Status,
+    TICK_RATE, UnitId,
 };
 
 fn mission(id: MissionId, gifts: &[Gift]) -> Match {
@@ -105,7 +106,7 @@ fn gifts_change_what_they_promise() {
         let me = game.world.commander(0).unwrap();
         let at = game.world.position(me);
         let start = game.world.metal(0);
-        game.world.add_wreck(at + vec2(18.0, 0.0), 60.0, 100.0);
+        game.world.add_wreck(at + vec2(21.0, 0.0), 60.0, 100.0);
         game.world.add_wreck(at + vec2(3.0, 0.0), 60.0, 100.0);
         run(&mut game, 6.0);
         game.world.metal(0) - start
@@ -183,4 +184,59 @@ fn brood_spares_her_own_children() {
     assert_eq!(game.winner(), Some(1));
     let friends = game.mission().unwrap().friends;
     assert!(friends.iter().all(|friend| friend.is_some()), "{friends:?}");
+}
+
+#[test]
+fn nothing_that_brood_does_holds_or_hurts_her_own_children() {
+    let company = Company {
+        saved: 0,
+        friends: 0b111,
+    };
+    let (id, gifts) = (MissionId::Night, Gifts::default());
+    let mut game = Match::new(Mission { id, gifts, company }.setup());
+    game.step();
+    let friends = game.mission().unwrap().friends.map(Option::unwrap);
+    let kiln = game.world.commander(0).unwrap();
+    let at = game.world.position(kiln);
+    let brood = game.world.spawn(Kind::Brood, 1, at + vec2(14.0, 0.0));
+    for _ in 0..8 {
+        game.world.spawn(Kind::Drone, 1, at + vec2(11.0, 0.0));
+    }
+    for ability in [Ability::Web, Ability::Infest, Ability::Swarm] {
+        game.world.cast(brood.unwrap(), ability, at);
+    }
+    let held = [
+        Status::Slowed,
+        Status::Rooted,
+        Status::Stunned,
+        Status::Infested,
+    ];
+    let mut suffered = [false; 4];
+    for _ in 0..3 * TICK_RATE {
+        game.step();
+        for (suffered, status) in suffered.iter_mut().zip(held) {
+            *suffered |= game.world.has_status(kiln, status);
+            for friend in friends {
+                assert!(!game.world.has_status(friend, status), "{status:?}");
+                assert_eq!(game.world.health(friend), 1.0);
+            }
+        }
+    }
+    // Kiln stood in the same place.
+    assert_eq!(suffered, [true, true, false, true]);
+    assert!(game.world.health(kiln) < 1.0);
+}
+
+#[test]
+fn only_kiln_orders_an_army_at_the_ford() {
+    let mut game = mission(MissionId::Ford, &[]);
+    game.apply(0, Command::Specialize(1));
+    let (kind, count) = (Kind::Tank, 1);
+    for player in [0, 1] {
+        game.apply(player, Command::Order { kind, count });
+    }
+    run(&mut game, 11.0);
+    assert_eq!(find(&game, 0, Kind::Tank).len(), 2);
+    assert_eq!(find(&game, 0, Kind::Crucible).len(), 1);
+    assert!(find(&game, 1, Kind::Tank).is_empty());
 }

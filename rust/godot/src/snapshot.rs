@@ -3,10 +3,10 @@
 use crate::attacks::{self, Attacks};
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
-use hb_sim::view::{EffectView, Known, PlayerView, StatsView, UnitView};
+use hb_sim::view::{EffectView, Known, NO_PATRON, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, Ground, Kill, Kind, Look, MAX_WARMTH, MissionView, SIEGE_RANGE, SLEEPER_RADIUS,
-    SleeperView, UnitId, VISION_CELL, ZoneKind, climb, max_tier,
+    DT, EffectKind, Ground, Kill, Kind, Look, MAX_TIER, MAX_WARMTH, MissionView, SIEGE_RANGE,
+    SLEEPER_RADIUS, Setup, SleeperView, UnitId, VISION_CELL, ZoneKind, climb,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -20,6 +20,29 @@ pub const INSTANCE_FLOATS: usize = 20;
 pub const OWN: u8 = 0;
 pub const ENEMY: u8 = 1;
 pub const ALLY: u8 = 2;
+
+/// Colors after those three: players of our team, and then those of the other one. See
+/// `WorldView.TEAM_COLORS`.
+const OUR_SHADES: u8 = 3;
+const THEIR_SHADES: u8 = 8;
+const SHADES: u8 = 5;
+/// One more in the walk phase of a unit is one more shade. See `unit.gdshader`.
+const SHADE_STEP: f32 = 32000.0;
+
+/// The color of a player, seen from the player `you`.
+pub fn shade(setup: &Setup, you: u8, player: u8) -> u8 {
+    let team = setup.seats[player as usize].team;
+    let others = setup.seats[..player as usize].iter().enumerate();
+    let earlier = others.filter(|(k, seat)| seat.team == team && *k != you as usize);
+    let place = earlier.count() as u8 % SHADES;
+    if player == you {
+        OWN
+    } else if team == setup.seats[you as usize].team {
+        OUR_SHADES + place
+    } else {
+        THEIR_SHADES + place
+    }
+}
 
 /// Buffers after the one per unit kind.
 pub const SHOTS: usize = Kind::ALL.len();
@@ -55,9 +78,9 @@ const SCORCH_SECONDS: f32 = 30.0;
 const MAX_MARKS: usize = 60;
 const MARK_SECONDS: f32 = 7.0;
 /// Kinds of areas on the ground, after the kinds of `ZoneKind`. See `zone.gdshader`.
-const REACH: f32 = 9.0;
-const SLEEPER: f32 = 10.0;
-const SIEGE: f32 = 11.0;
+const REACH: f32 = 20.0;
+const SLEEPER: f32 = 21.0;
+const SIEGE: f32 = 22.0;
 const BALL_LIGHT: f32 = 31.0;
 const WAVES: f32 = 32.0;
 const MARKS: f32 = 256.0;
@@ -73,7 +96,7 @@ const FLASH_SPARK: f32 = 1.0;
 const FLASH_GLOW: f32 = 2.0;
 
 /// The last picture in `icons.svg`; the others are in the order of `Kind`.
-const BLIP_ICON: f32 = 31.0;
+const BLIP_ICON: f32 = 47.0;
 
 #[derive(Clone)]
 pub struct ViewSettings {
@@ -350,6 +373,7 @@ pub struct SnapshotMaker {
     ground: Arc<Ground>,
     team: u8,
     player: u8,
+    shades: Vec<u8>,
     /// Units that just died or went out of sight, still fading.
     fading: Vec<UnitView>,
     visible: Vec<UnitView>,
@@ -380,6 +404,16 @@ fn stride(kind: Kind) -> f32 {
         Kind::AntiArmor => 0.35,
         Kind::Colossus => 1.2,
         Kind::Warden => 0.9,
+        // As in saint_units_one.gd and saint_units_two.gd.
+        Kind::Stoker => 0.32,
+        Kind::Ghoul => 0.36,
+        Kind::Gravedigger => 0.5,
+        Kind::Stalker => 0.55,
+        Kind::Templar | Kind::Coil | Kind::Hatchery => 0.45,
+        Kind::Weaver => 0.3,
+        Kind::Smith => 0.55,
+        Kind::Sower => 0.42,
+        Kind::Leech => 0.22,
         _ => 1.0,
     }
 }
@@ -397,6 +431,12 @@ fn icon_pixels(kind: Kind) -> f32 {
         Kind::Breaker | Kind::Warden => 40.0,
         Kind::RadarTower | Kind::Turret | Kind::RepairPad => 26.0,
         Kind::Factory => 34.0,
+        Kind::Stoker | Kind::Ghoul | Kind::Stalker | Kind::Weaver | Kind::Leech => 19.0,
+        Kind::Cherub | Kind::Falcon | Kind::Sapper | Kind::Scrap => 22.0,
+        Kind::Crucible | Kind::Gravedigger | Kind::Templar | Kind::Coil => 25.0,
+        Kind::Sower | Kind::Zephyr | Kind::Grapnel => 23.0,
+        Kind::Smith | Kind::Rampart | Kind::Seraph => 28.0,
+        Kind::Thunderhead | Kind::Bombard | Kind::Hatchery => 28.0,
         Kind::Bastion => 38.0,
         Kind::Core => 60.0,
         // Commanders.
@@ -446,6 +486,37 @@ pub(crate) fn uniform(scale: f32) -> [Vec3; 3] {
     [Vec3::X * scale, Vec3::Y * scale, Vec3::Z * scale]
 }
 
+/// Sparks that turn over the head of someone who is stunned.
+fn stars(middle: Vec3, size: f32, age: f32, out: &mut Vec<f32>) {
+    for k in 0..4 {
+        let at = |turn: f32| {
+            let angle = k as f32 * TAU / 4.0 + turn;
+            middle + Vec3::new(angle.cos(), 0.0, angle.sin()) * (0.5 + size * 0.7)
+        };
+        let color = Vec3::new(1.9, 1.5, 0.5);
+        streak(
+            out,
+            at(age * 9.0),
+            at(age * 9.0 + 0.7),
+            0.13,
+            color,
+            Vec3::ZERO,
+        );
+    }
+}
+
+/// Chains around the feet of someone who is rooted.
+fn bonds(middle: Vec3, size: f32, out: &mut Vec<f32>) {
+    for k in 0..6 {
+        let at = |turn: f32| {
+            let angle = (k as f32 + turn) * TAU / 6.0;
+            middle + Vec3::new(angle.cos(), 0.25, angle.sin()) * (size + 0.45)
+        };
+        let color = Vec3::new(0.5, 1.5, 0.9);
+        streak(out, at(0.0), at(0.8), 0.14, color, Vec3::ZERO);
+    }
+}
+
 /// Axes of an area on the ground.
 fn flat(radius: f32) -> [Vec3; 3] {
     [Vec3::X * radius, Vec3::Y, Vec3::Z * radius]
@@ -459,13 +530,15 @@ pub(crate) fn along(direction: Vec3, length: f32, width: f32) -> [Vec3; 3] {
 }
 
 impl SnapshotMaker {
-    pub fn new(ground: Arc<Ground>, map_size: Vec2, team: u8, player: u8) -> Self {
+    /// `shades` are the colors of the players, see `shade`.
+    pub fn new(ground: Arc<Ground>, map_size: Vec2, team: u8, player: u8, shades: Vec<u8>) -> Self {
         let columns = (map_size.x as usize).div_ceil(VISION_CELL);
         let cells = columns * (map_size.y as usize).div_ceil(VISION_CELL);
         Self {
             ground,
             team,
             player,
+            shades,
             fading: Vec::new(),
             visible: Vec::new(),
             looks: Vec::new(),
@@ -479,6 +552,17 @@ impl SnapshotMaker {
             attacks: Attacks::default(),
             is_first: true,
         }
+    }
+
+    /// The color of a unit: that of its player, whose army it belongs to, or that of its team.
+    fn shade(&self, unit: &UnitView) -> u8 {
+        let player = if unit.patron == NO_PATRON {
+            unit.owner
+        } else {
+            unit.patron
+        };
+        let shade = self.shades.get(player as usize).copied();
+        shade.unwrap_or(if unit.team == self.team { ALLY } else { ENEMY })
     }
 
     fn side(&self, team: u8, owner: u8) -> u8 {
@@ -736,7 +820,7 @@ impl SnapshotMaker {
                 }
                 // Better buildings burn brighter.
                 None if kind.structure().is_some() => {
-                    unit.tier.saturating_sub(1) as f32 / (max_tier(kind) - 1) as f32
+                    unit.tier.saturating_sub(1) as f32 / (MAX_TIER - 1) as f32
                 }
                 None if unit.is_stoked => 0.6,
                 None => 0.0,
@@ -787,13 +871,11 @@ impl SnapshotMaker {
                 flash => flash,
             };
             // Small numbers packed into one float; see `unit.gdshader`.
-            let packed = (side as u32 & 1)
-                | ((flash * 15.0) as u32) << 1
+            let packed = ((flash * 15.0) as u32) << 1
                 | ((shown * 15.0) as u32) << 5
                 | ((look.walk * 31.0) as u32) << 9
                 | ((heat * 31.0) as u32) << 14
-                | action << 19
-                | (side as u32 >> 1) << 23;
+                | action << 19;
             let (aim, old_aim) = (unit.aim(), last.aim());
             let turn = wrap(old_heading - heading);
             let relative = wrap(aim - heading);
@@ -806,6 +888,7 @@ impl SnapshotMaker {
             // Far beyond a full turn, so that all three fit into one number.
             let condition = unit.condition as u8 as f32;
             let phase = look.phase + gesture as f32 * 8.0 + condition * 2000.0;
+            let phase = phase + self.shade(unit) as f32 * SHADE_STEP;
             let color = [packed as f32, phase, relative, relative_back];
             push(
                 &mut buffers[kind as usize],
@@ -893,7 +976,7 @@ impl SnapshotMaker {
             // The own Core belongs to everyone in the team.
             let is_shared = kind == Kind::Core && side == ALLY;
             let color = [
-                if is_shared { OWN } else { side } as f32,
+                if is_shared { OWN } else { self.shade(unit) } as f32,
                 kind as u8 as f32,
                 icon_pixels(kind),
                 selected as u8 as f32,
@@ -1114,6 +1197,24 @@ impl SnapshotMaker {
                 }
                 // Only smoke, see `trails`.
                 EffectKind::Ember => continue,
+                EffectKind::Flame => {
+                    flash(size * 1.5, FLASH_GLOW);
+                    continue;
+                }
+                EffectKind::Dome => {
+                    let color = [is_enemy, 0.16, 1.0, 0.0];
+                    let (out, middle) = (&mut buffers[SHIELDS], position + Vec3::Y * 0.4);
+                    push(out, uniform(size), middle, color, Vec3::ZERO, 0.0);
+                    continue;
+                }
+                EffectKind::Daze => {
+                    stars(position, size, age, &mut buffers[SHOTS]);
+                    continue;
+                }
+                EffectKind::Bind => {
+                    bonds(position, size, &mut buffers[SHOTS]);
+                    continue;
+                }
                 EffectKind::Impact => flash(0.75, FLASH_SPARK),
                 EffectKind::Explosion => flash(size * 1.9, FLASH_GLOW),
                 EffectKind::Death => flash(size * 1.6, FLASH_GLOW),
@@ -1255,6 +1356,11 @@ impl SnapshotMaker {
                     puff(place + spread(0) * 0.2, 0.22, 0.6, 0.4);
                 }
                 EffectKind::Ember => puff(place, size * 0.36, 0.55, 1.0),
+                EffectKind::Flame => {
+                    for k in 0..2 {
+                        puff(place + spread(k) * size * 0.4, size * 0.42, 0.5, 1.0);
+                    }
+                }
                 EffectKind::Explosion if size > 1.4 => {
                     for k in 0..(size * 1.6) as u32 {
                         let at = place + spread(k) * size * 0.5;
@@ -1318,10 +1424,17 @@ impl SnapshotMaker {
             push(out, flat(zone.radius), place, color, Vec3::ZERO, zone.age);
 
             let motion = match zone.kind {
-                ZoneKind::Warning | ZoneKind::Falling | ZoneKind::Mark => Motion::Fall,
+                ZoneKind::Warning | ZoneKind::Falling | ZoneKind::Mark | ZoneKind::Hammer => {
+                    Motion::Fall
+                }
                 ZoneKind::Storm => Motion::Storm,
                 // Each shell has its own zone.
-                ZoneKind::LastHour => continue,
+                ZoneKind::LastHour
+                | ZoneKind::LightWall
+                | ZoneKind::Trap
+                | ZoneKind::Chain
+                | ZoneKind::Mine
+                | ZoneKind::Web => continue,
                 _ => Motion::Hover,
             };
             let code = spell_code(zone.by, motion);

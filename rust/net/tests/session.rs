@@ -295,13 +295,13 @@ fn everybody_chooses_after_the_start_and_then_the_match_counts_down() {
     host.watch(|_, me| me.commander.is_some());
     let first = host.known.now.tick;
     let since = Instant::now();
-    // What a player learns in the meantime shows at once.
-    let learn = Command::Learn { slot: 1 };
-    host.sender.send(&ClientMessage::Command(learn));
+    // What a player chooses in the meantime shows at once.
+    let choice = Command::Specialize(1);
+    host.sender.send(&ClientMessage::Command(choice));
     let ServerMessage::Player(me) = host.receiver.receive().unwrap() else {
         panic!("no answer");
     };
-    assert_eq!((me.progress.ranks[1], host.known.now.tick), (1, first));
+    assert_eq!((me.specialization, host.known.now.tick), (2, first));
     host.watch(|known, _| known.now.tick > first);
     assert!(since.elapsed().as_secs_f32() > start.countdown - 1.0);
 }

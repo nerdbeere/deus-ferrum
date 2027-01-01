@@ -8,7 +8,6 @@ use crate::combat::{BELL_SHARE, BELL_SPLASH, EffectKind};
 use crate::hero::{Ability, Hero, Zone, ZoneKind};
 use crate::kinds::Kind;
 use crate::stats::Cause;
-use crate::status::{PLATED, SLOWED_SPEED, Status};
 use crate::world::{DT, Stance, World};
 use glam::Vec2;
 
@@ -21,11 +20,14 @@ const SIEGE_ARMOR: f32 = 0.2;
 pub(crate) const AGAINST_BUILDINGS: f32 = 2.5;
 
 pub(crate) const KNELL_DELAY: f32 = 1.0;
-pub(crate) const KNELL_DAMAGE: f32 = 740.0;
+pub(crate) const KNELL_DAMAGE: f32 = 620.0;
 const PEAL_DAMAGE: f32 = 280.0;
-const PEAL_THROW: f32 = 18.0;
-const PEAL_SECONDS: f32 = 2.0;
-const COURAGE_SECONDS: f32 = 5.0;
+/// How far the first ring throws, in meters, and the second ring.
+const PEAL_WAY: f32 = 5.0;
+const ECHO_DELAY: f32 = 0.9;
+const ECHO_STUN: f32 = 1.0;
+/// The second ring reaches further.
+const ECHO_RADIUS: f32 = 14.0;
 /// The spades throw back who is close when they hit the ground.
 const SPADE_DAMAGE: f32 = 250.0;
 const SPADE_THROW: f32 = 14.0;
@@ -51,11 +53,11 @@ pub(crate) const FACTS: Facts = [
         Fact::new("Lands after", KNELL_DELAY, "s"),
     ],
     &[
-        Fact::new("Damage", PEAL_DAMAGE, "").grows(),
-        Fact::share("Enemies move slower", 1.0 - SLOWED_SPEED),
-        Fact::new("For", PEAL_SECONDS, "s"),
-        Fact::share("Allies take less damage", 1.0 - PLATED),
-        Fact::new("For", COURAGE_SECONDS, "s").grows(),
+        Fact::new("Damage of each ring", PEAL_DAMAGE, "").grows(),
+        Fact::new("First ring: throws this far", PEAL_WAY, "m"),
+        Fact::new("Second ring after", ECHO_DELAY, "s"),
+        Fact::new("Second ring: stuns for", ECHO_STUN, "s"),
+        Fact::new("Second ring: within", ECHO_RADIUS, "m"),
     ],
     &[
         Fact::share("Siege mode: longer range", SIEGE_RANGE),
@@ -167,12 +169,21 @@ impl World {
         let radius = Ability::Peal.radius();
         let by = self.bodies[i].owner;
         let damage = PEAL_DAMAGE * self.ability_power(by as usize, 1);
-        self.blast(p, radius, damage, Cause::ability(by, 1), PEAL_THROW);
-        self.bless(p, radius, 1 - team, Status::Slowed, PEAL_SECONDS);
-        // Whoever stands with the bell stands firm.
-        let power = self.ability_power(by as usize, 1);
-        self.bless(p, radius, team, Status::Plated, COURAGE_SECONDS * power);
+        self.blast(p, radius, damage, Cause::ability(by, 1), 0.0);
+        self.push_out(p, radius, team, PEAL_WAY, 0.4);
         self.effect(EffectKind::Peal, p, 0.2, radius, team);
+        let by = (team, by);
+        let mut echo = Zone::new(ZoneKind::Echo, p, ECHO_RADIUS, by, ECHO_DELAY, damage);
+        echo.slot = 1;
+        self.zones.push(echo);
+    }
+
+    /// The second ring of the bell.
+    pub(crate) fn echo(&mut self, zone: &Zone) {
+        let (at, radius) = (zone.position, zone.radius);
+        self.blast(at, radius, zone.damage, zone.cause(), 0.0);
+        self.stun_all(at, radius, zone.team, ECHO_STUN);
+        self.effect(EffectKind::Peal, at, 0.2, radius, zone.team);
     }
 
     /// One shell after the other comes down somewhere in the zone.

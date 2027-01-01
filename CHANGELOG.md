@@ -4,6 +4,29 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Every saint fights in a new way:** all seven have new or changed abilities.
+  - Kiln breathes fire while he walks, and his hammer stuns.
+  - Barrow builds walls from scrap and throws enemies over his back.
+  - Shrike hides when she stays calm, and she sets traps.
+  - Paragon tells your waves whom to attack. His Wall of Light stops shots, and he can return to his banner.
+  - Tempest ties enemies down. If you use her Ball Lightning again, it bursts.
+  - Toll rings her bell twice: the first ring throws enemies back, and the second ring stuns them.
+  - Brood catches enemies in a web and puts drones into them.
+- **Choose a specialization:** each saint has three. Each one brings its own unit, and a free squad of this unit joins every wave. At levels 2, 4, 7 and 10, you choose one of two upgrades. Press U to see the whole tree. You can change your specialization during the match. Then you lose its upgrades, and your own units stay away for 60 seconds.
+- **Build your own army:** you order squads, and they come with every wave. You pay for them with your metal each time. A click adds a squad, and a right-click removes one. Breakers, Wardens and Colossi are also squads now, from levels 3, 5 and 8. A basic wave is always free.
+- **Enemies can stop you for a moment:** if you are stunned, you can do nothing. If you are rooted, you cannot walk, but you can shoot. Some abilities also throw you through the air. Giants recover in half the time.
+- **Every player has a color:** each player has a different shade of the team color. Their units have the same shade, so you see whose army fights.
+
+### Changed
+
+- **Bastions are deadly:** every shot at you is 40% stronger than the one before, up to three times as strong. Five or six shots in a row kill a saint on every level. Giants feel this too. Bastions also have half again as much health.
+- **A team has one level:** all players of a team share their experience. Abilities improve with the level, and you do not spend points any more. The ultimate ability comes at level 6.
+- **A team shares its metal:** each player gets an equal part of the metal from wrecks.
+- **The works are not for sale any more:** specializations and the army replace their upgrades. The works grow with your level. You do not have to walk back to your base to buy something.
+- **All matches are on Ironway:** you cannot choose another map for now. The campaign keeps its maps.
+
 ### Fixed
 
 - **A pause also stops the conversations of the campaign:** before, the next lines were spoken while the match stood still.

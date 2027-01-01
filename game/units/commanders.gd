@@ -16,8 +16,8 @@ const LIST := {
 		"strengths": { "Attack": 4, "Toughness": 4, "Against waves": 5, "For the team": 3, "Speed": 2 },
 		"difficulty": 1,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1],
-		"clears": [0],
+		"helps": [],
+		"clears": [0, 1],
 		"title": "Kiln, the Walking Foundry",
 		"summary": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
 		"charge_colors": [Color(0.75, 0.22, 0.06), Color(1.0, 0.72, 0.25)],
@@ -34,40 +34,39 @@ const LIST := {
 				"accent": Color(1.0, 0.52, 0.14),
 			},
 			{
-				"symbol": SkillButton.Symbol.STOKE,
-				"tip": "Stoke\nShields Kiln. Allies around it move and fire faster for 5 seconds.",
+				"symbol": SkillButton.Symbol.BREATH,
+				"tip": "Furnace Breath\nFor 3 seconds, Kiln breathes fire at everyone ahead of it while it\nwalks. The fire slows enemies and shields Kiln.",
 				"accent": Color(1.0, 0.52, 0.14),
-				## Heard by everyone nearby, so it comes from the server.
 			},
 			{
-				"symbol": SkillButton.Symbol.DASH,
-				"tip": "Piston Dash\nCharges forward and throws enemies out of the way.",
+				"symbol": SkillButton.Symbol.HAMMER,
+				"tip": "Hammer\nSlams the ground in front of Kiln and stuns everyone there.\nThe hotter Kiln is, the larger the slam and the longer the stun.",
 				"accent": Color(1.0, 0.52, 0.14),
 			},
 			{
 				"symbol": SkillButton.Symbol.ERUPTION,
-				"tip": "Eruption (ultimate)\nAfter a short warning the ground erupts and leaves a lake of lava.",
+				"tip": "Eruption (ultimate)\nAfter a short warning the ground erupts, throws everyone into the\nair and leaves a lake of lava.",
 				"accent": Color(1.0, 0.30, 0.16),
 			},
 		],
 	},
 	GameSim.BARROW: {
 		"name": "Barrow",
-		"role": "Brawler",
+		"role": "Catcher",
 		## From 1 to 5, for the selection.
 		"strengths": { "Attack": 3, "Toughness": 5, "Against waves": 3, "For the team": 3, "Speed": 4 },
 		"difficulty": 2,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1],
-		"clears": [2],
+		"helps": [],
+		"clears": [],
 		"title": "Barrow, the Wreck Eater",
-		"summary": "Lives off wrecks. Weak when empty, hard to stop when full.",
+		"summary": "Catches enemies and throws them around. Lives off wrecks.",
 		"charge_colors": [Color(0.42, 0.36, 0.30), BONE],
 		## Copy of `brand/crests/barrow.svg`.
 		"crest": preload("res://game/ui/crest_barrow.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.HOPPER,
-			"tip": "Hopper (passive)\nReclaimed wrecks fill Barrow's hopper. The fuller it is, the less\ndamage Barrow takes and the harder its attacks hit.",
+			"tip": "Hopper (passive)\nReclaimed wrecks fill Barrow's hopper. The fuller it is, the less\ndamage Barrow takes and the harder its attacks hit. Eating also repairs it.",
 		},
 		"abilities": [
 			{
@@ -76,18 +75,18 @@ const LIST := {
 				"accent": BONE,
 			},
 			{
-				"symbol": SkillButton.Symbol.DEVOUR,
-				"tip": "Devour\nSwallows up to 50 metal from the wrecks around Barrow at once and\nrepairs it. Allies nearby get plates from the scrap: a third less\ndamage for 5 seconds.",
+				"symbol": SkillButton.Symbol.SCRAP_WALL,
+				"tip": "Scrap Wall\nHeaps up a wall that nobody passes, and every shot hits it.\nIt costs eaten scrap: the more, the longer it stands.",
 				"accent": BONE,
 			},
 			{
-				"symbol": SkillButton.Symbol.STAMPEDE,
-				"tip": "Stampede\nRuns much faster for 3 seconds and tramples everyone in its way,\nright through a wave.",
+				"symbol": SkillButton.Symbol.MAW,
+				"tip": "Maw\nGrabs an enemy right next to Barrow and throws it far over its\nback, stunned. Not giants.",
 				"accent": BONE,
 			},
 			{
 				"symbol": SkillButton.Symbol.AVALANCHE,
-				"tip": "Avalanche (ultimate)\nHurls the whole load. An empty hopper does little damage,\na full one more than four times as much.",
+				"tip": "Avalanche (ultimate)\nHurls the whole load and throws everyone out of the circle.\nA full hopper does more than three times the damage.",
 				"accent": Color(1.0, 0.30, 0.16),
 			},
 		],
@@ -99,16 +98,16 @@ const LIST := {
 		"strengths": { "Attack": 5, "Toughness": 2, "Against waves": 3, "For the team": 3, "Speed": 5 },
 		"difficulty": 3,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1],
+		"helps": [],
 		"clears": [0, 2],
 		"title": "Shrike, the Impaler",
-		"summary": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
+		"summary": "Hides, sets traps and strikes once. Deadly to commanders, but fragile.",
 		"charge_colors": [Color(0.35, 0.12, 0.15), BLOOD],
 		## Copy of `brand/crests/shrike.svg`.
 		"crest": preload("res://game/ui/crest_shrike.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.PATIENCE,
-			"tip": "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nGrows faster while cloaked.",
+			"tip": "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nAfter 4 calm seconds nobody sees it until it strikes.",
 		},
 		"abilities": [
 			{
@@ -117,13 +116,13 @@ const LIST := {
 				"accent": BLOOD,
 			},
 			{
-				"symbol": SkillButton.Symbol.CLOAK,
-				"tip": "Call of the Hunt\nAllies nearby charge: faster, and quicker with their weapons.\nShrike itself vanishes for 6 seconds, until it attacks, uses an\nability or gets hurt. Enemies very close see it anyway.",
+				"symbol": SkillButton.Symbol.TRAP,
+				"tip": "Thorn Trap\nA hidden trap. The first commander or giant who steps on it is\nrooted. Up to three of them wait at the same time.",
 				"accent": BLOOD,
 			},
 			{
 				"symbol": SkillButton.Symbol.POUNCE,
-				"tip": "Pounce\nLeaps to a place, also over cliffs, and crushes a group of units\nwhere it lands. Half of its patience comes back.",
+				"tip": "Pounce\nLeaps to a place, also over cliffs, and hurts everyone where it\nlands. Ready again at once after it kills a commander or a giant.",
 				"accent": BLOOD,
 			},
 			{
@@ -140,10 +139,10 @@ const LIST := {
 		"strengths": { "Attack": 3, "Toughness": 3, "Against waves": 3, "For the team": 5, "Speed": 3 },
 		"difficulty": 1,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1, 2],
-		"clears": [0],
+		"helps": [0, 1, 2],
+		"clears": [],
 		"title": "Paragon, the Standard Bearer",
-		"summary": "As strong as the army around it. Protects it, and brings back the fallen.",
+		"summary": "Commands the wave: whom it attacks, what it survives, and who comes back.",
 		"charge_colors": [Color(0.40, 0.34, 0.22), GOLD],
 		## Copy of `brand/crests/paragon.svg`.
 		"crest": preload("res://game/ui/crest_paragon.svg"),
@@ -154,17 +153,17 @@ const LIST := {
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.DECREE,
-				"tip": "Decree\nGoes through everyone in a line. Enemies it hits take a third\nmore damage from everything for 5 seconds.",
+				"tip": "Decree\nNames one enemy, or a bastion. All units of your waves near it\nattack it, and it takes a third more damage for 5 seconds.",
 				"accent": GOLD,
 			},
 			{
-				"symbol": SkillButton.Symbol.SHIELD_WALL,
-				"tip": "Shield Wall\nAllies around Paragon take less than half the damage\nfor 4 seconds.",
+				"symbol": SkillButton.Symbol.LIGHT_WALL,
+				"tip": "Wall of Light\nRaises a wall that stops every enemy shot, also those of\ncommanders and bastions. Everybody can walk through it.",
 				"accent": GOLD,
 			},
 			{
-				"symbol": SkillButton.Symbol.ADVANCE,
-				"tip": "Advance\nCharges ahead. Allies around it run much faster for a moment.",
+				"symbol": SkillButton.Symbol.BANNER,
+				"tip": "Banner\nPlants a banner for 10 seconds: allies around it fight and move\nfaster. Use it again, and Paragon is back at the banner at once\nand stuns everyone there.",
 				"accent": GOLD,
 			},
 			{
@@ -181,10 +180,10 @@ const LIST := {
 		"strengths": { "Attack": 4, "Toughness": 3, "Against waves": 4, "For the team": 3, "Speed": 5 },
 		"difficulty": 3,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1],
-		"clears": [0, 1],
+		"helps": [],
+		"clears": [0],
 		"title": "Tempest, the Caged Storm",
-		"summary": "Throws lightning into crowds. Has to keep moving to stay charged.",
+		"summary": "Ties enemies down and bursts lightning among them. Never stands still.",
 		"charge_colors": [Color(0.16, 0.22, 0.42), STORM],
 		## Copy of `brand/crests/tempest.svg`.
 		"crest": preload("res://game/ui/crest_tempest.svg"),
@@ -195,12 +194,12 @@ const LIST := {
 		"abilities": [
 			{
 				"symbol": SkillButton.Symbol.BALL_LIGHTNING,
-				"tip": "Ball Lightning\nThrows a ball of lightning. It stays where it lands for 3 seconds\nand shocks all enemies around it.",
+				"tip": "Ball Lightning\nThrows a ball that stays for 3 seconds and shocks everyone\naround it. Use it again, and it bursts and stuns them.",
 				"accent": STORM,
 			},
 			{
-				"symbol": SkillButton.Symbol.STATIC_FIELD,
-				"tip": "Static Field\nCharges allies nearby: they move and fire faster for 4 seconds.\nShields Tempest, hurts enemies around it and slows them.",
+				"symbol": SkillButton.Symbol.CHAIN,
+				"tip": "Chain\nTies lightning to an enemy. It hurts and slows. If the enemy does\nnot get away in time, it is rooted.",
 				"accent": STORM,
 			},
 			{
@@ -222,7 +221,7 @@ const LIST := {
 		"strengths": { "Attack": 4, "Toughness": 2, "Against waves": 5, "For the team": 3, "Speed": 1 },
 		"difficulty": 2,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1],
+		"helps": [],
 		"clears": [0],
 		"title": "Toll, the Siege Bell",
 		## What its bar shows, if not the passive ability.
@@ -243,7 +242,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.PEAL,
-				"tip": "Peal\nRings its bell: throws enemies back and slows them. Allies who\nhear it stand firm: a third less damage for 5 seconds.",
+				"tip": "Peal\nRings its bell twice. The first ring throws everyone back. The\nsecond one reaches further and stuns.",
 				"accent": STEEL,
 			},
 			{
@@ -265,8 +264,8 @@ const LIST := {
 		"strengths": { "Attack": 3, "Toughness": 3, "Against waves": 3, "For the team": 4, "Speed": 3 },
 		"difficulty": 2,
 		## Abilities that strengthen allies, and that clear waves.
-		"helps": [1],
-		"clears": [0],
+		"helps": [],
+		"clears": [0, 2],
 		"title": "Brood, the Machine Mother",
 		"summary": "Never fights alone. Builds drones and sends them ahead.",
 		"charge_colors": [Color(0.36, 0.27, 0.10), AMBER],
@@ -283,13 +282,13 @@ const LIST := {
 				"accent": AMBER,
 			},
 			{
-				"symbol": SkillButton.Symbol.CLUTCH,
-				"tip": "Clutch\nFive more drones at once, up to fourteen in all.\nAllies nearby are repaired for 5 seconds.",
+				"symbol": SkillButton.Symbol.WEB,
+				"tip": "Web\nSpins a web that slows enemies. After a moment it closes and roots\neveryone who is still in it.",
 				"accent": AMBER,
 			},
 			{
-				"symbol": SkillButton.Symbol.SKITTER,
-				"tip": "Skitter\nJumps to a place, also over cliffs, and calls its drones along.",
+				"symbol": SkillButton.Symbol.INFEST,
+				"tip": "Infest\nPuts drones into up to six enemies. They eat them from inside.\nWhoever falls meanwhile bursts, and a drone comes out.",
 				"accent": AMBER,
 			},
 			{

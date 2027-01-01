@@ -457,23 +457,6 @@ fn the_guards_of_the_core_return_while_the_lanes_hold() {
     assert!(back.iter().any(near));
 }
 
-#[test]
-fn reclaimed_metal_makes_the_next_wave_bigger() {
-    let wave = |metal: f32| {
-        let mut game = Match::new(setup(Mode::Lanes, MapId::OneLane, 1, false));
-        let me = game.world.commander(0).unwrap();
-        let at = game.world.position(me);
-        for i in 0..4 {
-            game.world
-                .add_wreck(at + vec2(3.0, i as f32), metal, f32::INFINITY);
-        }
-        run(&mut game, 10.5);
-        // The extra players after the two real ones own the waves.
-        units(&game, 2, Kind::Bot).len()
-    };
-    assert!(wave(110.0) > wave(1.0));
-}
-
 // ---------------------------------------------------------------------- view
 
 #[test]

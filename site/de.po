@@ -82,9 +82,6 @@ msgstr "Leben, Schaden, Reichweite und Preis von allem, was läuft, rollt, flieg
 msgid "How a lane is won"
 msgstr "So gewinnst du eine Lane"
 
-msgid "Every enemy that dies near your commander gives experience. Each of its 12 levels makes it stronger, and lets you improve one ability. From minute 20 on the Cores burn out: whoever got further wins."
-msgstr "Jeder Feind, der nahe bei deinem Kommandanten stirbt, gibt Erfahrung. Jede der 12 Stufen macht den Kommandanten stärker und verbessert eine Fähigkeit. Ab Minute 20 brennen die Kerne aus. Dann gewinnt, wer weiter gekommen ist."
-
 msgid "A horned tower shoots at a commander inside its red border"
 msgstr "Ein gehörnter Turm schießt auf einen Kommandanten innerhalb seiner roten Grenze"
 
@@ -99,9 +96,6 @@ msgstr "Eine Basis mit Kern und Werken, aus der eine Welle aufbricht"
 
 msgid "Feed the wave"
 msgstr "Nähre die Welle"
-
-msgid "Your works send bots, tanks and aircraft with every wave. In your base, you choose what your saint makes of them. Or you send a giant."
-msgstr "Deine Werke schicken mit jeder Welle Bots, Panzer und Flugzeuge. In deiner Basis wählst du, was dein Heiliger aus ihnen macht. Oder du schickst einen Giganten."
 
 msgid "Wake the Sleeper"
 msgstr "Wecke den Schläfer"
@@ -257,9 +251,6 @@ msgstr "Auf Stufe"
 msgid "Abilities"
 msgstr "Fähigkeiten"
 
-msgid "Every level gives one point to learn or improve an ability. Numbers with several values are for rank 1, 2 and so on. In Lanes, abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores."
-msgstr "Jede Stufe gibt einen Punkt, mit dem du eine Fähigkeit lernst oder verbesserst. Mehrere Werte gelten für Rang 1, 2 und so weiter. In Lanes machen Fähigkeiten nur gegen Kommandanten den vollen Schaden. Alle anderen erleiden {percent}%, Bastionen und Kerne nichts."
-
 msgid "How to play {name}"
 msgstr "So spielst du {name}"
 
@@ -283,9 +274,6 @@ msgstr "Ultimativ"
 
 msgid "Aimed: a line"
 msgstr "Gezielt: eine Linie"
-
-msgid "Aimed: a direction"
-msgstr "Gezielt: eine Richtung"
 
 msgid "Around the commander"
 msgstr "Um den Kommandanten"
@@ -398,9 +386,6 @@ msgstr "Alle Einheiten und ihre Zahlen | Deus Ferrum"
 msgid "Health, damage, range, speed and price of every unit, commander and building in Deus Ferrum."
 msgstr "Leben, Schaden, Reichweite, Tempo und Preis aller Einheiten, Kommandanten und Gebäude in Deus Ferrum."
 
-msgid "Cannot be hurt"
-msgstr "Unverwundbar"
-
 msgid "Time between shots"
 msgstr "Zeit zwischen Schüssen"
 
@@ -449,18 +434,6 @@ msgstr "Leichte Einheit"
 msgid "Worth in metal"
 msgstr "Wert in Metall"
 
-msgid "Every level adds to each wave"
-msgstr "Jede Stufe bringt in jede Welle"
-
-msgid "To every third wave"
-msgstr "In jede dritte Welle"
-
-msgid "Metal for level 1 to {last}, if you upgrade nothing else"
-msgstr "Metall für Stufe 1 bis {last}, wenn du sonst nichts ausbaust"
-
-msgid "Time for each level"
-msgstr "Zeit für jede Stufe"
-
 msgid "never"
 msgstr "nie"
 
@@ -477,9 +450,6 @@ msgstr "Man kann den Gott neu gießen, wenn genug eingeschmolzen wird. So sagt e
 
 msgid "Keep attacking. Heat fades soon after you stop, and with it the meltdown."
 msgstr "Greife weiter an. Wenn du aufhörst, schwindet die Hitze bald und mit ihr die Kernschmelze."
-
-msgid "Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you."
-msgstr "Spare {W} auf, bis deine Welle da ist. Es beschleunigt alle in deiner Nähe."
 
 msgid "{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
 msgstr "{Q} geht durch Bots und zerplatzt am ersten schweren Ziel. Ziele auf den Panzer hinter ihnen."
@@ -502,9 +472,6 @@ msgstr "Der Gott wurde ermordet, und der Mörder läuft noch frei herum."
 msgid "Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile."
 msgstr "Warte zwischen deinen Angriffen. Geduld macht den nächsten Treffer viel stärker und heilt dich."
 
-msgid "Patience grows faster while {W} hides you. {Q} right after it hits hardest."
-msgstr "Die Geduld wächst schneller, solange {W} dich versteckt. {Q} direkt danach trifft am härtesten."
-
 msgid "{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
 msgstr "{R} macht mehr Schaden, je mehr Leben das Opfer verloren hat. Klippen retten das Opfer. Schlage darum im offenen Gelände zu."
 
@@ -513,9 +480,6 @@ msgstr "Der Gott schläft nur, und man kann ihn wieder entzünden."
 
 msgid "Walk with your wave. Alone you are weak, among many allies you hit much harder."
 msgstr "Gehe mit deiner Welle. Allein bist du schwach. Unter vielen Verbündeten triffst du viel härter."
-
-msgid "{Q} first, then attack: everything your army does hurts the branded more."
-msgstr "Zuerst {Q}, dann der Angriff: Getroffene Feinde erleiden mehr Schaden von deiner ganzen Armee."
 
 msgid "{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
 msgstr "{R} holt die wertvollsten Einheiten zuerst zurück. Es lohnt sich, auf gefallene Panzer zu warten."
@@ -526,9 +490,6 @@ msgstr "Da war kein Gott, nur eine Maschine, die alle in Ketten hielt."
 msgid "Step between attacks. Every meter charges the next one."
 msgstr "Bewege dich zwischen den Angriffen. Jeder Meter lädt den nächsten auf."
 
-msgid "{Q} stays where it lands. Throw it where the enemy has to stand."
-msgstr "{Q} bleibt dort, wo er landet. Wirf ihn dorthin, wo der Feind stehen muss."
-
 msgid "{E} leaves a discharge where you were. Let them come close first."
 msgstr "{E} hinterlässt eine Entladung an deinem alten Ort. Lass die Feinde zuerst nahe kommen."
 
@@ -537,12 +498,6 @@ msgstr "Der Gott schläft unter der Kruste und muss geweckt werden, was auch imm
 
 msgid "Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move."
 msgstr "Wähle deinen Ort vor dem Kampf. Im Belagerungsmodus schießt du weiter als Bastionen, aber du kannst nicht gehen."
-
-msgid "{E} digs you in at once. It is a way in as much as a way out."
-msgstr "{E} gräbt dich sofort ein. Nutze ihn zum Angriff und zur Flucht."
-
-msgid "{W} throws back whoever got too close. Keep it for that."
-msgstr "{W} wirft alle zurück, die zu nahe kommen. Spare es dafür auf."
 
 msgid "The god took her children, and somebody shoveled them in."
 msgstr "Der Gott nahm ihre Kinder, und jemand hat sie hineingeschaufelt."
@@ -558,20 +513,11 @@ msgstr "{R} baut mehr Drohnen, als du behalten kannst. Schicke sie mit {Q} los, 
 
 # -------------------------------------------------------------------- units: texts.json
 
-msgid "In every wave, and more from the Bot works"
-msgstr "In jeder Welle, mehr davon aus dem Bot-Werk"
-
-msgid "From the Tank works"
-msgstr "Aus dem Panzerwerk"
-
 msgid "Wasp"
 msgstr "Wespe"
 
 msgid "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it."
 msgstr "Fliegt über Klippen und alle anderen. Panzer, Artillerie und Giganten können sie nicht treffen."
-
-msgid "From the Air works"
-msgstr "Aus dem Flugwerk"
 
 msgid "Drone"
 msgstr "Drohne"
@@ -606,9 +552,6 @@ msgstr "Wenn du ihn verlierst, verlierst du das Match. In Lanes ist er unverwund
 msgid "One for each team"
 msgstr "Einer für jedes Team"
 
-msgid "In your base from the start"
-msgstr "Von Anfang an in deiner Basis"
-
 msgid "Factories mode"
 msgstr "Modus „Fabriken“"
 
@@ -619,9 +562,6 @@ msgstr "Eine Drohne alle"
 
 msgid "A shell every"
 msgstr "Eine Granate alle"
-
-msgid "Allies charge: faster"
-msgstr "Verbündete laufen schneller"
 
 msgid "Allies fire faster"
 msgstr "Verbündete schießen schneller"
@@ -638,14 +578,8 @@ msgstr "Verbündete erleiden weniger Schaden"
 msgid "Allies within"
 msgstr "Verbündete im Umkreis"
 
-msgid "Allies: health repaired per second"
-msgstr "Verbündete: Reparatur pro Sekunde"
-
 msgid "At most"
 msgstr "Höchstens"
-
-msgid "At most in all"
-msgstr "Höchstens insgesamt"
 
 msgid "Back after"
 msgstr "Zurück nach"
@@ -664,12 +598,6 @@ msgstr "Explosionsradius"
 
 msgid "Charge gained"
 msgstr "Gewonnene Ladung"
-
-msgid "Charge lasts"
-msgstr "Die Ladung hält"
-
-msgid "Commanders: health repaired per second"
-msgstr "Kommandanten: Reparatur pro Sekunde"
 
 msgid "Cools down after"
 msgstr "Kühlt ab nach"
@@ -737,9 +665,6 @@ msgstr "Mehr Schaden erlitten, wenn die Linie gebrochen ist"
 msgid "Extra damage to commanders"
 msgstr "Mehr Schaden gegen Kommandanten"
 
-msgid "Faster"
-msgstr "Schneller"
-
 msgid "Fell within the last"
 msgstr "Gefallen in den letzten"
 
@@ -794,12 +719,6 @@ msgstr "Leben pro Sekunde für jeden Verbündeten"
 msgid "Heat from every attack"
 msgstr "Hitze pro Angriff"
 
-msgid "Hidden for"
-msgstr "Versteckt für"
-
-msgid "Hidden: faster"
-msgstr "Versteckt: schneller"
-
 msgid "Landing damage"
 msgstr "Schaden bei der Landung"
 
@@ -830,9 +749,6 @@ msgstr "Kernschmelze: Explosionsradius"
 msgid "Meltdown: faster attacks"
 msgstr "Kernschmelze: schnellere Angriffe"
 
-msgid "Metal at most"
-msgstr "Metall höchstens"
-
 msgid "Metal for a full hopper"
 msgstr "Metall für eine volle Mulde"
 
@@ -842,17 +758,11 @@ msgstr "Mehr gegen Gebäude"
 msgid "More at most"
 msgstr "Höchstens mehr"
 
-msgid "More repair for each metal"
-msgstr "Mehr Reparatur pro Metall"
-
 msgid "More to giants and commanders"
 msgstr "Mehr gegen Giganten und Kommandanten"
 
-msgid "More with every further shot at a commander"
-msgstr "Mehr mit jedem weiteren Schuss auf einen Kommandanten"
-
-msgid "New drones"
-msgstr "Neue Drohnen"
+msgid "More with every further shot at a commander or giant"
+msgstr "Mehr mit jedem weiteren Schuss auf einen Kommandanten oder Giganten"
 
 msgid "On its own up to"
 msgstr "Von selbst bis zu"
@@ -872,14 +782,8 @@ msgstr "Schaden in Team-Matches"
 msgid "Damage taken in team matches"
 msgstr "Erlittener Schaden in Team-Matches"
 
-msgid "Repair"
-msgstr "Reparatur"
-
 msgid "Repair radius"
 msgstr "Reparaturradius"
-
-msgid "Repairs for"
-msgstr "Repariert für"
 
 msgid "Rise after"
 msgstr "Rückkehr nach"
@@ -887,17 +791,11 @@ msgstr "Rückkehr nach"
 msgid "Same enemy at most every"
 msgstr "Derselbe Feind höchstens alle"
 
-msgid "Seen by enemies within"
-msgstr "Feinde sehen sie im Umkreis"
-
 msgid "Shell radius"
 msgstr "Radius der Granate"
 
 msgid "Shield"
 msgstr "Schild"
-
-msgid "Shield lasts"
-msgstr "Der Schild hält"
 
 msgid "Strikes after"
 msgstr "Schlägt zu nach"
@@ -907,15 +805,6 @@ msgstr "Trifft alle"
 
 msgid "Strikes per second"
 msgstr "Blitze pro Sekunde"
-
-msgid "Trample damage"
-msgstr "Schaden beim Zertrampeln"
-
-msgid "Tramples every"
-msgstr "Zertrampelt alle"
-
-msgid "Victims take more damage"
-msgstr "Opfer erleiden mehr Schaden"
 
 msgid "Within"
 msgstr "Im Umkreis"
@@ -1326,9 +1215,6 @@ msgstr "{name}: alle Zahlen | Deus Ferrum"
 msgid "{text} Health, damage, range and speed of this unit in Deus Ferrum: {name}."
 msgstr "{text} Leben, Schaden, Reichweite und Tempo dieser Einheit in Deus Ferrum: {name}."
 
-msgid "Sends into battle"
-msgstr "Schickt in die Schlacht"
-
 msgid "Comes from"
 msgstr "Kommt aus"
 
@@ -1397,9 +1283,6 @@ msgstr "Ein Rammbock auf Rädern für den Anfang des Matches. Er zerbricht Gebä
 msgid "A shrine that walks, for the middle of the game. It protects and repairs the wave around it."
 msgstr "Ein Schrein auf Beinen für die Mitte des Matches. Er schützt und repariert die Welle um sich herum."
 
-msgid "For metal, with the next wave"
-msgstr "Für Metall, mit der nächsten Welle"
-
 msgid "Flies after"
 msgstr "Fliegt nach"
 
@@ -1411,3 +1294,230 @@ msgstr "Weniger Schaden durch Bastionen"
 
 msgid "Units: health per second"
 msgstr "Einheiten: Leben pro Sekunde"
+
+# ------------------------------------------------- kits, specializations and the army
+
+msgid "Heat makes {E} larger, and it stuns longer. Attack for a while before you use it."
+msgstr "Mit viel Hitze trifft {E} mehr Feinde und betäubt sie länger. Greife davor eine Weile an."
+
+msgid "{E} throws an enemy over your back. Turn your back to your own army first."
+msgstr "{E} wirft einen Feind über deinen Rücken. Stelle dich davor mit dem Rücken zu deiner Armee."
+
+msgid "Stay calm for a moment, and nobody sees you. Patience then grows faster, and {Q} hits hardest."
+msgstr "Bleib einen Moment ruhig, dann sieht dich niemand. Die Geduld wächst dabei schneller, und {Q} trifft am härtesten."
+
+msgid "{W} only catches commanders and giants. Put it where they retreat."
+msgstr "{W} fängt nur Kommandanten und Giganten. Lege sie dorthin, wo sie sich zurückziehen."
+
+msgid "{Q} sends your wave against one enemy. Name a commander who came too close."
+msgstr "{Q} schickt deine Welle gegen einen Feind. Nenne einen Kommandanten, der zu nahe gekommen ist."
+
+msgid "Use {E} before you attack. If the fight goes badly, use it again, and you are back at once."
+msgstr "Nutze {E} vor dem Angriff. Wenn der Kampf schlecht läuft, nutze es noch einmal. Dann bist du sofort zurück."
+
+msgid "{Q} stays where it lands. Use it again when many enemies are close to it: the burst stuns them."
+msgstr "{Q} bleibt, wo er landet. Nutze ihn noch einmal, wenn viele Feinde nahe sind. Dann platzt er und betäubt sie."
+
+msgid "Stay close to the enemy that you tied with {W}. If it does not get away, it cannot move."
+msgstr "Bleib nahe an dem Feind, den du mit {W} gebunden hast. Wenn er nicht entkommt, kann er nicht mehr gehen."
+
+msgid "End {E} in time. You need a moment until you can walk again."
+msgstr "Beende {E} rechtzeitig. Es dauert einen Moment, bis du wieder gehen kannst."
+
+msgid "{W} rings twice: first it throws everyone back, then it stuns them. Keep it for whoever gets too close."
+msgstr "{W} läutet zweimal: Zuerst wirft es alle zurück, dann betäubt es sie. Spare es für Feinde auf, die zu nahe kommen."
+
+msgid "Use {E} on units that will fall soon. A drone comes out of each of them."
+msgstr "Nutze {E} gegen Einheiten, die bald fallen. Aus jeder kommt eine Drohne."
+
+msgid "In every wave, and more for metal"
+msgstr "In jeder Welle, mehr davon für Metall"
+
+msgid "For metal, and later in every wave"
+msgstr "Für Metall, später in jeder Welle"
+
+msgid "For metal, with every wave"
+msgstr "Für Metall, mit jeder Welle"
+
+msgid "Every enemy that dies near a commander gives experience to the whole team. Each of the 12 levels makes you and your wave stronger. From minute 20 on the Cores burn out: whoever got further wins."
+msgstr "Jeder Feind, der nahe bei einem Kommandanten stirbt, gibt dem ganzen Team Erfahrung. Jede der 12 Stufen macht dich und deine Welle stärker. Ab Minute 20 brennen die Kerne aus. Dann gewinnt, wer weiter gekommen ist."
+
+msgid "Wrecks give metal to your whole team. Order squads for it: bots, tanks, aircraft or giants. They come with every wave, and so do the units that only your saint has."
+msgstr "Wracks geben deinem ganzen Team Metall. Bestelle dafür Trupps: Bots, Panzer, Flugzeuge oder Giganten. Sie kommen mit jeder Welle, ebenso die Einheiten, die nur dein Heiliger hat."
+
+msgid "Q, W and E are there from the start, and get better at levels {levels}. Numbers with several values are for rank 1, 2 and so on. Abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores."
+msgstr "Q, W und E hast du von Anfang an. Auf den Stufen {levels} werden sie besser. Mehrere Werte gelten für Rang 1, 2 und so weiter. Nur Kommandanten erleiden den vollen Schaden von Fähigkeiten. Alle anderen erleiden {percent}%, Bastionen und Kerne nichts."
+
+msgid "{most} and {last}"
+msgstr "{most} und {last}"
+
+msgid "Specializations"
+msgstr "Spezialisierungen"
+
+msgid "In a match, you pick one of three. It brings a unit that no other saint has: one squad comes with every wave for nothing. At levels {levels}, you take one of two choices. If you change the specialization, you lose all choices, and no units of it come for {seconds} seconds."
+msgstr "Im Match wählst du eine von dreien. Sie bringt eine Einheit, die kein anderer Heiliger hat. Ein Trupp davon kommt kostenlos mit jeder Welle. Auf den Stufen {levels} wählst du einen von zwei Ausbauten. Wenn du die Spezialisierung wechselst, verlierst du alle Ausbauten. Dann kommen {seconds} Sekunden lang keine eigenen Einheiten."
+
+msgid "Only for this unit"
+msgstr "Nur für diese Einheit"
+
+msgid "For all waves of the team"
+msgstr "Für alle Wellen des Teams"
+
+msgid "Level {level}"
+msgstr "Stufe {level}"
+
+msgid "Units of the saints"
+msgstr "Einheiten der Heiligen"
+
+msgid "Aimed: an enemy"
+msgstr "Gezielt: ein Feind"
+
+msgid "Ahead of the commander"
+msgstr "Vor dem Kommandanten"
+
+msgid "Units in a squad"
+msgstr "Einheiten in einem Trupp"
+
+msgid "Metal for a squad, with each wave"
+msgstr "Metall für einen Trupp, mit jeder Welle"
+
+msgid "Squads for nothing, with each wave"
+msgstr "Kostenlose Trupps, mit jeder Welle"
+
+msgid "You can order it from level"
+msgstr "Bestellbar ab Stufe"
+
+msgid "Stuns for"
+msgstr "Betäubt für"
+
+msgid "Full heat: stuns longer by"
+msgstr "Volle Hitze: betäubt länger um"
+
+msgid "Full heat: larger by"
+msgstr "Volle Hitze: größer um"
+
+msgid "In the air for"
+msgstr "In der Luft für"
+
+msgid "Repair for each metal it eats"
+msgstr "Reparatur für jedes gefressene Metall"
+
+msgid "Longer with enough scrap"
+msgstr "Länger mit genug Schrott"
+
+msgid "Scrap that it costs at most"
+msgstr "Kosten in Schrott höchstens"
+
+msgid "Throws this far"
+msgstr "Wirft so weit"
+
+msgid "Hidden after"
+msgstr "Versteckt nach"
+
+msgid "Hidden: seen by enemies within"
+msgstr "Versteckt: sichtbar für Feinde im Umkreis"
+
+msgid "Roots for"
+msgstr "Hält fest für"
+
+msgid "Waits for"
+msgstr "Wartet"
+
+msgid "The named one takes more damage"
+msgstr "Das Ziel erleidet mehr Schaden"
+
+msgid "Units that obey, within"
+msgstr "Einheiten gehorchen im Umkreis"
+
+msgid "The banner stands for"
+msgstr "Das Banner steht"
+
+msgid "Return: damage"
+msgstr "Rückkehr: Schaden"
+
+msgid "Return: stuns for"
+msgstr "Rückkehr: betäubt für"
+
+msgid "Return: within"
+msgstr "Rückkehr: im Umkreis"
+
+msgid "Used again: stuns for"
+msgstr "Zweiter Einsatz: betäubt für"
+
+msgid "Has to hold for"
+msgstr "Muss halten für"
+
+msgid "Breaks beyond"
+msgstr "Reißt ab"
+
+msgid "Then roots for"
+msgstr "Hält dann fest für"
+
+msgid "Meanwhile, the victim is slower"
+msgstr "Das Opfer ist solange langsamer"
+
+msgid "Damage of each ring"
+msgstr "Schaden jedes Rings"
+
+msgid "First ring: throws this far"
+msgstr "Erster Ring: wirft so weit"
+
+msgid "Second ring after"
+msgstr "Zweiter Ring nach"
+
+msgid "Second ring: stuns for"
+msgstr "Zweiter Ring: betäubt für"
+
+msgid "Second ring: within"
+msgstr "Zweiter Ring: im Umkreis"
+
+msgid "Closes after"
+msgstr "Zieht sich zu nach"
+
+msgid "Damage when it closes"
+msgstr "Schaden beim Zuziehen"
+
+msgid "Units at most"
+msgstr "Einheiten höchstens"
+
+msgid "Units: health lost per second"
+msgstr "Einheiten: Verlust von Leben pro Sekunde"
+
+msgid "Commanders: health lost per second"
+msgstr "Kommandanten: Verlust von Leben pro Sekunde"
+
+msgid "Burst damage when one falls"
+msgstr "Explosionsschaden, wenn einer fällt"
+
+msgid "Raises a fallen unit every"
+msgstr "Erweckt einen Gefallenen alle"
+
+msgid "First hit: more damage"
+msgstr "Erster Treffer: mehr Schaden"
+
+msgid "Repair per second"
+msgstr "Reparatur pro Sekunde"
+
+msgid "A new bot every"
+msgstr "Ein neuer Bot alle"
+
+msgid "Stuns units for"
+msgstr "Betäubt Einheiten für"
+
+msgid "Pulls an enemy every"
+msgstr "Zieht einen Feind alle"
+
+msgid "From as far as"
+msgstr "Aus bis zu"
+
+msgid "A mine every"
+msgstr "Eine Mine alle"
+
+msgid "Damage of a mine"
+msgstr "Schaden einer Mine"
+
+msgid "Radius of the dome"
+msgstr "Radius der Kuppel"
+
+msgid "Health per second from a victim"
+msgstr "Leben pro Sekunde von einem Opfer"

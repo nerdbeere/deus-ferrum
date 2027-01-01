@@ -59,11 +59,8 @@ fn main() {
         // Each match has its own dice, so more matches do not change the first ones.
         let mut dice = Dice::new(seed << 32 | k as u64);
         let players = players(name, k, &mut dice);
-        let map = if name.starts_with("team") || name == "rules" {
-            MapId::TwoLanes
-        } else {
-            MapId::ALL[k / 2 % 3]
-        };
+        // The only map that can be chosen for now.
+        let map = MapId::OneLane;
         let seed = (dice.roll() * u32::MAX as f64) as u32;
         Job { map, seed, players }
     });
@@ -152,24 +149,8 @@ fn some_strength(dice: &mut Dice) -> Strength {
     }
 }
 
-/// Orders of works that bots try.
-const WORKS: [[Kind; 4]; 4] = [
-    [
-        Kind::BotWorks,
-        Kind::TankWorks,
-        Kind::AirWorks,
-        Kind::TankWorks,
-    ],
-    [Kind::BotWorks; 4],
-    [Kind::TankWorks; 4],
-    [Kind::AirWorks; 4],
-];
-
 fn some_plan(dice: &mut Dice) -> Plan {
     Plan {
-        first: dice.below(3),
-        is_focused: dice.roll() < 0.5,
-        works: dice.pick(&WORKS),
         distance: dice.pick(&[0.6, 1.0, 1.6]),
         nerve: dice.pick(&[0.7, 1.0, 1.4]),
         caution: dice.pick(&[0.6, 1.0, 1.5]),

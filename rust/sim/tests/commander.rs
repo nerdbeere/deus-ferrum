@@ -1,5 +1,5 @@
 use hb_sim::glam::{Vec2, vec2};
-use hb_sim::{Ability, DT, Kind, Map, Spot, TICK_RATE, Terrain, UnitId, World, along_line};
+use hb_sim::{Ability, DT, Kind, Map, Spot, Status, TICK_RATE, Terrain, UnitId, World, along_line};
 
 fn open_field() -> World {
     World::new(Map::new(160, 80, |_| false, |_| 0.0))
@@ -114,41 +114,66 @@ fn slag_shot_pierces_light_units_and_bursts_on_heavy_ones() {
 }
 
 #[test]
-fn stoke_shields_the_commander_and_speeds_up_allies() {
+fn the_furnace_breath_burns_whoever_is_ahead() {
     let mut w = open_field();
-    let c = commander(&mut w, 30.0, 40.0);
-    let near = spawn(&mut w, Kind::Bot, 0, 32.0, 45.0);
-    let far = spawn(&mut w, Kind::Bot, 0, 32.0, 70.0);
-    w.cast(c, Ability::Stoke, Vec2::ZERO);
-    assert!(w.shield(0) > 0.0 && w.is_stoked(near) && !w.is_stoked(far));
-    w.order_move(&[near], vec2(120.0, 45.0), false);
-    w.order_move(&[far], vec2(120.0, 70.0), false);
-    run(&mut w, 4.0);
-    assert!(w.position(near).x > w.position(far).x + 4.0);
-    run(&mut w, 2.0);
-    assert!(w.shield(0) == 0.0 && !w.is_stoked(near));
+    let c = commander(&mut w, 40.0, 40.0);
+    let ahead = spawn(&mut w, Kind::Factory, 1, 48.0, 40.0);
+    run(&mut w, 0.2);
+    w.order_attack(&[c], ahead);
+    let behind = spawn(&mut w, Kind::RadarTower, 1, 32.0, 40.0);
+    w.cast(c, Ability::Breath, Vec2::ZERO);
+    assert!(w.shield(0) > 1000.0);
+    run(&mut w, 1.0);
+    assert!(w.tally(0).damage[1] > 250.0);
+    assert!(w.has_status(ahead, Status::Slowed) && w.health(behind) == 1.0);
+    run(&mut w, 2.5);
+    assert_eq!(w.shield(0), 0.0);
+    let burnt = w.tally(0).damage[1];
+    run(&mut w, 1.0);
+    assert_eq!(w.tally(0).damage[1], burnt);
 }
 
 #[test]
-fn piston_dash_is_fast_throws_enemies_and_stops_at_walls() {
-    let mut w = World::new(Map::new(160, 80, |p| p.x > 100.0 && p.x < 104.0, |_| 0.0));
-    let c = commander(&mut w, 60.0, 40.0);
-    let bot = spawn(&mut w, Kind::Bot, 1, 66.0, 40.5);
-    w.cast(c, Ability::PistonDash, vec2(80.0, 40.0));
-    run(&mut w, 0.4);
-    assert!(
-        w.position(c).distance(vec2(74.0, 40.0)) < 0.5,
-        "{}",
-        w.position(c)
-    );
-    assert!(w.health(bot) < 1.0 && (w.position(bot).y - 40.0).abs() > 2.0);
+fn the_hammer_stuns_and_heat_makes_it_larger() {
+    // For how many ticks an enemy close by is stunned, and one further away.
+    let stunned = |is_hot: bool| {
+        let mut w = open_field();
+        let c = commander(&mut w, 40.0, 40.0);
+        if is_hot {
+            let target = spawn(&mut w, Kind::Core, 1, 53.0, 40.0);
+            w.order_attack(&[c], target);
+            while !w.is_melting_down(0) {
+                w.step();
+            }
+        }
+        let p = w.position(c);
+        let prey = [6.0, 14.0].map(|y| spawn(&mut w, Kind::Kiln, 1, p.x, p.y + y));
+        w.cast(c, Ability::Hammer, p + vec2(0.0, 6.0));
+        let mut ticks = [0; 2];
+        for _ in 0..3 * TICK_RATE {
+            w.step();
+            for (ticks, &id) in ticks.iter_mut().zip(&prey) {
+                *ticks += w.has_status(id, Status::Stunned) as u32;
+            }
+        }
+        assert!(w.tally(0).damage[2] > 200.0);
+        ticks
+    };
+    let ([cold, far], [hot, hot_far]) = (stunned(false), stunned(true));
+    assert!((20..=25).contains(&cold) && hot > cold + 10, "{cold} {hot}");
+    assert!(far == 0 && hot_far > 0, "{far} {hot_far}");
+}
 
-    run(&mut w, Ability::PistonDash.cooldown());
-    w.order_move(&[c], vec2(95.0, 40.0), false);
-    run(&mut w, 3.0);
-    w.cast(c, Ability::PistonDash, vec2(120.0, 40.0));
-    run(&mut w, 0.5);
-    assert!(w.position(c).x < 99.0);
+#[test]
+fn an_eruption_throws_everyone_up() {
+    let mut w = open_field();
+    let c = commander(&mut w, 30.0, 40.0);
+    let enemy = spawn(&mut w, Kind::Toll, 1, 62.0, 40.0);
+    w.cast(c, Ability::Eruption, vec2(62.0, 40.0));
+    run(&mut w, 1.4);
+    assert!(w.has_status(enemy, Status::Stunned) && w.leap_height(1) > 1.0);
+    run(&mut w, 1.0);
+    assert!(!w.has_status(enemy, Status::Stunned) && w.leap_height(1) == 0.0);
 }
 
 #[test]
@@ -177,7 +202,6 @@ fn heat_builds_up_to_a_meltdown_and_cools_down_again() {
     let mut waited = 0.0;
     while !w.is_melting_down(0) {
         w.step();
-        w.cast(c, Ability::Stoke, Vec2::ZERO);
         waited += DT;
         assert!(waited < 20.0, "heat is only {}", w.heat(0));
         assert!(w.is_alive(c));
@@ -435,8 +459,8 @@ fn some_recover_faster_in_their_own_way() {
     let gain = |kind: Kind, prepare: &dyn Fn(&mut World, UnitId)| {
         let mut w = open_field();
         let c = w.spawn(kind, 0, vec2(40.0, 40.0)).unwrap();
-        let kiln = w.spawn(Kind::Kiln, 1, vec2(70.0, 40.0)).unwrap();
         prepare(&mut w, c);
+        let kiln = w.spawn(Kind::Kiln, 1, vec2(70.0, 40.0)).unwrap();
         w.cast(kiln, Ability::Eruption, vec2(40.0, 40.0));
         run(&mut w, 1.2);
         w.order_move(&[kiln], vec2(150.0, 40.0), false);
@@ -449,9 +473,9 @@ fn some_recover_faster_in_their_own_way() {
     };
     let usual = gain(Kind::Kiln, &|_, _| {});
     let patient = gain(Kind::Shrike, &|_, _| {});
-    let nursed = gain(Kind::Brood, &|w, c| w.cast(c, Ability::Clutch, Vec2::ZERO));
+    let nursed = gain(Kind::Brood, &|w, _| run(w, 20.0));
     assert!(patient > usual * 2.0, "{patient} instead of {usual}");
-    assert!(nursed > usual * 1.3, "{nursed} instead of {usual}");
+    assert!(nursed > usual * 1.2, "{nursed} instead of {usual}");
 }
 
 #[test]

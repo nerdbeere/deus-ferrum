@@ -14,13 +14,13 @@ use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
-    Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, Boon, CANCEL_SECONDS, Command, DT,
-    EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, RECALL_SECONDS,
-    REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, TeamRule, Tech, UnitId, VISION_CELL, Victim,
-    building_distance, techs,
+    Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, Boon, CANCEL_SECONDS, Choice, Command,
+    DT, EffectKind, FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, MOST_SQUADS, Mode,
+    RECALL_SECONDS, RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, SQUADS, Slayer, Specialization,
+    TeamRule, UnitId, VISION_CELL, Victim, building_distance, specializations,
 };
 use session::Running;
-use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
+use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState, shade};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -77,6 +77,7 @@ impl GameSim {
         };
         vdict! {
             "side": side as i64,
+            "shade": shade(&start.setup, start.you, player) as i64,
             "kind": "commander",
             "commander": seat.commander as i64,
             "name": start.names[player as usize].as_str(),
@@ -85,7 +86,13 @@ impl GameSim {
     }
 
     fn upgrade_price(&self, unit: &UnitState) -> f32 {
-        hb_sim::upgrade_price(unit.kind, unit.tier, self.snapshot.me.works).unwrap_or(-1.0)
+        hb_sim::upgrade_price(unit.kind, unit.tier).unwrap_or(-1.0)
+    }
+
+    /// The unit of the specialization.
+    fn own_unit(&self) -> Option<Kind> {
+        let picked = self.snapshot.me.specialization.checked_sub(1)?;
+        Some(specializations(self.my_commander())[picked as usize].unit)
     }
 
     fn my_commander(&self) -> Kind {
@@ -138,6 +145,50 @@ impl GameSim {
     const BREAKER: i64 = Kind::Breaker as i64;
     #[constant]
     const WARDEN: i64 = Kind::Warden as i64;
+    #[constant]
+    const STOKER: i64 = Kind::Stoker as i64;
+    #[constant]
+    const CRUCIBLE: i64 = Kind::Crucible as i64;
+    #[constant]
+    const GHOUL: i64 = Kind::Ghoul as i64;
+    #[constant]
+    const GRAVEDIGGER: i64 = Kind::Gravedigger as i64;
+    #[constant]
+    const STALKER: i64 = Kind::Stalker as i64;
+    #[constant]
+    const FALCON: i64 = Kind::Falcon as i64;
+    #[constant]
+    const CHERUB: i64 = Kind::Cherub as i64;
+    #[constant]
+    const TEMPLAR: i64 = Kind::Templar as i64;
+    #[constant]
+    const COIL: i64 = Kind::Coil as i64;
+    #[constant]
+    const THUNDERHEAD: i64 = Kind::Thunderhead as i64;
+    #[constant]
+    const BOMBARD: i64 = Kind::Bombard as i64;
+    #[constant]
+    const SAPPER: i64 = Kind::Sapper as i64;
+    #[constant]
+    const HATCHERY: i64 = Kind::Hatchery as i64;
+    #[constant]
+    const WEAVER: i64 = Kind::Weaver as i64;
+    #[constant]
+    const SCRAP: i64 = Kind::Scrap as i64;
+    #[constant]
+    const SMITH: i64 = Kind::Smith as i64;
+    #[constant]
+    const GRAPNEL: i64 = Kind::Grapnel as i64;
+    #[constant]
+    const SOWER: i64 = Kind::Sower as i64;
+    #[constant]
+    const SERAPH: i64 = Kind::Seraph as i64;
+    #[constant]
+    const ZEPHYR: i64 = Kind::Zephyr as i64;
+    #[constant]
+    const RAMPART: i64 = Kind::Rampart as i64;
+    #[constant]
+    const LEECH: i64 = Kind::Leech as i64;
     #[constant]
     const BOT: i64 = Kind::Bot as i64;
     #[constant]
@@ -576,12 +627,6 @@ impl GameSim {
         self.snapshot.next_wave.unwrap_or(-1.0)
     }
 
-    /// About how many units the metal of the team adds to the next wave.
-    #[func]
-    fn reinforcements(&self) -> i64 {
-        hb_sim::reinforcement_units(self.snapshot.me.bank) as i64
-    }
-
     #[func]
     fn terrain_arrays(&self) -> VarArray {
         self.terrain.clone()
@@ -898,14 +943,10 @@ impl GameSim {
         };
         vdict! {
             "kind": unit.kind as i64,
-            "max_level": hb_sim::max_tier(unit.kind) as i64,
+            "max_level": hb_sim::MAX_TIER as i64,
             "level": unit.tier as i64,
             "price": self.upgrade_price(unit),
             "built": unit.built,
-            // Another works of the player has taken the last step.
-            "is_closed": unit.kind.is_works()
-                && unit.tier < hb_sim::STEPS
-                && self.snapshot.me.works.contains(&hb_sim::STEPS),
         }
     }
 
@@ -962,47 +1003,124 @@ impl GameSim {
             .collect()
     }
 
-    /// Pay for an experimental that comes with the next wave.
+    /// The squads that can come with every wave: kind, units, metal, the level that it needs,
+    /// how many are ordered, and whether the player can order it now. Own units only once the
+    /// tree has unlocked them.
     #[func]
-    fn send_giant(&self, kind: i64) {
-        self.running
-            .send(Command::SendGiant(Kind::ALL[kind as usize]));
+    fn army(&self) -> Array<VarDictionary> {
+        let me = &self.snapshot.me;
+        let own = self.own_unit();
+        let squads = SQUADS.iter().zip(&me.army.0);
+        let squads = squads.filter(|(squad, _)| !squad.is_own || own == Some(squad.kind));
+        let squads = squads.map(|(squad, &count)| {
+            vdict! {
+                "kind": squad.kind as i64,
+                "units": squad.count as i64,
+                "metal": squad.metal,
+                "level": squad.level as i64,
+                "count": count as i64,
+                "is_open": me.progress.level >= squad.level
+                    && !(squad.is_own && me.relight > 0.0),
+                "is_own": squad.is_own,
+            }
+        });
+        squads.collect()
     }
 
-    /// The experimental that comes with the next wave, or -1.
+    /// Metal that the army costs with each wave.
     #[func]
-    fn sent_giant(&self) -> i64 {
-        self.snapshot.me.sent.map_or(-1, |kind| kind as i64)
+    fn army_cost(&self) -> f32 {
+        self.snapshot.me.army.cost()
+    }
+
+    /// Set how many squads of a kind come with every wave.
+    #[func]
+    fn order_squads(&self, kind: i64, count: i64) {
+        self.running.send(Command::Order {
+            kind: Kind::ALL[kind as usize],
+            count: count.clamp(0, MOST_SQUADS as i64) as u8,
+        });
+    }
+
+    /// The specialization of the player: 0 for none yet, then 1 to 3.
+    #[func]
+    fn specialization(&self) -> i64 {
+        self.snapshot.me.specialization as i64
+    }
+
+    /// Seconds until a new specialization works.
+    #[func]
+    fn relight_seconds(&self) -> f32 {
+        self.snapshot.me.relight
+    }
+
+    /// Seconds that every change costs.
+    #[func]
+    fn relight_time() -> i64 {
+        RELIGHT_SECONDS as i64
+    }
+
+    /// Pick a specialization (0 to 2), or change it.
+    #[func]
+    fn specialize(&self, picked: i64) {
+        self.running.send(Command::Specialize(picked as u8));
+    }
+
+    /// At each fork of the tree: 0 as long as it is open, then 1 or 2.
+    #[func]
+    fn choices(&self) -> PackedByteArray {
+        PackedByteArray::from(self.snapshot.me.choices)
+    }
+
+    /// The first fork where the player can choose now, or -1.
+    #[func]
+    fn open_fork(&self) -> i64 {
+        let me = &self.snapshot.me;
+        let mut forks = me.choices.iter().zip(&FORKS);
+        let open = forks.position(|(&choice, &level)| choice == 0 && me.progress.level >= level);
+        open.filter(|_| self.has_works() && me.specialization > 0 && me.relight <= 0.0)
+            .map_or(-1, |fork| fork as i64)
     }
 
     #[func]
-    fn send_price(kind: i64) -> f32 {
-        Kind::ALL[kind as usize].send_price().unwrap_or(-1.0)
+    fn choose(&self, fork: i64, option: i64) {
+        self.running.send(Command::Choose {
+            fork: fork as u8,
+            option: option as u8,
+        });
     }
 
-    /// Whether the own works can be improved now: only from the base, or after death.
     #[func]
-    fn can_forge(&self) -> bool {
-        let id = self.commander();
-        if id < 0 {
-            return true;
+    fn fork_levels() -> PackedInt32Array {
+        FORKS.iter().map(|&level| level as i32).collect()
+    }
+
+    #[func]
+    fn needs_victim(&self, ability: i64) -> bool {
+        self.ability(ability).needs_victim()
+    }
+
+    /// The player can use this ability a second time now, without another cooldown.
+    #[func]
+    fn has_second_use(&self, ability: i64) -> bool {
+        self.snapshot.me.second_uses >> ability & 1 != 0
+    }
+
+    /// Whom an ability would pick at this place: where it stands, and its radius. Zero if there
+    /// is nobody. The same choice as `World::find_victim`.
+    #[func]
+    fn victim(&self, ability: i64, at: Vector2) -> Vector3 {
+        let ability = self.ability(ability);
+        if !ability.needs_victim() {
+            return Vector3::ZERO;
         }
-        let p = self.unit_position(id, 1.0);
-        let core = self.running.map.core(self.team() as usize);
-        core.distance(Vec2::new(p.x, p.z)) < BASE_RADIUS
-    }
-
-    /// Whom Shrike's Verdict would mark at this place: where it stands, and its radius. Zero if
-    /// there is nobody. The same choice as `World::find_victim`.
-    #[func]
-    fn verdict_victim(&self, at: Vector2) -> Vector3 {
         let id = self.commander();
         if id < 0 {
             return Vector3::ZERO;
         }
         let own = self.unit_position(id, 1.0);
         let own = Vec2::new(own.x, own.z);
-        let at = own + (Vec2::new(at.x, at.y) - own).clamp_length_max(Ability::Verdict.range());
+        let at = own + (Vec2::new(at.x, at.y) - own).clamp_length_max(ability.range());
         let gap = |unit: &UnitState| {
             let p = unit.position;
             Vec2::new(p.x, p.z).distance(at) - unit.kind.stats().radius
@@ -1010,8 +1128,8 @@ impl GameSim {
         let is_small = |unit: &UnitState| !unit.kind.is_commander() && !unit.kind.is_giant();
         let units = self.snapshot.units.iter();
         units
-            .filter(|unit| unit.side == ENEMY && unit.kind.is_mobile())
-            .filter(|unit| gap(unit) < Ability::Verdict.radius())
+            .filter(|unit| unit.side == ENEMY && ability.can_pick(unit.kind))
+            .filter(|unit| gap(unit) < ability.radius())
             .min_by(|a, b| {
                 let order = is_small(a).cmp(&is_small(b));
                 order.then(gap(a).total_cmp(&gap(b)))
@@ -1022,10 +1140,11 @@ impl GameSim {
             })
     }
 
-    /// What a saint adds to the works, in the order of the works: for the second and the fourth
-    /// step a list of effects, each with `boon`, `amount` and, for more units, `kind`.
+    /// The three specializations of a saint, each with its `unit` and `forks`. A fork has two
+    /// choices, each with `is_own` (only for that unit) and a list of effects with `boon`,
+    /// `amount` and, for more units, `kind`.
     #[func]
-    fn techs(saint: i64) -> VarArray {
+    fn specializations(saint: i64) -> VarArray {
         let Some(&saint) = Kind::ALL.get(saint as usize) else {
             return VarArray::new();
         };
@@ -1036,16 +1155,20 @@ impl GameSim {
             };
             vdict! { "boon": boon.number() as i64, "amount": amount, "kind": kind }.to_variant()
         };
-        let step = |tech: &Tech| tech.iter().map(effect).collect::<VarArray>().to_variant();
-        let works = |works: [Tech; 2]| works.iter().map(step).collect::<VarArray>().to_variant();
-        techs(saint).into_iter().map(works).collect()
-    }
-
-    /// Level of the own works of a kind.
-    #[func]
-    fn works(&self, kind: i64) -> i64 {
-        let index = (kind - Kind::BotWorks as i64) as usize;
-        self.snapshot.me.works.get(index).copied().unwrap_or(0) as i64
+        let choice = |choice: &Choice| {
+            let effects: VarArray = choice.boons.iter().map(effect).collect();
+            vdict! {
+                "is_own": choice.is_own,
+                "effects": effects,
+            }
+            .to_variant()
+        };
+        let fork = |fork: [Choice; 2]| fork.iter().map(choice).collect::<VarArray>().to_variant();
+        let one = |one: Specialization| {
+            let forks: VarArray = one.forks.into_iter().map(fork).collect();
+            vdict! { "unit": one.unit as i64, "forks": forks }.to_variant()
+        };
+        specializations(saint).into_iter().map(one).collect()
     }
 
     /// Minute from which on the Cores burn out.
@@ -1128,11 +1251,12 @@ impl GameSim {
             vdict! {
                 "name": start.names[player].as_str(),
                 "side": (seat.team != self.team()) as i64,
+                "shade": shade(&start.setup, start.you, player as u8) as i64,
                 "is_me": player == start.you as usize,
                 "is_bot": seat.bot.is_some(),
                 "commander": seat.commander as i64,
                 "level": stats.level as i64,
-                "works": stats.works as i64,
+                "army": stats.army as i64,
                 "reclaimed": stats.reclaimed,
                 "kills": tally.kills as i64,
                 "deaths": tally.deaths as i64,
@@ -1215,12 +1339,6 @@ impl GameSim {
         self.snapshot.me.progress.share()
     }
 
-    /// Points for abilities that are not spent yet.
-    #[func]
-    fn points(&self) -> i64 {
-        self.snapshot.me.progress.points() as i64
-    }
-
     #[func]
     fn rank(&self, ability: i64) -> i64 {
         self.snapshot.me.progress.ranks[ability as usize] as i64
@@ -1231,27 +1349,10 @@ impl GameSim {
         MAX_RANKS[ability as usize] as i64
     }
 
-    /// Level from which the next rank of this ability can be learned; 0 for all but the ultimate.
+    /// Level at which a locked ability comes.
     #[func]
-    fn learn_level(&self, ability: i64) -> i64 {
-        let rank = self.rank(ability) as usize;
-        match hb_sim::ULTIMATE_LEVELS.get(rank) {
-            Some(&level) if ability == 3 => level as i64,
-            _ => 0,
-        }
-    }
-
-    #[func]
-    fn can_learn(&self, ability: i64) -> bool {
-        self.snapshot.me.progress.can_learn(ability as usize)
-    }
-
-    /// Spend a point on an ability.
-    #[func]
-    fn learn(&self, ability: i64) {
-        self.running.send(Command::Learn {
-            slot: ability as u8,
-        });
+    fn unlock_level(&self) -> i64 {
+        hb_sim::ULTIMATE_LEVELS[0] as i64
     }
 
     /// Metal for a building or a unit.

@@ -22,8 +22,14 @@ msgstr "Panzer\nHält die Front. Gut gegen Bots und Geschütztürme."
 msgid "Artillery\nFires rockets at targets far away, but not at close ones."
 msgstr "Artillerie\nFeuert Raketen auf weit entfernte Ziele, aber nicht auf nahe."
 
-msgid "Colossus\nWalking siege machine. Only one per team at a time."
-msgstr "Koloss\nLaufende Belagerungsmaschine. Jedes Team hat höchstens einen."
+msgid "Colossus\nThe heaviest guns and the thickest walls of the war."
+msgstr "Koloss\nDie schwersten Geschütze und die dicksten Mauern des Krieges."
+
+msgid "Breaker\nA ram on wheels. Breaks buildings, and bastions hardly hurt it."
+msgstr "Brecher\nEin Rammbock auf Rädern. Er zerbricht Gebäude, und Bastionen schaden ihm kaum."
+
+msgid "Warden\nA shrine that walks. Units around it take a third less damage and repair."
+msgstr "Hüter\nEin Schrein auf Beinen. Einheiten um ihn erleiden ein Drittel weniger Schaden und reparieren sich."
 
 msgid "Factory\nProduces units. Has to be near your Core."
 msgstr "Fabrik\nBaut Einheiten. Sie muss nahe bei deinem Kern stehen."
@@ -36,6 +42,72 @@ msgstr "Radarturm\nZeigt weit entfernte Feinde als Punkte."
 
 msgid "Repair pad\nRepairs allies around it."
 msgstr "Reparaturplatz\nRepariert Verbündete in der Nähe."
+
+msgid "Wasp\nAn aircraft. Flies over cliffs, and tanks and artillery cannot hit it."
+msgstr "Wespe\nEin Flugzeug. Fliegt über Klippen, und Panzer und Artillerie treffen es nicht."
+
+msgid "Stoker\nRuns into the enemy and bursts. Cheap, fast, and gone at once."
+msgstr "Heizer\nRennt in den Feind und zerplatzt. Billig, schnell und sofort weg."
+
+msgid "Crucible\nIts shells leave burning ground behind."
+msgstr "Tiegel\nSeine Granaten hinterlassen brennenden Boden."
+
+msgid "Ghoul\nEats wrecks: that repairs it, and the metal goes to your whole team."
+msgstr "Ghul\nFrisst Wracks: Das repariert ihn, und das Metall geht an dein ganzes Team."
+
+msgid "Gravedigger\nRaises the last of the fallen around it, again and again."
+msgstr "Totengräber\nErweckt immer wieder die zuletzt Gefallenen in seiner Nähe."
+
+msgid "Stalker\nNobody sees it until it strikes. Its first hit does three times the damage."
+msgstr "Pirscher\nNiemand sieht ihn, bis er zuschlägt. Sein erster Treffer macht dreifachen Schaden."
+
+msgid "Falcon\nAn aircraft with a long gun. Hunts commanders and giants."
+msgstr "Falke\nEin Flugzeug mit langem Rohr. Jagt Kommandanten und Giganten."
+
+msgid "Cherub\nA small aircraft that repairs whoever needs it most. It has no weapon."
+msgstr "Cherub\nEin kleines Flugzeug ohne Waffe. Es repariert den, der es am nötigsten hat."
+
+msgid "Templar\nVery tough. Allies close to it take less damage."
+msgstr "Templer\nSehr zäh. Verbündete in seiner Nähe erleiden weniger Schaden."
+
+msgid "Coil\nEach of its bolts jumps to two more enemies."
+msgstr "Spule\nJeder ihrer Blitze springt auf zwei weitere Feinde."
+
+msgid "Thunderhead\nA slow storm above the crowd. Hurts and slows many at once."
+msgstr "Donnerwolke\nEin langsames Gewitter über der Menge. Trifft und verlangsamt viele zugleich."
+
+msgid "Bombard\nReaches further than any bastion. Helpless when someone is close."
+msgstr "Bombarde\nSchießt weiter als jede Bastion. Hilflos, wenn jemand nahe ist."
+
+msgid "Sapper\nTears buildings down. Bastions hardly hurt it."
+msgstr "Pionier\nReißt Gebäude nieder. Bastionen schaden ihm kaum."
+
+msgid "Hatchery\nBuilds a new bot every few seconds while it marches."
+msgstr "Brüter\nBaut unterwegs alle paar Sekunden einen neuen Bot."
+
+msgid "Weaver\nIts shots hold the victim where it stands."
+msgstr "Weber\nSeine Schüsse halten das Opfer fest, wo es steht."
+
+msgid "Smith\nA heavy walker. Its hammer stuns everyone it hits."
+msgstr "Schmied\nEin schwerer Läufer. Sein Hammer betäubt alle, die er trifft."
+
+msgid "Grapnel\nPulls the heaviest enemy out of its line, again and again."
+msgstr "Greifer\nZieht immer wieder den schwersten Feind aus seiner Reihe."
+
+msgid "Sower\nLeaves mines behind that burst under the enemy."
+msgstr "Säer\nLegt Minen, die unter dem Feind explodieren."
+
+msgid "Seraph\nAn aircraft that drops heavy bombs on whoever is below."
+msgstr "Seraph\nEin Flugzeug, das schwere Bomben auf alle unter sich wirft."
+
+msgid "Zephyr\nA very fast skiff. Its bolts stun for a moment."
+msgstr "Zephyr\nEin sehr schneller Gleiter. Seine Blitze betäuben kurz."
+
+msgid "Rampart\nCarries a dome that stops enemy shots."
+msgstr "Bollwerk\nTrägt eine Kuppel, die feindliche Schüsse aufhält."
+
+msgid "Leech\nDrinks from its victims and feeds everyone around it."
+msgstr "Egel\nSaugt seine Opfer aus und repariert damit alle in seiner Nähe."
 
 msgid "Core"
 msgstr "Kern"
@@ -60,9 +132,6 @@ msgstr "Mehr Metall für das ganze Team,\ndie Bank bezahlt"
 
 # --------------------------------------------------------------------- during a match
 
-msgid "Improve this ability: 22%% stronger, 8%% less cooldown (Ctrl + %s)"
-msgstr "Verbessere diese Fähigkeit: 22%% stärker, 8%% weniger Abklingzeit (Strg + %s)"
-
 msgid "Shift: 5, %s: 20. Right-click takes back."
 msgstr "Umschalt: 5, %s: 20. Ein Rechtsklick nimmt zurück."
 
@@ -71,6 +140,9 @@ msgstr "Strg"
 
 msgid "The commander walks there if it is too far away."
 msgstr "Wenn der Ort zu weit weg ist, geht der Kommandant dorthin."
+
+msgid "Again"
+msgstr "Nochmal"
 
 msgid "Back in %d"
 msgstr "Zurück in %d"
@@ -95,6 +167,15 @@ msgstr "Kern auf höchster Stufe"
 
 msgid "Core %d   bank %d / %d (%s)"
 msgstr "Kern %d   Bank %d / %d (%s)"
+
+msgid "Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches. Your team shares it."
+msgstr "Metall\nDu bekommst es die ganze Zeit, und aus Wracks im Umkreis von %d m um deinen\nKommandanten: Der Kreis am Boden zeigt, wie weit er reicht. Dein Team teilt es."
+
+msgid "Your part of every wave"
+msgstr "Dein Teil jeder Welle"
+
+msgid "Specializations"
+msgstr "Spezialisierungen"
 
 msgid "Your Core"
 msgstr "Dein Kern"
@@ -156,21 +237,6 @@ msgstr "Rückkehr  %s"
 msgid "Not enough metal"
 msgstr "Nicht genug Metall"
 
-msgid "Learn this ability first: Ctrl + %s"
-msgstr "Lerne diese Fähigkeit zuerst: Strg + %s"
-
-msgid "You can learn this from level %d"
-msgstr "Du kannst das ab Stufe %d lernen"
-
-msgid "You get a point with the next level"
-msgstr "Mit der nächsten Stufe bekommst du einen Punkt"
-
-msgid "Learn this ability (Ctrl + %s)"
-msgstr "Lerne diese Fähigkeit (Strg + %s)"
-
-msgid "Choose your first ability"
-msgstr "Wähle deine erste Fähigkeit"
-
 msgid "Build a factory first (%s)"
 msgstr "Baue zuerst eine Fabrik (%s)"
 
@@ -180,11 +246,11 @@ msgstr "Fabriken müssen nahe bei deinem Kern stehen"
 msgid "No room here"
 msgstr "Hier ist kein Platz"
 
+msgid "This ability comes at level %d"
+msgstr "Diese Fähigkeit kommt mit Stufe %d"
+
 msgid "Its bastions protect it"
 msgstr "Seine Bastionen schützen ihn"
-
-msgid "Level %d: learn or improve an ability"
-msgstr "Stufe %d: Lerne oder verbessere eine Fähigkeit"
 
 # --------------------------------------------------------------------- announcements
 
@@ -437,9 +503,6 @@ msgstr "Schläfer"
 
 msgid "Metal"
 msgstr "Metall"
-
-msgid "Works"
-msgstr "Werke"
 
 msgid "Attack"
 msgstr "Angriff"
@@ -1030,12 +1093,6 @@ msgstr "Angriffsbewegung"
 msgid "Attack key, click"
 msgstr "Angriffstaste, Klick"
 
-msgid "Improve an ability"
-msgstr "Fähigkeit verbessern"
-
-msgid "Ctrl + its key"
-msgstr "Strg + ihre Taste"
-
 msgid "Give the next order already"
 msgstr "Nächsten Befehl schon geben"
 
@@ -1078,14 +1135,14 @@ msgstr "Ins Heiligtum zurückkehren"
 msgid "Statistics (hold)"
 msgstr "Statistik (halten)"
 
-msgid "Upgrade the Bot works"
-msgstr "Bot-Werk ausbauen"
+msgid "Take card 1, or item 1"
+msgstr "Auswahl 1 oder Eintrag 1 nehmen"
 
-msgid "Upgrade the Tank works"
-msgstr "Panzerwerk ausbauen"
+msgid "Take card 2, or item 2"
+msgstr "Auswahl 2 oder Eintrag 2 nehmen"
 
-msgid "Upgrade the Air works"
-msgstr "Flugwerk ausbauen"
+msgid "Take card 3, or item 3"
+msgstr "Auswahl 3 oder Eintrag 3 nehmen"
 
 msgid "Unit or building 4"
 msgstr "Einheit oder Gebäude 4"
@@ -1228,40 +1285,40 @@ msgstr "Hitze (passiv)\nAngriffe und Fähigkeiten heizen Kiln auf. Bei voller Hi
 msgid "Slag Shot\nMolten shot along a line. Goes through light units, bursts on\nheavy ones and leaves burning ground."
 msgstr "Schlackenschuss\nGlühender Schuss entlang einer Linie. Geht durch leichte Einheiten,\nzerplatzt an schweren und hinterlässt brennenden Boden."
 
-msgid "Stoke\nShields Kiln. Allies around it move and fire faster for 5 seconds."
-msgstr "Schüren\nGibt Kiln einen Schild. Verbündete in der Nähe laufen und schießen\n5 Sekunden lang schneller."
+msgid "Furnace Breath\nFor 3 seconds, Kiln breathes fire at everyone ahead of it while it\nwalks. The fire slows enemies and shields Kiln."
+msgstr "Ofenatem\nKiln speit 3 Sekunden lang Feuer auf alle vor ihm, auch während er geht.\nDas Feuer verlangsamt Feinde und gibt Kiln einen Schild."
 
-msgid "Piston Dash\nCharges forward and throws enemies out of the way."
-msgstr "Kolbenstoß\nStürmt vorwärts und wirft Feinde aus dem Weg."
+msgid "Hammer\nSlams the ground in front of Kiln and stuns everyone there.\nThe hotter Kiln is, the larger the slam and the longer the stun."
+msgstr "Hammer\nSchlägt vor Kiln auf den Boden und betäubt dort alle Feinde.\nJe heißer Kiln ist, desto größer ist der Schlag und desto länger betäubt er."
 
-msgid "Eruption (ultimate)\nAfter a short warning the ground erupts and leaves a lake of lava."
-msgstr "Eruption (ultimativ)\nNach einer kurzen Warnung bricht der Boden auf und hinterlässt\neinen See aus Lava."
+msgid "Eruption (ultimate)\nAfter a short warning the ground erupts, throws everyone into the\nair and leaves a lake of lava."
+msgstr "Eruption (ultimativ)\nNach einer kurzen Warnung bricht der Boden auf, schleudert alle\nin die Luft und hinterlässt einen See aus Lava."
+
+msgid "Catcher"
+msgstr "Fänger"
 
 # ---------------------------------------------------------------------- Barrow (er)
-
-msgid "Brawler"
-msgstr "Raufbold"
 
 msgid "Barrow, the Wreck Eater"
 msgstr "Barrow, der Wrackfresser"
 
-msgid "Lives off wrecks. Weak when empty, hard to stop when full."
-msgstr "Lebt von Wracks. Leer ist er schwach, voll kaum aufzuhalten."
+msgid "Catches enemies and throws them around. Lives off wrecks."
+msgstr "Fängt Feinde und wirft sie umher. Er lebt von Wracks."
 
-msgid "Hopper (passive)\nReclaimed wrecks fill Barrow's hopper. The fuller it is, the less\ndamage Barrow takes and the harder its attacks hit."
-msgstr "Schrottmulde (passiv)\nGesammelte Wracks füllen Barrows Mulde. Je voller sie ist, desto\nweniger Schaden erleidet er und desto härter trifft er."
+msgid "Hopper (passive)\nReclaimed wrecks fill Barrow's hopper. The fuller it is, the less\ndamage Barrow takes and the harder its attacks hit. Eating also repairs it."
+msgstr "Schrottmulde (passiv)\nGesammelte Wracks füllen Barrows Mulde. Je voller sie ist, desto weniger\nSchaden erleidet er und desto härter trifft er. Fressen repariert ihn auch."
 
 msgid "Hook\nA claw on a chain. Pulls the first enemy it meets to Barrow,\nexcept giants and buildings."
 msgstr "Haken\nEine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft,\nzu Barrow. Giganten und Gebäude zieht sie nicht."
 
-msgid "Devour\nSwallows up to 50 metal from the wrecks around Barrow at once and\nrepairs it. Allies nearby get plates from the scrap: a third less\ndamage for 5 seconds."
-msgstr "Verschlingen\nVerschluckt sofort bis zu 50 Metall aus den Wracks um Barrow und\nrepariert ihn. Verbündete in der Nähe bekommen Platten aus dem\nSchrott: 5 Sekunden lang ein Drittel weniger Schaden."
+msgid "Scrap Wall\nHeaps up a wall that nobody passes, and every shot hits it.\nIt costs eaten scrap: the more, the longer it stands."
+msgstr "Schrottwall\nTürmt einen Wall auf. Niemand kommt hindurch, und jeder Schuss trifft ihn.\nEr kostet gefressenen Schrott: Je mehr, desto länger steht er."
 
-msgid "Stampede\nRuns much faster for 3 seconds and tramples everyone in its way,\nright through a wave."
-msgstr "Stampede\nLäuft 3 Sekunden lang viel schneller und zertrampelt alle, die im\nWeg stehen, mitten durch eine Welle."
+msgid "Maw\nGrabs an enemy right next to Barrow and throws it far over its\nback, stunned. Not giants."
+msgstr "Schlund\nPackt einen Feind direkt neben Barrow, wirft ihn weit über den Rücken\nund betäubt ihn. Giganten packt er nicht."
 
-msgid "Avalanche (ultimate)\nHurls the whole load. An empty hopper does little damage,\na full one more than four times as much."
-msgstr "Lawine (ultimativ)\nSchleudert die ganze Ladung. Eine leere Mulde macht wenig Schaden,\neine volle mehr als viermal so viel."
+msgid "Avalanche (ultimate)\nHurls the whole load and throws everyone out of the circle.\nA full hopper does more than three times the damage."
+msgstr "Lawine (ultimativ)\nSchleudert die ganze Ladung und wirft alle aus dem Kreis.\nEine volle Mulde macht mehr als dreimal so viel Schaden."
 
 # --------------------------------------------------------------------- Shrike (sie)
 
@@ -1271,17 +1328,11 @@ msgstr "Jägerin"
 msgid "Shrike, the Impaler"
 msgstr "Shrike, die Pfählerin"
 
-msgid "Strikes from hiding. Deadly to giants and commanders, but fragile."
-msgstr "Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, aber zerbrechlich."
+msgid "Hides, sets traps and strikes once. Deadly to commanders, but fragile."
+msgstr "Versteckt sich, stellt Fallen und schlägt einmal zu. Tödlich für Kommandanten, aber zerbrechlich."
 
-msgid "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nGrows faster while cloaked."
-msgstr "Geduld (passiv)\nJe länger Shrike wartet, desto härter trifft ihr nächster Angriff oder\nihre Lanze, bis zu dreimal so hart, und desto schneller erholt sie sich.\nGetarnt wächst die Geduld schneller."
-
-msgid "Call of the Hunt\nAllies nearby charge: faster, and quicker with their weapons.\nShrike itself vanishes for 6 seconds, until it attacks, uses an\nability or gets hurt. Enemies very close see it anyway."
-msgstr "Ruf der Jagd\nVerbündete in der Nähe stürmen los: Sie laufen und schießen schneller.\nShrike selbst verschwindet 6 Sekunden lang, bis sie angreift, eine\nFähigkeit einsetzt oder Schaden erleidet. Sehr nahe Feinde sehen sie."
-
-msgid "Pounce\nLeaps to a place, also over cliffs, and crushes a group of units\nwhere it lands. Half of its patience comes back."
-msgstr "Sprung\nSpringt an einen Ort, auch über Klippen, und zermalmt dort eine\nGruppe von Einheiten. Die Hälfte ihrer Geduld kommt zurück."
+msgid "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nAfter 4 calm seconds nobody sees it until it strikes."
+msgstr "Geduld (passiv)\nJe länger Shrike wartet, desto härter trifft ihr nächster Angriff oder\nihre Lanze, bis zu dreimal so hart, und desto schneller erholt sie sich.\nNach 4 ruhigen Sekunden sieht niemand sie, bis sie zuschlägt."
 
 # -------------------------------------------------------------------- Paragon (er)
 
@@ -1291,20 +1342,20 @@ msgstr "Wächter"
 msgid "Paragon, the Standard Bearer"
 msgstr "Paragon, der Bannerträger"
 
-msgid "As strong as the army around it. Protects it, and brings back the fallen."
-msgstr "So stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück."
+msgid "Commands the wave: whom it attacks, what it survives, and who comes back."
+msgstr "Befiehlt der Welle: wen sie angreift, was sie übersteht und wer zurückkommt."
 
 msgid "Devotion (passive)\nThe more allied units follow Paragon, the harder it hits and the\nless damage it takes. All allies around it take less damage."
 msgstr "Hingabe (passiv)\nJe mehr verbündete Einheiten Paragon folgen, desto härter trifft er\nund desto weniger Schaden erleidet er. Alle Verbündeten in der Nähe\nerleiden weniger Schaden."
 
-msgid "Decree\nGoes through everyone in a line. Enemies it hits take a third\nmore damage from everything for 5 seconds."
-msgstr "Erlass\nGeht durch alle auf einer Linie. Getroffene Feinde erleiden\n5 Sekunden lang ein Drittel mehr Schaden, egal wovon."
+msgid "Decree\nNames one enemy, or a bastion. All units of your waves near it\nattack it, and it takes a third more damage for 5 seconds."
+msgstr "Erlass\nBenennt einen Feind oder eine Bastion. Alle Einheiten deiner Wellen in der\nNähe greifen dieses Ziel an. Es erleidet 5 Sekunden lang ein Drittel mehr Schaden."
 
-msgid "Shield Wall\nAllies around Paragon take less than half the damage\nfor 4 seconds."
-msgstr "Schildwall\nVerbündete um Paragon erleiden 4 Sekunden lang weniger\nals den halben Schaden."
+msgid "Wall of Light\nRaises a wall that stops every enemy shot, also those of\ncommanders and bastions. Everybody can walk through it."
+msgstr "Lichtwall\nErrichtet einen Wall, der jeden feindlichen Schuss aufhält, auch von\nKommandanten und Bastionen. Jeder kann hindurchgehen."
 
-msgid "Advance\nCharges ahead. Allies around it run much faster for a moment."
-msgstr "Vormarsch\nStürmt voran. Verbündete in der Nähe laufen für einen Moment\nviel schneller."
+msgid "Banner\nPlants a banner for 10 seconds: allies around it fight and move\nfaster. Use it again, and Paragon is back at the banner at once\nand stuns everyone there."
+msgstr "Banner\nStellt für 10 Sekunden ein Banner auf: Verbündete in der Nähe kämpfen und\nlaufen schneller. Setze es noch einmal ein, und Paragon ist sofort wieder\nbeim Banner und betäubt dort alle Feinde."
 
 msgid "Miracle (ultimate)\nUnits of your team that fell here in the last 25 seconds come\nback. Their wrecks are used up."
 msgstr "Wunder (ultimativ)\nEinheiten deines Teams, die hier in den letzten 25 Sekunden fielen,\nkommen zurück. Das verbraucht ihre Wracks."
@@ -1317,17 +1368,17 @@ msgstr "Plänklerin"
 msgid "Tempest, the Caged Storm"
 msgstr "Tempest, der gefangene Sturm"
 
-msgid "Throws lightning into crowds. Has to keep moving to stay charged."
-msgstr "Schleudert Blitze in Mengen. Bleibt nur in Bewegung geladen."
+msgid "Ties enemies down and bursts lightning among them. Never stands still."
+msgstr "Hält Feinde fest und lässt Blitze zwischen ihnen zerplatzen. Sie steht nie still."
 
 msgid "Current (passive)\nMoving charges Tempest. The fuller its charge, the more enemies\nits next attack jumps to, up to seven. A lone enemy gets it all."
 msgstr "Strom (passiv)\nBewegung lädt Tempest auf. Je voller ihre Ladung ist, desto mehr\nFeinde trifft ihr nächster Angriff, bis zu sieben. Ein einzelner Feind\nbekommt alles ab."
 
-msgid "Ball Lightning\nThrows a ball of lightning. It stays where it lands for 3 seconds\nand shocks all enemies around it."
-msgstr "Kugelblitz\nWirft einen Kugelblitz. Er bleibt 3 Sekunden, wo er landet,\nund trifft alle Feinde um sich herum."
+msgid "Ball Lightning\nThrows a ball that stays for 3 seconds and shocks everyone\naround it. Use it again, and it bursts and stuns them."
+msgstr "Kugelblitz\nWirft einen Kugelblitz. Er bleibt 3 Sekunden und trifft alle um sich herum.\nSetze ihn noch einmal ein, und er zerplatzt und betäubt sie."
 
-msgid "Static Field\nCharges allies nearby: they move and fire faster for 4 seconds.\nShields Tempest, hurts enemies around it and slows them."
-msgstr "Statisches Feld\nLädt Verbündete in der Nähe auf: Sie laufen und schießen 4 Sekunden\nlang schneller. Gibt Tempest einen Schild, verletzt Feinde in der Nähe\nund verlangsamt sie."
+msgid "Chain\nTies lightning to an enemy. It hurts and slows. If the enemy does\nnot get away in time, it is rooted."
+msgstr "Kette\nBindet einen Blitz an einen Feind. Er verletzt und verlangsamt ihn.\nWenn der Feind nicht rechtzeitig entkommt, hält die Kette ihn fest."
 
 msgid "Flicker\nIs somewhere else at once, also across cliffs. Leaves a discharge\nbehind and gains half a charge."
 msgstr "Flackern\nIst sofort an einem anderen Ort, auch hinter Klippen. Hinterlässt\neine Entladung und gewinnt eine halbe Ladung."
@@ -1349,8 +1400,8 @@ msgstr "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und u
 msgid "Knell\nA heavy shell with a long way to fall. Hits harder in siege mode."
 msgstr "Totenglocke\nEine schwere Granate mit einem langen Fall. Im Belagerungsmodus trifft sie härter."
 
-msgid "Peal\nRings its bell: throws enemies back and slows them. Allies who\nhear it stand firm: a third less damage for 5 seconds."
-msgstr "Geläut\nLäutet die Glocke, wirft Feinde zurück und verlangsamt sie. Verbündete,\ndie sie hören, stehen fest: 5 Sekunden lang ein Drittel weniger Schaden."
+msgid "Peal\nRings its bell twice. The first ring throws everyone back. The\nsecond one reaches further and stuns."
+msgstr "Geläut\nLäutet die Glocke zweimal. Der erste Ring wirft alle Feinde zurück.\nDer zweite reicht weiter und betäubt sie."
 
 msgid "Siege\nStarts or ends the siege mode. Toll cannot move then, but it attacks on its own,\nreaches almost twice as far, hits harder and takes less damage.\nThe spades throw back enemies who are close."
 msgstr "Belagerung\nStartet oder beendet den Belagerungsmodus. Toll kann dann nicht gehen, aber sie greift\nvon selbst an, schießt fast doppelt so weit, trifft härter und erleidet weniger Schaden.\nDie Sporne werfen nahe Feinde zurück."
@@ -1375,11 +1426,11 @@ msgstr "Drohnen (passiv)\nBrood baut alle paar Sekunden eine Drohne, bis zu acht
 msgid "Swarm\nSends all drones to a place. They dive on everyone there first,\nand return after a while."
 msgstr "Schwarm\nSchickt alle Drohnen an einen Ort. Sie stürzen sich dort zuerst auf alle\nund kommen nach einer Weile zurück."
 
-msgid "Clutch\nFive more drones at once, up to fourteen in all.\nAllies nearby are repaired for 5 seconds."
-msgstr "Gelege\nSofort fünf Drohnen mehr, bis zu vierzehn insgesamt.\nRepariert Verbündete in der Nähe 5 Sekunden lang."
+msgid "Web\nSpins a web that slows enemies. After a moment it closes and roots\neveryone who is still in it."
+msgstr "Netz\nSpinnt ein Netz, das Feinde verlangsamt. Nach einem Moment zieht es\nsich zu und hält alle fest, die noch darin sind."
 
-msgid "Skitter\nJumps to a place, also over cliffs, and calls its drones along."
-msgstr "Huschen\nSpringt an einen Ort, auch über Klippen, und ruft ihre Drohnen mit."
+msgid "Infest\nPuts drones into up to six enemies. They eat them from inside.\nWhoever falls meanwhile bursts, and a drone comes out."
+msgstr "Befall\nSetzt Drohnen in bis zu sechs Feinde. Sie fressen die Feinde von innen auf.\nWer dabei fällt, zerplatzt, und eine Drohne kommt heraus."
 
 msgid "Hive (ultimate)\nFor 9 seconds a hive makes one drone after the other,\nbeyond the usual limit. Those too many soon fall apart."
 msgstr "Brutstock (ultimativ)\n9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch\nüber die Grenze hinaus. Überzählige Drohnen zerfallen bald."
@@ -1399,14 +1450,11 @@ msgstr "Zerstöre den feindlichen Kern!"
 msgid "Protect your Core!"
 msgstr "Beschütze deinen Kern!"
 
+msgid "Experience\nEnemies that die near one of your commanders fill this bar. Your whole\nteam always has the same level."
+msgstr "Erfahrung\nFeinde, die in der Nähe eines eurer Kommandanten sterben, füllen\ndiesen Balken. Dein ganzes Team hat immer dieselbe Stufe."
+
 msgid "Break through on a lane, then destroy both bastions at the enemy Core."
 msgstr "Brich auf einer Lane durch. Zerstöre dann beide Bastionen am feindlichen Kern."
-
-msgid "Experience\nEnemies that die near your commander fill this bar. A full bar is a new level."
-msgstr "Erfahrung\nGegner, die in der Nähe deines Kommandanten sterben, füllen diesen Balken.\nEin voller Balken ist eine neue Stufe."
-
-msgid "Learn or improve an ability"
-msgstr "Lerne oder verbessere eine Fähigkeit"
 
 msgid "The two bastions at a Core protect it. When both have fallen, the Core is open\nuntil one of them returns. Whoever destroys the enemy Core wins."
 msgstr "Die zwei Bastionen am Kern schützen ihn. Wenn beide gefallen sind, liegt der Kern offen,\nbis eine von ihnen zurückkehrt. Wer den feindlichen Kern zerstört, gewinnt."
@@ -1426,17 +1474,8 @@ msgstr "Noch %d s offen"
 msgid "Bastions"
 msgstr "Bastionen"
 
-msgid "Metal\nYou get it all the time, and from wrecks within %d m of your commander:\nthe circle on the ground shows how far it reaches.\nSpend it here."
-msgstr "Metall\nDu bekommst es die ganze Zeit, und aus Wracks im Umkreis von %d m um deinen Kommandanten:\nder Kreis am Boden zeigt, wie weit er reicht.\nGib es hier aus."
-
-msgid "Strengthen your waves"
-msgstr "Verstärke deine Wellen"
-
 msgid "Left-click: look there\nRight-click: send your commander there"
 msgstr "Linksklick: dorthin schauen\nRechtsklick: deinen Kommandanten dorthin schicken"
-
-msgid "Next wave: +%d units from the metal of your team"
-msgstr "Nächste Welle: +%d Einheiten durch Metall des Teams"
 
 msgid "Voices of the commanders"
 msgstr "Stimmen der Kommandanten"
@@ -2500,36 +2539,6 @@ msgstr "Kiln ist gefallen. Die Glut gießt ihn neu."
 msgid "The Core is broken. In Lastlight, the children freeze one after the other."
 msgstr "Der Kern ist zerbrochen. In Letztlicht erfriert ein Kind nach dem anderen."
 
-msgid "Breaker\nA ram on wheels. Fast, breaks buildings, and bastions hardly hurt it.\nFor the early game."
-msgstr "Brecher\nEin Rammbock auf Rädern. Er ist schnell, zerbricht Gebäude, und Bastionen\nschaden ihm kaum. Für den Anfang des Matches."
-
-msgid "Warden\nA shrine that walks. Units around it take a third less damage and repair.\nFor the middle of the game."
-msgstr "Hüter\nEin Schrein auf Beinen. Einheiten um ihn herum erleiden ein Drittel weniger\nSchaden und reparieren sich. Für die Mitte des Matches."
-
-msgid "Bot works\nAdds crews of bots to your waves, and what your saint knows about them."
-msgstr "Bot-Werk\nBringt Trupps von Bots in deine Wellen, und was dein Heiliger aus ihnen macht."
-
-msgid "Tank works\nAdds crews of tanks to your waves, and what your saint knows about them."
-msgstr "Panzerwerk\nBringt Trupps von Panzern in deine Wellen, und was dein Heiliger aus ihnen macht."
-
-msgid "Air works\nAdds wasps to your waves, and what your saint knows about them. They fly\nover cliffs, and tanks and artillery cannot hit them."
-msgstr "Flugwerk\nBringt Wespen in deine Wellen, und was dein Heiliger aus ihnen macht. Sie fliegen\nüber Klippen, und Panzer und Artillerie treffen sie nicht."
-
-msgid "+8 bots per wave"
-msgstr "+8 Bots pro Welle"
-
-msgid "+3 tanks per wave"
-msgstr "+3 Panzer pro Welle"
-
-msgid "+4 wasps per wave"
-msgstr "+4 Wespen pro Welle"
-
-msgid "Click to take the next step. Your commander has to be in your base, or dead.\n%s shows all steps."
-msgstr "Klicke für die nächste Stufe. Dein Kommandant muss in deiner Basis sein, oder tot.\n%s zeigt alle Stufen."
-
-msgid "Show all steps"
-msgstr "Alle Stufen zeigen"
-
 msgid "Pause"
 msgstr "Pause"
 
@@ -2542,41 +2551,35 @@ msgstr "Das Match wartet auf dich. %s: weiter"
 msgid "%s stopped the match. It goes on in %d seconds.\nAnyone can end the pause: %s"
 msgstr "%s hält das Match an. In %d Sekunden geht es weiter.\nJeder kann die Pause beenden: %s"
 
-msgid "The Forge"
-msgstr "Die Schmiede"
-
 msgid "Close"
 msgstr "Schließen"
 
-msgid "Each step adds a crew and makes all units of your waves 6% stronger. Only one of the three works can reach the last step."
-msgstr "Jede Stufe bringt einen Trupp und macht alle Einheiten deiner Wellen 6 % stärker. Nur eines der drei Werke erreicht die letzte Stufe."
+msgid "Change to this"
+msgstr "Hierhin wechseln"
 
-msgid "Or send an experimental with the next wave. It helps once, and at once."
-msgstr "Oder schicke ein Experiment mit der nächsten Welle. Es hilft nur einmal, aber sofort."
+msgid "Choose your specialization. Its unit joins every wave."
+msgstr "Wähle deine Spezialisierung. Ihre Einheit kommt mit jeder Welle."
 
-msgid "Choose what your works bring to the lanes."
-msgstr "Wähle, was deine Werke auf die Lanes bringen."
+msgid "Choose an upgrade"
+msgstr "Wähle einen Ausbau"
 
-msgid "Your works only obey you in your base. Return with %s."
-msgstr "Deine Werke gehorchen dir nur in deiner Basis. Kehre mit %s zurück."
+msgid "Choose this"
+msgstr "Diese wählen"
 
-msgid "Closed"
-msgstr "Verschlossen"
+msgid "The new fires need %d more seconds."
+msgstr "Die neuen Feuer brauchen noch %d Sekunden."
 
-msgid "Comes next"
-msgstr "Kommt als Nächstes"
-
-msgid "Return to your base first (%s)"
-msgstr "Kehre zuerst in deine Basis zurück (%s)"
-
-msgid "One is already waiting for the next wave"
-msgstr "Einer wartet schon auf die nächste Welle"
-
-msgid "Upgrades of the base"
-msgstr "Ausbau der Basis"
+msgid "You lose all upgrades of the old tree. For %d seconds, you have\nno own units and cannot choose. Then you choose again, up to your level."
+msgstr "Du verlierst jeden Ausbau des alten Baums. %d Sekunden lang hast du keine\neigenen Einheiten und keine Wahl. Dann wählst du neu, bis zu deiner Stufe."
 
 msgid "Lance\nShrike stands still and aims for half a second. Then a wide lance goes\nthrough a whole wave. Hurts giants and commanders most."
 msgstr "Lanze\nShrike steht still und zielt eine halbe Sekunde lang. Dann geht eine breite\nLanze durch eine ganze Welle. Trifft Giganten und Kommandanten am härtesten."
+
+msgid "Thorn Trap\nA hidden trap. The first commander or giant who steps on it is\nrooted. Up to three of them wait at the same time."
+msgstr "Dornenfalle\nEine versteckte Falle. Sie hält den ersten Kommandanten oder Giganten\nfest, der auf sie tritt. Bis zu drei Fallen warten zugleich."
+
+msgid "Pounce\nLeaps to a place, also over cliffs, and hurts everyone where it\nlands. Ready again at once after it kills a commander or a giant."
+msgstr "Sprung\nSpringt an einen Ort, auch über Klippen, und verletzt dort alle Feinde.\nTötet der Sprung einen Kommandanten oder Giganten, ist er sofort wieder bereit."
 
 msgid "Verdict (ultimate)\nMarks the commander or giant you point at, and executes it after\n1.6 seconds. The more health it has lost, the more this hurts.\nCover and distance save the victim, and everyone sees the line."
 msgstr "Urteil (ultimativ)\nMarkiert den Kommandanten oder Giganten, auf den du zeigst, und richtet ihn\nnach 1,6 Sekunden hin. Je mehr Leben er verloren hat, desto mehr Schaden erleidet er.\nDeckung und Abstand retten das Opfer, und jeder sieht die Linie."
@@ -2584,164 +2587,254 @@ msgstr "Urteil (ultimativ)\nMarkiert den Kommandanten oder Giganten, auf den du 
 msgid "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.\n40% of the metal of distant victims flies to Toll at once."
 msgstr "Belagerungsgeschütz (passiv)\nIhre Angriffe explodieren und richten an Gebäuden zweieinhalbmal\nso viel Schaden an. 40 % des Metalls ferner Opfer fliegen sofort zu Toll."
 
-msgid "Early"
-msgstr "Anfang"
-
-msgid "Middle"
-msgstr "Mitte"
-
-msgid "Late"
-msgstr "Ende"
-
-msgid "Three times the damage to buildings,\nhalf the damage from bastions"
-msgstr "Dreifacher Schaden an Gebäuden,\nhalber Schaden durch Bastionen"
-
-msgid "Units around it take a third less\ndamage and repair themselves"
-msgstr "Einheiten um ihn erleiden ein Drittel\nweniger Schaden und reparieren sich"
-
-msgid "The heaviest guns and the thickest\nwalls of the war"
-msgstr "Die schwersten Geschütze und die\ndicksten Mauern des Krieges"
-
 msgid "Live Coals"
 msgstr "Glühende Kohlen"
-
-msgid "Ash March"
-msgstr "Aschemarsch"
-
-msgid "Slag Rounds"
-msgstr "Schlackegeschosse"
-
-msgid "Walking Furnaces"
-msgstr "Wandelnde Öfen"
-
-msgid "Cinder Wings"
-msgstr "Glutschwingen"
-
-msgid "Fire Rain"
-msgstr "Feuerregen"
 
 msgid "Graveborn"
 msgstr "Grabgeborene"
 
-msgid "No Rest"
-msgstr "Keine Ruhe"
-
-msgid "Scrap Plates"
-msgstr "Schrottpanzer"
-
 msgid "Grave Tax"
 msgstr "Grabzoll"
-
-msgid "Carrion Flight"
-msgstr "Aasflug"
-
-msgid "Black Flock"
-msgstr "Schwarzer Schwarm"
 
 msgid "First Blood"
 msgstr "Erstes Blut"
 
-msgid "The Pack"
-msgstr "Das Rudel"
-
 msgid "Giant Slayers"
 msgstr "Gigantentöter"
 
-msgid "The Long Hunt"
-msgstr "Die lange Jagd"
-
-msgid "Falcons"
-msgstr "Falken"
-
-msgid "Talons"
-msgstr "Krallen"
+msgid "Forced March"
+msgstr "Gewaltmarsch"
 
 msgid "Oath of the Line"
 msgstr "Eid der Linie"
 
-msgid "Immortals"
-msgstr "Unsterbliche"
+msgid "Siege Plates"
+msgstr "Belagerungsplatten"
 
-msgid "Shields of Brass"
-msgstr "Schilde aus Messing"
-
-msgid "The Procession"
-msgstr "Die Prozession"
-
-msgid "Heralds"
-msgstr "Herolde"
-
-msgid "Radiance"
-msgstr "Strahlenkranz"
+msgid "Wall Breakers"
+msgstr "Mauerbrecher"
 
 msgid "Live Wire"
 msgstr "Unter Strom"
 
-msgid "Storm Front"
-msgstr "Sturmfront"
-
 msgid "Shock Rounds"
 msgstr "Schockgeschosse"
 
-msgid "Conductors"
-msgstr "Blitzleiter"
+msgid "The Pyre"
+msgstr "Der Scheiterhaufen"
 
-msgid "Thunderheads"
-msgstr "Gewitterwolken"
+msgid "The Foundry"
+msgstr "Die Gießerei"
 
-msgid "Skyfire"
-msgstr "Himmelsfeuer"
+msgid "The Anvil"
+msgstr "Der Amboss"
 
-msgid "Wrecking Crews"
-msgstr "Abrisstrupps"
+msgid "The Feast"
+msgstr "Das Festmahl"
+
+msgid "The Graveyard"
+msgstr "Der Friedhof"
+
+msgid "The Crane"
+msgstr "Der Kran"
+
+msgid "The Ambush"
+msgstr "Der Hinterhalt"
+
+msgid "The Talons"
+msgstr "Die Krallen"
+
+msgid "The Thornfield"
+msgstr "Das Dornenfeld"
+
+msgid "The Choir"
+msgstr "Der Chor"
+
+msgid "The Order"
+msgstr "Der Orden"
+
+msgid "The Heavens"
+msgstr "Der Himmel"
+
+msgid "The Conductor"
+msgstr "Der Blitzleiter"
+
+msgid "The Thundercloud"
+msgstr "Das Gewitter"
+
+msgid "The Squall"
+msgstr "Die Sturmbö"
+
+msgid "The Cannonade"
+msgstr "Die Kanonade"
 
 msgid "The Breach"
 msgstr "Die Bresche"
 
-msgid "Battery"
-msgstr "Batterie"
+msgid "The Vault"
+msgstr "Das Gewölbe"
+
+msgid "The Nest"
+msgstr "Das Nest"
+
+msgid "The Web"
+msgstr "Das Netz"
+
+msgid "The Thirst"
+msgstr "Der Durst"
+
+msgid "Burning Ashes"
+msgstr "Brennende Asche"
+
+msgid "They leave burning ground where they burst"
+msgstr "Wo sie zerplatzen, brennt der Boden"
+
+msgid "Deep Pools"
+msgstr "Tiefe Glut"
+
+msgid "Their burning ground is larger and lasts longer"
+msgstr "Ihr brennender Boden ist größer und bleibt länger"
+
+msgid "Heavy Hammers"
+msgstr "Schwere Hämmer"
+
+msgid "They stun twice as long"
+msgstr "Sie betäuben doppelt so lange"
+
+msgid "Hunger"
+msgstr "Hunger"
+
+msgid "They eat twice as fast"
+msgstr "Sie fressen doppelt so schnell"
+
+msgid "Mass Graves"
+msgstr "Massengräber"
+
+msgid "They raise two of the fallen at once"
+msgstr "Sie erwecken zwei Gefallene zugleich"
+
+msgid "Iron Grip"
+msgstr "Eiserner Griff"
+
+msgid "Whoever they pull is stunned"
+msgstr "Sie betäuben, wen sie ziehen"
+
+msgid "They hide again after a moment"
+msgstr "Sie verstecken sich nach kurzer Zeit wieder"
+
+msgid "Marked Prey"
+msgstr "Markierte Beute"
+
+msgid "Their victims take a third more damage from everyone"
+msgstr "Ihre Opfer erleiden von allen ein Drittel mehr Schaden"
+
+msgid "Barbed Mines"
+msgstr "Stachelminen"
+
+msgid "Their mines root"
+msgstr "Ihre Minen halten Feinde fest"
+
+msgid "Three Hands"
+msgstr "Drei Hände"
+
+msgid "They repair three units at once"
+msgstr "Sie reparieren drei Einheiten zugleich"
+
+msgid "Wide Shields"
+msgstr "Weite Schilde"
+
+msgid "They protect twice as far"
+msgstr "Sie schützen doppelt so weit"
+
+msgid "Blinding Light"
+msgstr "Blendendes Licht"
+
+msgid "Their bombs stun"
+msgstr "Ihre Bomben betäuben"
+
+msgid "Chain of Fire"
+msgstr "Feuerkette"
+
+msgid "Their bolts jump to four enemies"
+msgstr "Ihre Blitze springen auf vier Feinde"
+
+msgid "Thunderclap"
+msgstr "Donnerschlag"
+
+msgid "Their lightning stuns for a moment"
+msgstr "Ihre Blitze betäuben kurz"
+
+msgid "High Voltage"
+msgstr "Hochspannung"
+
+msgid "Shock Shells"
+msgstr "Schockgranaten"
+
+msgid "Their shells stun"
+msgstr "Ihre Granaten betäuben"
+
+msgid "Deep Armor"
+msgstr "Tiefe Panzerung"
+
+msgid "Bastions do almost nothing to them"
+msgstr "Bastionen schaden ihnen fast gar nicht"
+
+msgid "Great Dome"
+msgstr "Große Kuppel"
+
+msgid "Their dome is half again as large"
+msgstr "Ihre Kuppel ist um die Hälfte größer"
+
+msgid "Hurried Birth"
+msgstr "Hastige Geburt"
+
+msgid "They build almost twice as fast"
+msgstr "Sie bauen fast doppelt so schnell"
+
+msgid "Strong Silk"
+msgstr "Starke Seide"
+
+msgid "They hold their victims twice as long"
+msgstr "Sie halten Opfer doppelt so lange fest"
+
+msgid "Shared Blood"
+msgstr "Geteiltes Blut"
+
+msgid "They feed everyone around them twice as well"
+msgstr "Sie reparieren alle in der Nähe doppelt so gut"
+
+msgid "Stronger Arms"
+msgstr "Stärkere Arme"
+
+msgid "Thick Plates"
+msgstr "Dicke Platten"
 
 msgid "Long Guns"
 msgstr "Lange Rohre"
 
-msgid "Bombers"
-msgstr "Bomber"
-
-msgid "Death Knell"
-msgstr "Totengeläut"
-
-msgid "Hatchlings"
-msgstr "Schlüpflinge"
-
-msgid "Endless Brood"
-msgstr "Endlose Brut"
+msgid "Self-Repair"
+msgstr "Selbstreparatur"
 
 msgid "Nest Hulls"
 msgstr "Nesthüllen"
 
-msgid "Living Armor"
-msgstr "Lebender Panzer"
+msgid "Easy Prey"
+msgstr "Leichte Beute"
 
-msgid "New Wings"
-msgstr "Neue Flügel"
+msgid "Follow the Saint"
+msgstr "Folgt dem Heiligen"
 
-msgid "The Queen's Guard"
-msgstr "Garde der Königin"
+msgid "Reinforcements"
+msgstr "Verstärkung"
 
-msgid "+8 bots and 1 anti-armor in each wave"
-msgstr "+8 Bots und 1 Panzerabwehr in jeder Welle"
+msgid "Only %s"
+msgstr "Nur %s"
 
-msgid "+3 tanks in each wave,\nartillery in every third"
-msgstr "+3 Panzer in jeder Welle,\nArtillerie in jeder dritten"
+msgid "All waves of your team"
+msgstr "Alle Wellen deines Teams"
 
-msgid "+4 wasps in each wave"
-msgstr "+4 Wespen in jeder Welle"
-
-msgid "One more crew"
-msgstr "Ein weiterer Trupp"
-
-msgid "Another crew"
-msgstr "Noch ein Trupp"
+msgid "A larger squad in each wave"
+msgstr "Ein größerer Trupp in jeder Welle"
 
 msgid "%s%% more damage"
 msgstr "%s %% mehr Schaden"
@@ -2776,8 +2869,8 @@ msgstr "Sie bersten, wenn sie fallen: %s Schaden"
 msgid "%s%% of them rise again"
 msgstr "%s %% von ihnen stehen wieder auf"
 
-msgid "%s%% of each victim's price goes to the next wave"
-msgstr "%s %% vom Preis der Opfer für die nächste Welle"
+msgid "Your team gets %s%% of each victim's price"
+msgstr "%s %% vom Preis der Opfer für dein Team"
 
 msgid "%s%% of their hits jump to two more enemies"
 msgstr "%s %% der Treffer springen auf zwei Feinde"
@@ -2791,17 +2884,35 @@ msgstr "Sie bremsen ihre Opfer für %s s"
 msgid "A wasp comes out of %s%% of the fallen"
 msgstr "Aus %s %% der Gefallenen steigt eine Wespe"
 
-msgid "+%s bots in each wave"
-msgstr "+%s Bots in jeder Welle"
+msgid "%s%% more damage to enemies who are\nslow, rooted, stunned or marked"
+msgstr "%s %% mehr Schaden an verlangsamten,\nfestgehaltenen, betäubten und\nmarkierten Feinden"
 
-msgid "+%s tanks in each wave"
-msgstr "+%s Panzer in jeder Welle"
+msgid "%s%% more damage close to a commander"
+msgstr "%s %% mehr Schaden nahe am Kommandanten"
 
-msgid "+%s artillery in each wave"
-msgstr "+%s Artillerie in jeder Welle"
+msgid "+%s bots in each wave, for nothing"
+msgstr "+%s Bots in jeder Welle, kostenlos"
 
-msgid "+%s wasps in each wave"
-msgstr "+%s Wespen in jeder Welle"
+msgid "+%s artillery in each wave, for nothing"
+msgstr "+%s Artillerie in jeder Welle, kostenlos"
 
-msgid "A Colossus with every %dth wave"
-msgstr "Ein Koloss mit jeder %d. Welle"
+msgid "+%s wasps in each wave, for nothing"
+msgstr "+%s Wespen in jeder Welle, kostenlos"
+
+msgid "A Warden with one of %d waves, for nothing"
+msgstr "Ein Hüter mit jeder %d. Welle, kostenlos"
+
+msgid "A Colossus with one of %d waves, for nothing"
+msgstr "Ein Koloss mit jeder %d. Welle, kostenlos"
+
+msgid "Army: %d metal per wave"
+msgstr "Armee: %d Metall pro Welle"
+
+msgid "Army: %d metal per wave. Too much: a part stays at home."
+msgstr "Armee: %d Metall pro Welle. Zu viel: Ein Teil bleibt daheim."
+
+msgid "%s\n\n%d in a squad, %d metal per wave.\nClick: one squad more. Right-click: one less."
+msgstr "%s\n\n%d pro Trupp, %d Metall pro Welle.\nKlick: ein Trupp mehr. Rechtsklick: einer weniger."
+
+msgid "The first squad comes with every wave for nothing."
+msgstr "Der erste Trupp kommt kostenlos mit jeder Welle."

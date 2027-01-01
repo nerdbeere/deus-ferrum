@@ -40,12 +40,6 @@ impl Default for Strength {
 /// Choices of a bot that depend on taste, not on skill.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Plan {
-    /// The ability on Q, W or E (0 to 2) that it learns and improves first.
-    pub first: usize,
-    /// Improves that one as far as it can, before it learns the others.
-    pub is_focused: bool,
-    /// The works it improves, one after the other.
-    pub works: [Kind; 4],
     /// Factor on the distance that it keeps behind its wave.
     pub distance: f32,
     /// Factor on how long it believes to survive a fight.
@@ -57,14 +51,6 @@ pub struct Plan {
 impl Default for Plan {
     fn default() -> Self {
         Self {
-            first: 0,
-            is_focused: false,
-            works: [
-                Kind::BotWorks,
-                Kind::TankWorks,
-                Kind::AirWorks,
-                Kind::TankWorks,
-            ],
             distance: 1.0,
             nerve: 1.0,
             caution: 1.0,
@@ -83,8 +69,6 @@ impl Plan {
                 caution: 0.6,
                 ..usual
             },
-            // The hook needs someone who follows it up.
-            Kind::Barrow => Self { first: 1, ..usual },
             Kind::Paragon => Self {
                 caution: 0.6,
                 ..usual
@@ -184,22 +168,5 @@ mod tests {
         assert_eq!(full(1), Kind::Shrike.stats().health);
         assert_eq!(game.world.attack_power(0), before[0] * 1.2);
         assert_eq!(game.world.attack_power(1), before[1]);
-    }
-
-    #[test]
-    fn a_focused_bot_improves_its_first_ability_first() {
-        let mut game = start();
-        let plan = Plan {
-            first: 2,
-            is_focused: true,
-            ..Plan::default()
-        };
-        game.set_plan(0, plan);
-        for player in 0..2 {
-            game.world.players[player].progress.level = 7;
-        }
-        (0..90).for_each(|_| game.step());
-        assert_eq!(game.world.progress(0).ranks, [1, 1, 4, 1]);
-        assert_eq!(game.world.progress(1).ranks, [4, 1, 1, 1]);
     }
 }

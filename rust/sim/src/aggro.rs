@@ -3,6 +3,7 @@
 //! whoever attacks a commander of theirs next to them.
 
 use crate::kinds::{Kind, Weapon};
+use crate::paragon::DECREE_CALL;
 use crate::world::{TICK_RATE, Unit, UnitId, World};
 
 /// Units this close to an attacked commander come to its help.
@@ -71,9 +72,13 @@ impl World {
         if self.bodies[i].kind.is_commander() {
             return is_busy && gap <= self.weapon_range(i, weapon);
         }
+        let is_angry = self.tick < unit.gun.angry_until;
         if body.kind.is_commander() {
-            // Only as long as it is angry.
-            return self.tick < unit.gun.angry_until && gap <= weapon.range + CHASE;
+            return is_angry && gap <= weapon.range + CHASE;
+        }
+        if is_angry {
+            // A decree named it, also if it is a bastion or not in range yet.
+            return gap <= DECREE_CALL;
         }
         body.kind.is_wave_unit() && is_busy && gap <= weapon.range + 0.5
     }
@@ -118,9 +123,9 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hero::Ability;
     use crate::map::Map;
-    use glam::{Vec2, vec2};
+    use crate::stats::Cause;
+    use glam::vec2;
 
     fn field() -> World {
         let mut w = World::new(Map::new(160, 80, |_| false, |_| 0.0));
@@ -202,7 +207,8 @@ mod tests {
         run(&mut w, 1.0);
         assert_eq!(count(&w, &mine, culprit), 0);
         // An ability that hits it is not enough, unlike for bastions.
-        w.cast(culprit, Ability::Stampede, Vec2::ZERO);
+        let k = w.slot(hurt) as u32;
+        w.combat.damage.push((k, 100.0, Cause::ability(1, 0)));
         w.step();
         assert_eq!(count(&w, &mine, culprit), 0);
 

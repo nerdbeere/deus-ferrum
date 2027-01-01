@@ -3,8 +3,8 @@
 
 use hb_sim::catalog::{Fact, commander_facts, effect_radius, unit_facts};
 use hb_sim::{
-    Ability, Aim, Flight, Kind, MAX_LEVEL, MAX_RANKS, Progress, TeamRule, WORKS, Weapon, crew,
-    max_tier, upgrade_price, withstands_abilities,
+    Ability, Aim, Boon, Choice, FORKS, Flight, Kind, LEVELS_PER_RANK, MAX_LEVEL, MAX_RANKS,
+    Progress, RELIGHT_SECONDS, SQUADS, TeamRule, Weapon, specializations, withstands_abilities,
 };
 use serde_json::{Value, json};
 
@@ -59,6 +59,8 @@ fn abilities(kind: Kind) -> Value {
             Aim::Leap => "leap",
         };
         json!({
+            "id": format!("{ability:?}"),
+            "needs_victim": ability.needs_victim(),
             "aim": aim,
             "cooldown": number(ability.cooldown()),
             "range": number(ability.range()),
@@ -70,24 +72,53 @@ fn abilities(kind: Kind) -> Value {
         "attack": facts(all[0]),
         "passive": facts(all[1]),
         "abilities": list.collect::<Value>(),
+        "specializations": trees(kind),
     })
 }
 
-/// What works add to a wave with every level, and what the levels cost if nothing else is
-/// upgraded.
-fn works(kind: Kind) -> Value {
-    if !WORKS.contains(&kind) {
-        return Value::Null;
-    }
-    let names = |wave| -> Vec<String> {
-        let crew = crew(kind, wave).iter();
-        crew.map(|unit| format!("{unit:?}")).collect()
-    };
-    let prices = (0..max_tier(kind)).map(|tier| upgrade_price(kind, tier, [tier, 0, 0]));
-    json!({
-        "crews": [names(0), names(1), names(2)],
-        "prices": prices.collect::<Vec<_>>(),
-    })
+fn choice(choice: &Choice) -> Value {
+    let boons = choice.boons.iter().map(|&(boon, amount)| {
+        let (name, unit) = match boon {
+            Boon::Extra(kind) => ("Extra".to_string(), Some(format!("{kind:?}"))),
+            _ => (format!("{boon:?}"), None),
+        };
+        let mut value = json!({
+            "boon": name,
+            "number": boon.number(),
+            "amount": number(amount),
+        });
+        if let Some(unit) = unit {
+            value["unit"] = unit.into();
+        }
+        value
+    });
+    json!({ "is_own": choice.is_own, "boons": boons.collect::<Value>() })
+}
+
+/// The specializations of a saint, each with its unit and its tree.
+fn trees(saint: Kind) -> Value {
+    let list = specializations(saint).into_iter().map(|one| {
+        let forks = one.forks.iter();
+        json!({
+            "unit": format!("{:?}", one.unit),
+            "forks": forks.map(|fork| fork.iter().map(choice).collect()).collect::<Vec<Value>>(),
+        })
+    });
+    list.collect()
+}
+
+/// What players can order for their waves.
+fn army() -> Value {
+    let list = SQUADS.iter().map(|squad| {
+        json!({
+            "unit": format!("{:?}", squad.kind),
+            "count": squad.count,
+            "metal": number(squad.metal),
+            "level": squad.level,
+            "is_own": squad.is_own,
+        })
+    });
+    list.collect()
 }
 
 fn unit(kind: Kind) -> Value {
@@ -113,7 +144,6 @@ fn unit(kind: Kind) -> Value {
         "wreck": number(kind.wreck_metal()),
         "weapon": stats.weapon.as_ref().map(weapon),
         "facts": facts(unit_facts(kind)),
-        "works": works(kind),
         "reclaim": kind.is_commander().then(|| number(hb_sim::reclaim_radius(kind))),
         "team_rule": kind.is_commander().then(|| {
             let rule = TeamRule::of(kind);
@@ -146,7 +176,11 @@ fn main() {
         "ultimate_levels": hb_sim::ULTIMATE_LEVELS,
         "against_waves": number(hb_sim::AGAINST_WAVES),
         "regeneration": number(hb_sim::COMMANDER_REGENERATION),
-        "units": Kind::ALL.map(unit),
+        "levels_per_rank": LEVELS_PER_RANK,
+        "fork_levels": FORKS,
+        "relight_seconds": RELIGHT_SECONDS,
+        "army": army(),
+        "units": Kind::ALL.iter().map(|&kind| unit(kind)).collect::<Value>(),
     });
     println!("{catalog:#}");
 }

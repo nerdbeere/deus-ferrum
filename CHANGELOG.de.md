@@ -4,6 +4,29 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Jeder Heilige kämpft auf neue Art:** Alle sieben haben neue oder geänderte Fähigkeiten.
+  - Kiln speit Feuer, während er geht, und sein Hammer betäubt.
+  - Barrow baut Wälle aus Schrott und wirft Feinde über seinen Rücken.
+  - Shrike versteckt sich, wenn sie ruhig bleibt, und sie stellt Fallen.
+  - Paragon sagt deinen Wellen, wen sie angreifen. Sein Lichtwall hält Schüsse auf, und er kann zu seinem Banner zurückkehren.
+  - Tempest hält Feinde fest. Wenn du ihren Kugelblitz noch einmal einsetzt, zerplatzt er.
+  - Toll läutet ihre Glocke zweimal: Der erste Ring wirft Feinde zurück, und der zweite betäubt sie.
+  - Brood fängt Feinde in einem Netz und setzt Drohnen in sie.
+- **Wähle eine Spezialisierung:** Jeder Heilige hat drei. Jede bringt eine eigene Einheit, und ein kostenloser Trupp davon kommt mit jeder Welle. Auf den Stufen 2, 4, 7 und 10 wählst du einen von zwei Ausbauten. Drücke U, um den ganzen Baum zu sehen. Du kannst deine Spezialisierung im Match wechseln. Dann verlierst du ihre Ausbauten, und deine eigenen Einheiten bleiben 60 Sekunden lang weg.
+- **Stelle deine eigene Armee auf:** Du bestellst Trupps, und sie kommen mit jeder Welle. Du bezahlst sie jedes Mal mit deinem Metall. Ein Klick bestellt einen Trupp mehr, ein Rechtsklick einen weniger. Auch Brecher, Hüter und Kolosse sind jetzt Trupps, ab den Stufen 3, 5 und 8. Eine einfache Welle ist immer kostenlos.
+- **Feinde können dich kurz aufhalten:** Wenn du betäubt bist, kannst du nichts tun. Wenn dich etwas festhält, kannst du nicht gehen, aber schießen. Manche Fähigkeiten werfen dich auch durch die Luft. Giganten erholen sich in der halben Zeit.
+- **Jeder Spieler hat eine Farbe:** Jeder Spieler hat einen anderen Ton der Teamfarbe. Seine Einheiten haben denselben Ton. So siehst du, wessen Armee kämpft.
+
+### Geändert
+
+- **Bastionen sind tödlich:** Jeder Schuss auf dich ist 40 % stärker als der vorige, bis zum Dreifachen. Fünf oder sechs Schüsse nacheinander töten einen Heiligen auf jeder Stufe. Das gilt auch für Giganten. Außerdem haben Bastionen anderthalbmal so viel Leben.
+- **Ein Team hat eine Stufe:** Alle Spieler eines Teams teilen ihre Erfahrung. Fähigkeiten verbessern sich mit der Stufe, und du verteilst keine Punkte mehr. Die ultimative Fähigkeit kommt mit Stufe 6.
+- **Ein Team teilt sein Metall:** Jeder Spieler bekommt den gleichen Teil des Metalls aus Wracks.
+- **Du baust die Werke nicht mehr aus:** Spezialisierungen und die Armee ersetzen ihren Ausbau. Die Werke wachsen mit deiner Stufe. Du musst nicht mehr in deine Basis zurückgehen, um etwas zu kaufen.
+- **Alle Matches finden auf Ironway statt:** Du kannst vorerst keine andere Karte wählen. Die Kampagne behält ihre Karten.
+
 ### Behoben
 
 - **Eine Pause hält auch die Gespräche der Kampagne an:** Bisher sprachen die Figuren weiter, während das Match stillstand.

@@ -107,20 +107,57 @@ fn only_a_charged_attack_jumps() {
 }
 
 #[test]
-fn the_field_slows_enemies_but_not_allies() {
+fn the_ball_bursts_when_it_is_used_again() {
     let mut w = open_field();
     let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
-    let ally = spawn(&mut w, Kind::Tank, 0, 44.0, 44.0);
-    let enemy = spawn(&mut w, Kind::Kiln, 1, 46.0, 40.0);
-    w.cast(c, Ability::StaticField, Vec2::ZERO);
-    w.step();
-    assert!(w.has_status(enemy, Status::Slowed) && !w.has_status(ally, Status::Slowed));
-    w.order_move(&[enemy], vec2(100.0, 40.0), false);
-    run(&mut w, 0.5);
-    let before = w.position(enemy);
+    let enemy = spawn(&mut w, Kind::Kiln, 1, 66.0, 40.0);
+    w.cast(c, Ability::BallLightning, vec2(64.0, 40.0));
+    assert!(
+        !w.can_use_again(0, Ability::BallLightning),
+        "still on its way"
+    );
     run(&mut w, 1.0);
-    let way = w.position(enemy).distance(before);
-    assert!(way < Kind::Kiln.stats().speed * 0.6, "{way}");
+    assert!(w.can_use_again(0, Ability::BallLightning));
+    let before = w.tally(0).damage[0];
+    w.cast(c, Ability::BallLightning, Vec2::ZERO);
+    w.step();
+    assert!(w.has_status(enemy, Status::Stunned) && w.zones().is_empty());
+    assert!(w.tally(0).damage[0] > before + 150.0);
+    assert!(w.cooldowns(0)[0] > 0.0);
+}
+
+#[test]
+fn a_chain_roots_its_victim_if_it_holds() {
+    let rooted = |flees: bool| {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+        let enemy = spawn(&mut w, Kind::Shrike, 1, 56.0, 40.0);
+        // An ability shows where it is.
+        w.cast(enemy, Ability::Trap, vec2(70.0, 60.0));
+        run(&mut w, 0.2);
+        w.cast(c, Ability::Chain, vec2(56.0, 40.0));
+        assert!(w.cooldowns(0)[1] > 0.0);
+        if flees {
+            w.cast(enemy, Ability::Pounce, vec2(76.0, 40.0));
+        }
+        run(&mut w, 0.5);
+        assert!(w.tally(0).damage[1] > 50.0);
+        run(&mut w, 1.3);
+        w.has_status(enemy, Status::Rooted)
+    };
+    assert!(rooted(false) && !rooted(true));
+}
+
+#[test]
+fn a_flicker_leaves_a_discharge_and_charges() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+    let near = spawn(&mut w, Kind::RepairPad, 1, 44.0, 40.0);
+    w.cast(c, Ability::Flicker, vec2(28.0, 40.0));
+    assert!(w.position(c).distance(vec2(28.0, 40.0)) < 0.5);
+    assert!(w.charge(0) > 0.4);
+    w.step();
+    assert!(w.health(near) < 1.0);
 }
 
 #[test]
@@ -175,14 +212,4 @@ fn a_full_charge_also_counts_against_a_lone_enemy() {
         1.0 - w.health(enemy)
     };
     assert!(hit(true) > hit(false) * 1.8);
-}
-
-#[test]
-fn the_field_shields_only_for_a_while() {
-    let mut w = open_field();
-    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
-    w.cast(c, Ability::StaticField, Vec2::ZERO);
-    assert!(w.shield(0) > 2000.0);
-    run(&mut w, 4.5);
-    assert_eq!(w.shield(0), 0.0);
 }

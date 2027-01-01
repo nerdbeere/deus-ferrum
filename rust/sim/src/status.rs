@@ -7,8 +7,6 @@ pub enum Status {
     Stoked,
     /// Under Paragon's banner: takes a little less damage.
     Guarded,
-    /// Behind Paragon's wall: takes much less damage.
-    Walled,
     /// Takes more damage.
     Branded,
     /// Moves much faster.
@@ -17,12 +15,15 @@ pub enum Status {
     Slowed,
     /// Armored with scrap, or steadied by a bell: takes less damage.
     Plated,
-    /// Repaired bit by bit.
-    Nursed,
+    /// Can do nothing at all.
+    Stunned,
+    /// Cannot move.
+    Rooted,
+    /// Brood's children eat it from inside.
+    Infested,
 }
 
 /// Factors for all damage that a unit takes.
-pub(crate) const WALLED: f32 = 0.45;
 pub(crate) const PLATED: f32 = 0.7;
 pub(crate) const GUARDED: f32 = 0.85;
 pub(crate) const BRANDED: f32 = 1.35;
@@ -31,7 +32,7 @@ pub(crate) const STOKED_SPEED: f32 = 1.25;
 pub(crate) const HASTENED_SPEED: f32 = 1.6;
 pub(crate) const SLOWED_SPEED: f32 = 0.5;
 
-const COUNT: usize = 8;
+const COUNT: usize = 9;
 
 /// Until which tick each of them lasts.
 #[derive(Clone, Copy, Default)]
@@ -50,9 +51,7 @@ impl Statuses {
     /// Factor for all damage it takes.
     pub fn damage_taken(&self, now: u32) -> f32 {
         let mut factor = 1.0;
-        if self.has(Status::Walled, now) {
-            factor *= WALLED;
-        } else if self.has(Status::Plated, now) {
+        if self.has(Status::Plated, now) {
             factor *= PLATED;
         } else if self.has(Status::Guarded, now) {
             factor *= GUARDED;

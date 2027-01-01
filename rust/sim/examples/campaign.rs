@@ -81,6 +81,20 @@ fn show(game: &Match, second: u32) {
     );
 }
 
+/// What Kiln throws at an enemy. The hammer and the breath only reach close ones.
+fn casts(target: Vec2, distance: f32) -> impl Iterator<Item = Command> {
+    let abilities = [
+        (Ability::SlagShot, f32::INFINITY),
+        (Ability::Eruption, f32::INFINITY),
+        (Ability::Hammer, Ability::Hammer.range()),
+        (Ability::Breath, Ability::Breath.radius()),
+    ];
+    abilities
+        .into_iter()
+        .filter(move |&(_, reach)| distance < reach)
+        .map(move |(ability, _)| Command::Cast { ability, target })
+}
+
 /// Gather at the wrecks, and attack with everyone as soon as there are enough.
 fn lead(game: &mut Match, second: u32) {
     const ENOUGH: usize = 60;
@@ -148,9 +162,8 @@ fn lead(game: &mut Match, second: u32) {
             .map(|id| world.position(id))
             .find(|p| p.distance(world.position(me)) < 22.0);
         if let Some(target) = foe {
-            for ability in [Ability::SlagShot, Ability::Eruption, Ability::Stoke] {
-                commands.push(Command::Cast { ability, target });
-            }
+            let distance = target.distance(world.position(me));
+            commands.extend(casts(target, distance));
         }
     }
     for command in commands {
@@ -210,8 +223,8 @@ impl Builder {
             .min_by(|a, b| a.distance(at).total_cmp(&b.distance(at)));
         let target = foe.unwrap_or(core + Vec2::new(28.0, 0.0));
         if foe.is_some() {
-            for ability in [Ability::SlagShot, Ability::Eruption, Ability::Stoke] {
-                game.apply(0, Command::Cast { ability, target });
+            for command in casts(target, at.distance(target)) {
+                game.apply(0, command);
             }
         }
         if at.distance(target) > 6.0 {

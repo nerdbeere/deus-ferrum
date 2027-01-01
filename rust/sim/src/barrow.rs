@@ -8,8 +8,7 @@ use crate::combat::{Beam, EffectKind, Look, Projectile, SCRAP_SHARE, SCRAP_SPLAS
 use crate::hero::{Ability, ERUPTION_DELAY, Hero};
 use crate::kinds::{Kind, LARGE};
 use crate::stats::Cause;
-use crate::status::{PLATED, Status};
-use crate::world::{DT, UnitId, World};
+use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::{Vec2, Vec3};
 
 pub const FULL_LOAD: f32 = 100.0;
@@ -23,19 +22,25 @@ const HOOK_SPEED: f32 = 42.0;
 const HOOK_DAMAGE: f32 = 340.0;
 const PULL_SPEED: f32 = 36.0;
 const PULL_SECONDS: f32 = 1.0;
-const DEVOUR_METAL: f32 = 50.0;
-const DEVOUR_REPAIR: f32 = 535.0;
-const REPAIR_PER_METAL: f32 = 11.0;
-pub(crate) const STAMPEDE_SECONDS: f32 = 3.0;
-pub(crate) const STAMPEDE_SPEED: f32 = 1.75;
-const TRAMPLE_DAMAGE: f32 = 205.0;
-/// Allies around it get plates from what it eats, for this long.
-const PLATE_SECONDS: f32 = 5.0;
-/// In ticks.
-const TRAMPLE_INTERVAL: u32 = 9;
+const PULL_STUN: f32 = 0.6;
+/// Health for each metal that it eats.
+const REPAIR_PER_METAL: f32 = 17.0;
+/// Pieces of the wall and the way between two of them. The load that it costs at most makes
+/// it last longer.
+const WALL_PIECES: i32 = 5;
+const WALL_STEP: f32 = 2.9;
+const WALL_SECONDS: f32 = 4.0;
+const WALL_LOAD: f32 = 40.0;
+const WALL_LOADED_SECONDS: f32 = 4.0;
+const MAW_DAMAGE: f32 = 420.0;
+const MAW_WAY: f32 = 13.0;
+const MAW_FLIGHT: f32 = 0.55;
+const MAW_STUN: f32 = 1.0;
+/// How far an avalanche pushes, in meters.
+pub(crate) const AVALANCHE_WAY: f32 = 7.0;
 /// Damage of an avalanche by how full the hopper is.
 pub(crate) const AVALANCHE_EMPTY: f32 = 750.0;
-pub(crate) const AVALANCHE_FULL: f32 = 3200.0;
+pub(crate) const AVALANCHE_FULL: f32 = 2500.0;
 
 pub(crate) const FACTS: Facts = [
     &[
@@ -46,20 +51,18 @@ pub(crate) const FACTS: Facts = [
         Fact::new("Metal for a full hopper", FULL_LOAD / LOAD_PER_METAL, ""),
         Fact::share("Full: less damage taken", LOADED_ARMOR),
         Fact::share("Full: stronger attacks", LOADED_POWER),
+        Fact::new("Repair for each metal it eats", REPAIR_PER_METAL, ""),
     ],
     &[Fact::new("Damage", HOOK_DAMAGE, "").grows()],
     &[
-        Fact::new("Repair", DEVOUR_REPAIR, "").grows(),
-        Fact::new("More repair for each metal", REPAIR_PER_METAL, "").grows(),
-        Fact::new("Metal at most", DEVOUR_METAL, ""),
-        Fact::share("Allies take less damage", 1.0 - PLATED),
-        Fact::new("For", PLATE_SECONDS, "s").grows(),
+        Fact::new("Lasts", WALL_SECONDS, "s").grows(),
+        Fact::new("Longer with enough scrap", WALL_LOADED_SECONDS, "s").grows(),
+        Fact::share("Scrap that it costs at most", WALL_LOAD / FULL_LOAD),
     ],
     &[
-        Fact::new("Lasts", STAMPEDE_SECONDS, "s").grows(),
-        Fact::share("Faster", STAMPEDE_SPEED - 1.0),
-        Fact::new("Trample damage", TRAMPLE_DAMAGE, "").grows(),
-        Fact::new("Tramples every", TRAMPLE_INTERVAL as f32 * DT, "s"),
+        Fact::new("Damage", MAW_DAMAGE, "").grows(),
+        Fact::new("Throws this far", MAW_WAY, "m"),
+        Fact::new("Stuns for", MAW_STUN, "s"),
     ],
     &[
         Fact::new("Damage, empty hopper", AVALANCHE_EMPTY, "").grows(),
@@ -109,41 +112,69 @@ impl Hero {
 }
 
 impl World {
-    /// Everything edible around Barrow, all at once.
-    pub(crate) fn devour(&mut self, player: usize, i: usize) {
-        let p = self.position[i];
-        let mut metal = 0.0;
-        for wreck in &mut self.wrecks {
-            if wreck.position.distance(p) < Ability::Devour.radius() {
-                let part = wreck.metal.min(DEVOUR_METAL - metal);
-                wreck.metal -= part;
-                metal += part;
+    /// What Barrow reclaims fills its hopper and repairs it.
+    pub(crate) fn eat(&mut self, player: usize, metal: f32) {
+        let hero = &mut self.players[player].hero;
+        hero.reclaimed(metal);
+        if hero.kind == Kind::Barrow
+            && metal > 0.0
+            && let Some(i) = self.players[player].commander.and_then(|id| self.find(id))
+        {
+            self.heal(i, metal * REPAIR_PER_METAL);
+        }
+    }
+
+    /// Pieces of scrap side by side. They stop everyone, and every shot hits them.
+    pub(crate) fn heap_wall(&mut self, player: usize, at: Vec2, direction: Vec2) {
+        let hero = &mut self.players[player].hero;
+        let scrap = hero.load.min(WALL_LOAD);
+        hero.load -= scrap;
+        let seconds = WALL_SECONDS + WALL_LOADED_SECONDS * scrap / WALL_LOAD;
+        let seconds = seconds * self.ability_power(player, 1);
+        let team = self.players[player].team;
+        for n in 0..WALL_PIECES {
+            let side = (n - WALL_PIECES / 2) as f32 * WALL_STEP;
+            let place = at + direction.perp() * side - direction * (side * side * 0.02);
+            if self.map.is_building(self.map.cell_at(place)) {
+                continue;
+            }
+            if let Some(id) = self.spawn(Kind::Scrap, player as u8, place) {
+                let k = self.slot(id);
+                self.units[k].expires = self.tick + (seconds * TICK_RATE as f32) as u32;
+                let place = self.position[k];
+                self.effect(EffectKind::Crash, place, 0.2, 2.2, team);
             }
         }
-        self.wrecks.retain(|wreck| wreck.metal > 0.0);
-        self.earn_reclaimed(player, metal);
-        let power = self.ability_power(player, 1);
-        self.heal(i, (DEVOUR_REPAIR + REPAIR_PER_METAL * metal) * power);
-        let (radius, team) = (Ability::Devour.radius(), self.bodies[i].team);
-        self.bless(p, radius, team, Status::Plated, PLATE_SECONDS * power);
-        self.effect(EffectKind::Devour, p, 0.4, radius, team);
+    }
+
+    /// Grab an enemy and throw it over the back.
+    pub(crate) fn throw_over(&mut self, player: usize, i: usize, victim: Option<UnitId>) {
+        let Some(k) = victim.and_then(|id| self.find(id)) else {
+            return;
+        };
+        let (p, q) = (self.position[i], self.position[k]);
+        let way = (q - p).normalize_or(Vec2::from_angle(self.heading[i]));
+        let damage = MAW_DAMAGE * self.ability_power(player, 2);
+        let cause = Cause::ability(player as u8, 2);
+        self.combat.damage.push((k as u32, damage, cause));
+        self.toss(k, p - way * MAW_WAY, MAW_FLIGHT, 6.0);
+        self.stun(k, MAW_FLIGHT + MAW_STUN);
+        self.effect(EffectKind::Bite, q, 1.2, 2.6, self.bodies[i].team);
     }
 
     pub(crate) fn update_barrows(&mut self) {
+        for k in 0..self.units.len() {
+            let expires = self.units[k].expires;
+            if expires > 0 && self.tick >= expires {
+                let damage = (k as u32, f32::MAX, Cause::NOBODY);
+                self.combat.damage.push(damage);
+            }
+        }
         for player in 0..self.players.len() {
             let Some(i) = self.players[player].commander.and_then(|id| self.find(id)) else {
                 continue;
             };
             let (p, team) = (self.position[i], self.bodies[i].team);
-            if self.players[player].hero.stampede > 0.0 {
-                self.effect(EffectKind::Dust, p, 0.3, 1.6, team);
-                if self.tick.is_multiple_of(TRAMPLE_INTERVAL) {
-                    let radius = Ability::Stampede.radius();
-                    let damage = TRAMPLE_DAMAGE * self.ability_power(player, 2);
-                    self.blast(p, radius, damage, Cause::ability(player as u8, 2), 4.0);
-                    self.effect(EffectKind::Trample, p, 0.2, radius, team);
-                }
-            }
             if let Some(mut hook) = self.players[player].hero.hook.take()
                 && self.move_hook(&mut hook, i)
             {
@@ -177,6 +208,9 @@ impl World {
             ground_plane(hook.shot.previous),
             ground_plane(hook.shot.position),
         );
+        if self.is_stopped(hook.shot.team, a, b) {
+            return false;
+        }
         let way = b - a;
         let caught = self
             .combat
@@ -199,6 +233,9 @@ impl World {
             // Giants and buildings stay where they are.
             let is_movable = self.bodies[k].kind.is_mobile() && self.bodies[k].radius <= LARGE;
             hook.victim = Some(self.ids[k]);
+            if is_movable {
+                self.stun(k, PULL_STUN);
+            }
             return is_movable;
         }
         hook.way_left > 0.0 && !self.is_solid(hook.shot.position)

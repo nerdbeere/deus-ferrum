@@ -1,5 +1,6 @@
 //! Players, metal, factories and wrecks.
 
+use crate::army::Army;
 use crate::hero::Hero;
 use crate::kills::Run;
 use crate::kinds::Kind;
@@ -7,6 +8,7 @@ use crate::mission::{self, Gift, Gifts};
 use crate::progress::Progress;
 use crate::stats::{Cause, Tally};
 use crate::team_rule::TeamRule;
+use crate::tree::Path;
 use crate::trial::{Plan, Strength};
 use crate::world::{DT, UnitId, World};
 use glam::Vec2;
@@ -17,7 +19,9 @@ pub const INCOME: [f32; 4] = [8.0, 11.0, 14.0, 18.0];
 /// Metal per player of the team to get from each level to the next.
 const UPGRADE_COST: [f32; 3] = [250.0, 500.0, 900.0];
 /// Most extra metal for a team that is behind.
-const UNDERDOG_METAL: f32 = 0.25;
+const UNDERDOG_METAL: f32 = 0.6;
+/// Part of the metal of a wreck that is worth something in Lanes matches.
+const LANES_WORTH: f32 = 0.6;
 /// Teammates can still cancel an upgrade for this long.
 pub const CANCEL_SECONDS: f32 = 5.0;
 /// Metal per second and player that the Core puts into the bank.
@@ -37,11 +41,12 @@ const LONGEST_QUEUE: usize = 200;
 /// where commanders are balanced against each other, see `docs/balance.md`.
 pub fn reclaim_radius(kind: Kind) -> f32 {
     match kind {
-        Kind::Paragon => 19.0,
+        Kind::Paragon => 17.0,
         Kind::Brood => 20.0,
-        Kind::Kiln => 15.0,
+        Kind::Kiln => 19.0,
         Kind::Barrow => 13.0,
         Kind::Toll => 12.0,
+        Kind::Tempest => 18.0,
         _ => 14.0,
     }
 }
@@ -64,8 +69,10 @@ pub(crate) struct Player {
     pub max_units: usize,
     pub strength: Strength,
     pub rule: TeamRule,
-    /// An experimental that comes with the next wave.
-    pub sent: Option<Kind>,
+    /// What comes with every wave, see `army.rs`.
+    pub army: Army,
+    /// Its specialization, and the choices in its tree.
+    pub path: Path,
     /// Of bots.
     pub plan: Plan,
 }
@@ -87,7 +94,8 @@ impl Player {
             max_units: 1000,
             strength: Strength::default(),
             rule: TeamRule::NONE,
-            sent: None,
+            army: Army::default(),
+            path: Path::default(),
             plan: Plan::default(),
         }
     }
@@ -263,21 +271,36 @@ impl World {
             }
             let gifts = self.teams[self.players[player].team as usize].gifts;
             let worth = gifts.factor(Gift::Thrift, mission::WORTH);
+            self.eat(player, metal * worth);
             self.earn_reclaimed(player, metal * worth);
         }
         self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
     }
 
-    /// Share metal from wrecks between the player and the team.
+    /// Metal from wrecks goes to everyone in the team.
     pub(crate) fn earn_reclaimed(&mut self, player: usize, metal: f32) {
         let bonus = self.underdog_bonus(self.players[player].team);
         let player = &mut self.players[player];
         let metal = metal * player.strength.metal;
-        player.hero.reclaimed(metal);
         player.reclaimed += metal;
         let metal = metal * bonus;
+        if self.is_lanes {
+            let team = player.team;
+            self.share_metal(team, metal * LANES_WORTH);
+            return;
+        }
         player.metal += metal * (1.0 - self.team_share);
         self.teams[player.team as usize].bank += metal * self.team_share;
+    }
+
+    /// Everyone in the team gets the same.
+    pub(crate) fn share_metal(&mut self, team: u8, metal: f32) {
+        let plays =
+            |p: &&mut Player| p.team == team && (p.commander.is_some() || p.respawn.is_some());
+        let count = self.players.iter_mut().filter(plays).count().max(1) as f32;
+        for player in self.players.iter_mut().filter(plays) {
+            player.metal += metal / count;
+        }
     }
 
     /// In Lanes matches, metal is worth more to the team that got less of it so far.

@@ -1,6 +1,6 @@
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::{
-    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, TICK_RATE, UnitId, World,
+    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, Status, TICK_RATE, UnitId, World,
 };
 
 fn open_field() -> World {
@@ -86,40 +86,81 @@ fn a_full_hopper_makes_it_tougher_and_hit_harder() {
 }
 
 #[test]
-fn devour_turns_wrecks_into_repairs_and_metal() {
-    let mut w = open_field();
-    let c = spawn(&mut w, Kind::Barrow, 0, 30.0, 40.0);
-    spawn(&mut w, Kind::Colossus, 1, 48.0, 40.0);
-    run(&mut w, 5.0);
-    let (health, metal) = (w.health(c), w.metal(0));
-    w.add_wreck(vec2(33.0, 40.0), 100.0, 60.0);
-    w.add_wreck(vec2(70.0, 40.0), 100.0, 60.0);
-    w.cast(c, Ability::Devour, Vec2::ZERO);
-    let left: Vec<f32> = w.wrecks().iter().map(|wreck| wreck.metal).collect();
-    assert_eq!(
-        left,
-        [50.0, 100.0],
-        "not more than it can hold, only in reach"
-    );
-    let repaired = (w.health(c) - health) * Kind::Barrow.stats().health;
-    assert!((1000.0..1200.0).contains(&repaired), "{repaired}");
-    assert!((w.metal(0) - metal - 37.5).abs() < 0.01);
-    assert!(w.charge(0) > 0.3);
+fn what_it_reclaims_repairs_it() {
+    let health = |has_wreck: bool| {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Barrow, 0, 30.0, 40.0);
+        let giant = spawn(&mut w, Kind::Colossus, 1, 48.0, 40.0);
+        run(&mut w, 5.0);
+        w.order_move(&[giant], vec2(155.0, 40.0), false);
+        if has_wreck {
+            w.add_wreck(vec2(33.0, 40.0), 60.0, 60.0);
+        }
+        run(&mut w, 8.0);
+        assert_eq!(w.charge(0) > 0.3, has_wreck);
+        w.health(c) * Kind::Barrow.stats().health
+    };
+    let repaired = health(true) - health(false);
+    assert!(repaired > 800.0, "{repaired}");
 }
 
 #[test]
-fn stampede_is_fast_and_tramples_only_enemies() {
+fn the_scrap_wall_stops_everyone_and_falls_apart() {
+    let wall = |w: &World| {
+        let ids = w.ids().iter();
+        ids.filter(|&&id| w.kind(id) == Kind::Scrap).count()
+    };
+    let lasts = |is_full: bool| {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Barrow, 0, 30.0, 40.0);
+        if is_full {
+            fill(&mut w);
+        }
+        let enemy = spawn(&mut w, Kind::Kiln, 1, 60.0, 40.0);
+        w.cast(c, Ability::ScrapWall, vec2(48.0, 40.0));
+        assert_eq!(wall(&w), 5);
+        w.order_move(&[enemy], vec2(38.0, 40.0), false);
+        let direct = 12.0 / Kind::Kiln.stats().speed;
+        run(&mut w, direct + 0.3);
+        assert!(w.position(enemy).x > 48.0, "straight through the wall");
+        let mut waited = direct + 0.3;
+        while wall(&w) > 0 {
+            run(&mut w, 0.1);
+            waited += 0.1;
+            assert!(waited < 15.0);
+        }
+        assert!(w.charge(0) < 0.7, "it costs scrap");
+        waited
+    };
+    let (empty, full) = (lasts(false), lasts(true));
+    assert!(
+        (3.5..5.0).contains(&empty) && full > empty * 1.5,
+        "{empty} {full}"
+    );
+}
+
+#[test]
+fn the_maw_throws_an_enemy_over_its_back_but_no_giants() {
     let mut w = open_field();
-    let c = spawn(&mut w, Kind::Barrow, 0, 30.0, 40.0);
-    // Neither of them can shoot.
-    let enemy = spawn(&mut w, Kind::RadarTower, 1, 42.0, 43.5);
-    let ally = spawn(&mut w, Kind::RadarTower, 0, 42.0, 36.5);
-    w.order_move(&[c], vec2(100.0, 40.0), false);
-    w.cast(c, Ability::Stampede, Vec2::ZERO);
-    run(&mut w, 2.0);
-    let way = w.position(c).x - 30.0;
-    assert!(way > 2.0 * 1.5 * Kind::Barrow.stats().speed, "only {way} m");
-    assert!(w.health(enemy) < 0.95 && w.health(ally) == 1.0);
+    let c = spawn(&mut w, Kind::Barrow, 0, 40.0, 40.0);
+    let giant = spawn(&mut w, Kind::Colossus, 1, 40.0, 45.0);
+    w.step();
+    w.cast(c, Ability::Maw, Vec2::ZERO);
+    assert_eq!(w.cooldowns(0)[2], 0.0, "nobody to grab");
+    w.order_move(&[giant], vec2(40.0, 78.0), false);
+    let prey = spawn(&mut w, Kind::Kiln, 1, 44.0, 40.0);
+    w.step();
+    w.cast(c, Ability::Maw, Vec2::ZERO);
+    w.step();
+    assert!(w.health(prey) < 1.0 && w.has_status(prey, Status::Stunned));
+    run(&mut w, 0.3);
+    assert!(w.leap_height(1) > 2.0);
+    run(&mut w, 0.5);
+    let p = w.position(prey);
+    assert!(p.distance(vec2(27.0, 40.0)) < 2.5, "{p}");
+    assert!(w.has_status(prey, Status::Stunned));
+    run(&mut w, 1.0);
+    assert!(!w.has_status(prey, Status::Stunned));
 }
 
 #[test]
@@ -139,6 +180,16 @@ fn the_avalanche_uses_up_the_load() {
     };
     let (empty, full) = (strike(false), strike(true));
     assert!(empty > 300.0 && full > empty * 3.0, "{empty} {full}");
+}
+
+#[test]
+fn the_avalanche_pushes_everyone_away() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Barrow, 0, 30.0, 40.0);
+    let enemy = spawn(&mut w, Kind::Kiln, 1, 62.0, 40.0);
+    w.cast(c, Ability::Avalanche, vec2(60.0, 40.0));
+    run(&mut w, 1.8);
+    assert!(w.position(enemy).x > 67.0, "{}", w.position(enemy));
 }
 
 #[test]

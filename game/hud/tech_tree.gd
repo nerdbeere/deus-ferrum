@@ -1,21 +1,29 @@
 class_name TechTree
 extends Control
-## The lane upgrades of the own saint: one branch for each works, and four steps in each. The
-## match goes on behind it.
+## The specializations of the own saint. At first, three cards: the player picks one of them.
+## Two cards appear when the team reaches a fork of its tree, and the player takes one. The
+## whole tree can be seen at any time, and the player can change the specialization there.
 
-signal closed
-## The player wants the next step of this works.
-signal wanted(kind: int)
-## The player wants an experimental.
-signal sent(kind: int)
+signal picked(specialization: int)
+signal chosen(fork: int, option: int)
 
-const BRANCH := 300.0
+const CARD := Vector2(330, 126)
 
 var _saint := 0
-var _nodes: Array[TechNode] = []
-var _giants: Array[GiantCard] = []
-var _advice: Label
+var _offer: VBoxContainer
+var _offer_title: Label
+## What the cards offer: -2 nothing, -1 a specialization, or else a fork.
+var _offered := -2
+var _cards: Array[ChoiceCard] = []
+var _all: CenterContainer
 var _plate: Container
+var _tabs: Array[ChoiceCard] = []
+var _rows: Array[ChoiceCard] = []
+var _change: Button
+var _note: Label
+## Which specialization the panel shows.
+var _shown := 0
+var _current := -1
 
 
 static func create(saint: int) -> TechTree:
@@ -31,243 +39,253 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_plate = Plate.create(22)
+	_offer = VBoxContainer.new()
+	_offer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_offer.add_theme_constant_override("separation", 6)
+	add_child(_offer)
+	_offer_title = Style.label("", 22, Style.WHITE_HEAT)
+	_offer_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_offer_title.add_theme_constant_override("outline_size", 8)
+	_offer_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_offer.add_child(_offer_title)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	_offer.add_child(row)
+	for option in 3:
+		var card := ChoiceCard.create(_saint)
+		card.option = option
+		card.action = "item_%d" % (option + 1)
+		card.pressed.connect(func() -> void: take(option))
+		row.add_child(card)
+		_cards.append(card)
+	_offer.hide()
+	_offer.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 236)
+	_offer.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_offer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_panel()
+
+
+func _build_panel() -> void:
+	_all = CenterContainer.new()
+	_all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_all)
+	_all.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_plate = Plate.create(20)
 	_plate.mouse_filter = Control.MOUSE_FILTER_STOP
-	center.add_child(_plate)
+	_all.add_child(_plate)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	_plate.add_child(column)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
 	column.add_child(head)
-	var crest := TextureRect.new()
-	crest.texture = Commanders.of(_saint).crest
-	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest.custom_minimum_size = Vector2(54, 54)
-	head.add_child(crest)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 0)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(words)
-	words.add_child(Style.title("The Forge", 40))
-	_advice = Style.label("", 17, Color(Style.BONE, 0.8))
-	words.add_child(_advice)
-	var close := Style.button("Close", closed.emit)
+	var title := Style.title("Specializations", 34)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close := Style.button("Close", toggle)
 	close.focus_mode = Control.FOCUS_NONE
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(close)
-	column.add_child(Overlay.Rule.create(BRANCH * 3 + 40))
-	var branches := HBoxContainer.new()
-	branches.add_theme_constant_override("separation", 20)
-	column.add_child(branches)
-	for works in Techs.WORKS:
-		var branch := VBoxContainer.new()
-		branch.add_theme_constant_override("separation", 12)
-		branches.add_child(branch)
-		var title := Style.label(tr(Hud.TIPS[works]).get_slice("\n", 0), 22, Style.WHITE_HEAT)
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		branch.add_child(title)
-		# From the ground up, like the works themselves.
-		for step in range(Techs.STEPS, 0, -1):
-			var node := TechNode.create(_saint, works, step)
-			node.pressed.connect(func() -> void: wanted.emit(works))
-			branch.add_child(node)
-			_nodes.append(node)
-	var note := Style.label("Each step adds a crew and makes all units of your waves 6% stronger. Only one of the three works can reach the last step.", 16, Color(Style.BONE, 0.6))
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(note)
-	column.add_child(Overlay.Rule.create(BRANCH * 3 + 40))
-	var heading := Style.label("Or send an experimental with the next wave. It helps once, and at once.", 18, Style.WHITE_HEAT)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(heading)
-	var giants := HBoxContainer.new()
-	giants.add_theme_constant_override("separation", 20)
-	column.add_child(giants)
-	for i in Techs.GIANTS.size():
-		var card := GiantCard.new()
-		card.index = i
-		card.pressed.connect(func() -> void: sent.emit(Techs.GIANTS[i]))
-		giants.add_child(card)
-		_giants.append(card)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 10)
+	column.add_child(tabs)
+	for i in 3:
+		var tab := ChoiceCard.create(_saint)
+		tab.option = i
+		tab.custom_minimum_size = Vector2(296, 112)
+		tab.pressed.connect(func() -> void: _show_tree(i))
+		tabs.add_child(tab)
+		_tabs.append(tab)
+	column.add_child(Overlay.Rule.create(900))
+	var levels := GameSim.fork_levels()
+	for fork in levels.size():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		column.add_child(row)
+		var level := Style.label(tr("Level %d") % levels[fork], 18, Style.EMBER)
+		level.custom_minimum_size.x = 92
+		level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(level)
+		for option in 2:
+			var card := ChoiceCard.create(_saint)
+			card.fork = fork
+			card.option = option
+			card.custom_minimum_size = Vector2(394, 92)
+			card.pressed.connect(func() -> void:
+				if _shown == _current:
+					chosen.emit(fork, option)
+			)
+			row.add_child(card)
+			_rows.append(card)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 14)
+	column.add_child(foot)
+	_note = Style.label("", 16, Color(Style.BONE, 0.85))
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_note)
+	_change = Style.button("Change to this", func() -> void: picked.emit(_shown))
+	_change.focus_mode = Control.FOCUS_NONE
+	foot.add_child(_change)
+	_all.hide()
 
 
-func open() -> void:
-	show()
-	Motion.enter(_plate, Motion.FROM_BELOW * 0.6, 0.0, Motion.SHORT)
+func _show_tree(specialization: int) -> void:
+	_shown = specialization
+	for card in _rows:
+		card.specialization = specialization
+
+
+func toggle() -> void:
+	_all.visible = not _all.visible
+	if _all.visible:
+		_show_tree(maxi(_current, 0))
+		Motion.enter(_plate, Motion.FROM_BELOW * 0.6, 0.0, Motion.SHORT)
+
+
+func is_open() -> bool:
+	return _all.visible
+
+
+## Take one of the cards. False if there is nothing to take.
+func take(option: int) -> bool:
+	if _offered < -1 or not _cards[option].visible:
+		return false
+	if _offered == -1:
+		picked.emit(option)
+	else:
+		chosen.emit(_offered, option)
+	Motion.pulse(_cards[option], 0.05)
+	return true
 
 
 func update(sim: GameSim) -> void:
-	if not visible:
-		return
-	var is_home := sim.can_forge()
-	_advice.text = "Choose what your works bring to the lanes." if is_home else tr("Your works only obey you in your base. Return with %s.") % Settings.key_label("recall")
-	_advice.modulate = Color.WHITE if is_home else Color(1.0, 0.72, 0.4)
-	for node in _nodes:
-		var works := sim.building(sim.find_building(node.works))
-		if not works.is_empty():
-			node.follow(works, sim.metal(), is_home)
-	for card in _giants:
-		card.follow(sim, is_home)
-
-
-## One step of a branch.
-class TechNode extends Control:
-	signal pressed
-
-	enum State { DONE, BUSY, NEXT, LATER, CLOSED }
-
-	const SIZE := Vector2(TechTree.BRANCH, 74)
-
-	var works := 0
-	var step := 0
-	var _saint := 0
-	var _state := State.LATER
-	var _price := 0
-	var _is_ready := false
-	var _share := 0.0
-	var _hovered := false
-
-	static func create(saint: int, works_: int, step_: int) -> TechNode:
-		var node := TechNode.new()
-		node._saint = saint
-		node.works = works_
-		node.step = step_
-		node.custom_minimum_size = SIZE
-		return node
-
-	func _ready() -> void:
-		mouse_entered.connect(func() -> void:
-			_hovered = true
-			queue_redraw()
-		)
-		mouse_exited.connect(func() -> void:
-			_hovered = false
-			queue_redraw()
-		)
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
-			if _state == State.NEXT:
-				pressed.emit()
-				if not _is_ready:
-					Motion.refuse(self)
-
-	func follow(building: Dictionary, metal: float, is_home: bool) -> void:
-		var level: int = building.level
-		var is_busy: bool = building.built < 1.0
-		var state := State.LATER
-		if step < level or step == level and not is_busy:
-			state = State.DONE
-		elif step == level:
-			state = State.BUSY
-		elif step == level + 1 and building.price >= 0.0:
-			state = State.NEXT
-		elif step == Techs.STEPS and building.is_closed:
-			state = State.CLOSED
-		if state == State.DONE and _state == State.BUSY:
-			Motion.pulse(self, 0.05)
-		_state = state
-		_price = roundi(building.price)
-		_is_ready = state == State.NEXT and is_home and not is_busy and building.price <= metal
-		_share = building.built
-		mouse_default_cursor_shape = CURSOR_POINTING_HAND if _is_ready else CURSOR_ARROW
-		queue_redraw()
-
-	func _draw() -> void:
-		var area := Rect2(Vector2.ZERO, size)
-		var is_own := Techs.has_name(step)
-		var lit := _state == State.DONE or _is_ready
-		# The way up from the step below.
-		if step > 1:
-			var x := size.x * 0.5
-			draw_line(Vector2(x, size.y), Vector2(x, size.y + 12), Style.EMBER if _state in [State.DONE, State.BUSY] else Color(1, 1, 1, 0.16), 4.0)
-		var fill := Color("4a2410") if _state == State.DONE else Color("33200f") if _is_ready else Color("1a191d")
-		var border := Style.EMBER if _state == State.DONE else Style.WHITE_HEAT if _is_ready else Color("4a4745")
-		if _hovered and _is_ready:
-			fill = fill.lightened(0.1)
-		draw_rect(area, fill)
-		if _state == State.BUSY:
-			draw_rect(Rect2(0, 0, size.x * _share, size.y), Color(Style.EMBER, 0.28))
-		draw_rect(area.grow(-1.0), border, false, 3.0 if step == Techs.STEPS else 2.0)
-		if is_own:
-			# The mark of the saint.
-			var crest: Texture2D = Commanders.of(_saint).crest
-			draw_texture_rect(crest, Rect2(size.x - 46, size.y - 44, 38, 38), false, Color(1, 1, 1, 0.9 if lit else 0.3))
-		var ink := Color(Style.BONE, 1.0 if lit or _state == State.BUSY else 0.55)
-		var title := Style.WHITE_HEAT if is_own and lit else ink
-		draw_string(Style.BOLD_FONT, Vector2(12, 23), tr(Techs.name_of(_saint, works, step)), HORIZONTAL_ALIGNMENT_LEFT, size.x - 84, 19, title)
-		var lines := Techs.text_of(_saint, works, step).split("\n")
-		for i in lines.size():
-			draw_string(Style.TEXT_FONT, Vector2(12, 43 + i * 17), lines[i], HORIZONTAL_ALIGNMENT_LEFT, size.x - 62 if is_own else size.x - 20, 15, ink)
-		if _state == State.NEXT:
-			SkillButton.draw_ingot(self, Vector2(size.x - 62, 17), 0.6, title)
-			draw_string(Style.BOLD_FONT, Vector2(size.x - 50, 23), str(_price), HORIZONTAL_ALIGNMENT_RIGHT, 40, 18, title)
-		elif _state == State.CLOSED:
-			draw_string(Style.TEXT_FONT, Vector2(size.x - 112, 22), tr("Closed"), HORIZONTAL_ALIGNMENT_RIGHT, 100, 15, Color(Style.BONE, 0.5))
-
-
-## One experimental: a picture, what it does, and its price.
-class GiantCard extends Control:
-	signal pressed
-
-	var index := 0
-	var _is_ready := false
-	var _is_waiting := false
-	var _hovered := false
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(TechTree.BRANCH, 78)
-
-	func _ready() -> void:
-		mouse_entered.connect(func() -> void:
-			_hovered = true
-			queue_redraw()
-		)
-		mouse_exited.connect(func() -> void:
-			_hovered = false
-			queue_redraw()
-		)
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
-			pressed.emit()
-			if not _is_ready:
-				Motion.refuse(self)
-
-	func follow(sim: GameSim, is_home: bool) -> void:
-		var kind := Techs.GIANTS[index]
-		var was_waiting := _is_waiting
-		_is_waiting = sim.sent_giant() == kind
-		_is_ready = is_home and sim.sent_giant() < 0 and GameSim.send_price(kind) <= sim.metal()
-		if _is_waiting and not was_waiting:
-			Motion.pulse(self, 0.05)
-		mouse_default_cursor_shape = CURSOR_POINTING_HAND if _is_ready else CURSOR_ARROW
-		queue_redraw()
-
-	func _draw() -> void:
-		var kind := Techs.GIANTS[index]
-		var area := Rect2(Vector2.ZERO, size)
-		var lit := _is_ready or _is_waiting
-		var fill := Color("4a2410") if _is_waiting else Color("33200f") if _is_ready else Color("1a191d")
-		draw_rect(area, fill.lightened(0.1) if _hovered and _is_ready else fill)
-		draw_rect(area.grow(-1.0), Style.EMBER if _is_waiting else Style.WHITE_HEAT if _is_ready else Color("4a4745"), false, 2.0)
-		var ink := Color(Style.BONE, 1.0 if lit else 0.55)
-		var title := Style.WHITE_HEAT if lit else ink
-		draw_string(Style.BOLD_FONT, Vector2(12, 23), tr(Hud.TIPS[kind]).get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, 19, title)
-		var width := Style.BOLD_FONT.get_string_size(tr(Hud.TIPS[kind]).get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		draw_string(Style.TEXT_FONT, Vector2(20 + width, 23), tr(Techs.PHASES[index]), HORIZONTAL_ALIGNMENT_LEFT, 90, 15, Color(Style.EMBER, 1.0 if lit else 0.6))
-		var lines := tr(Techs.POWERS[index]).split("\n")
-		for i in lines.size():
-			draw_string(Style.TEXT_FONT, Vector2(12, 43 + i * 17), lines[i], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 15, ink)
-		if _is_waiting:
-			draw_string(Style.BOLD_FONT, Vector2(size.x - 130, 23), tr("Comes next"), HORIZONTAL_ALIGNMENT_RIGHT, 120, 16, Style.EMBER)
+	_current = sim.specialization() - 1
+	var wanted := -1 if _current < 0 else sim.open_fork() if sim.open_fork() >= 0 else -2
+	if wanted != _offered:
+		_offered = wanted
+		_offer_title.text = "Choose your specialization. Its unit joins every wave." if wanted == -1 else "Choose an upgrade"
+		for i in _cards.size():
+			_cards[i].visible = wanted == -1 or i < 2
+			_cards[i].fork = wanted
+			_cards[i].specialization = i if wanted == -1 else _current
+			_cards[i].state = ChoiceCard.State.OPEN
+		if wanted > -2:
+			Motion.enter(_offer, Motion.FROM_BELOW, 0.0)
 		else:
-			SkillButton.draw_ingot(self, Vector2(size.x - 62, 17), 0.6, title)
-			draw_string(Style.BOLD_FONT, Vector2(size.x - 50, 23), str(roundi(GameSim.send_price(kind))), HORIZONTAL_ALIGNMENT_RIGHT, 40, 18, title)
+			Motion.leave(_offer)
+	if _all.visible:
+		_update_panel(sim)
+
+
+func _update_panel(sim: GameSim) -> void:
+	for i in _tabs.size():
+		_tabs[i].specialization = i
+		_tabs[i].state = ChoiceCard.State.TAKEN if i == _current else ChoiceCard.State.OPEN
+		_tabs[i].is_marked = i == _shown
+	var choices := sim.choices()
+	var open := sim.open_fork()
+	for card in _rows:
+		var taken := int(choices[card.fork]) if _shown == _current else 0
+		var state := ChoiceCard.State.LATER
+		if taken == card.option + 1:
+			state = ChoiceCard.State.TAKEN
+		elif taken > 0:
+			state = ChoiceCard.State.LOST
+		elif card.fork == open and _shown == _current:
+			state = ChoiceCard.State.OPEN
+		card.state = state
+	var wait := ceili(sim.relight_seconds())
+	_change.visible = _shown != _current
+	_change.disabled = wait > 0
+	_change.text = tr("Change to this") if _current >= 0 else tr("Choose this")
+	if wait > 0:
+		_note.text = tr("The new fires need %d more seconds.") % wait
+	elif _shown == _current or _current < 0:
+		_note.text = ""
+	else:
+		_note.text = tr("You lose all upgrades of the old tree. For %d seconds, you have\nno own units and cannot choose. Then you choose again, up to your level.") % GameSim.relight_time()
+
+
+## A specialization, or one of the two choices at a fork.
+class ChoiceCard extends Control:
+	signal pressed
+
+	enum State { LATER, OPEN, TAKEN, LOST }
+
+	var _saint := 0
+	var specialization := 0:
+		set(value):
+			if value != specialization:
+				queue_redraw()
+			specialization = value
+	## -1 for the specialization itself.
+	var fork := -1:
+		set(value):
+			if value != fork:
+				queue_redraw()
+			fork = value
+	var option := 0
+	## Key that takes it, or empty.
+	var action := ""
+	var state := State.LATER:
+		set(value):
+			if value != state:
+				queue_redraw()
+			state = value
+	## The panel shows its tree.
+	var is_marked := false:
+		set(value):
+			if value != is_marked:
+				queue_redraw()
+			is_marked = value
+	var _hovered := false
+
+	static func create(saint: int) -> ChoiceCard:
+		var card := ChoiceCard.new()
+		card._saint = saint
+		card.custom_minimum_size = TechTree.CARD
+		return card
+
+	func _ready() -> void:
+		mouse_entered.connect(func() -> void:
+			_hovered = true
+			queue_redraw()
+		)
+		mouse_exited.connect(func() -> void:
+			_hovered = false
+			queue_redraw()
+		)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			if state == State.OPEN or fork < 0:
+				pressed.emit()
+
+	func _draw() -> void:
+		var area := Rect2(Vector2.ZERO, size)
+		var is_lit := state in [State.OPEN, State.TAKEN]
+		var fill := Color("4a2410") if state == State.TAKEN else Color("33200f") if state == State.OPEN else Color("1a191d")
+		if _hovered and state == State.OPEN:
+			fill = fill.lightened(0.12)
+		draw_rect(area, Color(fill, 0.96))
+		var border := Style.EMBER if state == State.TAKEN else Style.WHITE_HEAT if state == State.OPEN and (fork >= 0 or is_marked or action != "") else Color("4a4745")
+		draw_rect(area.grow(-1.0), border, false, 4.0 if is_marked else 3.0 if is_lit else 2.0)
+		var ink := Color(Style.BONE, 1.0 if is_lit else 0.35 if state == State.LOST else 0.65)
+		var is_root := fork < 0
+		var picture := Techs.unit_of(_saint, specialization) if is_root else Techs.picture_of(_saint, specialization, fork, option)
+		if picture >= 0:
+			@warning_ignore("integer_division")
+			var cell := Rect2(picture % 4 * 128, picture / 4 * 128, 128, 128)
+			draw_texture_rect_region(preload("res://game/icons.svg"), Rect2(8, 10, 58, 58), cell, Color(Style.WHITE_HEAT, ink.a))
+		else:
+			draw_texture_rect(Commanders.of(_saint).crest, Rect2(16, 10, 44, 55), false, Color(1, 1, 1, ink.a))
+		const LEFT := 76.0
+		var title := tr(Techs.NAMES[_saint][specialization]) if is_root else Techs.title_of(_saint, specialization, fork, option)
+		var text := tr(Hud.TIPS[picture]).replace("\n", ": ") if is_root else Techs.text_of(_saint, specialization, fork, option)
+		draw_string(Style.BOLD_FONT, Vector2(LEFT, 28), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - LEFT - 34, 20, Color(Style.WHITE_HEAT, ink.a))
+		draw_multiline_string(Style.TEXT_FONT, Vector2(LEFT, 48), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - LEFT - 10, 15, 5, ink)
+		if action != "":
+			var key := Settings.key_label(action)
+			draw_rect(Rect2(size.x - 30, 8, 22, 22), Color(0, 0, 0, 0.82))
+			draw_string(Style.BOLD_FONT, Vector2(size.x - 30, 25), key, HORIZONTAL_ALIGNMENT_CENTER, 22, 16, Color.WHITE)

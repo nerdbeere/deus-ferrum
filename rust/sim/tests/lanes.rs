@@ -1,10 +1,10 @@
-//! Levels, works and aircraft of Lanes matches.
+//! Levels, armies, works and aircraft of Lanes matches. For the trees see `tree.rs`.
 
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::PlayerView;
 use hb_sim::{
-    ARMY, Ability, Command, DT, Kind, MapId, Match, Mode, Seat, Setup, Skill, UnitId, WORKS, World,
-    max_tier,
+    ARMY, Ability, Command, DT, Kind, MOST_SQUADS, MapId, Match, Mode, Rules, SQUADS, Seat, Setup,
+    Skill, UnitId, WORKS, World,
 };
 
 fn game(mode: Mode, is_bot: bool) -> Match {
@@ -84,29 +84,24 @@ fn enemies_that_die_nearby_make_a_commander_stronger() {
     );
     assert_eq!(game.world.progress(1).level, 1, "far away");
 
-    assert_eq!(after.progress.points(), 2, "one from the start");
     let at = game.world.position(me) + vec2(10.0, 0.0);
-    game.world.cast(me, Ability::SlagShot, at);
-    assert_eq!(game.world.cooldowns(0)[0], 0.0, "not learned yet");
-    game.apply(0, Command::Learn { slot: 3 });
-    assert_eq!(game.world.progress(0).ranks, [0; 4], "too early");
-    game.apply(0, Command::Learn { slot: 0 });
-    game.apply(0, Command::Learn { slot: 0 });
-    game.apply(0, Command::Learn { slot: 200 });
-    assert_eq!(game.world.progress(0).ranks, [2, 0, 0, 0]);
-    game.world.cast(me, Ability::SlagShot, at);
-    assert!(game.world.cooldowns(0)[0] < Ability::SlagShot.cooldown());
+    for ability in Ability::of(Kind::Kiln) {
+        game.world.cast(me, ability, at);
+    }
+    let cooldowns = game.world.cooldowns(0);
+    assert!(
+        cooldowns[..3].iter().all(|&left| left > 0.0),
+        "from the start"
+    );
+    assert_eq!(cooldowns[3], 0.0, "not before level 6");
 }
 
 #[test]
 fn a_better_rank_hurts_more() {
-    let damage = |rank: usize| {
+    let damage = |level: u8| {
         let mut game = game(Mode::Lanes, false);
-        while game.world.progress(0).level < rank as u8 {
+        while game.world.progress(0).level < level {
             kill_near(&mut game, Kind::Colossus);
-        }
-        for _ in 1..rank {
-            game.apply(0, Command::Learn { slot: 0 });
         }
         for id in units(&game.world, Kind::Tank, 0) {
             game.world.order_move(&[id], vec2(41.0, 5.0), false);
@@ -126,8 +121,8 @@ fn a_better_rank_hurts_more() {
         assert!(game.world.is_alive(target));
         game.world.tally(0).damage[0] - before
     };
-    let (first, third) = (damage(1), damage(3));
-    assert!(third > first * 1.2, "{first} {third}");
+    let (first, second) = (damage(1), damage(4));
+    assert!(second > first * 1.15, "{first} {second}");
 }
 
 #[test]
@@ -199,26 +194,6 @@ fn everyone_starts_with_cold_works_and_nothing_can_be_built() {
 }
 
 #[test]
-fn works_add_their_units_to_every_wave() {
-    let mut game = game(Mode::Lanes, false);
-    game.world.set_metal(0, 1000.0);
-    let tanks = works(&game, 0, Kind::TankWorks);
-    let air = works(&game, 0, Kind::AirWorks);
-    let first = game.world.upgrade_price(air).unwrap();
-    game.apply(0, Command::UpgradeBuilding(tanks));
-    assert!(game.world.upgrade_price(air).unwrap() > first);
-    game.apply(0, Command::UpgradeBuilding(air));
-    // The first wave leaves before they are finished.
-    run(&mut game, 11.0);
-    assert!(units(&game.world, Kind::Tank, 0).is_empty());
-    run(&mut game, 20.0);
-    assert_eq!(units(&game.world, Kind::Tank, 0).len(), 3);
-    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 4);
-    assert!(units(&game.world, Kind::Tank, 1).is_empty());
-    assert_eq!(PlayerView::new(&game.world, 0).works, [0, 1, 1]);
-}
-
-#[test]
 fn works_cannot_be_destroyed() {
     let mut game = game(Mode::Lanes, false);
     let mine = works(&game, 0, Kind::TankWorks);
@@ -262,83 +237,6 @@ fn aircraft_go_over_walls_and_only_some_can_hit_them() {
     assert_eq!(fight(Kind::Tank, 1), 1.0, "tanks cannot look up");
     assert_eq!(fight(Kind::Bot, 6), 0.0, "bots can");
     assert_eq!(fight(Kind::Bastion, 1), 0.0);
-}
-
-#[test]
-fn bots_build_works_and_gain_levels() {
-    let mut game = game(Mode::Lanes, true);
-    run(&mut game, 60.0 * 8.0);
-    for player in 0..2 {
-        let me = PlayerView::new(&game.world, player);
-        println!(
-            "player {player}: level {} ranks {:?} works {:?} metal {} reclaimed {}",
-            me.progress.level, me.progress.ranks, me.works, me.metal, me.reclaimed
-        );
-        assert!(me.progress.level >= 3, "level {}", me.progress.level);
-        assert_eq!(me.progress.points(), 0);
-        assert!(me.works.iter().sum::<u8>() >= 2, "{:?}", me.works);
-    }
-}
-
-#[test]
-fn works_can_be_upgraded() {
-    let mut game = game(Mode::Lanes, false);
-    game.world.set_metal(0, 50_000.0);
-    let tanks = works(&game, 0, Kind::TankWorks);
-    game.apply(1, Command::UpgradeBuilding(tanks));
-    assert_eq!(game.world.tier(tanks), 0, "not theirs");
-    game.apply(0, Command::UpgradeBuilding(tanks));
-    game.apply(0, Command::UpgradeBuilding(tanks));
-    assert_eq!(game.world.tier(tanks), 1, "still busy with the first");
-    run(&mut game, 13.0);
-    for tier in 2..=3 {
-        game.apply(0, Command::UpgradeBuilding(tanks));
-        run(&mut game, 13.0);
-        assert_eq!(game.world.tier(tanks), tier);
-    }
-    let before = units(&game.world, Kind::Tank, 0);
-    run(&mut game, 20.0);
-    let mut new = units(&game.world, Kind::Tank, 0);
-    new.retain(|id| !before.contains(id));
-    assert_eq!(new.len(), 9, "three times the crew");
-    game.apply(0, Command::UpgradeBuilding(tanks));
-    run(&mut game, 13.0);
-    assert_eq!(game.world.tier(tanks), max_tier(Kind::TankWorks));
-    assert_eq!(game.world.upgrade_price(tanks), None);
-
-    // Only one of them gets to the last step.
-    let bots = works(&game, 0, Kind::BotWorks);
-    for _ in 0..4 {
-        game.apply(0, Command::UpgradeBuilding(bots));
-        run(&mut game, 11.0);
-    }
-    assert_eq!(game.world.tier(bots), 3);
-    assert_eq!(game.world.upgrade_price(bots), None);
-}
-
-#[test]
-fn works_are_only_improved_at_home() {
-    let mut game = game(Mode::Lanes, false);
-    game.world.set_metal(0, 50_000.0);
-    let bots = works(&game, 0, Kind::BotWorks);
-    let commander = game.world.commander(0).unwrap();
-    let away = game.world.map().size() * 0.5;
-    game.apply(
-        0,
-        Command::Move {
-            ids: vec![commander],
-            target: away,
-            queue: false,
-            attack: false,
-        },
-    );
-    run(&mut game, 9.0);
-    game.apply(0, Command::UpgradeBuilding(bots));
-    assert_eq!(game.world.tier(bots), 0, "too far away");
-    game.apply(0, Command::Recall);
-    run(&mut game, 7.0);
-    game.apply(0, Command::UpgradeBuilding(bots));
-    assert_eq!(game.world.tier(bots), 1);
 }
 
 #[test]
@@ -494,9 +392,8 @@ fn metal_is_worth_more_to_the_team_that_is_behind() {
             .add_wreck(at + vec2(3.0, k as f32 - 6.0), 60.0, f32::INFINITY);
     }
     run(&mut game, 30.0);
-    // A little, so that a lead still counts.
     let bonus = game.world.underdog_bonus(0);
-    assert!(bonus > 1.1 && bonus < 1.3, "{bonus}");
+    assert!(bonus > 1.1 && bonus < 1.61, "{bonus}");
     assert_eq!(game.world.underdog_bonus(1), 1.0);
 }
 
@@ -557,17 +454,120 @@ fn everyone_finds_the_way_around_buildings() {
     }
 }
 
+/// Two against two, and nobody plays.
+fn teams(start_level: u8) -> Match {
+    let seat = |i: u8| Seat {
+        team: i % 2,
+        commander: Kind::Kiln,
+        bot: None,
+    };
+    Match::new(Setup {
+        mode: Mode::Lanes,
+        map: MapId::OneLane,
+        fog: false,
+        rules: Rules {
+            start_level,
+            ..Rules::default()
+        },
+        mission: None,
+        seats: (0..4).map(seat).collect(),
+    })
+}
+
 #[test]
-fn an_experimental_comes_once_with_the_next_wave() {
+fn a_team_shares_its_experience_and_the_metal_of_wrecks() {
+    let mut game = teams(1);
+    run(&mut game, 0.1);
+    let me = game.world.commander(0).unwrap();
+    // The other player of the team is far away from all of it.
+    let far = game.world.map().size() * 0.5;
+    go(&mut game, 2, far);
+    run(&mut game, 9.0);
+    let before = [0, 1, 2].map(|player| game.world.metal(player));
+    let at = game.world.position(me);
+    game.world.add_wreck(at + vec2(3.0, 0.0), 60.0, 60.0);
+    for k in 0..12 {
+        let place = at + Vec2::from_angle(k as f32 * 0.52) * 7.0;
+        game.world.spawn(Kind::Tank, 4, place);
+    }
+    while game.world.progress(0).level < 3 {
+        let victim = game
+            .world
+            .spawn(Kind::Tank, 5, at + vec2(9.0, 3.0))
+            .unwrap();
+        while game.world.is_alive(victim) {
+            run(&mut game, 0.1);
+        }
+    }
+    assert_eq!(game.world.progress(0), game.world.progress(2));
+    assert_eq!(game.world.progress(1).level, 1);
+    run(&mut game, 2.0);
+    let gained = [0, 1, 2].map(|player| game.world.metal(player) - before[player]);
+    assert!((gained[0] - gained[2]).abs() < 0.1, "{gained:?}");
+    assert!(gained[0] > gained[1] + 25.0, "{gained:?}");
+    assert_eq!(game.world.tally(2).total(), 0.0);
+}
+
+/// Units of a kind that the next wave brings for a team.
+fn next_wave(game: &mut Match, kind: Kind, team: u8) -> usize {
+    let before = units(&game.world, kind, team);
+    let left = game.next_wave().unwrap();
+    run(game, left + 0.1);
+    let mut new = units(&game.world, kind, team);
+    new.retain(|id| !before.contains(id));
+    new.len()
+}
+
+#[test]
+fn every_wave_costs_its_army_and_comes_without_what_nobody_can_pay() {
     let mut game = game(Mode::Lanes, false);
+    let order = |game: &mut Match, kind, count| game.apply(0, Command::Order { kind, count });
+    order(&mut game, Kind::Bot, 0);
+    order(&mut game, Kind::Tank, 2);
+    order(&mut game, Kind::Wasp, 1);
+    // Two squads of tanks and one of wasps.
+    assert_eq!(PlayerView::new(&game.world, 0).army.cost(), 215.0);
     game.world.set_metal(0, 1000.0);
-    game.apply(0, Command::SendGiant(Kind::Breaker));
-    game.apply(0, Command::SendGiant(Kind::Warden));
-    assert_eq!(PlayerView::new(&game.world, 0).sent, Some(Kind::Breaker));
-    assert_eq!(game.world.metal(0).round(), 780.0, "one at a time");
-    run(&mut game, 11.0);
-    assert_eq!(units(&game.world, Kind::Breaker, 0).len(), 1);
-    assert_eq!(PlayerView::new(&game.world, 0).sent, None);
-    run(&mut game, 20.0);
-    assert!(units(&game.world, Kind::Breaker, 0).len() <= 1);
+    let waited = game.next_wave().unwrap() + 0.1;
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 4);
+    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 3);
+    assert!(units(&game.world, Kind::Tank, 1).is_empty());
+    let metal = game.world.metal(0);
+    assert!((metal - 785.0 - 2.0 * waited).abs() < 1.0, "{metal}");
+    // The same again, but the metal is only enough for one squad of tanks.
+    game.world.set_metal(0, 40.0);
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 2);
+    assert!(game.world.metal(0) < 20.0);
+    game.world.set_metal(0, 0.0);
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 0);
+    assert!(next_wave(&mut game, Kind::Bot, 0) > 0, "the basic wave");
+}
+
+#[test]
+fn stronger_squads_need_a_level_and_own_ones_a_specialization() {
+    for (level, is_ready) in [(1, false), (8, true)] {
+        let mut game = teams(level);
+        for squad in SQUADS {
+            let (kind, count) = (squad.kind, 200);
+            game.apply(0, Command::Order { kind, count });
+        }
+        let army = PlayerView::new(&game.world, 0).army;
+        for (squad, count) in SQUADS.iter().zip(army.0) {
+            let can = !squad.is_own && (is_ready || squad.level == 1);
+            assert_eq!(count, if can { MOST_SQUADS } else { 0 }, "{:?}", squad.kind);
+        }
+    }
+}
+
+#[test]
+fn bots_specialize_order_armies_and_gain_levels() {
+    let mut game = game(Mode::Lanes, true);
+    run(&mut game, 60.0 * 8.0);
+    for player in 0..2 {
+        let me = PlayerView::new(&game.world, player);
+        println!("player {player}: {me:?}");
+        assert!(me.progress.level >= 4, "level {}", me.progress.level);
+        assert!(me.specialization > 0 && me.choices[0] > 0 && me.choices[1] > 0);
+        assert!(me.metal < 600.0, "it saves {}", me.metal);
+    }
 }

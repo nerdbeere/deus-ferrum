@@ -146,7 +146,7 @@ const FORD_CORE: f32 = 0.6;
 /// Metal per second that Barrow gets from its Core.
 const BARROW_INCOME: f32 = 6.5;
 /// The same for Kiln, who has fewer wrecks to live on.
-const KILN_INCOME: f32 = 11.0;
+const KILN_INCOME: f32 = 13.0;
 
 impl MissionId {
     pub fn enemy(self) -> Kind {
@@ -332,9 +332,8 @@ impl Script {
             world.care_for(0);
         }
         if self.mission.id == MissionId::Ford {
-            // The works stay cold, and nothing makes the waves larger: Paragon has faith.
+            // Nobody orders squads here: Paragon has faith.
             world.players[1].metal = 0.0;
-            world.teams[1].bank = 0.0;
         }
         if world.tick().is_multiple_of(TICK_RATE / 2) {
             world.lead_friends();

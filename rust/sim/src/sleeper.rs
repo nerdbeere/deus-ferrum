@@ -101,10 +101,10 @@ impl World {
                 player.metal += METAL;
             }
         }
-        for &(player, _, id) in &near {
+        for &(player, ..) in &near {
             self.players[player].tally.sleepers += 1;
-            self.learn_from(player, id, XP);
         }
+        self.teach(team, XP);
         // Units of a team that belong to nobody have the last two places.
         let crew = (self.players.len() - 2 + team as usize) as u8;
         if let Some(id) = self.spawn(Kind::Colossus, crew, view.position) {

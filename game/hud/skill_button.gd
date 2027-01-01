@@ -6,7 +6,7 @@ signal pressed
 ## With the right mouse button.
 signal taken_back
 
-enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, SIEGE, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, UPGRADE, PICTURE }
+enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADAR, TURRET, REPAIR, HOPPER, HOOK, DEVOUR, STAMPEDE, AVALANCHE, PATIENCE, LANCE, CLOAK, POUNCE, VERDICT, DEVOTION, DECREE, SHIELD_WALL, ADVANCE, MIRACLE, CURRENT, BALL_LIGHTNING, STATIC_FIELD, FLICKER, STORM, FOOTING, KNELL, PEAL, SIEGE, LAST_HOUR, DRONES, SWARM, CLUTCH, SKITTER, HIVE, RECALL, UPGRADE, BREATH, HAMMER, SCRAP_WALL, MAW, TRAP, LIGHT_WALL, BANNER, CHAIN, WEB, INFEST, PICTURE }
 
 const INK := Color(0.96, 0.90, 0.82)
 const FLASH := 0.5
@@ -68,24 +68,20 @@ var is_disabled := false:
 		queue_redraw()
 		if not value and cooldown <= 0.0 and not is_locked:
 			glint()
-## Not learned yet.
+## Not available yet.
 var is_locked := false:
 	set(value):
 		if value != is_locked:
 			queue_redraw()
 		is_locked = value
-## A point can be spent on it now.
-var is_learnable := false:
-	set(value):
-		if value != is_learnable:
-			queue_redraw()
-		is_learnable = value
-## Level of the commander from which it can be learned, or 0 if that does not matter now.
+## Level of the commander from which it is available, or 0.
 var needed_level := 0:
 	set(value):
 		if value != needed_level:
 			queue_redraw()
 		needed_level = value
+## Metal, shown in the corner; 0 for nothing.
+var price := 0
 ## Which picture of the strategic icons to show, for `Symbol.PICTURE`.
 var picture := 0:
 	set(value):
@@ -138,8 +134,7 @@ func _notification(what: int) -> void:
 
 ## The answer to a click and to the key: the button sinks, or it refuses.
 func push() -> void:
-	var can_learn := is_locked and is_learnable
-	if not can_learn and (is_disabled or is_locked or cooldown > 0.0):
+	if is_disabled or is_locked or cooldown > 0.0:
 		Motion.refuse(self)
 		flash(Style.EMBER)
 	else:
@@ -200,15 +195,11 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	var ready := cooldown <= 0.0 and not is_disabled and not is_locked
-	# What can be learned now keeps its colors, but not the bright frame.
-	var is_offered := is_locked and is_learnable
-	var back := accent.darkened(0.68) if ready else accent.darkened(0.82) if is_offered else Color("1d1c21")
+	var back := accent.darkened(0.68) if ready else Color("1d1c21")
 	draw_plate(area, back.lightened(0.10) if _hovered else back, Color.TRANSPARENT, 0.0)
 	draw_set_transform(size * 0.5, 0.0, size / 68.0)
 	if ready:
 		_draw_symbol(INK, accent)
-	elif is_offered:
-		_draw_symbol(INK.darkened(0.12), accent.darkened(0.12))
 	else:
 		_draw_symbol(Color(0.5, 0.5, 0.52), Color(0.4, 0.4, 0.42))
 	draw_set_transform(Vector2.ZERO)
@@ -232,6 +223,9 @@ func _draw() -> void:
 	if note != "":
 		draw_string_outline(font, Vector2(0, 16), note, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14, 5, Color.BLACK)
 		draw_string(font, Vector2(0, 16), note, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 14, INK)
+	if price > 0 and not is_locked:
+		draw_string_outline(font, Vector2(5, size.y - 5), str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
+		draw_string(font, Vector2(5, size.y - 5), str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.BONE)
 	if seconds_left > 0.05:
 		var text := "%.1f" % seconds_left if seconds_left < 1.0 else str(ceili(seconds_left))
 		draw_string_outline(font, Vector2(0, size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, 6, Color.BLACK)
@@ -537,3 +531,84 @@ func _draw_symbol(ink: Color, hot: Color) -> void:
 			_shape([Vector2(2, -9), Vector2(20, -21), Vector2(24, -15), Vector2(6, -3)], ink)
 		Symbol.REPAIR:
 			_shape([Vector2(-7, -21), Vector2(7, -21), Vector2(7, -7), Vector2(21, -7), Vector2(21, 7), Vector2(7, 7), Vector2(7, 21), Vector2(-7, 21), Vector2(-7, 7), Vector2(-21, 7), Vector2(-21, -7), Vector2(-7, -7)], hot)
+		Symbol.BREATH:
+			_shape([Vector2(-30, -14), Vector2(-22, -24), Vector2(-8, -22), Vector2(3, -11), Vector2(1, -5), Vector2(-5, -9), Vector2(-9, -3), Vector2(-13, -8), Vector2(-18, -1), Vector2(-18, 8), Vector2(-12, 14), Vector2(-9, 9), Vector2(-5, 14), Vector2(2, 12), Vector2(-2, 20), Vector2(-13, 25), Vector2(-25, 20), Vector2(-30, 9)], ink)
+			_shape([Vector2(-22, -18), Vector2(-11, -15), Vector2(-19, -12)], hot)
+			_shape([Vector2(-14, 3), Vector2(5, -6), Vector2(23, -22), Vector2(19, -10), Vector2(30, -8), Vector2(23, 2), Vector2(30, 11), Vector2(19, 14), Vector2(23, 25), Vector2(5, 11)], hot)
+			_shape([Vector2(-3, 3), Vector2(9, -2), Vector2(18, 3), Vector2(9, 7)], ink)
+		Symbol.HAMMER:
+			_shape([Vector2(-30, -17), Vector2(-28, -24), Vector2(2, -14), Vector2(0, -7)], ink)
+			_shape([Vector2(-7, -28), Vector2(20, -28), Vector2(22, -17), Vector2(-9, -17)], ink)
+			_shape([Vector2(-3, -17), Vector2(16, -17), Vector2(16, -5), Vector2(-3, -5)], hot)
+			_shape([Vector2(-9, -5), Vector2(22, -5), Vector2(22, 9), Vector2(-9, 9)], ink)
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(7 + side * 4, 12), Vector2(7 + side * 11, 17), Vector2(7 + side * 16, 13), Vector2(7 + side * 22, 25), Vector2(7 + side * 14, 20), Vector2(7 + side * 9, 24)], hot)
+			_shape([Vector2(3, 12), Vector2(11, 12), Vector2(9, 19), Vector2(12, 22), Vector2(5, 31), Vector2(6, 23), Vector2(2, 19)], hot)
+		Symbol.SCRAP_WALL:
+			_shape([Vector2(-28, 24), Vector2(-27, 7), Vector2(-11, 9), Vector2(-10, 24)], ink)
+			_shape([Vector2(-7, 24), Vector2(-8, 9), Vector2(9, 6), Vector2(10, 24)], hot.darkened(0.3))
+			_shape([Vector2(13, 24), Vector2(12, 7), Vector2(28, 9), Vector2(28, 24)], ink)
+			_shape([Vector2(-26, 4), Vector2(-24, -11), Vector2(-15, -9), Vector2(-14, 6)], hot.darkened(0.3))
+			_shape([Vector2(-11, 6), Vector2(-12, -13), Vector2(6, -16), Vector2(7, 3)], ink)
+			_shape([Vector2(10, 4), Vector2(9, -9), Vector2(25, -6), Vector2(26, 6)], hot.darkened(0.3))
+			# Sharp ends, and the fire that is still inside.
+			_shape([Vector2(-25, -14), Vector2(-20, -28), Vector2(-15, -12)], ink)
+			_shape([Vector2(-7, -17), Vector2(1, -30), Vector2(5, -28), Vector2(2, -19)], hot)
+			_shape([Vector2(10, -12), Vector2(21, -25), Vector2(23, -9)], ink)
+			_shape([Vector2(-4, -14), Vector2(1, -5), Vector2(-3, -3), Vector2(0, 4), Vector2(-8, -4), Vector2(-4, -6)], hot)
+		Symbol.MAW:
+			draw_arc(Vector2(-3, 8), 23, PI * 0.98, PI * 1.28, 10, hot, 4.0)
+			draw_arc(Vector2(-3, 8), 23, PI * 1.66, PI * 1.9, 10, hot, 4.0)
+			_shape([Vector2(-32, 7), Vector2(-19, 7), Vector2(-26, 19)], hot)
+			# The one that flies.
+			draw_circle(Vector2(6, -25), 4, ink)
+			_shape([Vector2(-1, -25), Vector2(-6, -29), Vector2(-9, -27), Vector2(-5, -22), Vector2(-8, -18), Vector2(-17, -15), Vector2(-14, -12), Vector2(-7, -15), Vector2(-11, -8), Vector2(-8, -6), Vector2(-4, -12), Vector2(0, -15), Vector2(4, -10), Vector2(7, -12), Vector2(4, -18)], ink)
+			_shape([Vector2(-14, 27), Vector2(-15, 11), Vector2(-10, -1), Vector2(2, 0), Vector2(-4, 5), Vector2(4, 8), Vector2(-4, 11), Vector2(0, 17), Vector2(6, 16), Vector2(8, 7), Vector2(13, 16), Vector2(18, 15), Vector2(20, 6), Vector2(25, 14), Vector2(30, 3), Vector2(30, 19), Vector2(21, 27)], ink)
+		Symbol.TRAP:
+			for side: float in [-1.0, 1.0]:
+				var hinge := Vector2(side * 5, -1)
+				for i in 3:
+					var way := Vector2(side, 1) * Vector2.from_angle(PI * (0.22 - i * 0.24))
+					var edge := hinge + way * 20
+					_shape([edge + way.orthogonal() * 4, edge - way * (10 + i * 2), edge - way.orthogonal() * 4], ink)
+				var middle := PI * 0.5 - side * PI * 0.46
+				draw_arc(hinge, 21, middle - PI * 0.38, middle + PI * 0.38, 20, ink, 5.0)
+			_shape([Vector2(-20, 21), Vector2(20, 21), Vector2(24, 28), Vector2(-24, 28)], ink)
+			_shape([Vector2(-9, 18), Vector2(0, 8), Vector2(9, 18)], hot)
+		Symbol.LIGHT_WALL:
+			_shape([Vector2(4, -20), Vector2(13, -30), Vector2(22, -20), Vector2(22, 26), Vector2(4, 26)], hot)
+			_shape([Vector2(9, -17), Vector2(13, -22), Vector2(17, -17), Vector2(17, 21), Vector2(9, 21)], ink)
+			_shape([Vector2(-24, -2), Vector2(-11, -2), Vector2(-14, -8), Vector2(2, 0), Vector2(-14, 8), Vector2(-11, 2), Vector2(-24, 2)], ink)
+			_shape([Vector2(-30, -8), Vector2(-24, -8), Vector2(-18, 0), Vector2(-24, 8), Vector2(-30, 8), Vector2(-25, 0)], ink)
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(1, side * 6), Vector2(-10, side * 21), Vector2(1, side * 13)], hot)
+				_shape([Vector2(25, side * 6), Vector2(31, side * 9), Vector2(25, side * 12)], hot)
+		Symbol.BANNER:
+			_shape([Vector2(-15, -27), Vector2(-10, -27), Vector2(-10, 18), Vector2(-15, 18)], ink)
+			_shape([Vector2(-10, -23), Vector2(4, -19), Vector2(26, -23), Vector2(18, -10), Vector2(26, 3), Vector2(4, 7), Vector2(-10, 3)], hot)
+			_shape([Vector2(3, -17), Vector2(9, -8), Vector2(3, 2), Vector2(-3, -8)], ink)
+			_shape([Vector2(-28, 24), Vector2(-20, 15), Vector2(-5, 15), Vector2(5, 24)], ink)
+		Symbol.CHAIN:
+			draw_polyline([Vector2(-19, -18), Vector2(5, -15), Vector2(-7, -2), Vector2(7, 2), Vector2(-5, 15), Vector2(19, 18)], ink, 5.0)
+			for side: float in [-1.0, 1.0]:
+				draw_circle(Vector2(side * 20, side * 18), 9, hot)
+				draw_circle(Vector2(side * 20, side * 18), 4, ink)
+		Symbol.WEB:
+			for ring: float in [12.0, 22.0]:
+				for i in 6:
+					var from := Vector2.from_angle(i * PI / 3.0) * ring
+					var to := Vector2.from_angle((i + 1) * PI / 3.0) * ring
+					draw_polyline([from, (from + to) * 0.42, to], hot, 3.0)
+			for i in 6:
+				var way := Vector2.from_angle(i * PI / 3.0)
+				_shape([way.orthogonal() * 2, way * 28, way.orthogonal() * -2], ink)
+			draw_circle(Vector2.ZERO, 5, ink)
+		Symbol.INFEST:
+			for side: float in [-1.0, 1.0]:
+				for i in 3:
+					var y := -8.0 + i * 10.0
+					_shape([Vector2(side * 10, y - 2), Vector2(side * 21, y - 7 + i * 4), Vector2(side * 27, y + 3 + i * 3), Vector2(side * 20, y - 2 + i * 4), Vector2(side * 10, y + 3)], ink)
+				_shape([Vector2(side * 2, -19), Vector2(side * 9, -28), Vector2(side * 7, -17)], ink)
+			_shape([Vector2(-7, -20), Vector2(7, -20), Vector2(15, -7), Vector2(16, 9), Vector2(9, 22), Vector2(0, 27), Vector2(-9, 22), Vector2(-16, 9), Vector2(-15, -7)], ink)
+			_shape([Vector2(0, -13), Vector2(8, -1), Vector2(9, 9), Vector2(0, 19), Vector2(-9, 9), Vector2(-8, -1)], hot.darkened(0.45))
+			_shape([Vector2(0, -8), Vector2(5, 2), Vector2(5, 9), Vector2(0, 14), Vector2(-5, 9), Vector2(-5, 2)], hot)

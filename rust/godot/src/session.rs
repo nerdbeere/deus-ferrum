@@ -2,7 +2,7 @@
 //! happens on its own threads, so the game never waits for the network.
 
 use crate::GameSim;
-use crate::snapshot::{Snapshot, SnapshotMaker, ViewSettings};
+use crate::snapshot::{Snapshot, SnapshotMaker, ViewSettings, shade};
 use godot::prelude::*;
 use hb_net::{
     ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Pause, Performance, Playout, Room,
@@ -766,8 +766,11 @@ impl Playing {
         let map = start.setup.map.layout().build();
         let team = start.setup.seats[start.you as usize].team;
         let is_stepped = start.is_stepped;
+        let players = 0..start.setup.seats.len() as u8;
+        let shades = players.map(|player| shade(&start.setup, start.you, player));
+        let (ground, size) = (map.ground().clone(), map.size());
         Self {
-            maker: SnapshotMaker::new(map.ground().clone(), map.size(), team, start.you),
+            maker: SnapshotMaker::new(ground, size, team, start.you, shades.collect()),
             fresh: Some((start, map)),
             running: None,
             known: Known::default(),
