@@ -166,7 +166,7 @@ fn a_verdict_without_a_victim_is_not_spent_and_cover_saves_from_it() {
 
 #[test]
 fn bots_play_it_and_use_everything() {
-    let seats = [Kind::Shrike, Kind::Kiln].iter().enumerate();
+    let seats = [Kind::Shrike, Kind::Brood].iter().enumerate();
     let seats = seats.map(|(team, &commander)| Seat {
         team: team as u8,
         commander,

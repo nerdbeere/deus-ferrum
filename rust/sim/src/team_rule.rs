@@ -33,6 +33,7 @@ impl TeamRule {
         let (dealt, taken) = match kind {
             Kind::Toll => (0.8, 1.0),
             Kind::Shrike => (1.15, 0.9),
+            Kind::Tempest => (1.08, 0.95),
             Kind::Brood => (1.25, 0.75),
             _ => (1.0, 1.0),
         };

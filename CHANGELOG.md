@@ -17,6 +17,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Attacks are faster, and you do not cancel them by accident:** an attack that has started always hits, also if you walk on at once. It also starts about a third faster.
 - **Shrike gives a warning:** for the Lance, Shrike stands and aims for half a second, and everyone sees the line. The range is 32 m, not 38 m. The Verdict hits the commander or giant you point at, and a circle shows you who that is. It strikes after 1.6 seconds, not 0.9, and does less damage. In return, Shrike collects metal from 14 m away, not 10 m.
 - **Toll gets metal from far away:** 40% of the metal of victims out of its reach flies to Toll at once. In team matches, it does 20% less damage, not 25%.
+- **Tempest is stronger in teams:** with more than two players, it does 8% more damage and takes 5% less.
 - **Small changes to the reach for metal:** Brood collects from 20 m away, not 19 m. Barrow collects from 13 m away, not 15 m.
 - **Damage numbers are smaller:** they appear beside the health bar and do not cover it.
 

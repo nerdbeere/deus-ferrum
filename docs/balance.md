@@ -221,6 +221,7 @@ A commander that is fair in 1v1 can be too strong or too weak in a team. So in L
 |---|---:|---:|
 | Toll | −20% | |
 | Shrike | +15% | −10% |
+| Tempest | +8% | −5% |
 | Brood | +25% | −25% |
 
 Damage is what attacks, abilities and drones do. The waves of the player do not change.

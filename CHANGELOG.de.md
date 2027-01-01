@@ -17,6 +17,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 - **Angriffe sind schneller, und du brichst sie nicht mehr aus Versehen ab:** Ein begonnener Angriff trifft immer, auch wenn du sofort weitergehst. Er beginnt auch etwa ein Drittel schneller.
 - **Shrike warnt ihre Opfer:** Für die Lanze steht Shrike still und zielt eine halbe Sekunde lang, und jeder sieht die Linie. Die Reichweite ist 32 m, nicht 38 m. Das Urteil trifft den Kommandanten oder Giganten, auf den du zeigst, und ein Kreis zeigt dir, wer das ist. Es schlägt nach 1,6 Sekunden zu, nicht nach 0,9, und richtet weniger Schaden an. Dafür sammelt Shrike Metall aus 14 m Entfernung, nicht aus 10 m.
 - **Toll bekommt Metall aus der Ferne:** 40 % des Metalls von Opfern außerhalb ihrer Reichweite fliegen sofort zu Toll. In Team-Matches richtet sie 20 % weniger Schaden an, nicht 25 %.
+- **Tempest ist in Teams stärker:** Mit mehr als zwei Spielern richtet sie 8 % mehr Schaden an und erleidet 5 % weniger.
 - **Kleine Änderungen an der Reichweite für Metall:** Brood sammelt aus 20 m Entfernung, nicht aus 19 m. Barrow sammelt aus 13 m Entfernung, nicht aus 15 m.
 - **Schadenszahlen sind kleiner:** Sie erscheinen neben dem Lebensbalken und verdecken ihn nicht.
 
