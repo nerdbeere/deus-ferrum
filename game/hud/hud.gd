@@ -17,6 +17,7 @@ signal item_clicked(kind: int, count: int)
 signal factory_clicked(id: int)
 signal repeat_clicked
 signal leave_clicked
+signal learn_clicked(ability: int)
 signal minimap_clicked(place: Vector2)
 signal minimap_ordered(place: Vector2)
 signal end_clicked
@@ -95,7 +96,7 @@ var _health: Control
 var _health_trail := Trail.new()
 ## What the bar shows: health, shield, full health and trail.
 var _health_drawn := Vector4.ZERO
-var _charge: Control
+var _charge: PassiveBar
 var _commander_plate: Plate
 var _was_alive := true
 ## Seconds until the commander is back, on its crest.
@@ -109,7 +110,10 @@ var _return_left := 0.0
 var _statistics := Statistics.new()
 var _experience: Control
 var _experience_share := 0.0
+var _learn: Array[LearnTab] = []
 var _abilities: Array[SkillButton] = []
+var _advice: Label
+var _advice_plate: PanelContainer
 ## All buttons that have a key.
 var _buttons: Array[SkillButton] = []
 ## Names below buttons.
@@ -151,9 +155,13 @@ var _dread := ColorRect.new()
 var _dread_share := 0.0
 var _dread_beat := 0.0
 var _hunters := 0
+## What the edges of the screen show of it, see `Wounds`.
+var _pain := 0.0
 var _announcer := Announcer.new()
 var _kill_feed := KillFeed.new()
 var _numbers := DamageNumbers.new()
+var _wounds := Wounds.new()
+var _signs := StatusSigns.new()
 var _countdown := Countdown.new()
 var _chat := Chat.new()
 var _voice := SaintVoice.create(24)
@@ -201,13 +209,16 @@ func build(sim: GameSim, is_host: bool) -> void:
 		_director = Director.create(sim)
 	_commander = Commanders.of(sim.commander_kind())
 	_add_top_bar(sim)
-	_add_commander_panel()
+	_add_commander_panel(sim)
 	_add_command_panel(sim)
 	_add_minimap(sim)
 	add_child(_announcer)
 	add_child(_numbers)
+	add_child(_wounds)
+	add_child(_signs)
 	# Below all panels.
-	move_child(_numbers, 0)
+	for part: Control in [_numbers, _wounds, _signs]:
+		move_child(part, 0)
 	add_child(_countdown)
 	_announcer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_announcer.offset_top = 142
@@ -288,7 +299,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	for button in _buttons:
 		if button.action != action or not button.is_visible_in_tree():
 			continue
-		button.push()
+		var ability := _abilities.find(button)
+		if ability >= 0 and _learn[ability].visible and (event.ctrl_pressed or button.is_locked):
+			# This is where the player can learn it.
+			Motion.pulse(_learn[ability], 0.3)
+		elif ability < 0 or not event.ctrl_pressed:
+			button.push()
 
 
 ## Texts that are put together do not follow a new language on their own.
@@ -306,6 +322,7 @@ func _write_texts() -> void:
 	_charge.queue_redraw()
 	if _has_works:
 		_level.text = tr("Level %d") % _level_shown
+		_advice.text = "Choose your first ability" if _abilities.all(func(button: SkillButton) -> bool: return button.is_locked) else "Learn or improve an ability"
 	_wave_left = UNKNOWN
 	for button in _buttons:
 		button.queue_redraw()
@@ -343,10 +360,15 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		if _has_works:
 			button.rank = sim.rank(i)
 			button.max_rank = sim.max_rank(i)
-			button.is_locked = button.rank == 0
-			button.needed_level = sim.unlock_level() if button.is_locked else 0
+			button.is_learnable = sim.can_learn(i)
+			if button.is_locked != (button.rank == 0):
+				button.is_locked = button.rank == 0
+				_write_texts()
+			var level := sim.learn_level(i)
+			button.needed_level = level if button.is_locked and level > sim.commander_level() else 0
 			button.caption = tr("Again") if sim.has_second_use(i) else ""
 	if _has_works:
+		_update_learning()
 		_update_level(sim)
 	_pause.update(sim)
 	_chat.update(sim)
@@ -427,20 +449,42 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	_army.text = tr("%d in your army") % sim.army_size() if selection.size() < 2 else tr("%d in your army   %d selected") % [sim.army_size(), selection.size()]
 
 
-## A bastion shoots at the commander: the edges turn red, and beat once for each new one.
+## Above each ability that a point can be spent on, there is a tab. The name makes room for them.
+func _update_learning() -> void:
+	var count := 0
+	for i in _learn.size():
+		var is_offered := _abilities[i].is_learnable
+		if is_offered and not _learn[i].visible:
+			Motion.enter(_learn[i], Motion.FROM_ABOVE * 0.7, count * Motion.STEP, Motion.SHORT)
+		elif not is_offered:
+			_learn[i].hide()
+		count += int(is_offered)
+	if (count > 0) == _advice_plate.visible:
+		return
+	_advice_plate.visible = count > 0
+	_tree.lift(40.0 if count > 0 else 0.0)
+	if count > 0:
+		_title.hide()
+		Motion.enter(_advice_plate, Motion.FROM_BELOW * 0.5, 0.0, Motion.SHORT)
+	else:
+		Motion.enter(_title, Vector2.ZERO)
+
+
+## A bastion shoots at the commander, or something hurts it: the edges turn red, and beat once for each new one.
 func _update_dread(sim: GameSim, delta: float) -> void:
 	var hunters := sim.hunters()
 	if hunters > _hunters:
 		_dread_beat = 1.0
 	_hunters = hunters
 	var share := move_toward(_dread_share, 0.45 + 0.55 * sim.dread() if hunters > 0 else 0.0, delta * 3.0)
-	if share == _dread_share and _dread_beat == 0.0:
+	if share == _dread_share and _dread_beat == 0.0 and _wounds.pain == _pain:
 		return
 	_dread_share = share
 	_dread_beat = move_toward(_dread_beat, 0.0, delta * 1.6)
-	_dread.visible = share > 0.0
-	_dread.material.set_shader_parameter("strength", share)
-	_dread.material.set_shader_parameter("beat", _dread_beat)
+	_pain = _wounds.pain
+	_dread.visible = share > 0.0 or _pain > 0.0
+	_dread.material.set_shader_parameter("strength", maxf(share, _pain))
+	_dread.material.set_shader_parameter("beat", maxf(_dread_beat, _pain * 0.6))
 
 
 func _update_health(sim: GameSim, delta: float) -> void:
@@ -578,9 +622,17 @@ func show_names(names: Array, camera: Camera3D) -> void:
 
 ## News for the player, with a sound.
 ## What moves with each picture: the numbers of the damage, and the countdown.
-func show_moment(countdown: float, camera: Camera3D, delta: float) -> void:
+func show_moment(sim: GameSim, alpha: float, camera: Camera3D, delta: float) -> void:
 	_numbers.update(camera, delta)
-	_countdown.update(countdown)
+	if sim.commander() >= 0:
+		_wounds.update(camera, sim.unit_position(sim.commander(), alpha), delta)
+	_signs.update(sim.conditions(alpha) if Settings.read("display/status_texts") else [], camera, delta)
+	_countdown.update(sim.countdown())
+
+
+func show_wounds(wounds: PackedFloat32Array) -> void:
+	if not wounds.is_empty():
+		_wounds.add(wounds, _full_health)
 
 
 func show_hits(hits: PackedFloat32Array) -> void:
@@ -662,8 +714,9 @@ func toggle_menu() -> void:
 
 ## Escape was pressed. True if that closed something.
 func go_back() -> bool:
-	if _tree and _tree.visible:
-		_tree.hide()
+	# Only the panel. The cards stay, or the player could never choose again.
+	if _tree and _tree.is_open():
+		_tree.toggle()
 		return true
 	for overlay in [_result, _menu]:
 		if overlay and overlay.visible:
@@ -712,7 +765,7 @@ func hide_drag_box() -> void:
 	_drag_box.hide()
 
 
-func _add_commander_panel() -> void:
+func _add_commander_panel(sim: GameSim) -> void:
 	_commander_plate = _panel(Control.PRESET_CENTER_BOTTOM)
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 18)
@@ -768,16 +821,57 @@ func _add_commander_panel() -> void:
 		var ability: Dictionary = _commander.abilities[i]
 		var button := SkillButton.create(ability.symbol, "ability_%d" % (i + 1), ability.tip)
 		button.accent = ability.accent
-		button.pressed.connect(ability_clicked.emit.bind(i))
+		# There is nothing else to do with an ability that waits to be learned.
+		button.pressed.connect(func() -> void:
+			if button.is_locked and button.is_learnable:
+				learn_clicked.emit(i)
+			else:
+				ability_clicked.emit(i)
+		)
+		button.facts = sim.ability_facts.bind(i)
+		button.note = func() -> String:
+			var level := sim.learn_level(i)
+			if not button.is_learnable:
+				if not _has_works or level == 0 or sim.commander_level() >= sim.max_level():
+					return ""
+				return tr("From level %d") % level if level > sim.commander_level() else tr("You get a point with the next level")
+			var key := Settings.key_label(button.action)
+			return tr("Learn: Ctrl + %s") % key if button.is_locked else tr("Improve: Ctrl + %s") % key
 		_abilities.append(button)
+		var learn := LearnTab.create(button)
+		learn.pressed.connect(learn_clicked.emit.bind(i))
+		button.add_child(learn)
+		_learn.append(learn)
 		row.add_child(_named(button, 90))
 
 	_health = _bar(24, _draw_health)
 	column.add_child(_health)
-	_charge = _bar(18, _draw_charge)
-	_charge.mouse_filter = Control.MOUSE_FILTER_STOP
+	_charge = PassiveBar.new()
+	_charge.facts = sim.passive_facts
+	_charge.custom_minimum_size.y = 18
+	_charge.draw.connect(_draw_charge)
 	_charge.tooltip_text = _commander.passive.tip
 	column.add_child(_charge)
+	if _has_works:
+		_add_advice()
+
+
+func _add_advice() -> void:
+	_advice = _label(18)
+	_advice.add_theme_font_override("font", Style.BOLD_FONT)
+	_advice.add_theme_color_override("font_color", Style.WHITE_HEAT)
+	_advice_plate = PanelContainer.new()
+	_advice_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := Style.panel(4)
+	back.content_margin_left = 16
+	back.content_margin_right = 16
+	_advice_plate.add_theme_stylebox_override("panel", back)
+	_advice_plate.add_child(_advice)
+	_advice_plate.hide()
+	add_child(_advice_plate)
+	_advice_plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 228)
+	_advice_plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_advice_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 
 ## A button with its name below, which is the first line of its tooltip.
@@ -1402,3 +1496,40 @@ class CoreBar extends Control:
 					draw_set_transform(at + Vector2(way * 9.0 * _break, 16.0 * _break * _break), way * _break, Vector2(way, 1) * (1.0 + 0.4 * (1.0 - _break)))
 					draw_colored_polygon(half, Color(Style.WHITE_HEAT.lerp(color, minf(_break * 2.0, 1.0)), 1.0 - _break * _break))
 		draw_set_transform(Vector2.ZERO)
+
+
+## Stands above its ability and points to it, so that one still sees what one learns.
+class LearnTab extends Button:
+	var _ability: SkillButton
+
+	static func create(ability: SkillButton) -> LearnTab:
+		var tab := LearnTab.new()
+		tab._ability = ability
+		tab.text = "+"
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.add_theme_font_size_override("font_size", 24)
+		for state: String in ["normal", "hover", "pressed"]:
+			var box := Style.box(Color("4a230d") if state == "normal" else Style.EMBER, Style.EMBER if state == "normal" else Style.WHITE_HEAT, 2, 4)
+			box.corner_detail = 1
+			tab.add_theme_stylebox_override(state, box)
+		tab.add_theme_color_override("font_color", Style.WHITE_HEAT)
+		tab.add_theme_color_override("font_hover_color", Style.SOOT)
+		tab.position = Vector2(0, -37)
+		tab.size = Vector2(64, 28)
+		tab.tooltip_text = ability.tooltip_text
+		tab.hide()
+		return tab
+
+	func _draw() -> void:
+		draw_colored_polygon([Vector2(25, 28), Vector2(39, 28), Vector2(32, 34)], Style.EMBER)
+
+	func _make_custom_tooltip(text: String) -> Object:
+		return _ability._make_custom_tooltip(text)
+
+
+## The charge of the passive ability. Its tooltip has the values.
+class PassiveBar extends Control:
+	var facts := Callable()
+
+	func _make_custom_tooltip(text: String) -> Object:
+		return FactTip.create(tr(text), facts.call())

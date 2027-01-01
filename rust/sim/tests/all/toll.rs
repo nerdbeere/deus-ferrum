@@ -17,30 +17,34 @@ fn spawn(w: &mut World, kind: Kind, team: u8, x: f32, y: f32) -> UnitId {
     w.spawn(kind, team, vec2(x, y)).unwrap()
 }
 
-/// Two bots play until the first one has used all abilities.
+/// Two bots play until the first one has used all abilities. Now and then it has no use for one
+/// of them in a whole match, so there are some more.
 fn bots_use_everything(kind: Kind) {
-    let seats = [kind, Kind::Kiln].into_iter().enumerate();
-    let seats = seats.map(|(team, commander)| Seat {
-        team: team as u8,
-        commander,
-        bot: Some(Skill::Hard),
-    });
-    let mut game = Match::new(Setup {
-        mode: Mode::Lanes,
-        map: MapId::OneLane,
-        fog: true,
-        rules: Default::default(),
-        mission: None,
-        seats: seats.collect(),
-    });
     let mut used = [false; 4];
-    for _ in 0..TICK_RATE * 1200 {
-        game.step();
-        for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
-            *used |= left > 0.0;
-        }
-        if used == [true; 4] {
-            return;
+    for seed in 1..4 {
+        let seats = [kind, Kind::Kiln].into_iter().enumerate();
+        let seats = seats.map(|(team, commander)| Seat {
+            team: team as u8,
+            commander,
+            bot: Some(Skill::Hard),
+        });
+        let mut game = Match::new(Setup {
+            mode: Mode::Lanes,
+            map: MapId::OneLane,
+            fog: true,
+            rules: Default::default(),
+            mission: None,
+            seats: seats.collect(),
+        });
+        game.seed(seed);
+        while !game.is_over() {
+            game.step();
+            for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
+                *used |= left > 0.0;
+            }
+            if used == [true; 4] {
+                return;
+            }
         }
     }
     panic!("used {used:?}");

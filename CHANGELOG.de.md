@@ -4,6 +4,24 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Du wählst deine Fähigkeiten:** Du beginnst mit einem Punkt, und jede Stufe gibt dir einen weiteren. Klicke auf das Plus über einer Fähigkeit, um sie zu lernen oder zu verbessern. Oder drücke Strg und ihre Taste. Die Punkte reichen nicht für alles, also musst du dich entscheiden.
+- **Tooltips zeigen Zahlen:** Jede Fähigkeit zeigt ihren Schaden, ihre Abklingzeit und alle anderen Werte. Grüne Zahlen zeigen, was die nächste Verbesserung bringt. Die Karten der Spezialisierungen zeigen die Werte ihrer Einheiten.
+- **Du siehst, wer dich verletzt:** Ein roter Pfeil um deinen Kommandanten zeigt auf jeden Angreifer, und eine rote Zahl zählt den Schaden. Du kannst das in den Einstellungen ausschalten.
+- **Du siehst, was einen Kommandanten festhält:** „Betäubt“, „Festgehalten“, „Verlangsamt“ und andere Effekte stehen als Text über ihm. Ein Balken zeigt, wie lange der Effekt auf dir dauert. Du kannst den Text in den Einstellungen ausschalten.
+
+### Geändert
+
+- **Effekte haben neue Animationen:** Jeder hat sein eigenes Zeichen am Boden. Sterne kreisen über betäubten Einheiten und bewegen sich mit ihnen.
+- **Tooltips erscheinen fast sofort.**
+- **Der Kugelblitz von Tempest macht etwas weniger Schaden:** Du kannst ihn jetzt viel früher verbessern.
+
+### Behoben
+
+- **Du kannst immer deine Spezialisierung wählen:** Wenn du Escape gedrückt hast, verschwanden die Karten für den Rest des Matches. Escape schließt jetzt nur noch das große Fenster.
+- **Das Flackern von Tempest geht immer so weit wie möglich:** Das gilt auch, wenn die Maus weiter weg oder neben der Karte ist. Eine Klippe macht den Sprung nicht mehr kürzer. Der Sprung von Shrike folgt derselben Regel.
+
 ## 0.19.0 (1. Januar 2027)
 
 ### Neu

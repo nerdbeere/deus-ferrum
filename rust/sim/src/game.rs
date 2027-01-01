@@ -155,6 +155,8 @@ pub enum Command {
     UpgradeBuilding(UnitId),
     /// Take the commander home.
     Recall,
+    /// Spend a point on the ability on Q, W, E or R (0 to 3).
+    Learn(u8),
     /// Pick one of the three specializations (0 to 2), or change it.
     Specialize(u8),
     /// Take the first or the second choice (0 or 1) at a fork of the tree.
@@ -776,6 +778,7 @@ impl Match {
             Command::UpgradeBuilding(id) => world.upgrade(player, id),
             Command::AutoAttack(on) => world.players[player].hero.auto_attack = on,
             Command::Recall => world.recall_commander(player),
+            Command::Learn(slot) => world.learn(player, slot as usize),
             Command::Specialize(picked) => world.specialize(player, picked),
             Command::Choose { fork, option } => world.choose(player, fork as usize, option),
             Command::CancelUpgrade => world.cancel_upgrade(world.players[player].team as usize),

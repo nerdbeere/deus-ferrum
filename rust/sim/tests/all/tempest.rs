@@ -1,4 +1,5 @@
 use hb_sim::glam::{Vec2, vec2};
+use hb_sim::view::{PlayerView, WoundSource};
 use hb_sim::{
     Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, Status, TICK_RATE, UnitId, World,
 };
@@ -172,6 +173,39 @@ fn it_flickers_past_cliffs_but_never_into_them() {
         let p = w.position(c);
         assert!(w.map().clearance_at(p).0 > 1.0, "{x} led to {p}");
     }
+}
+
+#[test]
+fn a_cliff_does_not_make_a_flicker_shorter() {
+    // It ends in the last part of the cliff, far away from the near side.
+    let is_wall = |p: Vec2| (42.0..57.0).contains(&p.x) && p.y > 10.0;
+    let mut w = World::new(Map::new(160, 80, is_wall, |_| 0.0));
+    let c = spawn(&mut w, Kind::Tempest, 0, 39.0, 40.0);
+    // Also if the player points at something far away from the map.
+    w.cast(c, Ability::Flicker, vec2(900.0, 40.0));
+    let p = w.position(c);
+    assert!(p.x > 57.0 && p.x < 61.0, "{p}");
+}
+
+#[test]
+fn a_victim_sees_where_damage_comes_from_and_how_long_a_root_lasts() {
+    let mut w = open_field();
+    let c = spawn(&mut w, Kind::Tempest, 0, 40.0, 40.0);
+    let enemy = spawn(&mut w, Kind::Kiln, 1, 56.0, 40.0);
+    run(&mut w, 0.2);
+    w.cast(c, Ability::Chain, vec2(56.0, 40.0));
+    let mut wounds = Vec::new();
+    while !w.has_status(enemy, Status::Rooted) {
+        w.step();
+        wounds.extend(PlayerView::new(&w, 1).wounds);
+    }
+    assert!(!wounds.is_empty());
+    for wound in wounds {
+        assert_eq!(wound.source, WoundSource::Commander);
+        assert!(wound.angle().unwrap().abs() > 3.0, "from the west");
+    }
+    assert!((PlayerView::new(&w, 1).condition_left - 1.1).abs() < 0.1);
+    assert!(PlayerView::new(&w, 0).wounds.is_empty());
 }
 
 #[test]

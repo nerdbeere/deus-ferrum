@@ -1,6 +1,6 @@
 //! Levels of the commanders in Lanes matches: experience from everyone who dies nearby,
-//! more strength with every level, and a choice in the tree at some of them. A team learns
-//! together, so all its players always have the same level.
+//! more strength with every level, a point for an ability, and a choice in the tree at some of
+//! them. A team learns together, so all its players always have the same level.
 
 use crate::combat::EffectKind;
 use crate::kinds::Kind;
@@ -23,8 +23,8 @@ const GRIT_PER_LEVEL: f32 = 0.04;
 const POWER_PER_RANK: f32 = 0.22;
 const COOLDOWN_PER_RANK: f32 = 0.08;
 
-/// Every so many levels, the abilities on Q, W and E get better.
-pub const LEVELS_PER_RANK: u8 = 3;
+/// The next rank of the abilities on Q, W and E needs so many more levels.
+pub const LEVELS_PER_RANK: u8 = 2;
 
 const XP_RADIUS: f32 = 42.0;
 /// A team with more players meets more enemies, so each of them gets less.
@@ -36,10 +36,13 @@ const COMMANDER_XP_PER_LEVEL: f32 = 35.0;
 /// For everyone in the team, wherever they are.
 const BASTION_XP: f32 = 140.0;
 
-fn ranks_at(level: u8) -> [u8; 4] {
-    let usual = (1 + (level - 1) / LEVELS_PER_RANK).min(MAX_RANKS[0]);
-    let ultimate = ULTIMATE_LEVELS.iter().filter(|&&from| level >= from);
-    [usual, usual, usual, ultimate.count() as u8]
+/// The level that an ability with this rank needs for the next one. `None` at its highest rank.
+pub fn level_for(slot: usize, rank: u8) -> Option<u8> {
+    let level = match slot {
+        3 => ULTIMATE_LEVELS.get(rank as usize).copied(),
+        _ => Some(1 + LEVELS_PER_RANK * rank),
+    };
+    level.filter(|_| rank < MAX_RANKS[slot])
 }
 
 /// Experience from this level to the next.
@@ -52,8 +55,10 @@ pub struct Progress {
     pub level: u8,
     /// Since the last level.
     pub xp: f32,
-    /// 0 means that the ability is not there yet.
+    /// 0 means that the player has not learned the ability yet.
     pub ranks: [u8; 4],
+    /// For abilities, not spent yet.
+    pub points: u8,
 }
 
 /// Without levels, a commander knows all abilities.
@@ -63,19 +68,25 @@ impl Default for Progress {
             level: 1,
             xp: 0.0,
             ranks: [1; 4],
+            points: 0,
         }
     }
 }
 
 impl Progress {
-    /// With levels, the abilities get better on their own. The ultimate comes later.
+    /// With levels, it starts without abilities. Each level gives one point, also the first.
     pub fn at_level(level: u8) -> Self {
         let level = level.clamp(1, MAX_LEVEL);
         Self {
             level,
             xp: 0.0,
-            ranks: ranks_at(level),
+            ranks: [0; 4],
+            points: level,
         }
+    }
+
+    pub fn can_learn(&self, slot: usize) -> bool {
+        self.points > 0 && level_for(slot, self.ranks[slot]).is_some_and(|from| self.level >= from)
     }
 
     /// How far it is to the next level, from 0 to 1.
@@ -118,10 +129,7 @@ impl Progress {
             self.xp -= needed(self.level);
             self.level += 1;
         }
-        // Veterans of the campaign keep what they know.
-        for (rank, usual) in self.ranks.iter_mut().zip(ranks_at(self.level)) {
-            *rank = usual.max(*rank);
-        }
+        self.points += self.level - before;
         self.level - before
     }
 }
@@ -129,6 +137,15 @@ impl Progress {
 impl World {
     pub fn progress(&self, player: usize) -> &Progress {
         &self.players[player].progress
+    }
+
+    /// Spend a point on an ability.
+    pub fn learn(&mut self, player: usize, slot: usize) {
+        let progress = &mut self.players[player].progress;
+        if slot < MAX_RANKS.len() && progress.can_learn(slot) {
+            progress.points -= 1;
+            progress.ranks[slot] += 1;
+        }
     }
 
     /// Factor on the damage, healing or duration of an ability; 1 at its first rank.
@@ -221,18 +238,41 @@ mod tests {
     use crate::hero::Ability;
 
     #[test]
-    fn abilities_improve_with_the_level_and_the_ultimate_comes_at_level_6() {
-        let mut progress = Progress::at_level(1);
-        let mut ranks = vec![progress.ranks];
-        while progress.level < MAX_LEVEL {
+    fn a_player_learns_one_ability_with_each_level_and_the_ultimate_from_level_6() {
+        let mut w = World::new(crate::map::Map::new(40, 40, |_| false, |_| 0.0));
+        w.players[0].progress = Progress::at_level(1);
+        let learn = |w: &mut World, slot: usize| {
+            let before = w.players[0].progress.ranks[slot];
+            w.learn(0, slot);
+            w.players[0].progress.ranks[slot] > before
+        };
+        assert!(learn(&mut w, 1));
+        assert!(!(0..4).any(|slot| learn(&mut w, slot)), "one point");
+        let next = |w: &mut World| {
+            let progress = &mut w.players[0].progress;
             assert_eq!(progress.gain(needed(progress.level)), 1);
-            ranks.push(progress.ranks);
+        };
+        next(&mut w);
+        assert!(!learn(&mut w, 1), "the second rank needs level 3");
+        assert!(learn(&mut w, 0));
+        for _ in 3..=5 {
+            next(&mut w);
         }
-        let usual = ranks.iter().map(|ranks| ranks[0]).collect::<Vec<u8>>();
-        let ultimate = ranks.iter().map(|ranks| ranks[3]).collect::<Vec<u8>>();
-        assert_eq!(usual, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4]);
-        assert_eq!(ultimate, [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3]);
-        assert_eq!(progress.gain(1e6), 0);
+        assert!(!learn(&mut w, 3), "too early");
+        assert!(learn(&mut w, 2) && learn(&mut w, 1) && learn(&mut w, 1));
+        next(&mut w);
+        assert!(learn(&mut w, 3) && !learn(&mut w, 3));
+        // Not enough for everything, so the player has to decide.
+        w.players[0].progress.gain(1e6);
+        let mut spent = 0;
+        while let Some(slot) = (0..4).find(|&slot| w.players[0].progress.can_learn(slot)) {
+            w.learn(0, slot);
+            spent += 1;
+        }
+        let progress = w.players[0].progress;
+        assert_eq!((spent, progress.points, progress.level), (6, 0, MAX_LEVEL));
+        assert!(progress.ranks.iter().sum::<u8>() < MAX_RANKS.iter().sum());
+        w.learn(0, 9);
     }
 
     #[test]

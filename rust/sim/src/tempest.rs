@@ -25,14 +25,14 @@ const ORB_SPEED: f32 = 30.0;
 /// How long the ball stays where it was thrown.
 const ORB_SECONDS: f32 = 3.0;
 /// Of every shock, to everyone around it.
-const ORB_DAMAGE: f32 = 64.0;
+const ORB_DAMAGE: f32 = 58.0;
 /// In ticks.
 const ORB_INTERVAL: u32 = 9;
 /// Arcs that are seen with every shock.
 const ORB_ARCS: usize = 7;
 
 /// When the ball bursts, by itself or because Tempest wants it.
-const BURST_DAMAGE: f32 = 340.0;
+const BURST_DAMAGE: f32 = 300.0;
 const BURST_STUN: f32 = 0.6;
 
 const CHAIN_SECONDS: f32 = 1.6;
@@ -324,7 +324,7 @@ impl World {
         let damage = FLICKER_DAMAGE * self.ability_power(player, 2);
         self.blast(from, radius, damage, Cause::ability(player as u8, 2), 6.0);
         self.effect(EffectKind::Discharge, from, 0.2, radius, team);
-        self.step_to(i, to);
+        self.step_to(i, self.far_landing_place(i, to));
         let to = self.position[i];
         self.effect(EffectKind::Discharge, to, 0.2, 2.4, team);
         let hero = &mut self.players[player].hero;

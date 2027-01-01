@@ -188,7 +188,7 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Ball Lightning | 8 s | 30 m at 30 m/s; stays for 3 s; 64 damage every 0.3 s to all enemies within 6.5 m; 340 damage when it bursts. Used again: 0.6 s stun |
+| Ball Lightning | 8 s | 30 m at 30 m/s; stays for 3 s; 58 damage every 0.3 s to all enemies within 6.5 m; 300 damage when it bursts. Used again: 0.6 s stun |
 | Chain | 12 s | 20 m, breaks beyond 25 m; 780 damage and half speed for 1.6 s, then 1.1 s root |
 | Flicker | 9 s | 16 m; 380 damage within 5 m of where it was, half a charge |
 | Storm | 48 s | 34 m, radius 12 m, 6 s; 410 damage 6 times per second, but at most once per second to the same enemy (2,460 in total) |
@@ -409,8 +409,9 @@ Everyone in a match can stop it for 15 s, twice per match. Everyone else can end
 
 - A team gains experience from every enemy that dies within 42 m of one of its commanders: its metal price, at most 300, or 140 + 35 per level for a commander. A fallen bastion gives 140, wherever the commanders are. Everyone in the team gets the same. With n players, each gets the experience divided by 1 + 0.7 × (n − 1).
 - From level n to the next it takes 150 + 100n. The highest level is 12.
-- Each level gives 7% health and 6% attack damage.
-- The ranks of the abilities follow the level. Q, W and E are there from the start, and get better at levels 4, 7 and 10. R has three ranks, at levels 6, 9 and 12. Each rank after the first makes an ability 22% stronger and its cooldown 8% shorter.
+- Each level gives 7% health, 6% attack damage and one point for an ability.
+- A commander starts with one point and no abilities. The first point for an ability teaches it. Each further one makes it 22% stronger and its cooldown 8% shorter.
+- Q, W and E have four ranks, from levels 1, 3, 5 and 7. R has three ranks, from levels 6, 9 and 12. A player gets 12 points, and all ranks together cost 15. So each player has to choose.
 
 ### The fountain
 

@@ -223,9 +223,24 @@ impl Bot {
         closest == Some(id) && way(id) < 130.0
     }
 
-    /// Choose in the tree.
+    /// Learn abilities, and choose in the tree.
     fn improve(&mut self, world: &mut World) {
         let player = self.player;
+        let next = |world: &World| {
+            let progress = world.progress(player);
+            // The ultimate, then each ability once, then the most important ones. Toll has no
+            // use for its siege mode as long as it is weak.
+            let first = match world.players[player].hero.kind {
+                Kind::Toll => [0, 1, 2],
+                _ => [0, 2, 1],
+            };
+            let new = first.into_iter().filter(|&k| progress.ranks[k] == 0);
+            let mut order = std::iter::once(3).chain(new).chain([0, 1, 2]);
+            order.find(|&slot| progress.can_learn(slot))
+        };
+        while let Some(slot) = next(world) {
+            world.learn(player, slot);
+        }
         if world.specialization(player).is_none() {
             let picked = ((world.combat.random() * 0.5 + 0.5) * 3.0) as u8;
             world.specialize(player, picked.min(2));

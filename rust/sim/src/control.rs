@@ -1,7 +1,6 @@
 //! Crowd control: what takes the control over a unit or a commander away for a moment, and
 //! walls of light that no shot passes.
 
-use crate::combat::EffectKind;
 use crate::hero::ZoneKind;
 use crate::kinds::Kind;
 use crate::map::size_class;
@@ -11,8 +10,6 @@ use glam::Vec2;
 
 /// Giants shake it off in this part of the time.
 const GIANTS: f32 = 0.5;
-/// Ticks between two flashes over the head of a stunned unit.
-const DAZE_INTERVAL: u32 = 12;
 
 /// A unit in the air, on its way to where someone threw it.
 pub(crate) struct Toss {
@@ -164,30 +161,6 @@ impl World {
             t < 1.0
         });
         self.tosses = tosses;
-        if self.tick.is_multiple_of(DAZE_INTERVAL) {
-            for k in 0..self.units.len() {
-                if self.is_stunned(k) {
-                    let body = self.bodies[k];
-                    let above = body.kind.stats().height + 0.5;
-                    self.effect(
-                        EffectKind::Daze,
-                        self.position[k],
-                        above,
-                        body.radius,
-                        body.team,
-                    );
-                } else if self.units[k].status.has(Status::Rooted, self.tick) {
-                    let body = self.bodies[k];
-                    self.effect(
-                        EffectKind::Bind,
-                        self.position[k],
-                        0.2,
-                        body.radius,
-                        body.team,
-                    );
-                }
-            }
-        }
     }
 
     /// How high a unit is in the air.

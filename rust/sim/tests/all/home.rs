@@ -272,6 +272,7 @@ fn statistics_tell_who_did_what() {
     };
     game.apply(0, command);
     let at = game.world.position(foe);
+    game.apply(0, Command::Learn(0));
     game.world.cast(id, Ability::Lance, at);
     let mut left = 60.0;
     while game.world.is_alive(foe) && left > 0.0 {

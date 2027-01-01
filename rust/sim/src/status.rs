@@ -48,6 +48,10 @@ impl Statuses {
         self.0[status as usize] > now
     }
 
+    pub fn ticks_left(&self, status: Status, now: u32) -> u32 {
+        self.0[status as usize].saturating_sub(now)
+    }
+
     /// Factor for all damage it takes.
     pub fn damage_taken(&self, now: u32) -> f32 {
         let mut factor = 1.0;

@@ -65,7 +65,10 @@ static func theme() -> Theme:
 	_theme.set_color("font_color", "PopupMenu", BONE)
 	_theme.set_color("font_hover_color", "PopupMenu", WHITE_HEAT)
 	_theme.set_stylebox("hover", "PopupMenu", box(Color(BRASS, 0.35), Color.TRANSPARENT, 0, 0))
-	_theme.set_stylebox("panel", "TooltipPanel", panel(8))
+	# It lies on top of other texts.
+	var tip := panel(10)
+	tip.bg_color = Color(SOOT, 0.98)
+	_theme.set_stylebox("panel", "TooltipPanel", tip)
 	_theme.set_color("font_color", "TooltipLabel", BONE)
 	return _theme
 

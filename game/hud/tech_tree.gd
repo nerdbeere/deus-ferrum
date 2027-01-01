@@ -9,6 +9,8 @@ signal chosen(fork: int, option: int)
 
 ## Three of them fit next to the command panel.
 const CARD := Vector2(312, 126)
+## From the lower edge of the screen to the cards.
+const OFFER_BOTTOM := 236.0
 
 var _saint := 0
 var _offer: VBoxContainer
@@ -61,7 +63,7 @@ func _ready() -> void:
 		row.add_child(card)
 		_cards.append(card)
 	_offer.hide()
-	_offer.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 236)
+	_offer.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, int(OFFER_BOTTOM))
 	_offer.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_offer.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_build_panel()
@@ -141,6 +143,14 @@ func toggle() -> void:
 	if _all.visible:
 		_show_tree(maxi(_current, 0))
 		Motion.enter(_plate, Motion.FROM_BELOW * 0.6, 0.0, Motion.SHORT)
+
+
+## Make room below the cards for `height` pixels.
+func lift(height: float) -> void:
+	var bottom := -OFFER_BOTTOM - height
+	if _offer.offset_bottom != bottom:
+		_offer.offset_bottom = bottom
+		_offer.offset_top = bottom
 
 
 ## The cards of the current choice.
@@ -261,6 +271,16 @@ class ChoiceCard extends Control:
 			_hovered = false
 			queue_redraw()
 		)
+
+	## The unit that the card is about, with its values.
+	func _unit() -> int:
+		return Techs.unit_of(_saint, specialization) if fork < 0 else Techs.picture_of(_saint, specialization, fork, option)
+
+	func _get_tooltip(_at: Vector2) -> String:
+		return Hud.TIPS[_unit()] if _unit() >= 0 else ""
+
+	func _make_custom_tooltip(text: String) -> Object:
+		return FactTip.create(tr(text), GameSim.unit_facts(_unit()))
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

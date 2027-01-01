@@ -4,6 +4,24 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **You choose your abilities:** you start with one point, and each level gives you one more. Click the plus above an ability to learn or improve it, or press Ctrl and its key. The points are not enough for everything, so you have to decide.
+- **Tooltips show numbers:** each ability shows its damage, its cooldown and all its other values. Green numbers show what the next upgrade brings. The cards of the specializations show the values of their units.
+- **See who hurts you:** a red arrow around your commander points at each attacker, and a red number counts the damage. You can turn this off in the settings.
+- **See what holds a commander:** "Stunned", "Rooted", "Slowed" and other effects stand as text above it. A bar shows how long the effect on you lasts. You can turn off the text in the settings.
+
+### Changed
+
+- **Effects have new animations:** each one has its own sign on the ground. Stars circle over stunned units and move with them.
+- **Tooltips appear almost at once.**
+- **The ball of Tempest does a little less damage:** you can now improve it much earlier.
+
+### Fixed
+
+- **You can always choose your specialization:** if you pressed Escape, the cards disappeared for the rest of the match. Escape now only closes the large panel.
+- **The Flicker of Tempest always goes as far as it can:** this also works if the mouse is further away or next to the map. A cliff does not make the jump shorter any more. The Pounce of Shrike follows the same rule.
+
 ## 0.19.0 (1 January 2027)
 
 ### New

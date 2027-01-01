@@ -15,7 +15,7 @@ use crate::status::Status;
 use crate::timing::Phase;
 use crate::toll::AGAINST_BUILDINGS;
 use crate::tree::{Boon, CRUCIBLE, branch_of_cause};
-use crate::view::{Hit, Spot3};
+use crate::view::{Hit, Spot3, Wound, WoundSource};
 use crate::world::{CROWD, DT, PARALLEL_CHUNK, Stance, TICK_RATE, Unit, UnitId, World, wrap_angle};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
@@ -273,9 +273,8 @@ pub enum EffectKind {
     Skitter,
     // Toll: the spades of its siege mode hit the ground.
     Plant,
-    // Kiln's breath, stars over someone who is stunned, a bond around someone who is rooted.
+    // Kiln's breath, a bond around someone who is about to be pulled.
     Flame,
-    Daze,
     Bind,
     // The attacks of the commanders hit.
     KilnHit,
@@ -340,7 +339,7 @@ impl EffectKind {
             | EffectKind::Stride
             | EffectKind::Drag
             | EffectKind::Piston => 0.5,
-            EffectKind::Dust | EffectKind::Hatch | EffectKind::Daze | EffectKind::Bind => 0.6,
+            EffectKind::Dust | EffectKind::Hatch | EffectKind::Bind => 0.6,
             EffectKind::Flame => 0.35,
             EffectKind::Discharge | EffectKind::Swarm => 0.7,
             EffectKind::Slag | EffectKind::Devour | EffectKind::Dive | EffectKind::Skitter => 0.9,
@@ -1446,8 +1445,58 @@ impl World {
         ));
     }
 
+    /// Remember what hurt a commander and from where, for the marks that its player sees.
+    fn note_wound(&mut self, unit: usize, amount: f32, cause: Cause) {
+        let body = self.bodies[unit];
+        if !body.kind.is_commander() || amount <= 0.0 {
+            return;
+        }
+        let source = if cause.is_bastion {
+            WoundSource::Bastion
+        } else if cause.is_commander() {
+            WoundSource::Commander
+        } else if self.players.get(cause.player as usize).is_some() {
+            WoundSource::Army
+        } else {
+            WoundSource::Other
+        };
+        let is_same =
+            |(player, wound): &&mut (u8, Wound)| *player == body.owner && wound.source == source;
+        if let Some((_, wound)) = self.wounds.iter_mut().find(is_same) {
+            wound.amount += amount;
+            return;
+        }
+        let p = self.position[unit];
+        let from = match source {
+            WoundSource::Commander => {
+                let attacker = self.players[cause.player as usize].commander;
+                attacker
+                    .and_then(|id| self.find(id))
+                    .map(|k| self.position[k])
+            }
+            WoundSource::Bastion | WoundSource::Army => {
+                let id = Some(self.ids[unit]);
+                let attackers = (0..self.units.len()).filter(|&k| {
+                    let is_bastion = self.bodies[k].kind == Kind::Bastion;
+                    self.units[k].gun.target == id && is_bastion == (source == WoundSource::Bastion)
+                });
+                let places = attackers.map(|k| self.position[k]);
+                places.min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)))
+            }
+            WoundSource::Other => None,
+        };
+        let wound = Wound::new(amount, source, from.map(|from| from - p));
+        self.wounds.push((body.owner, wound));
+    }
+
+    pub(crate) fn wounds_of(&self, player: usize) -> Vec<Wound> {
+        let mine = self.wounds.iter().filter(|(of, _)| *of as usize == player);
+        mine.map(|&(_, wound)| wound).collect()
+    }
+
     fn apply_damage(&mut self) {
         self.hits.clear();
+        self.wounds.clear();
         let mut damage = std::mem::take(&mut self.combat.damage);
         let mut dead = Vec::new();
         for (unit, amount, cause) in damage.drain(..) {
@@ -1496,6 +1545,7 @@ impl World {
             };
             if was_alive {
                 self.note_hit(unit, amount, cause);
+                self.note_wound(unit, amount, cause);
                 self.blessed_hit(unit, amount, cause);
             }
             let left = self.units[unit].health.max(0.0);

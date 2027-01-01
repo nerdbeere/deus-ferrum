@@ -73,6 +73,13 @@ def texts_of_rust():
         for match in re.finditer(r'"([A-Z](?:\\.|[^"\\])* (?:\\.|[^"\\])*(?:\.|\{\w+\}))"', source):
             text = re.sub(r"\{\w+\}", "%s", match[1])
             found.setdefault(text, f"rust/{name}:{source.count(chr(10), 0, match.start()) + 1}")
+    # The values in the tooltips, see `catalog.rs`.
+    for path in sorted((ROOT / "rust/sim/src").glob("*.rs")):
+        for match in re.finditer(r'Fact::(?:new|share)\(\s*"([^"]+)"', path.read_text(encoding="utf-8")):
+            found.setdefault(match[1], f"rust/sim/src/{path.name}")
+    bridge = (ROOT / "rust/godot/src/lib.rs").read_text(encoding="utf-8")
+    for match in re.finditer(r'\b(?:fact|plain)\("([^"]+)"', bridge):
+        found.setdefault(match[1], "rust/godot/src/lib.rs")
     maps = (ROOT / "rust/sim/src/maps.rs").read_text(encoding="utf-8")
     for match in re.finditer(r'^\s+name: "(.+)",', maps, flags=re.M):
         found[match[1]] = "rust/sim/src/maps.rs"

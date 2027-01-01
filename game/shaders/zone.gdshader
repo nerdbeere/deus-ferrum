@@ -5,6 +5,7 @@ render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabl
 // - 20: the range of a bastion
 // - 21: the Sleeper
 // - 22: the range of a commander in siege mode
+// - 23 to 26: the signs below someone who is stunned, rooted, slow or weakened
 // - 31: the light of a ball in flight
 // - from 32: the waves of abilities, 16 times the `Motion` plus the commander
 // - from 256: the marks of abilities, plus the commander
@@ -386,6 +387,41 @@ vec4 siege_reach(vec2 p, float edge) {
 	return vec4(GLOW[TOLL] * 1.1, max(ring * 0.75, hours * 0.6) * state.x);
 }
 
+// What holds a commander or a giant. Each one has its own color and its own movement.
+vec4 sign_of(int which, vec2 p, float edge) {
+	float angle = atan(p.y, p.x);
+	float away = edge * radius;
+	float rim = (1.0 - edge) * radius;
+	if (which == 23) {
+		// Stunned: broken rings that turn against each other.
+		float outer = line(rim - 0.35, 0.34) * step(0.3, teeth(angle + TIME * 2.6, 5.0));
+		float inner = line(rim - 0.95, 0.24) * step(0.42, teeth(angle - TIME * 3.6, 7.0));
+		float pulse = 0.75 + 0.25 * sin(TIME * 14.0);
+		return vec4(vec3(2.3, 1.75, 0.45), max(max(outer, inner) * 0.95, 0.16 * smoothstep(0.35, 1.0, edge)) * pulse);
+	}
+	if (which == 24) {
+		// Rooted: thorns from all sides that grip the feet.
+		float grip = 0.5 + 0.5 * sin(TIME * 5.0);
+		float thorn = teeth(angle + 0.12 * sin(away * 3.0), 9.0);
+		float reach = smoothstep(0.0, 1.0, (edge - 0.36 - 0.07 * grip) / 0.64);
+		float spikes = step(1.0 - reach * 0.75, thorn) * step(edge, 0.97);
+		float ring = line(rim - 0.2, 0.28);
+		return vec4(mix(vec3(0.1, 0.75, 0.3), vec3(0.7, 2.3, 1.0), edge), max(spikes * 0.85, ring * 0.95));
+	}
+	if (which == 25) {
+		// Slow: waves that run inward and drag.
+		float waves = fract(away * 0.75 + TIME * 1.1);
+		float arrows = smoothstep(0.62, 0.72, waves) * smoothstep(1.0, 0.9, waves) * step(0.34, teeth(angle + waves * 0.16, 10.0));
+		float ring = line(rim - 0.2, 0.2);
+		return vec4(vec3(0.3, 0.95, 2.4), max(arrows * smoothstep(0.2, 0.55, edge) * 0.8, ring * 0.7));
+	}
+	// Weakened: a cross-hair that closes in.
+	float beat = fract(TIME * 1.2);
+	float closing = line(away - mix(radius, radius * 0.45, beat), 0.22) * (1.0 - beat);
+	float marks = step(0.93, teeth(angle, 4.0)) * step(0.62, edge);
+	return vec4(vec3(2.5, 0.35, 0.12), max(max(line(rim - 0.2, 0.22) * 0.8, marks * 0.9), closing));
+}
+
 void fragment() {
 	int which = int(kind + 0.5);
 	float edge = UV.x;
@@ -436,6 +472,8 @@ void fragment() {
 		color = bastion_reach(p, edge);
 	} else if (which == 22) {
 		color = siege_reach(p, edge);
+	} else if (which >= 23 && which <= 26) {
+		color = sign_of(which, p, edge);
 	} else {
 		color = sleeper(p, edge);
 	}

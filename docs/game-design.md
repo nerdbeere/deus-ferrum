@@ -41,10 +41,12 @@ The rest of this document describes the Factories mode, unless it says otherwise
 ### What Lanes adds
 
 - **Map:** only Ironway can be chosen for now. The campaign keeps the others.
-- **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Nobody learns an ability by hand: Q, W and E are there from the start, R comes at level 6, and the ranks follow the level.
+- **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Each level also gives each player one point to learn or improve an ability. R comes at level 6. Versions 0.16.0 to 0.19.0 did this without the player, and a playtest asked for the choice.
 - **Waves:** a basic wave comes for nothing. The metal of each player turns into more units by itself, so wrecks and kills make the next wave stronger. Players ordered and paid for each squad in versions 0.17.0 and 0.17.1. That was too complicated: the specialization is the only decision about the waves.
 - **Two paces:** in the normal one, a wave comes every 20 s. With rounds, a wave comes only after the fight of the last one. So two waves of a team are less often on a lane at the same time. This mode is an experiment after a playtest.
 - **A quiet start:** the first wave comes after 30 s. Players use this time to look around, to walk to the lane and to pick a specialization.
+- **What holds a commander:** a text above it, a sign on the ground and a color say if it is slow, rooted, stunned or weakened. Players can turn off the text.
+- **Damage taken:** a red arrow around the commander points at each attacker, and a number counts the damage.
 - **Specializations:** see [below](#specializations). They replace the upgrades of the works.
 - **Works:** scenery in the base that grows with the level of the team. Players can do nothing with them, and nobody can hurt them.
 - **Metal:** the metal of wrecks goes to everyone in the team in equal parts, whoever collects it. There is no team bank.

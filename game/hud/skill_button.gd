@@ -68,13 +68,22 @@ var is_disabled := false:
 		queue_redraw()
 		if not value and cooldown <= 0.0 and not is_locked:
 			glint()
-## Not available yet.
+## Not learned yet.
 var is_locked := false:
 	set(value):
 		if value != is_locked:
 			queue_redraw()
 		is_locked = value
-## Level of the commander from which it is available, or 0.
+## A point can be spent on it now.
+var is_learnable := false:
+	set(value):
+		if value != is_learnable:
+			queue_redraw()
+		is_learnable = value
+## Gives the values for the tooltip, see `GameSim.ability_facts`, and its last line.
+var facts := Callable()
+var note := Callable()
+## Level of the commander from which it can be learned, or 0.
 var needed_level := 0:
 	set(value):
 		if value != needed_level:
@@ -132,11 +141,19 @@ func _notification(what: int) -> void:
 
 ## The answer to a click and to the key: the button sinks, or it refuses.
 func push() -> void:
-	if is_disabled or is_locked or cooldown > 0.0:
+	var can_learn := is_locked and is_learnable
+	if not can_learn and (is_disabled or is_locked or cooldown > 0.0):
 		Motion.refuse(self)
 		flash(Style.EMBER)
 	else:
 		_sink()
+
+
+## With the values, if there are some.
+func _make_custom_tooltip(text: String) -> Object:
+	if not facts.is_valid():
+		return null
+	return FactTip.create(tr(text), facts.call(), note.call() if note.is_valid() else "")
 
 
 ## The button stands for something else now, so nothing has changed.
@@ -193,11 +210,15 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	var ready := cooldown <= 0.0 and not is_disabled and not is_locked
-	var back := accent.darkened(0.68) if ready else Color("1d1c21")
+	# What can be learned now keeps its colors, but not the bright frame.
+	var is_offered := is_locked and is_learnable
+	var back := accent.darkened(0.68) if ready else accent.darkened(0.82) if is_offered else Color("1d1c21")
 	draw_plate(area, back.lightened(0.10) if _hovered else back, Color.TRANSPARENT, 0.0)
 	draw_set_transform(size * 0.5, 0.0, size / 68.0)
 	if ready:
 		_draw_symbol(INK, accent)
+	elif is_offered:
+		_draw_symbol(INK.darkened(0.12), accent.darkened(0.12))
 	else:
 		_draw_symbol(Color(0.5, 0.5, 0.52), Color(0.4, 0.4, 0.42))
 	draw_set_transform(Vector2.ZERO)

@@ -116,6 +116,7 @@ func _ready() -> void:
 
 	_hud.ability_clicked.connect(_aim)
 	_hud.attack_clicked.connect(_arm_attack)
+	_hud.learn_clicked.connect(_learn)
 	_hud.recall_clicked.connect(_recall)
 	_hud.upgrade_clicked.connect(_upgrade)
 	_hud.pause_clicked.connect(_toggle_pause)
@@ -198,7 +199,7 @@ func _process(delta: float) -> void:
 	_update_aim(alpha)
 	_hud.update(sim, selection, _ability if _mode == Mode.AIM else -1, _mode == Mode.ATTACK, _structure if _mode == Mode.BUILD else -1, delta)
 	_hud.show_names(sim.commander_names(alpha) + _friend_names(alpha), _camera)
-	_hud.show_moment(sim.countdown(), _camera, delta)
+	_hud.show_moment(sim, alpha, _camera, delta)
 	_hud.show_view(corners)
 	Sounds.listen_from(_camera)
 	_update_cursor()
@@ -243,6 +244,8 @@ func _after_tick() -> void:
 	Sounds.hear(sim.heard(), _camera.focus, sim.unit_position(sim.commander(), 1.0) if is_alive else Vector3.INF)
 	if Settings.read("display/damage_numbers"):
 		_hud.show_hits(sim.hits())
+	if Settings.read("display/wounds"):
+		_hud.show_wounds(sim.wounds())
 	_listen_to_body()
 	_report_changes()
 	_hud.watch()
@@ -377,7 +380,7 @@ func _report_changes() -> void:
 
 	if sim.commander_level() > _level:
 		_level = sim.commander_level()
-		_hud.say(tr("Level %d") % _level, "level_up")
+		_hud.say(tr("Level %d: learn or improve an ability") % _level, "level_up")
 	if sim.has_works():
 		_report_sleeper()
 		if not _is_burning_out and sim.seconds() >= sim.burnout_minute() * 60.0:
@@ -426,7 +429,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag(event.position)
 	elif event is InputEventKey and not event.echo:
 		var action := Settings.action_of(event)
-		if action.begins_with("ability_"):
+		if action.begins_with("ability_") and event.ctrl_pressed:
+			if event.pressed:
+				_learn(action.trim_prefix("ability_").to_int() - 1)
+		elif action.begins_with("ability_"):
 			_press_ability(action.trim_prefix("ability_").to_int() - 1, event.pressed)
 		elif action == "statistics":
 			_hud.show_statistics(event.pressed)
@@ -501,6 +507,24 @@ func _recall() -> void:
 		_cancel()
 		sim.recall()
 		Sounds.play("order")
+
+
+func _learn(ability: int) -> void:
+	if sim.can_learn(ability):
+		sim.learn(ability)
+		Sounds.play("place")
+	elif sim.has_works():
+		_explain_lock(ability)
+
+
+func _explain_lock(ability: int) -> void:
+	var level := sim.learn_level(ability)
+	if level == 0:
+		_hud.say("This ability has its highest rank")
+	elif level > sim.commander_level():
+		_hud.say(tr("You can learn this from level %d") % level)
+	else:
+		_hud.say("You get a point with the next level")
 
 
 func _press_ability(ability: int, is_pressed: bool) -> void:
@@ -738,7 +762,8 @@ func _aim(ability: int) -> void:
 	if sim.commander() < 0:
 		return
 	if sim.rank(ability) == 0:
-		_hud.say(tr("This ability comes at level %d") % sim.unlock_level())
+		# The player wants this one, so the point goes here.
+		_learn(ability)
 		return
 	if sim.cooldown(ability) > 0.0:
 		Sounds.play("deny")
@@ -752,7 +777,7 @@ func _aim(ability: int) -> void:
 
 
 func _cast() -> void:
-	sim.cast(_ability, _ground_at(_mouse()))
+	sim.cast(_ability, _aim_point())
 	Sounds.play_commander(sim.commander_kind(), str(_ability + 1), sim.unit_position(sim.commander(), 1.0), true)
 	# Follow-up steering would walk back out of a dash.
 	if sim.ability_aim(_ability) in [GameSim.AIM_DASH, GameSim.AIM_LEAP]:
@@ -792,6 +817,7 @@ func _update_aim(alpha: float) -> void:
 		_cancel()
 	match _mode:
 		Mode.AIM:
+			mouse = _aim_point()
 			color = Commanders.of(sim.commander_kind()).charge_colors[1]
 			var reach := sim.ability_range(_ability)
 			var radius := sim.ability_radius(_ability)
@@ -948,6 +974,12 @@ func _commander_place(alpha: float) -> Vector2:
 
 func _mouse() -> Vector2:
 	return get_viewport().get_mouse_position()
+
+
+## Where the mouse points, also next to the map. So an ability always goes in the right direction,
+## and as far as it can.
+func _aim_point() -> Vector2:
+	return sim.raycast(_camera.project_ray_origin(_mouse()), _camera.project_ray_normal(_mouse()))
 
 
 func _ground_at(screen_point: Vector2) -> Vector2:

@@ -10,14 +10,16 @@ mod terrain;
 
 use godot::prelude::*;
 use hb_net::{Channel, MAX_CHAT, Performance};
+use hb_sim::catalog::{commander_facts, unit_facts};
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
+use hb_sim::view::Condition;
 use hb_sim::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, Boon, CANCEL_SECONDS, Choice, Command, DT, EffectKind,
-    FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, RECALL_SECONDS,
+    FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, Progress, RECALL_SECONDS,
     RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, Specialization, TeamRule, UnitId,
-    VISION_CELL, Victim, building_distance, specializations,
+    VISION_CELL, Victim, building_distance, level_for, specializations,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState, shade};
@@ -1338,10 +1340,128 @@ impl GameSim {
         MAX_RANKS[ability as usize] as i64
     }
 
-    /// Level at which a locked ability comes.
+    /// Level that the next rank of an ability needs, or 0 at its highest rank.
     #[func]
-    fn unlock_level(&self) -> i64 {
-        hb_sim::ULTIMATE_LEVELS[0] as i64
+    fn learn_level(&self, ability: i64) -> i64 {
+        let rank = self.rank(ability) as u8;
+        level_for(ability as usize, rank).unwrap_or(0) as i64
+    }
+
+    #[func]
+    fn can_learn(&self, ability: i64) -> bool {
+        self.snapshot.me.progress.can_learn(ability as usize)
+    }
+
+    /// Spend a point on an ability.
+    #[func]
+    fn learn(&self, ability: i64) {
+        self.running.send(Command::Learn(ability as u8));
+    }
+
+    /// The values of an ability at its rank: `name`, `unit`, `now`, and `next` for the next rank,
+    /// or -1 if that changes nothing. An ability that is not learned has those of its first rank.
+    #[func]
+    fn ability_facts(&self, slot: i64) -> Array<VarDictionary> {
+        let ability = self.ability(slot);
+        let slot = slot as usize;
+        let now = Progress {
+            ranks: self.snapshot.me.progress.ranks.map(|rank| rank.max(1)),
+            ..self.snapshot.me.progress
+        };
+        let mut next = now;
+        let is_open = self.has_works() && self.rank(slot as i64) > 0;
+        if is_open && now.ranks[slot] < MAX_RANKS[slot] {
+            next.ranks[slot] += 1;
+        }
+        let cooldown = |progress: &Progress| ability.cooldown() * progress.cooldown(slot);
+        let mut list = Array::new();
+        list.push(&fact("Cooldown", "s", cooldown(&now), cooldown(&next)));
+        if ability.range() > 0.0 {
+            list.push(&fact("Range", "m", ability.range(), ability.range()));
+        }
+        let facts = commander_facts(self.my_commander()).map_or(&[][..], |all| all[slot + 2]);
+        for one in facts {
+            let value = |progress: &Progress| {
+                let value = one.value * if one.grows { progress.power(slot) } else { 1.0 };
+                // There is no half of a drone.
+                match one.unit {
+                    "drones" | "traps" => value.round(),
+                    _ => value,
+                }
+            };
+            list.push(&fact(one.name, one.unit, value(&now), value(&next)));
+        }
+        list
+    }
+
+    /// The values of the passive ability, like `ability_facts`.
+    #[func]
+    fn passive_facts(&self) -> Array<VarDictionary> {
+        let facts = commander_facts(self.my_commander()).map_or(&[][..], |all| all[1]);
+        let facts = facts.iter();
+        facts
+            .map(|one| fact(one.name, one.unit, one.value, one.value))
+            .collect()
+    }
+
+    /// The values of a unit, like `ability_facts`.
+    #[func]
+    fn unit_facts(kind: i64) -> Array<VarDictionary> {
+        let kind = Kind::ALL[kind as usize];
+        let stats = kind.stats();
+        let plain = |name, unit, value| fact(name, unit, value, value);
+        let mut list = Array::new();
+        list.push(&plain("Health", "", stats.health));
+        list.push(&plain("Speed", "m/s", stats.speed));
+        if let Some(weapon) = &stats.weapon {
+            list.push(&plain("Damage", "", weapon.damage));
+            list.push(&plain("Time between shots", "s", weapon.reload));
+            list.push(&plain("Range", "m", weapon.range));
+        }
+        for one in unit_facts(kind) {
+            list.push(&plain(one.name, one.unit, one.value));
+        }
+        list
+    }
+
+    /// What hurt the own commander in this tick. Four numbers each: damage, where it came from as
+    /// a way of length 1 (or zero if nobody can tell), and a number from `WoundSource`.
+    #[func]
+    fn wounds(&self) -> PackedFloat32Array {
+        let wounds = self.snapshot.me.wounds.iter();
+        wounds
+            .flat_map(|wound| {
+                let way = wound.angle().map_or(Vec2::ZERO, Vec2::from_angle);
+                [wound.amount, way.x, way.y, wound.source as u8 as f32]
+            })
+            .collect()
+    }
+
+    /// Commanders that are slow, held or weakened: where, which `Condition`, and the seconds that
+    /// are left for the own one, or -1.
+    #[func]
+    fn conditions(&self, alpha: f32) -> Array<VarDictionary> {
+        let units = self.snapshot.units.iter();
+        let marked = units.filter(|unit| {
+            let is_shown = !matches!(unit.condition, Condition::Normal | Condition::Cloaked);
+            unit.kind.is_commander() && is_shown
+        });
+        let marked = marked.map(|unit| {
+            let is_own = unit.side == OWN;
+            let left = if is_own {
+                self.snapshot.me.condition_left
+            } else {
+                -1.0
+            };
+            vdict! {
+                "id": unit.id as i64,
+                "position": unit.previous.lerp(unit.position, alpha),
+                "condition": unit.condition as i64,
+                "is_own": is_own,
+                "seconds": left,
+            }
+        });
+        marked.collect()
     }
 
     /// Metal for a building or a unit.
@@ -1686,9 +1806,17 @@ impl GameSim {
             .map_or(-1, |(id, ..)| id as i64)
     }
 
-    /// Where a camera ray hits the ground.
+    /// Where a camera ray hits the ground, on the map.
     #[func]
     fn raycast_ground(&self, origin: Vector3, direction: Vector3) -> Vector2 {
+        let hit = self.raycast(origin, direction);
+        let size = self.map_size();
+        Vector2::new(hit.x.clamp(0.0, size.x), hit.y.clamp(0.0, size.y))
+    }
+
+    /// The same, but it can be next to the map. So the direction to it stays right.
+    #[func]
+    fn raycast(&self, origin: Vector3, direction: Vector3) -> Vector2 {
         let height = |t: f32| {
             let p = origin + direction * t;
             p.y - self.running.map.ground().height(Vec2::new(p.x, p.z))
@@ -1707,9 +1835,14 @@ impl GameSim {
             }
         }
         let hit = origin + direction * high;
-        let size = self.map_size();
-        Vector2::new(hit.x.clamp(0.0, size.x), hit.z.clamp(0.0, size.y))
+        Vector2::new(hit.x, hit.z)
     }
+}
+
+/// One value for a tooltip, see `GameSim::ability_facts`.
+fn fact(name: &str, unit: &str, now: f32, next: f32) -> VarDictionary {
+    let next = if next == now { -1.0 } else { next };
+    vdict! { "name": name, "unit": unit, "now": now, "next": next }
 }
 
 impl GameSim {

@@ -140,6 +140,8 @@ func open(tab: int) -> void:
 			_add_choice("display/ui_scale", "Size of the interface", [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3, 1.5], ["60%", "70%", "80%", "90%", "100%", "115%", "130%", "150%"])
 			_add_choice("display/cursor_size", "Size of the cursor", [1.0, 1.5, 2.0, 2.5, 3.0], ["Small", "Normal", "Large", "Very large", "Huge"])
 			_add_switch("display/damage_numbers", "Show the damage of your commander")
+			_add_switch("display/wounds", "Show the damage that you take", "Red marks point at the attacker.")
+			_add_switch("display/status_texts", "Show effects as text", "For example \"Stunned\" or \"Rooted\" above a commander.")
 			_add_switch("display/show_stats", "Show frame rate and network")
 			_add_group("Chat")
 			_add_switch("display/team_chat", "Team chat", "Messages between you and your team. If this is off, you cannot read or write them.")

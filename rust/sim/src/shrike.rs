@@ -354,7 +354,7 @@ impl World {
     /// Jump over whatever is in between, to a place that is connected to this one.
     pub(crate) fn leap(&mut self, player: usize, i: usize, to: Vec2) {
         let from = self.position[i];
-        let to = self.landing_place(i, to);
+        let to = self.far_landing_place(i, to);
         let ground = self.map.ground();
         let hero = &mut self.players[player].hero;
         hero.plan = None;
@@ -384,6 +384,20 @@ impl World {
             Some(cell) => self.map.cell_center(cell),
             None => from,
         }
+    }
+
+    /// Like `landing_place`, but a jump never gets shorter because of a cliff: first it looks a
+    /// few meters further in the same direction.
+    pub(crate) fn far_landing_place(&self, i: usize, to: Vec2) -> Vec2 {
+        const FURTHER: usize = 10;
+        let way = (to - self.position[i]).normalize_or_zero() * 0.5;
+        let places = (0..=FURTHER).map(|k| to + way * k as f32);
+        let size = self.map.size();
+        let mut places = places.filter(|p| p.cmpge(Vec2::ZERO).all() && p.cmplt(size).all());
+        let fits = |place: &Vec2| self.landing_place(i, *place) == *place;
+        places
+            .find(fits)
+            .unwrap_or_else(|| self.landing_place(i, to))
     }
 
     /// Move a leaping commander. True if it is in the air.

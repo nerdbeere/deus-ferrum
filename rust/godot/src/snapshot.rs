@@ -3,7 +3,7 @@
 use crate::attacks::{self, Attacks};
 use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
-use hb_sim::view::{EffectView, Known, NO_PATRON, PlayerView, StatsView, UnitView};
+use hb_sim::view::{Condition, EffectView, Known, NO_PATRON, PlayerView, StatsView, UnitView};
 use hb_sim::{
     DT, EffectKind, Ground, Kill, Kind, Look, MAX_TIER, MAX_WARMTH, MissionView, SIEGE_RANGE,
     SLEEPER_RADIUS, Setup, SleeperView, UnitId, VISION_CELL, ZoneKind, climb,
@@ -128,6 +128,7 @@ pub struct UnitState {
     pub health: f32,
     /// Of commanders.
     pub level: u8,
+    pub condition: Condition,
     /// Of buildings.
     pub tier: u8,
     /// From 0 to 1.
@@ -480,6 +481,11 @@ pub(crate) const FIRE: Vec3 = Vec3::new(1.7, 0.55, 0.08);
 pub(crate) const STEEL: Vec3 = Vec3::new(0.95, 0.72, 0.5);
 /// Smoke from the chimneys of Kiln. This number is free in `burst.gdshader`.
 const SMOKE: f32 = 9.0;
+/// Signs below commanders and giants, see `zone.gdshader`.
+const SIGN_STUNNED: f32 = 23.0;
+const SIGN_ROOTED: f32 = 24.0;
+const SIGN_SLOWED: f32 = 25.0;
+const SIGN_BRANDED: f32 = 26.0;
 /// Height of a wall of light.
 const LIGHT_HEIGHT: f32 = 4.6;
 /// Height of a ball of lightning above the ground.
@@ -491,34 +497,37 @@ pub(crate) fn uniform(scale: f32) -> [Vec3; 3] {
     [Vec3::X * scale, Vec3::Y * scale, Vec3::Z * scale]
 }
 
-/// Sparks that turn over the head of someone who is stunned.
-fn stars(middle: Vec3, size: f32, age: f32, out: &mut Vec<f32>) {
-    for k in 0..4 {
-        let at = |turn: f32| {
-            let angle = k as f32 * TAU / 4.0 + turn;
-            middle + Vec3::new(angle.cos(), 0.0, angle.sin()) * (0.5 + size * 0.7)
+/// Stars that turn over the head of someone who is stunned. `back` is the way of the unit to
+/// where it was in the last tick.
+fn stars(middle: Vec3, size: f32, time: f32, back: Vec3, out: &mut Vec<f32>) {
+    const COUNT: usize = 5;
+    const SPEED: f32 = 6.0;
+    for k in 0..COUNT {
+        let at = |time: f32| {
+            let angle = k as f32 * TAU / COUNT as f32 + time * SPEED;
+            let bob = (angle * 2.0).sin() * 0.15;
+            Vec3::new(angle.cos(), bob, angle.sin()) * (0.6 + size * 0.75)
         };
-        let color = Vec3::new(1.9, 1.5, 0.5);
-        streak(
-            out,
-            at(age * 9.0),
-            at(age * 9.0 + 0.7),
-            0.13,
-            color,
-            Vec3::ZERO,
-        );
+        let here = at(time);
+        let back = back + at(time - DT) - here;
+        // Two lines across each other look like a star.
+        let arm = 0.24 + size * 0.07;
+        for way in [Vec3::new(1.0, 1.0, 0.0), Vec3::new(-1.0, 1.0, 0.0)] {
+            let (from, to) = (middle + here - way * arm, middle + here + way * arm);
+            streak(out, from, to, 0.13, Vec3::new(2.2, 1.7, 0.5), back);
+        }
     }
 }
 
 /// Chains around the feet of someone who is rooted.
-fn bonds(middle: Vec3, size: f32, out: &mut Vec<f32>) {
+fn bonds(middle: Vec3, size: f32, back: Vec3, out: &mut Vec<f32>) {
     for k in 0..6 {
         let at = |turn: f32| {
             let angle = (k as f32 + turn) * TAU / 6.0;
             middle + Vec3::new(angle.cos(), 0.25, angle.sin()) * (size + 0.45)
         };
         let color = Vec3::new(0.5, 1.5, 0.9);
-        streak(out, at(0.0), at(0.8), 0.14, color, Vec3::ZERO);
+        streak(out, at(0.0), at(0.8), 0.14, color, back);
     }
 }
 
@@ -965,6 +974,34 @@ impl SnapshotMaker {
                 push(&mut buffers[BARS], uniform(1.0), top, color, back, 0.0);
             }
         }
+        if is_visible && settings.models {
+            let is_enemy = (side == ENEMY) as u8 as f32;
+            let size = stats.radius;
+            let tick = known.now.tick as f32;
+            match unit.condition {
+                Condition::Stunned => {
+                    let above = position + Vec3::Y * (stats.height + 0.5);
+                    stars(above, size, tick * DT, back, &mut buffers[SHOTS]);
+                }
+                Condition::Rooted => {
+                    bonds(position + Vec3::Y * 0.2, size, back, &mut buffers[SHOTS]);
+                }
+                _ => {}
+            }
+            // A sign on the ground, but not below everyone in a crowd.
+            let sign = match unit.condition {
+                Condition::Stunned => Some(SIGN_STUNNED),
+                Condition::Rooted => Some(SIGN_ROOTED),
+                Condition::Slowed => Some(SIGN_SLOWED),
+                Condition::Branded => Some(SIGN_BRANDED),
+                _ => None,
+            };
+            if let Some(sign) = sign.filter(|_| kind.is_commander() || kind.is_giant()) {
+                let color = [sign, 0.0, is_enemy, 1.0];
+                let out = &mut buffers[ZONES];
+                push(out, flat(size + 2.4), position, color, back, 0.0);
+            }
+        }
         if settings.models
             && kind == Kind::Rampart
             && let Some(&(_, radius)) = known.now.domes.iter().find(|(id, _)| *id == unit.id)
@@ -1014,6 +1051,7 @@ impl SnapshotMaker {
         UnitState {
             id,
             kind,
+            condition: unit.condition,
             owner: unit.owner,
             side,
             health: unit.health(),
@@ -1222,12 +1260,8 @@ impl SnapshotMaker {
                     flash(size * 1.5, FLASH_GLOW);
                     continue;
                 }
-                EffectKind::Daze => {
-                    stars(position, size, age, &mut buffers[SHOTS]);
-                    continue;
-                }
                 EffectKind::Bind => {
-                    bonds(position, size, &mut buffers[SHOTS]);
+                    bonds(position, size, Vec3::ZERO, &mut buffers[SHOTS]);
                     continue;
                 }
                 EffectKind::Impact => flash(0.75, FLASH_SPARK),

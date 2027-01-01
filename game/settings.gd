@@ -37,6 +37,10 @@ const DEFAULTS := {
 	"display/show_stats": false,
 	## The damage of the own commander.
 	"display/damage_numbers": true,
+	## The damage that the own commander takes, see `Wounds`.
+	"display/wounds": true,
+	## Whether a text says what holds a commander, see `StatusSigns`.
+	"display/status_texts": true,
 	"sound/master": 0.8,
 	"sound/world": 0.8,
 	"sound/interface": 0.7,

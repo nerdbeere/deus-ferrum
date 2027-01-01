@@ -249,9 +249,6 @@ msgstr "Fabriken müssen nahe bei deinem Kern stehen"
 msgid "No room here"
 msgstr "Hier ist kein Platz"
 
-msgid "This ability comes at level %d"
-msgstr "Diese Fähigkeit kommt mit Stufe %d"
-
 msgid "Its bastions protect it"
 msgstr "Seine Bastionen schützen ihn"
 
@@ -2962,3 +2959,470 @@ msgstr "Ein Hüter mit jeder %d. Welle, kostenlos"
 msgid "A Colossus with one of %d waves, for nothing"
 msgstr "Ein Koloss mit jeder %d. Welle, kostenlos"
 
+msgid "A drone every"
+msgstr "Eine Drohne alle"
+
+msgid "A mine every"
+msgstr "Eine Mine alle"
+
+msgid "A new bot every"
+msgstr "Ein neuer Bot alle"
+
+msgid "A shell every"
+msgstr "Eine Granate alle"
+
+msgid "Against the units of a wave"
+msgstr "Gegen die Einheiten einer Welle"
+
+msgid "Aims for"
+msgstr "Zielt"
+
+msgid "Allies fire faster"
+msgstr "Verbündete schießen schneller"
+
+msgid "Allies for full devotion"
+msgstr "Verbündete für volle Hingabe"
+
+msgid "Allies move faster"
+msgstr "Verbündete laufen schneller"
+
+msgid "Allies take less damage"
+msgstr "Verbündete erleiden weniger Schaden"
+
+msgid "Allies within"
+msgstr "Verbündete im Umkreis"
+
+msgid "At most"
+msgstr "Höchstens"
+
+msgid "Back after"
+msgstr "Zurück nach"
+
+msgid "Breaks beyond"
+msgstr "Reißt ab"
+
+msgid "Burning ground lasts"
+msgstr "Der Boden brennt"
+
+msgid "Burning ground, damage per second"
+msgstr "Brennender Boden, Schaden pro Sekunde"
+
+msgid "Burst damage"
+msgstr "Explosionsschaden"
+
+msgid "Burst damage when one falls"
+msgstr "Explosionsschaden, wenn einer fällt"
+
+msgid "Burst radius"
+msgstr "Explosionsradius"
+
+msgid "Charge gained"
+msgstr "Gewonnene Ladung"
+
+msgid "Closes after"
+msgstr "Zieht sich zu nach"
+
+msgid "Commanders: health lost per second"
+msgstr "Kommandanten: Verlust von Leben pro Sekunde"
+
+msgid "Cooldown"
+msgstr "Abklingzeit"
+
+msgid "Cools down after"
+msgstr "Kühlt ab nach"
+
+msgid "Damage of a mine"
+msgstr "Schaden einer Mine"
+
+msgid "Damage of each ring"
+msgstr "Schaden jedes Rings"
+
+msgid "Damage of each shell"
+msgstr "Schaden jeder Granate"
+
+msgid "Damage of each strike"
+msgstr "Schaden jedes Blitzes"
+
+msgid "Damage of the spades"
+msgstr "Schaden der Sporne"
+
+msgid "Damage per second"
+msgstr "Schaden pro Sekunde"
+
+msgid "Damage when it closes"
+msgstr "Schaden beim Zuziehen"
+
+msgid "Damage, empty hopper"
+msgstr "Schaden, leere Mulde"
+
+msgid "Damage, full hopper"
+msgstr "Schaden, volle Mulde"
+
+msgid "Discharge damage"
+msgstr "Schaden der Entladung"
+
+msgid "Dive damage"
+msgstr "Schaden beim Sturzflug"
+
+msgid "Dives after"
+msgstr "Sturzflug nach"
+
+msgid "Drones made, about"
+msgstr "Gebaute Drohnen, etwa"
+
+msgid "Drones move faster"
+msgstr "Drohnen fliegen schneller"
+
+msgid "Each within"
+msgstr "Jeder im Umkreis"
+
+msgid "Enemies move slower"
+msgstr "Feinde laufen langsamer"
+
+msgid "Erupts after"
+msgstr "Bricht aus nach"
+
+msgid "Escape beyond"
+msgstr "Rettung ab"
+
+msgid "Extra damage taken once its line is broken"
+msgstr "Mehr Schaden erlitten, wenn die Linie gebrochen ist"
+
+msgid "Extra damage to commanders"
+msgstr "Mehr Schaden gegen Kommandanten"
+
+msgid "Fell within the last"
+msgstr "Gefallen in den letzten"
+
+msgid "Fire rate of the drones"
+msgstr "Feuerrate der Drohnen"
+
+msgid "First hit: more damage"
+msgstr "Erster Treffer: mehr Schaden"
+
+msgid "First ring: throws this far"
+msgstr "Erster Ring: wirft so weit"
+
+msgid "Flies after"
+msgstr "Fliegt nach"
+
+msgid "Flies at"
+msgstr "Fluggeschwindigkeit"
+
+msgid "For"
+msgstr "Dauer"
+
+msgid "From as far as"
+msgstr "Aus bis zu"
+
+msgid "Full after"
+msgstr "Voll nach"
+
+msgid "Full after a way of"
+msgstr "Voll nach einem Weg von"
+
+msgid "Full after, cloaked"
+msgstr "Voll nach, getarnt"
+
+msgid "Full heat: larger by"
+msgstr "Volle Hitze: größer um"
+
+msgid "Full heat: stuns longer by"
+msgstr "Volle Hitze: betäubt länger um"
+
+msgid "Full swarm: health per second"
+msgstr "Voller Schwarm: Leben pro Sekunde"
+
+msgid "Full: health per second"
+msgstr "Voll: Leben pro Sekunde"
+
+msgid "Full: jumps to more enemies"
+msgstr "Voll: springt auf weitere Feinde"
+
+msgid "Full: less damage taken"
+msgstr "Voll: weniger Schaden erlitten"
+
+msgid "Full: stronger attack or Lance"
+msgstr "Voll: stärkerer Angriff oder Lanze"
+
+msgid "Full: stronger attacks"
+msgstr "Voll: stärkere Angriffe"
+
+msgid "Full: stronger attacks and Decree"
+msgstr "Voll: stärkere Angriffe und Erlass"
+
+msgid "Has to hold for"
+msgstr "Muss halten für"
+
+msgid "Health"
+msgstr "Leben"
+
+msgid "Health lost per second by those too many"
+msgstr "Verlust pro Sekunde bei überzähligen Drohnen"
+
+msgid "Health of the risen"
+msgstr "Leben der Zurückgekehrten"
+
+msgid "Health per second for each ally"
+msgstr "Leben pro Sekunde für jeden Verbündeten"
+
+msgid "Health per second from a victim"
+msgstr "Leben pro Sekunde von einem Opfer"
+
+msgid "Heat from every attack"
+msgstr "Hitze pro Angriff"
+
+msgid "Hidden after"
+msgstr "Versteckt nach"
+
+msgid "Hidden: seen by enemies within"
+msgstr "Versteckt: sichtbar für Feinde im Umkreis"
+
+msgid "In the air for"
+msgstr "In der Luft für"
+
+msgid "Landing damage"
+msgstr "Schaden bei der Landung"
+
+msgid "Lands after"
+msgstr "Landet nach"
+
+msgid "Lasts"
+msgstr "Hält"
+
+msgid "Lava lasts"
+msgstr "Die Lava bleibt"
+
+msgid "Lava, damage per second"
+msgstr "Lava, Schaden pro Sekunde"
+
+msgid "Less damage from bastions"
+msgstr "Weniger Schaden durch Bastionen"
+
+msgid "Lone enemy: more damage for each unused jump"
+msgstr "Einzelner Feind: mehr Schaden pro ungenutztem Sprung"
+
+msgid "Longer with enough scrap"
+msgstr "Länger mit genug Schrott"
+
+msgid "Meanwhile, the victim is slower"
+msgstr "Das Opfer ist solange langsamer"
+
+msgid "Meltdown lasts"
+msgstr "Die Kernschmelze dauert"
+
+msgid "Meltdown: burst damage"
+msgstr "Kernschmelze: Explosionsschaden"
+
+msgid "Meltdown: burst radius"
+msgstr "Kernschmelze: Explosionsradius"
+
+msgid "Meltdown: faster attacks"
+msgstr "Kernschmelze: schnellere Angriffe"
+
+msgid "Metal for a full hopper"
+msgstr "Metall für eine volle Mulde"
+
+msgid "Metal of distant victims, at once"
+msgstr "Metall ferner Opfer, sofort"
+
+msgid "More against buildings"
+msgstr "Mehr gegen Gebäude"
+
+msgid "More at most"
+msgstr "Höchstens mehr"
+
+msgid "More to giants and commanders"
+msgstr "Mehr gegen Giganten und Kommandanten"
+
+msgid "More with every further shot at a commander or giant"
+msgstr "Mehr mit jedem weiteren Schuss auf einen Kommandanten oder Giganten"
+
+msgid "On its own up to"
+msgstr "Von selbst bis zu"
+
+msgid "Patience back"
+msgstr "Geduld zurück"
+
+msgid "Plus, of the health already lost"
+msgstr "Dazu vom schon verlorenen Leben"
+
+msgid "Pulls an enemy every"
+msgstr "Zieht einen Feind alle"
+
+msgid "Radius of the dome"
+msgstr "Radius der Kuppel"
+
+msgid "Raises a fallen unit every"
+msgstr "Erweckt einen Gefallenen alle"
+
+msgid "Range"
+msgstr "Reichweite"
+
+msgid "Ready after"
+msgstr "Bereit nach"
+
+msgid "Repair for each metal it eats"
+msgstr "Reparatur für jedes gefressene Metall"
+
+msgid "Repair per second"
+msgstr "Reparatur pro Sekunde"
+
+msgid "Repair radius"
+msgstr "Reparaturradius"
+
+msgid "Return: damage"
+msgstr "Rückkehr: Schaden"
+
+msgid "Return: stuns for"
+msgstr "Rückkehr: betäubt für"
+
+msgid "Return: within"
+msgstr "Rückkehr: im Umkreis"
+
+msgid "Rise after"
+msgstr "Rückkehr nach"
+
+msgid "Roots for"
+msgstr "Hält fest für"
+
+msgid "Same enemy at most every"
+msgstr "Derselbe Feind höchstens alle"
+
+msgid "Scrap that it costs at most"
+msgstr "Kosten in Schrott höchstens"
+
+msgid "Second ring after"
+msgstr "Zweiter Ring nach"
+
+msgid "Second ring: stuns for"
+msgstr "Zweiter Ring: betäubt für"
+
+msgid "Second ring: within"
+msgstr "Zweiter Ring: im Umkreis"
+
+msgid "Shell radius"
+msgstr "Radius der Granate"
+
+msgid "Shield"
+msgstr "Schild"
+
+msgid "Siege mode: less damage taken"
+msgstr "Belagerungsmodus: weniger Schaden erlitten"
+
+msgid "Siege mode: longer range"
+msgstr "Belagerungsmodus: mehr Reichweite"
+
+msgid "Siege mode: stronger attacks and Knell"
+msgstr "Belagerungsmodus: stärkere Angriffe und Totenglocke"
+
+msgid "Strikes after"
+msgstr "Schlägt zu nach"
+
+msgid "Strikes every"
+msgstr "Trifft alle"
+
+msgid "Strikes per second"
+msgstr "Blitze pro Sekunde"
+
+msgid "Stuns for"
+msgstr "Betäubt für"
+
+msgid "Stuns units for"
+msgstr "Betäubt Einheiten für"
+
+msgid "The banner stands for"
+msgstr "Das Banner steht"
+
+msgid "The named one takes more damage"
+msgstr "Das Ziel erleidet mehr Schaden"
+
+msgid "Then roots for"
+msgstr "Hält dann fest für"
+
+msgid "Then the enemy is safe for"
+msgstr "Danach ist der Feind sicher für"
+
+msgid "Throws this far"
+msgstr "Wirft so weit"
+
+msgid "Time between shots"
+msgstr "Zeit zwischen Schüssen"
+
+msgid "Units at most"
+msgstr "Einheiten höchstens"
+
+msgid "Units that obey, within"
+msgstr "Einheiten gehorchen im Umkreis"
+
+msgid "Units: health lost per second"
+msgstr "Einheiten: Verlust von Leben pro Sekunde"
+
+msgid "Units: health per second"
+msgstr "Einheiten: Leben pro Sekunde"
+
+msgid "Used again: stuns for"
+msgstr "Zweiter Einsatz: betäubt für"
+
+msgid "Waits for"
+msgstr "Wartet"
+
+msgid "Within"
+msgstr "Im Umkreis"
+
+msgid "Wrecks worth at most, in metal"
+msgstr "Wracks im Wert von höchstens, in Metall"
+
+msgid "Level %d: learn or improve an ability"
+msgstr "Stufe %d: Lerne oder verbessere eine Fähigkeit"
+
+msgid "This ability has its highest rank"
+msgstr "Diese Fähigkeit hat den höchsten Rang"
+
+msgid "You can learn this from level %d"
+msgstr "Du kannst das ab Stufe %d lernen"
+
+msgid "You get a point with the next level"
+msgstr "Mit der nächsten Stufe bekommst du einen Punkt"
+
+msgid "Choose your first ability"
+msgstr "Wähle deine erste Fähigkeit"
+
+msgid "Learn or improve an ability"
+msgstr "Lerne oder verbessere eine Fähigkeit"
+
+msgid "Learn: Ctrl + %s"
+msgstr "Lernen: Strg + %s"
+
+msgid "Improve: Ctrl + %s"
+msgstr "Verbessern: Strg + %s"
+
+msgid "From level %d"
+msgstr "Ab Stufe %d"
+
+msgid "Show the damage that you take"
+msgstr "Zeige den Schaden, den du erleidest"
+
+msgid "Red marks point at the attacker."
+msgstr "Rote Zeichen zeigen auf den Angreifer."
+
+msgid "Show effects as text"
+msgstr "Zeige Effekte als Text"
+
+msgid "For example \"Stunned\" or \"Rooted\" above a commander."
+msgstr "Zum Beispiel „Betäubt“ oder „Festgehalten“ über einem Kommandanten."
+
+msgid "Weakened"
+msgstr "Geschwächt"
+
+msgid "Slowed"
+msgstr "Verlangsamt"
+
+msgid "Rooted"
+msgstr "Festgehalten"
+
+msgid "Stunned"
+msgstr "Betäubt"
+
+msgid "Infested"
+msgstr "Befallen"

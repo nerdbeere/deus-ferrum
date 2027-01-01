@@ -22,7 +22,7 @@ use crate::status::{Status, Statuses};
 use crate::tempest::Orb;
 use crate::timing::{Phase, Timing};
 use crate::tree::{Blessings, Rising};
-use crate::view::Hit;
+use crate::view::{Hit, Wound};
 use crate::vision::{TEAMS, Vision};
 use crate::works::TIER_RADAR;
 use glam::{IVec2, Vec2};
@@ -194,6 +194,8 @@ pub struct World {
     pub(crate) combat: Combat,
     /// What commanders hit in this tick, for the players who own them.
     pub(crate) hits: Vec<(u8, Hit)>,
+    /// What hurt the commanders in this tick, and the player of each.
+    pub(crate) wounds: Vec<(u8, Wound)>,
     pub(crate) players: Vec<Player>,
     pub(crate) teams: [Team; TEAMS],
     pub(crate) factories: Vec<Factory>,
@@ -288,6 +290,7 @@ impl World {
             vision: Vision::new(&map),
             combat: Combat::new(),
             hits: Vec::new(),
+            wounds: Vec::new(),
             players: teams.iter().map(|&team| Player::new(team)).collect(),
             teams: Default::default(),
             factories: Vec::new(),

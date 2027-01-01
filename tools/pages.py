@@ -328,7 +328,7 @@ class Pages:
             f'<a href="{other["id"].lower()}.html"{" aria-current=page" if other is unit else ""}><img src="{up}images/crests/{other["id"].lower()}.svg" alt="" width="34" height="48">{escape(other["name"])}</a>'
             for other in self.commanders
         )
-        against_waves = t("Q, W and E are there from the start, and get better at levels {levels}. Numbers with several values are for rank 1, 2 and so on. Abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
+        against_waves = t("Each level brings a point to learn or improve an ability. The higher ranks of Q, W and E need levels {levels}. Numbers with several values are for rank 1, 2 and so on. Abilities do {percent}% of this damage to everyone but commanders, and none to bastions and Cores.")
         each = self.catalog.get("levels_per_rank", 3)
         better = self.listed(1 + each * rank for rank in range(1, self.catalog["max_ranks"][0]))
         body = f"""<main id="content" class="commander" style="--own: {unit['color']}">

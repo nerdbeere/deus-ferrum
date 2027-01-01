@@ -84,16 +84,16 @@ fn enemies_that_die_nearby_make_a_commander_stronger() {
     );
     assert_eq!(game.world.progress(1).level, 1, "far away");
 
+    // One point from the start, and one more for the second level.
+    for slot in [3, 2, 0, 1] {
+        game.apply(0, Command::Learn(slot));
+    }
     let at = game.world.position(me) + vec2(10.0, 0.0);
     for ability in Ability::of(Kind::Kiln) {
         game.world.cast(me, ability, at);
     }
-    let cooldowns = game.world.cooldowns(0);
-    assert!(
-        cooldowns[..3].iter().all(|&left| left > 0.0),
-        "from the start"
-    );
-    assert_eq!(cooldowns[3], 0.0, "not before level 6");
+    let used = game.world.cooldowns(0).map(|left| left > 0.0);
+    assert_eq!(used, [true, false, true, false]);
 }
 
 #[test]
@@ -107,6 +107,9 @@ fn a_better_rank_hurts_more() {
             game.world.order_move(&[id], vec2(41.0, 5.0), false);
         }
         run(&mut game, 6.0);
+        for _ in 0..level {
+            game.apply(0, Command::Learn(0));
+        }
         let me = game.world.commander(0).unwrap();
         let p = game.world.position(me);
         let target = game

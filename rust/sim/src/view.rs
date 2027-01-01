@@ -105,6 +105,20 @@ impl Condition {
         Condition::Infested,
     ];
 
+    /// Seconds until the unit at this index has another one.
+    fn seconds_left(world: &World, i: usize) -> f32 {
+        let status = match Self::of(world, i) {
+            Condition::Stunned => Status::Stunned,
+            Condition::Rooted => Status::Rooted,
+            Condition::Infested => Status::Infested,
+            Condition::Walled => Status::Plated,
+            Condition::Branded => Status::Branded,
+            Condition::Slowed => Status::Slowed,
+            Condition::Normal | Condition::Cloaked => return 0.0,
+        };
+        world.units[i].status.ticks_left(status, world.tick) as f32 * DT
+    }
+
     /// Of the unit at this index.
     fn of(world: &World, i: usize) -> Self {
         let has = |status| world.units[i].status.has(status, world.tick);
@@ -422,6 +436,10 @@ pub struct PlayerView {
     /// What the commander attacks, and what it hit in this tick: the hardest hits first.
     pub target: Option<UnitId>,
     pub hits: Vec<Hit>,
+    /// What hurt the commander in this tick.
+    pub wounds: Vec<Wound>,
+    /// Seconds until the status ends that others see on the commander, see `Condition`.
+    pub condition_left: f32,
 }
 
 /// Damage that a commander did to one unit, to show it as a number.
@@ -433,6 +451,38 @@ pub struct Hit {
     pub amount: f32,
     /// Not by an ability.
     pub is_attack: bool,
+}
+
+/// Damage that the own commander took in this tick, from one kind of attacker.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Wound {
+    pub amount: f32,
+    pub source: WoundSource,
+    /// Where it came from. `None` for burning ground, or if nobody can tell.
+    angle: Option<i16>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum WoundSource {
+    Commander,
+    Bastion,
+    Army,
+    Other,
+}
+
+impl Wound {
+    pub(crate) fn new(amount: f32, source: WoundSource, way: Option<Vec2>) -> Self {
+        Self {
+            amount,
+            source,
+            angle: way.map(|way| pack_angle(way.to_angle())),
+        }
+    }
+
+    pub fn angle(&self) -> Option<f32> {
+        self.angle.map(unpack_angle)
+    }
 }
 
 /// More numbers at once would hide the fight.
@@ -473,6 +523,11 @@ impl PlayerView {
                 .sum(),
             target: world.attacked_by(player),
             hits: world.hits_of(player, MOST_HITS),
+            wounds: world.wounds_of(player),
+            condition_left: me
+                .commander
+                .and_then(|id| world.find(id))
+                .map_or(0.0, |i| Condition::seconds_left(world, i)),
             factories: factories
                 .filter(|f| f.owner as usize == player)
                 .map(|f| {
