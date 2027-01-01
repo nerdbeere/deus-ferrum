@@ -7,12 +7,12 @@ What changes for players. Each release on GitHub shows its part of this file, an
 ### New
 
 - **Every saint fights in a new way:** all seven have new or changed abilities.
-  - Kiln breathes fire while he walks, and his hammer stuns.
-  - Barrow builds walls from scrap and throws enemies over his back.
-  - Shrike hides when she stays calm, and she sets traps.
-  - Paragon tells your waves whom to attack. His Wall of Light stops shots, and he can return to his banner.
-  - Tempest ties enemies down. If you use her Ball Lightning again, it bursts.
-  - Toll rings her bell twice: the first ring throws enemies back, and the second ring stuns them.
+  - Kiln can breathe fire and walk at the same time. The hammer of Kiln stuns.
+  - Barrow builds walls from scrap and throws enemies over its back.
+  - Shrike hides when it stays calm, and it sets traps.
+  - Paragon tells your waves whom to attack. The Wall of Light stops shots, and Paragon can return to its banner.
+  - Tempest ties enemies down. If you use Ball Lightning again, it bursts.
+  - Toll rings its bell twice: the first ring throws enemies back, and the second ring stuns them.
   - Brood catches enemies in a web and puts drones into them.
 - **Choose a specialization:** each saint has three. Each one brings its own unit, and a free squad of this unit joins every wave. At levels 2, 4, 7 and 10, you choose one of two upgrades. Press U to see the whole tree. You can change your specialization during the match. Then you lose its upgrades, and your own units stay away for 60 seconds.
 - **Build your own army:** you order squads, and they come with every wave. You pay for them with your metal each time. A click adds a squad, and a right-click removes one. Breakers, Wardens and Colossi are also squads now, from levels 3, 5 and 8. A basic wave is always free.
@@ -21,19 +21,24 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### Changed
 
-- **Bastions are deadly:** every shot at you is 40% stronger than the one before, up to three times as strong. Five or six shots in a row kill a saint on every level. Giants feel this too. Bastions also have half again as much health.
+- **Bastions are deadly:** every shot at you is 40% stronger than the one before, up to three times as strong. Five or six shots in a row kill a saint on every level. Giants feel this too. Their shots also burst among your units, and bastions have half again as much health.
 - **A team has one level:** all players of a team share their experience. Abilities improve with the level, and you do not spend points any more. The ultimate ability comes at level 6.
 - **A team shares its metal:** each player gets an equal part of the metal from wrecks.
 - **The works are not for sale any more:** specializations and the army replace their upgrades. The works grow with your level. You do not have to walk back to your base to buy something.
 - **All matches are on Ironway:** you cannot choose another map for now. The campaign keeps its maps.
-- **Common units and the Colossus have new models:** bots wear deep hoods and carry blades below their guns. The rockets of anti-armor units stand in a small shrine. Tanks have a toothed plough and a horned helmet, and artillery has the front of a chapel. Wasps, drones and the Colossus also have much more detail. Zoom in to see it. If you zoom out, the game shows simpler models, so that large battles stay fast.
-- **The commanders, the Breaker and the Warden have much more detail:** Shrike carries a different trophy on each thorn, and the bell of Toll hangs between pointed arches. The next drone lies in a mould of Brood. The Breaker is now a furnace with a horned ram, and the Warden is a shrine with a spire and lamps. All commanders keep their shape, so you still know them at once.
-- **The paint is old:** the color of your team has come off in some places, on units and on buildings.
-- **The game has a new logo:** it shows the head of Kiln in the broken halo, and the name in cracked iron. When the game starts, the cold iron catches fire. The embers also glow in the menu, at the end of a match and on the website.
 
 ### Fixed
 
 - **A pause also stops the conversations of the campaign:** before, the next lines were spoken while the match stood still.
+
+## 0.16.0 (1 January 2027)
+
+### Changed
+
+- **Common units and the Colossus have new models:** bots wear deep hoods and carry blades below their guns. The rockets of anti-armor units stand in a small shrine. Tanks have a toothed plough and a horned helmet, and artillery has the front of a chapel. Wasps, drones and the Colossus also have much more detail. Zoom in to see it. If you zoom out, the game shows simpler models, so that large battles stay fast.
+- **The commanders, the Breaker and the Warden have much more detail:** Shrike carries a different trophy on each thorn, and the bell of Toll hangs between pointed arches. The next drone lies in a mould of Brood. The Breaker is now a furnace with a horned ram, and the Warden is a shrine with a spire and lamps. All commanders keep their shape, so you still know them at once.
+- **The paint is old:** the color of your team has come off in some places, on units and on buildings.
+- **The game has a new logo:** it shows the head of Kiln in the broken halo, and the name in cracked iron. When the game starts, the cold iron catches fire. The embers also glow in the menu, at the end of a match and on the website.
 
 ## 0.15.0 (1 January 2027)
 

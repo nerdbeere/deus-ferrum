@@ -259,7 +259,7 @@ Damage is what attacks, abilities and drones do. The waves of the player do not 
 
 `levers` and `plans` change many things at the same time and by chance. A model then tells the effects apart, so each match answers all questions.
 
-### Results of version 0.16.0
+### Results of version 0.17.0
 
 From 1 January 2027, on Ironway, with seed 7. The bots pick specializations and upgrades at random. The percentage is how many of its matches a commander wins.
 
@@ -280,7 +280,7 @@ From 1 January 2027, on Ironway, with seed 7. The bots pick specializations and 
 | Median length | 13.7 min | 12.5 min |
 | Length of the middle 80% | 9.8 to 18.6 min | 8.9 to 16.5 min |
 
-### Results from before version 0.16.0
+### Results from before version 0.17.0
 
 These are from before the new abilities, the specializations and the army. Nobody has measured them again.
 
@@ -432,7 +432,7 @@ Every finished match is added to `matches.csv` in the folder of the game's setti
 - its bastions and its Core take twice the damage,
 - the guards of its Core stay down when they fall.
 
-80 matches 2v2 between bots (`--example siege -- 80 2`), from before version 0.16.0:
+80 matches 2v2 between bots (`--example siege -- 80 2`), from before version 0.17.0:
 
 | | Before | Now |
 |---|---:|---:|
