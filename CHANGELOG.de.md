@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.17.1 (1. Januar 2027)
+
 ### Geändert
 
 - **Du siehst sofort, was deine Welle kostet:** Ein Balken zeigt dein Metall und die Kosten deiner Trupps, zum Beispiel „142 / 180“. Jeder Teil des Balkens ist ein Trupp. Helle Trupps sind bezahlt, blasse sind bezahlt, bevor die Welle kommt. Rote Trupps bleiben daheim.
