@@ -92,7 +92,7 @@ static func templar() -> ArrayMesh:
 	var mesh := _start(TEMPLAR_GAIT)
 	var hip := TEMPLAR_GAIT.x
 	for side in SIDES:
-		UnitMeshes._leg(mesh, side, 0.32, hip, 0.30, Rig.STEEL, false)
+		UnitMeshes._leg(mesh, side, 0.32, hip, 0.30, false)
 	_part(mesh, UPPER, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.05, 1.28, 0)), Vector3(0.62, 0.80, 0.78), Vector2(1.15, 1.25))
 	# The cloak falls wide behind.
