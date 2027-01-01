@@ -4,6 +4,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Fixed
+
+- **A pause also stops the conversations of the campaign:** before, the next lines were spoken while the match stood still.
+
 ## 0.15.0 (1 January 2027)
 
 ### New

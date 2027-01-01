@@ -202,6 +202,9 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0 or _sim.result() != 0 or Sounds.is_speaking():
 		return
+	# Whoever pauses the match must not miss what is said.
+	if not _sim.pause().is_empty():
+		return
 	if _talk.is_empty():
 		while not _queue.is_empty() and _sim.seconds() - _queue[0][1] > STALE:
 			_queue.pop_front()

@@ -4,6 +4,10 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Behoben
+
+- **Eine Pause hält auch die Gespräche der Kampagne an:** Bisher sprachen die Figuren weiter, während das Match stillstand.
+
 ## 0.15.0 (1. Januar 2027)
 
 ### Neu
