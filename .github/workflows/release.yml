@@ -116,7 +116,10 @@ jobs:
           python3 tools/manifest.py "$version" build "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           cat build/latest.json
           python3 tools/changelog.py notes "$version" > notes.md
-          gh release create "$GITHUB_REF_NAME" build/deus-ferrum-* build/latest.json \
+          # A slow build of an older version must not become the latest one.
+          newest="$(gh release list --limit 100 --json tagName --jq '.[].tagName' | cat - <(echo "$GITHUB_REF_NAME") | sort -V | tail -1)"
+          latest="$([ "$newest" = "$GITHUB_REF_NAME" ] && echo true || echo false)"
+          gh release create "$GITHUB_REF_NAME" build/deus-ferrum-* build/latest.json --latest="$latest" \
             --verify-tag --notes-file notes.md --title "Deus Ferrum $version"
 
   # A separate job: if Discord fails, the release stays, and only this job has to run again.
