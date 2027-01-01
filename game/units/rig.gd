@@ -142,13 +142,6 @@ static func _filled(list: Array, count: int) -> PackedVector4Array:
 # ------------------------------------------------------------------------ shapes
 
 
-## A round pipe between two points.
-func tube(from: Vector3, to: Vector3, radius: float, end := -1.0, sides := 8) -> void:
-	var y := (to - from).normalized()
-	var x := y.cross(Vector3.BACK if absf(y.z) < 0.7 else Vector3.RIGHT).normalized()
-	prism(Transform3D(Basis(x, y, x.cross(y)), from), sides, radius, radius if end < 0.0 else end, from.distance_to(to))
-
-
 ## A plank whose ends lie in the x-y plane of `place`, `size` is its thickness and its width
 ## along z. Unlike `beam`, it stays flat whatever the direction of `place`.
 func plank(place: Transform3D, from: Vector3, to: Vector3, size: Vector2, tip := Vector2.ONE) -> void:

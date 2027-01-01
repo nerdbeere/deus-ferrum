@@ -28,6 +28,11 @@ varying flat float paint;
 varying flat vec3 tint;
 varying vec3 local;
 
+/// Every plate was hammered by hand, so none is exactly as bright as the one beside it.
+float hammered(vec3 normal) {
+	return 0.84 + 0.30 * fract(sin(dot(floor(normal * 9.0 + 0.5), vec3(12.99, 78.23, 37.72))) * 437.58);
+}
+
 vec2 rotate(vec2 v, float angle) {
 	float s = sin(angle);
 	float c = cos(angle);
@@ -61,6 +66,7 @@ void vertex() {
 	float part = UV.x;
 
 	local = VERTEX;
+	float beaten = hammered(NORMAL);
 	float walked = length(INSTANCE_CUSTOM.xz) * remaining;
 	float phase = mod(COLOR.g - condition * 2000.0, 8.0) - walked * PI / (2.0 * (stride > 0.0 ? stride : 1.0));
 	if (part > 3.5 && part < 4.5) {
@@ -105,7 +111,7 @@ void vertex() {
 	vec3 light;
 	float polish;
 	get_paint(int(UV.y + 0.5), team_colors[team], heat, flash, local.y, color, light, polish);
-	albedo = color;
+	albedo = color * beaten;
 	glow = light;
 	shine = polish;
 	// Little light gets under them, and dust lies on their feet.
@@ -125,6 +131,15 @@ void fragment() {
 	vec3 color = ALBEDO;
 	vec3 light = EMISSION;
 	finish_paint(paint, local, color, light);
+	if (paint > 0.5 && paint < 1.5 || paint > 11.5) {
+		// The color of the team has come off in some places, and around them it is burnt.
+		float worn = sin(local.x * 6.1 + sin(local.z * 8.3) * 1.3) * sin(local.z * 7.3 + sin(local.x * 4.7 + local.y * 3.0) * 1.5);
+		worn += 0.22 * sin(local.x * 27.0 + local.y * 19.0) * sin(local.z * 31.0 - local.y * 13.0);
+		// From far away, the edges are soft, so that they do not flicker.
+		float soft = fwidth(worn) + 0.03;
+		color *= 1.0 - 0.30 * smoothstep(0.1, 0.6, worn);
+		color = paint > 11.5 ? color * 0.65 : mix(color, vec3(0.05, 0.048, 0.055), 0.85 * smoothstep(0.62 - soft, 0.62 + soft, worn));
+	}
 	ALBEDO = color;
 	EMISSION = light;
 	METALLIC = shine;

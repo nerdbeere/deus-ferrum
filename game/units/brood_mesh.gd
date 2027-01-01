@@ -175,14 +175,33 @@ static func _tongs(rig: Rig, torso: int) -> void:
 
 
 ## Few faces, because there are many: a hovering dart between two blades.
-static func drone() -> ArrayMesh:
+static func drone(is_close: bool) -> ArrayMesh:
 	var mesh := LowPoly.new()
 	mesh.uv2 = Vector2(0.4, 0.0)
+	mesh.hidden = [Vector3.DOWN]
 	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.TEAM)
-	mesh.beam(Vector3(-0.42, 0.72, 0), Vector3(0.62, 0.6, 0), Vector2(0.3, 0.4), Vector2(0.15, 0.1))
+	# A shell that is pointed at both ends, like a seed, with a bare beak.
+	mesh.loft([UnitMeshes.arch(0.26, 0.19, 0.60, 0.72, 0.84), UnitMeshes.arch(-0.20, 0.22, 0.62, 0.78, 0.91), UnitMeshes.arch(-0.46, 0.12, 0.66, 0.76, 0.84)])
 	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.STEEL)
+	mesh.loft([UnitMeshes.arch(0.72, 0.01, 0.54, 0.56, 0.58), UnitMeshes.arch(0.25, 0.15, 0.60, 0.69, 0.79)], false)
 	for side: float in [-1.0, 1.0]:
 		mesh.beam(Vector3(0.05, 0.72, side * 0.14), Vector3(-0.55, 0.95, side * 0.72), Vector2(0.1, 0.34), Vector2.ZERO)
 	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.GLOW)
 	mesh.beam(Vector3(-0.38, 0.72, 0), Vector3(-0.62, 0.74, 0), Vector2(0.2, 0.26), Vector2(0.4, 0.4))
+	if not is_close:
+		return mesh.commit()
+	for side: float in [-1.0, 1.0]:
+		mesh.uv = Vector2(UnitMeshes.UPPER, Rig.GLOW)
+		mesh.box(LowPoly.at(Vector3(0.36, 0.68, side * 0.085), Vector3(side * 30, side * 16, -22)), Vector3(0.12, 0.025, 0.035))
+		mesh.uv = Vector2(UnitMeshes.UPPER, Rig.STEEL)
+		# Jaws, and a second pair of blades below the first.
+		mesh.horn(Vector3(0.28, 0.60, side * 0.14), Vector3(0.66, 0.56, side * 0.28), Vector3(0.86, 0.46, side * 0.04), 0.075)
+		mesh.beam(Vector3(-0.10, 0.66, side * 0.14), Vector3(-0.72, 0.60, side * 0.52), Vector2(0.06, 0.20), Vector2.ZERO)
+		mesh.uv = Vector2(UnitMeshes.UPPER, Rig.BRASS)
+		mesh.beam(Vector3(0.10, 0.765, side * 0.17), Vector3(-0.50, 0.965, side * 0.68), Vector2(0.05, 0.05), Vector2.ZERO)
+	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.BRASS)
+	for x: float in [0.10, -0.12, -0.34]:
+		mesh.beam(Vector3(x, 0.86, 0), Vector3(x - 0.14, 1.00, 0), Vector2(0.05, 0.05), Vector2.ZERO, 0.0, false)
+	mesh.uv = Vector2(UnitMeshes.UPPER, Rig.IRON)
+	mesh.tube(Vector3(-0.36, 0.73, 0), Vector3(-0.48, 0.74, 0), 0.17, 0.15, 8)
 	return mesh.commit()

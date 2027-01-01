@@ -127,14 +127,14 @@ static func light(gradient: Gradient, adds: bool) -> StandardMaterial3D:
 
 
 ## Many units of one kind. `packed` is the first number of their color, see `unit.gdshader`.
-static func units(kind: int, places: Array[Transform3D], packed: int, phases: PackedFloat32Array) -> MultiMeshInstance3D:
+static func units(kind: int, places: Array[Transform3D], packed: int, phases: PackedFloat32Array, is_close := true) -> MultiMeshInstance3D:
 	var material := UnitLook.material(kind)
 	material.set_shader_parameter("team_colors", PackedColorArray([HOST_RED, HOST_RED, HOST_RED]))
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = true
 	many.use_custom_data = true
-	many.mesh = UnitLook.mesh(kind)
+	many.mesh = UnitLook.mesh(kind) if is_close else UnitLook.far_mesh(kind)
 	many.instance_count = places.size()
 	for i in places.size():
 		many.set_instance_transform(i, places[i])

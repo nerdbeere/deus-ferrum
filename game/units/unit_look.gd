@@ -3,6 +3,7 @@ class_name UnitLook
 
 static var _rigs: Dictionary[int, Rig] = {}
 static var _meshes: Dictionary[int, ArrayMesh] = {}
+static var _far_meshes: Dictionary[int, ArrayMesh] = {}
 
 
 static func mesh(kind: int) -> ArrayMesh:
@@ -10,6 +11,15 @@ static func mesh(kind: int) -> ArrayMesh:
 		var rig := _rig(kind)
 		_meshes[kind] = rig.commit() if rig else UnitMeshes.build(kind)
 	return _meshes[kind]
+
+
+## The same unit from far away, with fewer faces. Units with joints are few, and have only one mesh.
+static func far_mesh(kind: int) -> ArrayMesh:
+	if has_joints(kind):
+		return mesh(kind)
+	if kind not in _far_meshes:
+		_far_meshes[kind] = UnitMeshes.build(kind, false)
+	return _far_meshes[kind]
 
 
 ## `null` for those that `unit.gdshader` moves: common engines, of which there are thousands.

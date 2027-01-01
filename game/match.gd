@@ -16,6 +16,8 @@ const JUMP_SECONDS := 0.4
 ## Between these camera distances, unit models give way to icons.
 const ICONS_FROM := 95.0
 const ICONS_ONLY := 115.0
+## Up to this camera distance, common units show all their detail.
+const DETAIL_UNTIL := 62.0
 const FIRE := Color(1.0, 0.55, 0.15)
 const ATTACK_RED := Color(1.0, 0.25, 0.15)
 const GOOD := Color(0.35, 1.0, 0.45)
@@ -181,6 +183,7 @@ func _process(delta: float) -> void:
 	var distance := _camera.distance
 	var models := distance < ICONS_ONLY
 	sim.set_view(models, distance > ICONS_FROM)
+	_view.show_detail(distance < DETAIL_UNTIL)
 	_sun.shadow_enabled = models and Settings.read("display/shadows") > 0
 	_scenery.use_shadows(_sun.shadow_enabled)
 	# Shadows only as far as the view reaches, which keeps them sharp when zoomed in.

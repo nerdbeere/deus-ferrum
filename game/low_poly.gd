@@ -67,6 +67,63 @@ func beam(from: Vector3, to: Vector3, size: Vector2, tip := Vector2.ONE, roll :=
 	box(Transform3D(turned, (from + to) * 0.5), Vector3(size.x, from.distance_to(to), size.y), tip, Vector2.ZERO, closed)
 
 
+## A skin over `rings`, which all have equally many corners, in the same order. It can bend and
+## swell, as no box can. If it is not `closed`, its ends are open.
+func loft(rings: Array[PackedVector3Array], closed := true) -> void:
+	for k in rings.size() - 1:
+		var sides := rings[k].size()
+		var corners: Array[Vector3] = []
+		for ring: PackedVector3Array in [rings[k], rings[k + 1]]:
+			for corner in ring:
+				corners.append(frame * corner)
+		_solid(corners, sides, false)
+		if not closed:
+			continue
+		var middle := Vector3.ZERO
+		for corner in corners:
+			middle += corner / corners.size()
+		for end: int in [0, 1]:
+			if k == (0 if end == 0 else rings.size() - 2):
+				for i in range(1, sides - 1):
+					var o := end * sides
+					_face(middle, [corners[o], corners[o + i], corners[o + i + 1]])
+
+
+## An armor plate: a box whose upper edges are cut off, so that they catch the light.
+func plate(at: Transform3D, size: Vector3, cut: float, top := Vector2.ONE) -> void:
+	var h := size * 0.5
+	var rings: Array[PackedVector3Array] = []
+	for level: Vector3 in [Vector3(-h.y, 1, 0), Vector3(h.y - minf(cut, size.y), 1, 0), Vector3(h.y, 1, cut)]:
+		var share := Vector2.ONE.lerp(top, inverse_lerp(-h.y, h.y, level.x))
+		var x := maxf(h.x * share.x - level.z, 0.0)
+		var z := maxf(h.z * share.y - level.z, 0.0)
+		rings.append(PackedVector3Array([at * Vector3(-x, level.x, -z), at * Vector3(x, level.x, -z), at * Vector3(x, level.x, z), at * Vector3(-x, level.x, z)]))
+	loft(rings)
+
+
+## A spike that bends on its way from `from` to `tip`, as if `over` pulled at its middle.
+func horn(from: Vector3, over: Vector3, tip: Vector3, width: float) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for share: float in [0.0, 0.3, 0.6, 1.0]:
+		var at := from.lerp(over, share).lerp(over.lerp(tip, share), share)
+		var along := (over - from).lerp(tip - over, share).normalized()
+		var x := along.cross(Vector3.BACK if absf(along.z) < 0.7 else Vector3.RIGHT).normalized()
+		var z := x.cross(along)
+		var ring := PackedVector3Array()
+		for i in 5:
+			var angle := TAU * i / 5.0
+			ring.append(at + (x * cos(angle) + z * sin(angle)) * width * 0.5 * (1.0 - share))
+		rings.append(ring)
+	loft(rings, false)
+
+
+## A round pipe between two points.
+func tube(from: Vector3, to: Vector3, radius: float, end := -1.0, sides := 8) -> void:
+	var y := (to - from).normalized()
+	var x := y.cross(Vector3.BACK if absf(y.z) < 0.7 else Vector3.RIGHT).normalized()
+	prism(Transform3D(Basis(x, y, x.cross(y)), from), sides, radius, radius if end < 0.0 else end, from.distance_to(to))
+
+
 ## A round joint whose axis points sideways.
 func joint(center: Vector3, radius: float, width: float) -> void:
 	prism(at(center - Vector3(0, 0, width * 0.5), Vector3(90, 0, 0)), 6, radius, radius, width)
