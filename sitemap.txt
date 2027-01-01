@@ -1,6 +1,7 @@
 https://deusferrum.dev/
 https://deusferrum.dev/lore.html
 https://deusferrum.dev/technology.html
+https://deusferrum.dev/privacy.html
 https://deusferrum.dev/units.html
 https://deusferrum.dev/commanders/kiln.html
 https://deusferrum.dev/units/bot.html
@@ -28,6 +29,7 @@ https://deusferrum.dev/units/airworks.html
 https://deusferrum.dev/de/
 https://deusferrum.dev/de/lore.html
 https://deusferrum.dev/de/technology.html
+https://deusferrum.dev/de/privacy.html
 https://deusferrum.dev/de/units.html
 https://deusferrum.dev/de/commanders/kiln.html
 https://deusferrum.dev/de/units/bot.html

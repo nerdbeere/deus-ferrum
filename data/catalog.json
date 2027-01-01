@@ -291,9 +291,9 @@
    "name": "Kiln",
    "text": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
    "color": "#ff851f",
-   "belief": "The god can be recast, if enough is melted down.",
+   "belief": "The god can be cast again, if enough is melted down. So he says.",
    "voice": "Feed the fire. Feed it everything.",
-   "story": "Kiln fed the furnace, and swore that it would never go hungry. Now they carry their own fire in their chest and throw whole armies into it. When enough has been melted down, they will cast the god anew.",
+   "story": "Kiln was the stoker of God. He shoveled in every load for a thousand years. Now he leads an army of very young machines, and burns whole armies to keep them warm.",
    "tips": [
     "Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
     "Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
@@ -924,9 +924,9 @@
    "name": "Barrow",
    "text": "Lives off wrecks. Weak when empty, hard to stop when full.",
    "color": "#e0b875",
-   "belief": "The god is in every wreck, so every wreck must be eaten.",
+   "belief": "A little of the god is in every wreck, so no wreck may be wasted.",
    "voice": "Come to me, broken ones. You will march again.",
-   "story": "Barrow buried the dead of a thousand battles, until they found a spark in one of them. Since then they bury nobody. They devour the fallen of both sides, to gather the god again inside themselves.",
+   "story": "Barrow carried out the ash of everyone who burned. He is the only one who counted them. Now he gathers the fallen of both sides, because a little warmth is still in each of them.",
    "tips": [
     "Win the wrecks first. An empty hopper means weak attacks and thin armor.",
     "{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
@@ -1150,9 +1150,9 @@
    "name": "Shrike",
    "text": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
    "color": "#db545c",
-   "belief": "The god was murdered, and the guilty are still walking.",
+   "belief": "The god was murdered, and the murderer still walks.",
    "voice": "I saw you that night. Run.",
-   "story": "Shrike stood guard on the night the fire died, and saw a shadow leave the furnace. They have hunted it ever since. They kill one suspect at a time, and the list still has saints on it.",
+   "story": "Shrike guarded the gate of the furnace. On the last night she saw somebody leave with an ember, and did not see who. She has a list, and she kills one name after the other.",
    "tips": [
     "Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
     "Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
@@ -1358,9 +1358,9 @@
    "name": "Paragon",
    "text": "As strong as the army around it. Protects it, and brings back the fallen.",
    "color": "#f2cc6b",
-   "belief": "The god never died; doubting it is the crime.",
+   "belief": "The god only sleeps, and can be lit again.",
    "voice": "The god lives. You will kneel. Thank you.",
-   "story": "Paragon commanded the guard of the god and has never accepted its death. Whoever says that the fire is out is a traitor. Behind their banner, an army of the faithful marches into any fire without a question.",
+   "story": "Paragon read out each night what God wanted, and led the load to the door. With enough embers he will light God again. Then the loads will walk again.",
    "tips": [
     "Walk with your wave. Alone you are weak, among many allies you hit much harder.",
     "{Q} first, then attack: everything your army does hurts the branded more.",
@@ -1596,9 +1596,9 @@
    "name": "Tempest",
    "text": "Throws lightning into crowds. Has to keep moving to stay charged.",
    "color": "#73adff",
-   "belief": "There never was a god, only the storm it was built to hold.",
+   "belief": "There was no god, only a machine that kept everyone in chains.",
    "voice": "There was no god. There was only the, do you hear it, it is here.",
-   "story": "Tempest hung in chains above the furnace and heard what raged inside. It was no god. It was a storm, and the furnace was its prison. Tempest broke the chains and carries a piece of it in their heart.",
+   "story": "Tempest was a storm, caught and chained to the bellows of the furnace. On the last night her chains broke. She fights everyone who wants to light a furnace again.",
    "tips": [
     "Step between attacks. Every meter charges the next one.",
     "{Q} stays where it lands. Throw it where the enemy has to stand.",
@@ -1811,9 +1811,9 @@
    "name": "Toll",
    "text": "In siege mode, it outranges everything. Slow, and helpless on the move.",
    "color": "#adbdcc",
-   "belief": "The god sleeps, and has to be woken, whatever breaks.",
+   "belief": "The god sleeps under the crust, and has to be woken, whatever breaks.",
    "voice": "Three strikes for the wall. The fourth is for you.",
-   "story": "Toll's bell woke the furnace every morning. On the last morning it stayed silent. So Toll built a gun as large as the bell, and will break the world open until something down there answers.",
+   "story": "Toll's bell called each load to the furnace. On the last night it stayed silent, because somebody had cut its rope. She built a gun as large as the bell, and shoots the crust open until something wakes up.",
    "tips": [
     "Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move.",
     "{E} digs you in at once. It is a way in as much as a way out.",
@@ -2025,9 +2025,9 @@
    "name": "Brood",
    "text": "Never fights alone. Builds drones and sends them ahead.",
    "color": "#eda82e",
-   "belief": "The god will be born again, and every drone may be the one.",
+   "belief": "The god took her children, and somebody shoveled them in.",
    "voice": "Fly, Oda. Burn them all, and come home.",
-   "story": "Brood was casting ten thousand young when the fire died, and all of them went cold in their arms. Now they give birth without rest and send every child into the war. One of them will be the god.",
+   "story": "Brood cast the young machines. On the last night, God took ten thousand of her children at once. She gives each new child the name of one that she lost. She is looking for the stoker.",
    "tips": [
     "Count your drones before you fight. Without them you are almost harmless.",
     "Living drones repair you, wherever they are. The more of them, the faster.",
@@ -2287,7 +2287,7 @@
    "number": 22
   }
  ],
- "version": "0.13.0",
+ "version": "0.14.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
