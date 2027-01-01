@@ -197,7 +197,6 @@ func _build_field() -> Control:
 	column.add_child(choice)
 	_options = MatchOptions.create(session)
 	_options.map_chosen.connect(session.set_map)
-	_options.fog_chosen.connect(session.set_fog)
 	choice.add_child(_options)
 	return column
 
@@ -303,7 +302,7 @@ func update(lobby: Dictionary) -> void:
 		free.text = "+  Add a bot" if may_change else "Free"
 		free.disabled = not may_change
 	_options.display(lobby, may_change, own)
-	_about.text = "%s   ·   %s" % [tr("%d vs %d") % sizes, tr("Fog of war") if lobby.fog else tr("Everybody sees everything")]
+	_about.text = tr("%d vs %d") % sizes
 	_show_access(lobby)
 	_show_notice(lobby)
 	_fill.visible = is_host

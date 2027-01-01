@@ -670,12 +670,6 @@ msgstr "Twin Rivers (zwei Lanes)"
 msgid "Twin Chokes (one lane)"
 msgstr "Twin Chokes (eine Lane)"
 
-msgid "Fog of war"
-msgstr "Nebel des Krieges"
-
-msgid "Without it, everybody sees everything."
-msgstr "Ohne ihn sehen alle alles."
-
 msgid "West"
 msgstr "West"
 
@@ -870,9 +864,6 @@ msgstr "Ein öffentliches Spiel sehen alle in der Liste. Einem privaten Spiel k�
 
 msgid "After the start, everybody chooses a commander."
 msgstr "Nach dem Start wählen alle einen Kommandanten."
-
-msgid "Everybody sees everything"
-msgstr "Alle sehen alles"
 
 msgid "%d other player is here."
 msgid_plural "%d other players are here."

@@ -61,7 +61,6 @@ func finish(session: Session) -> void:
 func _prepare(lobby: Dictionary) -> void:
 	var place: int = lobby.slots.find(_own_slot(lobby))
 	_next.set_map(_old.map)
-	_next.set_fog(_old.fog)
 	_next.set_team(place, _me.team)
 	for i in _bots.size():
 		_next.add_bot(_bots[i].team, _bots[i].skill)
@@ -71,7 +70,7 @@ func _prepare(lobby: Dictionary) -> void:
 func _is_like_before(lobby: Dictionary) -> bool:
 	var me := _own_slot(lobby)
 	return (
-		lobby.map == _old.map and lobby.fog == _old.fog
+		lobby.map == _old.map
 		and me.team == _me.team
 		and lobby.slots.size() > _bots.size()
 	)

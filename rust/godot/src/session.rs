@@ -465,6 +465,7 @@ impl Session {
         self.change(LobbyChange::Map(MapId::ALL[map as usize]));
     }
 
+    /// Players always have fog of war. Only the map pictures and films turn it off.
     #[func]
     fn set_fog(&self, fog: bool) {
         self.change(LobbyChange::Fog(fog));

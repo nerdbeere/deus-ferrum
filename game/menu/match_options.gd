@@ -1,9 +1,8 @@
 class_name MatchOptions
 extends VBoxContainer
-## Choice of map and fog, for playing alone and for the lobby.
+## Choice of map, for playing alone and for the lobby.
 
 signal map_chosen(map: int)
-signal fog_chosen(on: bool)
 
 const PICTURE_SIZE := Vector2(166, 104)
 
@@ -12,7 +11,6 @@ var _maps: Array[Button] = []
 var _pictures_shown: Array[TextureRect] = []
 ## The change of the light on each picture.
 var _lights: Array[Tween] = []
-var _fog := ToggleSwitch.new()
 ## The team of the player.
 var _own := 0
 
@@ -56,10 +54,6 @@ func _ready() -> void:
 		maps.add_child(card)
 		_maps.append(card)
 		_lights.append(null)
-	_fog.text = "Fog of war"
-	_fog.tooltip_text = "Without it, everybody sees everything."
-	_fog.toggled.connect(func(on: bool) -> void: fog_chosen.emit(on))
-	add_child(_fog)
 
 
 ## Until a picture is ready, the one before stays.
@@ -76,7 +70,7 @@ func _process(_delta: float) -> void:
 	set_process(not is_complete)
 
 
-## `choice` has the map and fog. `own` is the team of the player.
+## `choice` has the map. `own` is the team of the player.
 func display(choice: Dictionary, may_change: bool, own := 0) -> void:
 	if own != _own:
 		_own = own
@@ -85,8 +79,6 @@ func display(choice: Dictionary, may_change: bool, own := 0) -> void:
 		_maps[i].set_pressed_no_signal(i == choice.map)
 		_maps[i].disabled = not may_change and i != choice.map
 		_light_up(i)
-	_fog.set_pressed_no_signal(choice.fog)
-	_fog.disabled = not may_change
 
 
 ## Only the chosen map and the map under the mouse have their full light.

@@ -30,7 +30,7 @@ var _update_button: Button
 
 var _solo: MatchOptions
 var _select := CommanderSelect.new()
-var _solo_choice := { "map": 0, "fog": true, "size": 1 }
+var _solo_choice := { "map": 0, "size": 1 }
 var _size_label: Label
 var _kind := KindSwitch.new()
 var _skills: Array[Button] = []
@@ -340,8 +340,7 @@ func _build_solo() -> Control:
 	column.add_theme_constant_override("separation", 10)
 	_solo = MatchOptions.create(session)
 	_solo.custom_minimum_size = Vector2(590, 0)
-	_solo.map_chosen.connect(_choose_solo.bind("map"))
-	_solo.fog_chosen.connect(_choose_solo.bind("fog"))
+	_solo.map_chosen.connect(_choose_map)
 	column.add_child(_solo)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -377,8 +376,8 @@ func _build_solo() -> Control:
 	return column
 
 
-func _choose_solo(value: Variant, what: String) -> void:
-	_solo_choice[what] = value
+func _choose_map(map: int) -> void:
+	_solo_choice.map = map
 	_show_solo()
 
 
@@ -405,7 +404,7 @@ func _start_solo() -> void:
 
 
 func _start_battle() -> void:
-	_quick_start = { "map": 2, "fog": true, "size": 1 }
+	_quick_start = { "map": 2, "size": 1 }
 	session.host(Settings.read("player/name"), false, Session.MODE_BATTLE)
 
 
@@ -456,8 +455,6 @@ func _prepare_quick_start(lobby: Dictionary) -> void:
 			session.start()
 	elif lobby.map != _quick_start.map:
 		session.set_map(_quick_start.map)
-	elif lobby.fog != _quick_start.fog:
-		session.set_fog(_quick_start.fog)
 	elif sizes[1] < _quick_start.size:
 		session.add_bot(1, Settings.read("player/bot_skill"))
 	elif sizes[0] < _quick_start.size:
