@@ -523,7 +523,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Stoker"
           }
          ],
@@ -641,7 +641,7 @@
           {
            "amount": 0.34,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Colossus"
           }
          ],
@@ -684,7 +684,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Crucible"
           }
          ],
@@ -811,7 +811,7 @@
           {
            "amount": 0.34,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Colossus"
           }
          ],
@@ -854,7 +854,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Smith"
           }
          ],
@@ -972,7 +972,7 @@
           {
            "amount": 0.34,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Colossus"
           }
          ],
@@ -1457,7 +1457,7 @@
     "abilities": [
      {
       "aim": "line",
-      "cooldown": 9.0,
+      "cooldown": 13.0,
       "facts": [
        {
         "grows": true,
@@ -1634,7 +1634,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Ghoul"
           }
          ],
@@ -1794,7 +1794,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Gravedigger"
           }
          ],
@@ -1954,7 +1954,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Grapnel"
           }
          ],
@@ -2025,17 +2025,17 @@
         {
          "boons": [
           {
-           "amount": 0.3,
-           "boon": "Range",
-           "number": 7
+           "amount": 1.0,
+           "boon": "Poach",
+           "number": 19
           }
          ],
          "is_own": true,
-         "name": "Long Guns",
+         "name": "Big Game",
          "lines": [
           [
-           "%s%% more range",
-           30
+           "They also pull commanders",
+           null
           ]
          ]
         }
@@ -2344,7 +2344,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Stalker"
           }
          ],
@@ -2513,7 +2513,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Falcon"
           }
          ],
@@ -2682,7 +2682,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Sower"
           }
          ],
@@ -3081,7 +3081,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Cherub"
           }
          ],
@@ -3173,7 +3173,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Warden"
           }
          ],
@@ -3242,7 +3242,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Templar"
           }
          ],
@@ -3334,7 +3334,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Warden"
           }
          ],
@@ -3403,7 +3403,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Seraph"
           }
          ],
@@ -3495,7 +3495,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Warden"
           }
          ],
@@ -3600,7 +3600,7 @@
         "grows": true,
         "name": "Damage of each strike",
         "unit": "",
-        "value": 50.0
+        "value": 64.0
        },
        {
         "grows": false,
@@ -3624,13 +3624,13 @@
         "grows": true,
         "name": "Burst damage",
         "unit": "",
-        "value": 260.0
+        "value": 340.0
        },
        {
         "grows": false,
         "name": "Used again: stuns for",
         "unit": "s",
-        "value": 0.9
+        "value": 0.6
        }
       ],
       "id": "BallLightning",
@@ -3648,7 +3648,7 @@
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 620.0
+        "value": 780.0
        },
        {
         "grows": false,
@@ -3666,7 +3666,7 @@
         "grows": false,
         "name": "Then roots for",
         "unit": "s",
-        "value": 1.6
+        "value": 1.1
        },
        {
         "grows": false,
@@ -3690,7 +3690,7 @@
         "grows": true,
         "name": "Discharge damage",
         "unit": "",
-        "value": 300.0
+        "value": 380.0
        },
        {
         "grows": false,
@@ -3806,7 +3806,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Coil"
           }
          ],
@@ -3966,7 +3966,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Thunderhead"
           }
          ],
@@ -4126,7 +4126,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Zephyr"
           }
          ],
@@ -4517,7 +4517,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Bombard"
           }
          ],
@@ -4609,7 +4609,7 @@
           {
            "amount": 3.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Artillery"
           }
          ],
@@ -4678,7 +4678,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Sapper"
           }
          ],
@@ -4770,7 +4770,7 @@
           {
            "amount": 3.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Artillery"
           }
          ],
@@ -4839,7 +4839,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Rampart"
           }
          ],
@@ -4931,7 +4931,7 @@
           {
            "amount": 3.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Artillery"
           }
          ],
@@ -5241,7 +5241,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Hatchery"
           }
          ],
@@ -5261,7 +5261,7 @@
           {
            "amount": 5.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Bot"
           }
          ],
@@ -5334,7 +5334,7 @@
           {
            "amount": 6.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Wasp"
           }
          ],
@@ -5394,7 +5394,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Weaver"
           }
          ],
@@ -5486,7 +5486,7 @@
           {
            "amount": 6.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Wasp"
           }
          ],
@@ -5546,7 +5546,7 @@
           {
            "amount": 0.5,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Leech"
           }
          ],
@@ -5638,7 +5638,7 @@
           {
            "amount": 6.0,
            "boon": "Extra",
-           "number": 19,
+           "number": 20,
            "unit": "Wasp"
           }
          ],
@@ -6185,7 +6185,7 @@
    "wreck": 14.0,
    "number": 31,
    "name": "Cherub",
-   "text": "A small aircraft that repairs whoever needs it most. It has no weapon."
+   "text": "A small aircraft without a weapon. It stays behind tanks and repairs whoever needs it most."
   },
   {
    "commander": null,
@@ -6496,13 +6496,25 @@
      "grows": false,
      "name": "Pulls an enemy every",
      "unit": "s",
-     "value": 5.0
+     "value": 9.0
     },
     {
      "grows": false,
      "name": "From as far as",
      "unit": "m",
      "value": 20.0
+    },
+    {
+     "grows": false,
+     "name": "Aims for",
+     "unit": "s",
+     "value": 1.0
+    },
+    {
+     "grows": false,
+     "name": "Then the enemy is safe for",
+     "unit": "s",
+     "value": 12.0
     }
    ],
    "flies": false,
@@ -6536,7 +6548,7 @@
    "wreck": 32.0,
    "number": 41,
    "name": "Grapnel",
-   "text": "Pulls the heaviest enemy out of its line, again and again."
+   "text": "Aims a chain at the heaviest enemy, then pulls it out of its line."
   },
   {
    "commander": null,
@@ -6753,7 +6765,7 @@
    "text": "Drinks from its victims and feeds everyone around it."
   }
  ],
- "version": "0.18.0",
+ "version": "0.19.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -6864,6 +6876,8 @@
    "Whoever they pull is stunned": "Sie betäuben, wen sie ziehen",
    "Self-Repair": "Selbstreparatur",
    "Out of a fight: %s%% health per second": "Außer Gefecht: %s %% Leben pro Sekunde",
+   "Big Game": "Großwild",
+   "They also pull commanders": "Sie ziehen auch Kommandanten heran",
    "Hopper": "Schrottmulde",
    "Reclaimed wrecks fill Barrow's hopper. The fuller it is, the less damage Barrow takes and the harder its attacks hit. Eating also repairs it.": "Gesammelte Wracks füllen Barrows Mulde. Je voller sie ist, desto weniger Schaden erleidet er und desto härter trifft er. Fressen repariert ihn auch.",
    "Metal for a full hopper": "Metall für eine volle Mulde",
@@ -7105,7 +7119,7 @@
    "First hit: more damage": "Erster Treffer: mehr Schaden",
    "An aircraft with a long gun. Hunts commanders and giants.": "Ein Flugzeug mit langem Rohr. Jagt Kommandanten und Giganten.",
    "Falcon": "Falke",
-   "A small aircraft that repairs whoever needs it most. It has no weapon.": "Ein kleines Flugzeug ohne Waffe. Es repariert den, der es am nötigsten hat.",
+   "A small aircraft without a weapon. It stays behind tanks and repairs whoever needs it most.": "Ein kleines Flugzeug ohne Waffe. Es bleibt hinter Panzern und repariert den, der es am nötigsten hat.",
    "Cherub": "Cherub",
    "Repair per second": "Reparatur pro Sekunde",
    "Very tough. Allies close to it take less damage.": "Sehr zäh. Verbündete in seiner Nähe erleiden weniger Schaden.",
@@ -7126,10 +7140,12 @@
    "A heavy walker. Its hammer stuns everyone it hits.": "Ein schwerer Läufer. Sein Hammer betäubt alle, die er trifft.",
    "Smith": "Schmied",
    "Stuns units for": "Betäubt Einheiten für",
-   "Pulls the heaviest enemy out of its line, again and again.": "Zieht immer wieder den schwersten Feind aus seiner Reihe.",
+   "Aims a chain at the heaviest enemy, then pulls it out of its line.": "Zielt mit einer Kette auf den schwersten Feind und zieht ihn dann aus seiner Reihe.",
    "Grapnel": "Greifer",
    "Pulls an enemy every": "Zieht einen Feind alle",
    "From as far as": "Aus bis zu",
+   "Aims for": "Zielt",
+   "Then the enemy is safe for": "Danach ist der Feind sicher für",
    "Leaves mines behind that burst under the enemy.": "Legt Minen, die unter dem Feind explodieren.",
    "Sower": "Säer",
    "A mine every": "Eine Mine alle",
