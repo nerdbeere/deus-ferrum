@@ -4,6 +4,10 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Behoben
+
+- **Die Armee im Hauptmenü geht um den Felsen herum:** Bisher gingen Einheiten durch den Felsen deines Kommandanten, und die ersten Reihen verschwanden vor deinen Augen.
+
 ## 0.13.0 (1. Januar 2027)
 
 ### Geändert

@@ -11,12 +11,20 @@ const PACE := 2.1
 ## Rows until the pattern repeats.
 const PATTERN := 6
 const COLUMNS := 25
-const ROWS := 48
+const ROWS := 60
 const GAP := 1.95
-const GIANT_WAY := 150.0
+## It begins behind the light of the ember, where nobody sees a giant appear.
+const GIANT_WAY := 230.0
 ## Seconds between two gestures of the commander.
 const GESTURE_EVERY := 13.0
 const WHERE_IT_STANDS := Vector3(10.7, 2.1, 6.0)
+## The host leaves this much room on each side of the middle of the rock.
+const ROCK_WIDTH := 8.9
+## On this part of the way, the host parts in front of the rock.
+const PARTS_FROM := -46.0
+const PARTS_UNTIL := -5.0
+## The first row. A whole pattern disappears at once, so all of it must be below the picture.
+const FRONT := 31.0
 ## Camera and what it looks at: in the menu, and in the lobby.
 const VIEWS := {
 	"menu": [Vector3(0.0, 3.7, 26.0), Vector3(1.8, 9.4, -30.0)],
@@ -132,46 +140,75 @@ func _build_land() -> void:
 
 
 func _build_host() -> void:
-	# A full cycle of the steps is four strides. The pattern has to repeat after whole cycles.
+	# A full cycle of the steps is four strides.
 	var stride := 0.0
 	for uv: Vector2 in UnitLook.mesh(GameSim.BOT).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
 		stride = maxf(stride, uv.y)
-	var cycles := maxf(roundf(PATTERN * 2.1 / (4.0 * stride)), 1.0)
-	var way := cycles * 4.0 * stride
-	var pattern: Array[Array] = []
+	var way := maxf(roundf(PATTERN * 2.1 / (4.0 * stride)), 1.0) * 4.0 * stride
+	var files: Array[Vector3] = []
 	for k in PATTERN * COLUMNS:
-		pattern.append([Vector2(_random.randf_range(-0.5, 0.5), _random.randf_range(-0.55, 0.55)), _random.randf_range(-7, 7), _random.randf_range(0, TAU)])
-	var places: Array[Transform3D] = []
-	var phases := PackedFloat32Array()
-	for row in ROWS:
-		for column in COLUMNS:
-			var about: Array = pattern[row % PATTERN * COLUMNS + column]
-			var at := Vector3((column - (COLUMNS - 1) * 0.5) * GAP + about[0].x - 1.0, 0, 16.0 - row * way / PATTERN + about[0].y)
-			# The turn is only in the model: all walk in the same direction.
-			places.append(Transform3D(Basis(Vector3.UP, deg_to_rad(-90)), at))
-			phases.append(about[2])
-	_walk(GameSim.BOT, places, phases, way, PACE, 0.0)
+		@warning_ignore("integer_division")
+		var x := (k % COLUMNS - (COLUMNS - 1) * 0.5) * GAP - 1.0
+		@warning_ignore("integer_division")
+		var z := -(k / COLUMNS) * way / PATTERN
+		files.append(Vector3(x + _random.randf_range(-0.5, 0.5), _random.randf_range(0, TAU), z + _random.randf_range(-0.55, 0.55)))
+	@warning_ignore("integer_division")
+	_march(GameSim.BOT, files, ROWS / PATTERN, way, stride)
 	# Tanks keep to the side.
-	places = []
-	phases = PackedFloat32Array()
-	for row in 12:
-		for side: float in [-1.0, 1.0]:
-			places.append(Transform3D(Basis(Vector3.UP, deg_to_rad(-90)), Vector3(side * 29.5 - 1.0, 0, 14.0 - row * 12.0)))
-			phases.append(0.0)
-	_walk(GameSim.TANK, places, phases, 12.0, PACE, 0.0)
-	# One giant after the other comes out of the haze.
+	_march(GameSim.TANK, [Vector3(-27.5, 0, 0), Vector3(25.5, 0, 0)], 12, 12.0, 1.0)
+	# One giant after the other comes out of the haze, outside of the tanks.
 	var cycle: float = 4.0 * (UnitLook.material(GameSim.COLOSSUS).get_shader_parameter("gait") as Vector4).x
-	for about: Array in [[-17.0, 0.12], [22.0, 0.46], [-31.0, 0.72]]:
+	for about: Array in [[-36.0, 0.12], [38.0, 0.46], [-36.0, 0.66]]:
 		var size_ := 1.7
 		var giant: Array[Transform3D] = [Transform3D(Basis(Vector3.UP, deg_to_rad(-90)).scaled(Vector3.ONE * size_), Vector3(about[0], 0, 26))]
-		_walk(GameSim.COLOSSUS, giant, [0.0], roundf(GIANT_WAY / size_ / cycle) * cycle, PACE / size_, about[1])
+		var giant_way := roundf(GIANT_WAY / size_ / cycle) * cycle
+		_walk(GameSim.COLOSSUS, giant, [0.0], [Color(-giant_way, 0, 0, 0)], giant_way, PACE / size_, about[1])
 
 
-## `way` is in the units of the model.
-func _walk(kind: int, places: Array[Transform3D], phases: PackedFloat32Array, way: float, pace: float, start: float) -> void:
+## Files of units, one behind the other. They part in front of the rock and pass it on both sides.
+## `files` are the place where each file is first, far from the rock, and with y the phase of its
+## steps.
+func _march(kind: int, files: Array[Vector3], length: int, way: float, stride: float) -> void:
+	var places: Array[Transform3D] = []
+	var phases := PackedFloat32Array()
+	var moves: Array[Color] = []
+	for file in files:
+		var phase := file.y
+		# From the last one to the first: each comes from the place behind it.
+		for k in range(length - 1, -1, -1):
+			var z := FRONT + file.z - k * way
+			var at := _on_path(file.x, z)
+			var before := _on_path(file.x, z - way)
+			var yaw := _yaw_on_path(file.x, z)
+			var basis_ := Basis(Vector3.UP, yaw)
+			var move := basis_.inverse() * (before - at)
+			phase = fposmod(phase + move.length() * PI / (2.0 * stride), TAU)
+			places.append(Transform3D(basis_, at))
+			phases.append(phase)
+			moves.append(Color(move.x, 0, move.z, yaw - _yaw_on_path(file.x, z - way)))
+	_walk(kind, places, phases, moves, way, PACE, 0.0)
+
+
+static func _on_path(x: float, z: float) -> Vector3:
+	var middle := WHERE_IT_STANDS.x
+	var side := signf(x - middle)
+	var away := absf(x - middle)
+	# The closest ones move the most. At the edge of the host, they only move a little.
+	var push := maxf(ROCK_WIDTH * (1.0 - away / (ROCK_WIDTH * 6.0)), 0.0) if side < 0.0 else ROCK_WIDTH * (1.0 - away * 0.018)
+	return Vector3(x + side * push * smoothstep(PARTS_FROM, PARTS_UNTIL, z), 0, z)
+
+
+static func _yaw_on_path(x: float, z: float) -> float:
+	var step := _on_path(x, z + 0.5) - _on_path(x, z - 0.5)
+	return atan2(-step.z, step.x)
+
+
+## `moves` lead from each place back to the one where the unit comes from, see `unit.gdshader`.
+## They and `way` are in the units of the model.
+func _walk(kind: int, places: Array[Transform3D], phases: PackedFloat32Array, moves: Array[Color], way: float, pace: float, start: float) -> void:
 	var node := Diorama.units(kind, places, 15 << 5 | 31 << 9, phases)
 	for i in places.size():
-		node.multimesh.set_instance_custom_data(i, Color(-way, 0, 0, 0))
+		node.multimesh.set_instance_custom_data(i, moves[i])
 	node.custom_aabb = AABB(Vector3(-60, -1, -260), Vector3(120, 40, 300))
 	_port.add_child(node)
 	_walkers.append([node.material_override, way, pace, start])

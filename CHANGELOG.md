@@ -4,6 +4,10 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Fixed
+
+- **The army in the main menu walks around the rock:** before, units walked through the rock of your commander, and the first rows disappeared in front of you.
+
 ## 0.13.0 (1 January 2027)
 
 ### Changed
