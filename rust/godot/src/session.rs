@@ -5,8 +5,8 @@ use crate::GameSim;
 use crate::snapshot::{Snapshot, SnapshotMaker, ViewSettings, shade};
 use godot::prelude::*;
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Pause, Performance, Playout, Room,
-    RoomList, Search, Sender, Server, ServerMessage, Start, connect, list_rooms,
+    Channel, ChatLine, ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Pause, Performance,
+    Playout, Room, RoomList, Search, Sender, Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{
@@ -53,6 +53,8 @@ pub struct Running {
     connection: Mutex<Connection>,
     /// The match stands still: who wanted it, and when it goes on by itself.
     pause: Mutex<Option<(u8, Option<Instant>)>>,
+    /// What the interface has not shown yet.
+    chat: Arc<Mutex<Vec<ChatLine>>>,
     sender: Arc<Sender>,
     /// The end of the countdown.
     pub begins: Instant,
@@ -75,6 +77,15 @@ impl Running {
 
     pub fn set_pause(&self, wanted: bool) {
         self.sender.send(&ClientMessage::Pause(wanted));
+    }
+
+    pub fn write(&self, channel: Channel, text: String) {
+        self.sender.send(&ClientMessage::Chat { channel, text });
+    }
+
+    /// The lines since the last call.
+    pub fn take_chat(&self) -> Vec<ChatLine> {
+        std::mem::take(&mut *lock(&self.chat))
     }
 
     pub fn latest(&self) -> Arc<Snapshot> {
@@ -721,6 +732,11 @@ fn follow(
                     playing.pause(pause, arrival);
                 }
             }
+            ServerMessage::Chat(line) => {
+                if let Some(playing) = &playing {
+                    lock(&playing.chat).push(line);
+                }
+            }
             ServerMessage::Player(me) => {
                 if let Some(playing) = &mut playing {
                     playing.me = me;
@@ -759,6 +775,7 @@ struct Playing {
     /// See `LobbyChange::StartStepped`.
     is_stepped: bool,
     pause: Option<(u8, Option<Instant>)>,
+    chat: Arc<Mutex<Vec<ChatLine>>>,
 }
 
 impl Playing {
@@ -782,6 +799,7 @@ impl Playing {
             },
             is_stepped,
             pause: None,
+            chat: Arc::default(),
         }
     }
 
@@ -844,6 +862,7 @@ impl Playing {
                 settings: Mutex::default(),
                 connection: Mutex::new(self.connection),
                 pause: Mutex::new(self.pause),
+                chat: self.chat.clone(),
                 sender: sender.clone(),
                 begins,
             });

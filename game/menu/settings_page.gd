@@ -11,6 +11,7 @@ const FIXED := [
 	["Move or attack", "Right-click"],
 	["Attack-move", "Attack key, click"],
 	["Give the next order already", "Shift"],
+	["Write to all players", "Shift + chat key"],
 	["Commander (twice: go there)", "1"],
 	["Move the camera", "Arrows, middle mouse"],
 	["Menu", "Esc"],
@@ -24,7 +25,7 @@ const GROUP_OF_KEY := {
 	"attack": "Commander", "stop": "Commander", "recall": "Commander",
 	"item_1": "Specializations", "item_2": "Specializations", "item_3": "Specializations", "upgrade": "Specializations",
 	"jump": "Camera", "follow": "Camera",
-	"statistics": "Overview", "help": "Overview",
+	"statistics": "Overview", "chat": "Overview", "help": "Overview",
 }
 const WIDTH := 620.0
 const CONTROL_WIDTH := 200.0
@@ -140,6 +141,9 @@ func open(tab: int) -> void:
 			_add_choice("display/cursor_size", "Size of the cursor", [1.0, 1.5, 2.0, 2.5, 3.0], ["Small", "Normal", "Large", "Very large", "Huge"])
 			_add_switch("display/damage_numbers", "Show the damage of your commander")
 			_add_switch("display/show_stats", "Show frame rate and network")
+			_add_group("Chat")
+			_add_switch("display/team_chat", "Team chat", "Messages between you and your team. If this is off, you cannot read or write them.")
+			_add_switch("display/global_chat", "Global chat", "Messages between all players of a match. If this is off, you cannot read or write them.")
 		1:
 			_add_group("Volume")
 			_add_slider("sound/master", "Everything", 0.0, 1.0)

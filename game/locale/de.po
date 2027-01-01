@@ -252,6 +252,21 @@ msgstr "Diese Fähigkeit kommt mit Stufe %d"
 msgid "Its bastions protect it"
 msgstr "Seine Bastionen schützen ihn"
 
+msgid "Team"
+msgstr "Team"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Tab: change who can read it"
+msgstr "Tab: ändern, wer es liest"
+
+msgid "No other person is in this match"
+msgstr "Kein anderer Mensch ist in diesem Match"
+
+msgid "This chat is off in the settings"
+msgstr "Dieser Chat ist in den Einstellungen aus"
+
 # --------------------------------------------------------------------- announcements
 
 msgid "Burn, and be counted"
@@ -1032,6 +1047,27 @@ msgstr "Riesig"
 
 msgid "Show frame rate and network"
 msgstr "Bildrate und Netzwerk anzeigen"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Team chat"
+msgstr "Team-Chat"
+
+msgid "Messages between you and your team. If this is off, you cannot read or write them."
+msgstr "Nachrichten zwischen dir und deinem Team. Wenn das aus ist, kannst du sie nicht lesen oder schreiben."
+
+msgid "Global chat"
+msgstr "Globaler Chat"
+
+msgid "Messages between all players of a match. If this is off, you cannot read or write them."
+msgstr "Nachrichten zwischen allen Spielern eines Matches. Wenn das aus ist, kannst du sie nicht lesen oder schreiben."
+
+msgid "Write to all players"
+msgstr "An alle Spieler schreiben"
+
+msgid "Shift + chat key"
+msgstr "Umschalt + Chat-Taste"
 
 msgid "Everything"
 msgstr "Alles"

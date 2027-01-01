@@ -437,6 +437,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_handle_number(event.keycode - KEY_0, event.ctrl_pressed or event.meta_pressed)
 
 
+## The lobby knows who is here now. People can leave and come back.
+func _open_chat(wants_all: bool) -> void:
+	var people: Array = session.lobby().get("slots", []).filter(func(slot: Dictionary) -> bool: return not slot.is_bot)
+	var mine := people.filter(func(slot: Dictionary) -> bool: return slot.is_me)
+	if mine.is_empty():
+		return
+	var team := people.filter(func(slot: Dictionary) -> bool: return slot.team == mine[0].team)
+	_hud.open_chat(wants_all, team.size() - 1, people.size() - 1)
+
+
 ## Anyone may stop the match for a moment, and anyone may let it go on.
 func _toggle_pause() -> void:
 	sim.set_pause(sim.pause().is_empty())
@@ -528,6 +538,8 @@ func _do(action: String) -> void:
 			_hud.toggle_repeat(sim)
 		"help":
 			_hud.toggle_help()
+		"chat":
+			_open_chat(Input.is_key_pressed(KEY_SHIFT))
 		_:
 			var item := action.trim_prefix("item_").to_int() - 1
 			if item > 2 or not _hud.take_choice(item):

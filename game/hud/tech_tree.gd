@@ -143,6 +143,11 @@ func toggle() -> void:
 		Motion.enter(_plate, Motion.FROM_BELOW * 0.6, 0.0, Motion.SHORT)
 
 
+## The cards of the current choice.
+func offer() -> Control:
+	return _offer
+
+
 func is_open() -> bool:
 	return _all.visible
 

@@ -13,6 +13,8 @@ pub const PORT: u16 = 47810;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MAX_PER_TEAM: usize = 5;
 const MAX_NAME: usize = 20;
+/// Letters in one line of the chat.
+pub const MAX_CHAT: usize = 120;
 /// The first message comes from strangers.
 pub(crate) const HELLO_LIMIT: usize = 512;
 
@@ -153,6 +155,26 @@ pub enum ClientMessage {
     Performance(Option<Box<Performance>>),
     /// Stop the match for a moment, or go on. Everyone in it may do both.
     Pause(bool),
+    /// Write to the other people in the match.
+    Chat {
+        channel: Channel,
+        text: String,
+    },
+}
+
+/// Who can read a line of the chat.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Channel {
+    Team,
+    All,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct ChatLine {
+    /// The player who wrote it.
+    pub by: u8,
+    pub channel: Channel,
+    pub text: String,
 }
 
 /// Nothing in here says who the player is. If you add something, also add it to the question
@@ -221,6 +243,8 @@ pub enum ServerMessage {
     Packed(Vec<u8>),
     /// The match stands still. `None` when it goes on.
     Paused(Option<Pause>),
+    /// Also goes back to the one who wrote it.
+    Chat(ChatLine),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
@@ -280,9 +304,19 @@ pub(crate) fn read_bytes(from: &mut impl Read, limit: usize) -> io::Result<Vec<u
     Ok(bytes)
 }
 
+/// One line without anything invisible around it, cut off at `length`.
+fn clean(text: &str, length: usize) -> String {
+    let text: String = text.chars().filter(|c| !c.is_control()).collect();
+    text.trim().chars().take(length).collect()
+}
+
+/// Empty if there is nothing to read in it.
+pub(crate) fn clean_chat(text: &str) -> String {
+    clean(text, MAX_CHAT)
+}
+
 pub fn clean_name(name: &str) -> String {
-    let name: String = name.chars().filter(|c| !c.is_control()).collect();
-    let name: String = name.trim().chars().take(MAX_NAME).collect();
+    let name = clean(name, MAX_NAME);
     if name.is_empty() {
         "Player".into()
     } else {

@@ -4,6 +4,11 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Chat:** press Enter in a match to write to your team. Press Shift and Enter to write to all players. While you write, Tab changes who can read it. In a match without other people in your team, Enter writes to all players.
+- **Turn off the chat:** in the settings under "General", you can turn off the team chat and the global chat separately. If a chat is off, you do not see its messages.
+
 ## 0.17.1 (1 January 2027)
 
 ### Changed

@@ -154,6 +154,7 @@ var _announcer := Announcer.new()
 var _kill_feed := KillFeed.new()
 var _numbers := DamageNumbers.new()
 var _countdown := Countdown.new()
+var _chat := Chat.new()
 var _voice := SaintVoice.create(24)
 ## Only in the campaign.
 var _director: Director
@@ -228,6 +229,10 @@ func build(sim: GameSim, is_host: bool) -> void:
 	add_child(_voice)
 	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 322)
 	_voice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_chat)
+	_chat.written.connect(sim.write)
+	_chat.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 10)
+	_chat.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	# In the campaign, there is no lobby to go back to.
 	_menu = Overlay.create_menu(is_host and not _director)
 	_add_overlay(_menu)
@@ -343,6 +348,8 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 	if _has_works:
 		_update_level(sim)
 	_pause.update(sim)
+	_chat.update(sim)
+	_place_chat()
 	if _tree:
 		_tree.update(sim)
 	_attack.is_active = attack_armed
@@ -614,6 +621,20 @@ func use_item(index: int) -> void:
 		var place := row.get_child(index)
 		var button: SkillButton = place if place is SkillButton else place.get_child(0)
 		button.pressed.emit()
+
+
+## Write to the own team, or to everybody. `others` is how many people are here besides the
+## player, and `allies` is how many of them are in the own team.
+func open_chat(wants_all: bool, allies: int, others: int) -> void:
+	if _menu.visible:
+		return
+	if others == 0:
+		say("No other person is in this match")
+	elif not _chat.open(wants_all, allies > 0):
+		say("This chat is off in the settings")
+	elif _tree and _tree.is_open():
+		# It would cover the text.
+		_tree.toggle()
 
 
 func toggle_tree() -> void:
@@ -1065,6 +1086,11 @@ func _show_result(sim: GameSim) -> void:
 		facts.append_array(Statistics.own_facts(sim))
 	_result = Overlay.create_result(_is_host, has_won, facts, _statistics if sim.has_cores() else null)
 	_add_overlay(_result)
+	# The result hides the interface, but people still have something to say.
+	var front := CanvasLayer.new()
+	front.layer = layer + 2
+	add_child(front)
+	_chat.reparent(front, false)
 	_result.closed.connect(_result.hide)
 	Sounds.play("victory" if has_won else "defeat")
 	Sounds.music("hymn")
@@ -1072,6 +1098,23 @@ func _show_result(sim: GameSim) -> void:
 	_voice.reparent(_result)
 	_voice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
 	speak(sim, "win" if has_won else "lose", 1.8)
+
+
+## Above everything that stands in its column: the minimap, and with a large interface also the
+## commander. The cards of a choice come and go. The result has none of them, but a table that
+## needs the space.
+func _place_chat() -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	var bottom := height - 10.0
+	_chat.rows = Chat.FEW_ROWS
+	if not _result or not _result.visible:
+		for part: Control in [_minimap_plate, _commander_plate, _tree.offer() if _tree else null]:
+			if part and part.visible and part.position.x < _chat.position.x + Chat.WIDTH:
+				bottom = minf(bottom, part.position.y - 12.0)
+		_chat.rows = Chat.rows_in(bottom - _top_plate.get_rect().end.y)
+	if _chat.offset_bottom != bottom - height:
+		_chat.offset_bottom = bottom - height
+		_chat.offset_top = _chat.offset_bottom
 
 
 func _show_mission_result(mission: int, has_won: bool) -> void:

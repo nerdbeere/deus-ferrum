@@ -48,6 +48,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 - **Metal:** the metal of wrecks goes to everyone in the team in equal parts, whoever collects it. There is no team bank.
 - **Shades:** each player has an own shade of the color of the team. The units of the army of a player have the same shade, so everyone sees whose they are. Units of the basic wave have the color of the team.
 - **Pause:** everyone can stop a match for a moment, and everyone else can end that.
+- **Chat:** people write to their team or to all players of the match. Each player can turn off both chats, one by one.
 - **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
 - **Bounties:** a fallen commander pays its killer and helpers. The stronger the victim, the more.
@@ -246,6 +247,7 @@ The commander is the default selection, and it moves like any other unit.
 | T | Repeat: finished units go back into the queue |
 | U | Lanes: show the tree of the specialization. Otherwise: upgrade the selected building, or the Core; again to cancel the upgrade of the Core |
 | P | Pause, and go on |
+| Enter | Write to the team. With Shift, write to all players |
 | Right-click with a factory selected | Set its rally point; with A its units fight on the way |
 | S | Stop |
 | Q, W, E, R | Commander abilities, whatever is selected: hold to aim, release to cast |

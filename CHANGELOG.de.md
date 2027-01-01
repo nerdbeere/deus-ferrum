@@ -4,6 +4,11 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Chat:** Drücke in einem Match die Eingabetaste, um an dein Team zu schreiben. Halte dabei Umschalt, um an alle Spieler zu schreiben. Während du schreibst, ändert Tab, wer es liest. Wenn kein anderer Mensch in deinem Team ist, schreibst du mit der Eingabetaste an alle Spieler.
+- **Schalte den Chat aus:** In den Einstellungen unter „Allgemein“ kannst du den Team-Chat und den globalen Chat getrennt ausschalten. Wenn ein Chat aus ist, siehst du seine Nachrichten nicht.
+
 ## 0.17.1 (1. Januar 2027)
 
 ### Geändert

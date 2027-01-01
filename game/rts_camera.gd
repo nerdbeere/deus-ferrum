@@ -27,6 +27,9 @@ func _ready() -> void:
 
 func update(delta: float) -> void:
 	var keys := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	# The arrows move in the text while the player writes.
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		keys = Vector2.ZERO
 	var direction := (_edge_direction() + keys).limit_length()
 	var speed: float = PAN_SPEED * Settings.read("controls/pan_speed")
 	_pan = _pan.lerp(direction * speed, 1.0 - exp(-18.0 * delta))

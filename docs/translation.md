@@ -92,6 +92,7 @@ Use only these words. They are the same in the game, on the website and in the c
 | squad | Trupp |
 | to stun | betäuben |
 | tank, anti-armor, artillery, wasp | Panzer, Panzerabwehr, Artillerie, Wespe |
+| team chat, global chat | Team-Chat, globaler Chat |
 | tree (of a specialization) | Baum |
 | upgrade, to upgrade | Ausbau, ausbauen |
 | to improve an ability | eine Fähigkeit verbessern |

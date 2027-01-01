@@ -9,7 +9,7 @@ mod snapshot;
 mod terrain;
 
 use godot::prelude::*;
-use hb_net::Performance;
+use hb_net::{Channel, MAX_CHAT, Performance};
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
@@ -218,6 +218,10 @@ impl GameSim {
     const ENEMY: i64 = ENEMY as i64;
     #[constant]
     const ALLY: i64 = ALLY as i64;
+
+    /// Letters in one line of the chat.
+    #[constant]
+    const CHAT_LENGTH: i64 = MAX_CHAT as i64;
 
     // Buffers for `buffer_size` and `buffer`; unit kinds are buffers as well.
     #[constant]
@@ -1196,6 +1200,27 @@ impl GameSim {
             "is_own": by == self.running.start.you,
             "seconds": ends.map_or(-1.0, left),
         }
+    }
+
+    /// Write to the own team, or to everybody in the match.
+    #[func]
+    fn write(&self, is_team: bool, text: GString) {
+        let channel = if is_team { Channel::Team } else { Channel::All };
+        self.running.write(channel, text.to_string());
+    }
+
+    /// The lines of the chat since the last call: who wrote it, see `person`, with `text` and
+    /// `is_team`.
+    #[func]
+    fn take_chat(&self) -> Array<VarDictionary> {
+        let lines = self.running.take_chat().into_iter();
+        let lines = lines.map(|line| {
+            let mut entry = self.person(line.by);
+            entry.set("text", line.text.as_str());
+            entry.set("is_team", line.channel == Channel::Team);
+            entry
+        });
+        lines.collect()
     }
 
     /// Take the commander home. It has to stand still until then.

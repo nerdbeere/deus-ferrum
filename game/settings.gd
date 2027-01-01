@@ -31,6 +31,9 @@ const DEFAULTS := {
 	"display/ui_scale": 1.0,
 	## Times 32 pixels.
 	"display/cursor_size": 1.5,
+	## Whether the player sees and uses these, see `Chat`.
+	"display/team_chat": true,
+	"display/global_chat": true,
 	"display/show_stats": false,
 	## The damage of the own commander.
 	"display/damage_numbers": true,
@@ -68,6 +71,7 @@ const KEYS := {
 	"repeat": ["Repeat production", KEY_T],
 	"upgrade": ["Specializations", KEY_U],
 	"pause": ["Pause", KEY_P],
+	"chat": ["Chat", KEY_ENTER],
 	"jump": ["Go to the commander", KEY_SPACE],
 	"follow": ["Camera follows", KEY_F],
 	"help": ["Show the keybindings", KEY_H],

@@ -159,6 +159,7 @@ The host is authoritative: clients send commands and receive state.
 - **Packing:** `net/src/pack.rs` sends how units differ from moving on as before, and compresses that with one zstd stream per team and match. A late 5v5 with 2,000 units takes 136 KB/s per client instead of 755.
 - **Uneven connections:** the client measures how late updates arrive and shows them that much later, at an even pace.
 - **Leaving:** a bot takes over. A client that lost the connection returns on its own within a minute and gets its commander back.
+- **Chat:** the server sends a line only to the people who may read it. Thus the other team never gets a line of the team chat. A player can write five lines at once, and then one line each second. The server drops the rest and saves nothing. The settings for both chats are only in the client, see `game/hud/chat.gd`.
 - **Pings:** every 3 seconds, so that both sides notice a dead connection. Each ping tells the client how long the previous one took.
 - **Stalls:** `Playout` in `rust/net/src/client.rs` notices if an update is so late that the picture stands still for 50 ms or more. The client counts these stalls and reports them to the server. [server.md](server.md) tells how to read the values.
 - **Performance data:** `game/performance_recorder.gd` measures the pictures of a match. If the player agrees, it sends a summary to our server every 30 seconds. The server keeps the last one in memory, and `rust/net/src/performance.rs` saves it when the player leaves or the match ends. Matches on other servers share nothing.

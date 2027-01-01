@@ -39,6 +39,9 @@ const COUNTDOWN: f32 = 5.5;
 /// How long a match with more than one person stands still, and how often each may ask for it.
 const PAUSE: Duration = Duration::from_secs(15);
 const MOST_PAUSES: u8 = 2;
+/// A player can write one line of chat in this time, and may be ahead by so much.
+const CHAT_PAUSE: Duration = Duration::from_secs(1);
+const CHAT_AHEAD: Duration = Duration::from_secs(5);
 /// How often a match for a film looks whether it may go on.
 const STEP_PAUSE: Duration = Duration::from_micros(500);
 const RESULT_TIME: Duration = Duration::from_secs(300);
@@ -133,6 +136,8 @@ struct Client {
     quality: Quality,
     /// Only from players who share it.
     performance: Option<Box<Performance>>,
+    /// When all lines of the chat so far are paid for, see `CHAT_PAUSE`.
+    chat_paid: Instant,
     _guest: Guest,
 }
 
@@ -642,6 +647,7 @@ impl Hall {
             unanswered: VecDeque::new(),
             quality: Quality::default(),
             performance: None,
+            chat_paid: Instant::now(),
             _guest: guest,
         };
         let code = self.info.as_ref().and_then(|info| info.lock().ok());
@@ -771,6 +777,7 @@ impl Hall {
             Event::Message(ClientMessage::Lobby(change)) => self.change_lobby(id, change),
             Event::Message(ClientMessage::Command(command)) => self.command(id, command),
             Event::Message(ClientMessage::Pause(wanted)) => self.change_pause(id, wanted),
+            Event::Message(ClientMessage::Chat { channel, text }) => self.chat(id, channel, &text),
             // Out of order: not our game.
             Event::Message(ClientMessage::Hello { .. } | ClientMessage::Pong) => {
                 self.clients[index].is_lost = true
@@ -1102,6 +1109,37 @@ impl Hall {
             return;
         }
         self.tell_pause();
+    }
+
+    /// Passes on a line to all who may read it. The other team never gets what a team writes.
+    fn chat(&mut self, from: u32, channel: Channel, text: &str) {
+        let Some(game) = &self.game else { return };
+        let Some(by) = game.clients.iter().position(|&id| id == Some(from)) else {
+            return;
+        };
+        let text = clean_chat(text);
+        let Some(writer) = self.clients.iter_mut().find(|client| client.id == from) else {
+            return;
+        };
+        let now = Instant::now();
+        let paid = writer.chat_paid.max(now) + CHAT_PAUSE;
+        if text.is_empty() || paid > now + CHAT_AHEAD {
+            return;
+        }
+        writer.chat_paid = paid;
+        let by_team = game.running.setup().seats[by].team;
+        let line = message(&ServerMessage::Chat(ChatLine {
+            by: by as u8,
+            channel,
+            text,
+        }));
+        for (seat, &id) in game.running.setup().seats.iter().zip(&game.clients) {
+            if (channel == Channel::All || seat.team == by_team)
+                && let Some(client) = self.clients.iter_mut().find(|c| Some(c.id) == id)
+            {
+                client.send(&line);
+            }
+        }
     }
 
     fn tell_pause(&mut self) {

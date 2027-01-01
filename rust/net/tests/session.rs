@@ -1,5 +1,5 @@
+use hb_net::{Channel, ChatLine, MAX_CHAT, Pause, Playout, Room, Start, connect};
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
-use hb_net::{Pause, Playout, Room, Start, connect};
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Command, Company, DT, Gifts, Kind, Mission, MissionId, Mode, Skill};
 use std::sync::Arc;
@@ -41,6 +41,19 @@ impl Player {
         loop {
             if let ServerMessage::Start(start) = self.receiver.receive().unwrap() {
                 return start;
+            }
+        }
+    }
+
+    fn write(&self, channel: Channel, text: &str) {
+        let text = text.into();
+        self.sender.send(&ClientMessage::Chat { channel, text });
+    }
+
+    fn chat(&mut self) -> ChatLine {
+        loop {
+            if let ServerMessage::Chat(line) = self.receiver.receive().unwrap() {
+                return line;
             }
         }
     }
@@ -355,6 +368,69 @@ fn a_match_for_a_film_goes_on_only_when_it_is_told_to() {
         seen.push(host.known.now.tick);
     }
     assert_eq!(seen, [2, 3], "time did not stand still");
+}
+
+#[test]
+fn only_the_own_team_reads_what_is_written_to_it() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut ada = Player::join(&server, "Ada");
+    ada.lobby(|lobby| lobby.slots.len() == 1);
+    let mut bo = Player::join(&server, "Bo");
+    ada.lobby(|lobby| lobby.slots.len() == 2);
+    let mut cem = Player::join(&server, "Cem");
+    let lobby = ada.lobby(|lobby| lobby.slots.len() == 3);
+    let teams: Vec<u8> = lobby.slots.iter().map(|slot| slot.team).collect();
+    assert_eq!(teams, [0, 1, 0]);
+    ada.change(LobbyChange::StartNow);
+    for player in [&mut ada, &mut bo, &mut cem] {
+        player.start();
+    }
+
+    let line = |by, channel, text: &str| ChatLine {
+        by,
+        channel,
+        text: text.into(),
+    };
+    ada.write(Channel::Team, "  attack\n the left lane ");
+    // Nobody gets a line without content.
+    ada.write(Channel::All, " \n\t ");
+    ada.write(Channel::All, "good luck");
+    for player in [&mut ada, &mut cem] {
+        let secret = line(0, Channel::Team, "attack the left lane");
+        assert_eq!(player.chat(), secret);
+        assert_eq!(player.chat(), line(0, Channel::All, "good luck"));
+    }
+    assert_eq!(bo.chat(), line(0, Channel::All, "good luck"));
+
+    // It also works while the match stands still, and long lines are cut off.
+    ada.watch(|known, _| known.now.tick > 5);
+    bo.sender.send(&ClientMessage::Pause(true));
+    assert!(ada.pause().is_some());
+    bo.write(Channel::All, &"ä".repeat(MAX_CHAT + 50));
+    assert_eq!(ada.chat().text, "ä".repeat(MAX_CHAT));
+}
+
+#[test]
+fn nobody_can_flood_the_chat() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut ada = Player::join(&server, "Ada");
+    ada.lobby(|lobby| lobby.slots.len() == 1);
+    let mut bo = Player::join(&server, "Bo");
+    ada.lobby(|lobby| lobby.slots.len() == 2);
+    ada.change(LobbyChange::StartNow);
+    ada.start();
+    bo.start();
+    for i in 0..50 {
+        ada.write(Channel::All, &i.to_string());
+    }
+    let first: Vec<String> = (0..5).map(|_| bo.chat().text).collect();
+    assert_eq!(first, ["0", "1", "2", "3", "4"]);
+    // The rest is gone, and it does not keep others from writing.
+    bo.write(Channel::All, "stop");
+    assert_eq!(bo.chat().text, "stop");
+    std::thread::sleep(Duration::from_millis(1200));
+    ada.write(Channel::All, "sorry");
+    assert_eq!(bo.chat().text, "sorry");
 }
 
 #[test]
