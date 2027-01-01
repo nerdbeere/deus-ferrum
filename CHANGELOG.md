@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.13.0 (1 January 2027)
+
 ### Changed
 
 - **Team matches have a balance of their own:** with more than two players, Toll does 25% less damage. Shrike does 15% more and takes 10% less. Brood does 25% more and takes 25% less. You see this when you choose a commander. 1v1 stays as it is. In 840 team matches between bots, each commander won between 45% and 59%. Before, Toll won about 70%.

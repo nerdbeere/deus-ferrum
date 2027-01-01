@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.13.0 (1. Januar 2027)
+
 ### Geändert
 
 - **Team-Matches haben ihre eigene Balance:** Bei mehr als zwei Spielern macht Toll 25 % weniger Schaden. Shrike macht 15 % mehr und erleidet 10 % weniger. Brood macht 25 % mehr und erleidet 25 % weniger. Du siehst das, wenn du einen Kommandanten wählst. 1 gegen 1 bleibt, wie es ist. In 840 Team-Matches zwischen Bots gewann jeder Kommandant zwischen 45 % und 59 %. Vorher gewann Toll etwa 70 %.
