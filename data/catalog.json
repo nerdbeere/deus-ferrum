@@ -1,5 +1,216 @@
 {
  "against_waves": 0.6,
+ "army": [
+  {
+   "count": 6,
+   "is_own": false,
+   "level": 1,
+   "metal": 30.0,
+   "unit": "Bot"
+  },
+  {
+   "count": 2,
+   "is_own": false,
+   "level": 1,
+   "metal": 45.0,
+   "unit": "AntiArmor"
+  },
+  {
+   "count": 2,
+   "is_own": false,
+   "level": 1,
+   "metal": 70.0,
+   "unit": "Tank"
+  },
+  {
+   "count": 1,
+   "is_own": false,
+   "level": 1,
+   "metal": 65.0,
+   "unit": "Artillery"
+  },
+  {
+   "count": 3,
+   "is_own": false,
+   "level": 1,
+   "metal": 75.0,
+   "unit": "Wasp"
+  },
+  {
+   "count": 1,
+   "is_own": false,
+   "level": 3,
+   "metal": 160.0,
+   "unit": "Breaker"
+  },
+  {
+   "count": 1,
+   "is_own": false,
+   "level": 5,
+   "metal": 300.0,
+   "unit": "Warden"
+  },
+  {
+   "count": 1,
+   "is_own": false,
+   "level": 8,
+   "metal": 850.0,
+   "unit": "Colossus"
+  },
+  {
+   "count": 4,
+   "is_own": true,
+   "level": 1,
+   "metal": 50.0,
+   "unit": "Stoker"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 80.0,
+   "unit": "Crucible"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 50.0,
+   "unit": "Ghoul"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 90.0,
+   "unit": "Gravedigger"
+  },
+  {
+   "count": 3,
+   "is_own": true,
+   "level": 1,
+   "metal": 65.0,
+   "unit": "Stalker"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 90.0,
+   "unit": "Falcon"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 70.0,
+   "unit": "Cherub"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 80.0,
+   "unit": "Templar"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 80.0,
+   "unit": "Coil"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 110.0,
+   "unit": "Thunderhead"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 110.0,
+   "unit": "Bombard"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 80.0,
+   "unit": "Sapper"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 110.0,
+   "unit": "Hatchery"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 70.0,
+   "unit": "Weaver"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 100.0,
+   "unit": "Smith"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 80.0,
+   "unit": "Grapnel"
+  },
+  {
+   "count": 3,
+   "is_own": true,
+   "level": 1,
+   "metal": 75.0,
+   "unit": "Sower"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 110.0,
+   "unit": "Seraph"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 75.0,
+   "unit": "Zephyr"
+  },
+  {
+   "count": 1,
+   "is_own": true,
+   "level": 1,
+   "metal": 110.0,
+   "unit": "Rampart"
+  },
+  {
+   "count": 2,
+   "is_own": true,
+   "level": 1,
+   "metal": 65.0,
+   "unit": "Leech"
+  }
+ ],
+ "fork_levels": [
+  2,
+  4,
+  7,
+  10
+ ],
  "levels": [
   {
    "damage": 1.0,
@@ -50,6 +261,7 @@
    "health": 1.77
   }
  ],
+ "levels_per_rank": 3,
  "max_ranks": [
   4,
   4,
@@ -75,6 +287,7 @@
   }
  ],
  "regeneration": 40.0,
+ "relight_seconds": 60,
  "ultimate_levels": [
   6,
   9,
@@ -113,6 +326,8 @@
         "value": 2.5
        }
       ],
+      "id": "SlagShot",
+      "needs_victim": false,
       "radius": 1.5,
       "range": 30.0,
       "name": "Slag Shot",
@@ -120,53 +335,75 @@
      },
      {
       "aim": "around",
-      "cooldown": 12.0,
+      "cooldown": 11.0,
       "facts": [
+       {
+        "grows": true,
+        "name": "Damage per second",
+        "unit": "",
+        "value": 420.0
+       },
        {
         "grows": true,
         "name": "Shield",
         "unit": "",
-        "value": 3000.0
+        "value": 1500.0
        },
        {
         "grows": false,
         "name": "Lasts",
         "unit": "s",
-        "value": 5.0
+        "value": 3.0
        },
        {
         "grows": false,
-        "name": "Allies move faster",
-        "unit": "%",
-        "value": 25.0
-       },
-       {
-        "grows": false,
-        "name": "Allies fire faster",
+        "name": "Enemies move slower",
         "unit": "%",
         "value": 50.0
        }
       ],
-      "radius": 15.0,
+      "id": "Breath",
+      "needs_victim": false,
+      "radius": 11.0,
       "range": 0.0,
-      "name": "Stoke",
-      "text": "Shields Kiln. Allies around it move and fire faster for 5 seconds."
+      "name": "Furnace Breath",
+      "text": "For 3 seconds, Kiln breathes fire at everyone ahead of it while it walks. The fire slows enemies and shields Kiln."
      },
      {
-      "aim": "dash",
-      "cooldown": 7.0,
+      "aim": "line",
+      "cooldown": 9.0,
       "facts": [
        {
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 320.0
+        "value": 420.0
+       },
+       {
+        "grows": false,
+        "name": "Stuns for",
+        "unit": "s",
+        "value": 0.8
+       },
+       {
+        "grows": false,
+        "name": "Full heat: stuns longer by",
+        "unit": "s",
+        "value": 0.6
+       },
+       {
+        "grows": false,
+        "name": "Full heat: larger by",
+        "unit": "m",
+        "value": 2.5
        }
       ],
-      "radius": 2.6,
-      "range": 14.0,
-      "name": "Piston Dash",
-      "text": "Charges forward and throws enemies out of the way."
+      "id": "Hammer",
+      "needs_victim": false,
+      "radius": 5.0,
+      "range": 8.5,
+      "name": "Hammer",
+      "text": "Slams the ground in front of Kiln and stuns everyone there. The hotter Kiln is, the larger the slam and the longer the stun."
      },
      {
       "aim": "area",
@@ -177,6 +414,12 @@
         "name": "Damage",
         "unit": "",
         "value": 1580.0
+       },
+       {
+        "grows": false,
+        "name": "In the air for",
+        "unit": "s",
+        "value": 1.0
        },
        {
         "grows": false,
@@ -203,10 +446,12 @@
         "value": 4.0
        }
       ],
+      "id": "Eruption",
+      "needs_victim": false,
       "radius": 8.0,
       "range": 38.0,
       "name": "Eruption",
-      "text": "After a short warning the ground erupts and leaves a lake of lava."
+      "text": "After a short warning the ground erupts, throws everyone into the air and leaves a lake of lava."
      }
     ],
     "attack": [],
@@ -252,11 +497,505 @@
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Burning Ashes",
+         "lines": [
+          [
+           "They leave burning ground where they burst",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Stoker"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 80.0,
+           "boon": "Ember",
+           "number": 9
+          }
+         ],
+         "is_own": false,
+         "name": "Live Coals",
+         "lines": [
+          [
+           "They burst when they fall: %s damage",
+           80.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.18,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           18
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Might",
+           "number": 0
+          },
+          {
+           "amount": 100.0,
+           "boon": "Ember",
+           "number": 9
+          }
+         ],
+         "is_own": false,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           30
+          ],
+          [
+           "They burst when they fall: %s damage",
+           100.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.34,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Colossus"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A Colossus with one of %s waves, for nothing",
+           3
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Stoker",
+      "name": "The Pyre"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Deep Pools",
+         "lines": [
+          [
+           "Their burning ground is larger and lasts longer",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Crucible"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Siege",
+           "number": 4
+          }
+         ],
+         "is_own": false,
+         "name": "Wall Breakers",
+         "lines": [
+          [
+           "%s%% more damage to buildings",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Bulwark",
+           "number": 3
+          },
+          {
+           "amount": 0.1,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": false,
+         "name": "Siege Plates",
+         "lines": [
+          [
+           "%s%% less damage from bastions",
+           30
+          ],
+          [
+           "%s%% faster",
+           10
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.4,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           40
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": true,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Might",
+           "number": 0
+          },
+          {
+           "amount": 100.0,
+           "boon": "Ember",
+           "number": 9
+          }
+         ],
+         "is_own": false,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           30
+          ],
+          [
+           "They burst when they fall: %s damage",
+           100.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.34,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Colossus"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A Colossus with one of %s waves, for nothing",
+           3
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Crucible",
+      "name": "The Foundry"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Heavy Hammers",
+         "lines": [
+          [
+           "They stun twice as long",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Smith"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Prey",
+           "number": 16
+          }
+         ],
+         "is_own": false,
+         "name": "Easy Prey",
+         "lines": [
+          [
+           "%s%% more damage to enemies who are\nslow, rooted, stunned or marked",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Zeal",
+           "number": 17
+          }
+         ],
+         "is_own": false,
+         "name": "Follow the Saint",
+         "lines": [
+          [
+           "%s%% more damage close to a commander",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           30
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           50
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Might",
+           "number": 0
+          },
+          {
+           "amount": 100.0,
+           "boon": "Ember",
+           "number": 9
+          }
+         ],
+         "is_own": false,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           30
+          ],
+          [
+           "They burst when they fall: %s damage",
+           100.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.34,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Colossus"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A Colossus with one of %s waves, for nothing",
+           3
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Smith",
+      "name": "The Anvil"
+     }
+    ],
     "title": "the Walking Foundry"
    },
    "facts": [],
    "flies": false,
-   "health": 10400.0,
+   "health": 14400.0,
    "height": 4.2,
    "hits_air": true,
    "id": "Kiln",
@@ -267,17 +1006,17 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.4,
-   "reclaim": 15.0,
+   "reclaim": 19.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.8,
    "team_rule": [
-    1.0,
-    1.0
+    1.2,
+    0.72
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 235.0,
+    "damage": 292.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 21.0,
@@ -286,8 +1025,8 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 0,
    "name": "Kiln",
    "text": "Runs hot. The longer it fights, the closer it gets to its meltdown.",
    "color": "#ff851f",
@@ -296,10 +1035,9 @@
    "story": "Kiln was the stoker of God. He shoveled in every load for a thousand years. Now he leads an army of very young machines, and burns whole armies to keep them warm.",
    "tips": [
     "Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
-    "Save {W} for the moment your wave arrives: it speeds up everyone around you, not only you.",
+    "Heat makes {E} larger, and it stuns longer. Attack for a while before you use it.",
     "{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
-   ],
-   "number": 0
+   ]
   },
   {
    "commander": null,
@@ -332,12 +1070,11 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 2.0,
+   "number": 1,
    "name": "Bot",
    "text": "Fast and cheap. Good in masses, bad against tanks.",
-   "source": "In every wave, and more from the Bot works",
-   "number": 1
+   "source": "In every wave, and more for metal"
   },
   {
    "commander": null,
@@ -370,12 +1107,11 @@
     "splash": 1.5
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 10.0,
+   "number": 2,
    "name": "Anti-armor",
    "text": "Rockets against tanks, giants and commanders. Weak against bots.",
-   "source": "In every wave, and more from the Bot works",
-   "number": 2
+   "source": "In every wave, and more for metal"
   },
   {
    "commander": null,
@@ -408,12 +1144,11 @@
     "splash": 2.2
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 16.0,
+   "number": 3,
    "name": "Tank",
    "text": "Holds the front line. Good against bots and turrets.",
-   "source": "From the Tank works",
-   "number": 3
+   "source": "For metal, and later in every wave"
   },
   {
    "commander": null,
@@ -446,12 +1181,11 @@
     "splash": 3.6
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 30.0,
+   "number": 4,
    "name": "Artillery",
    "text": "Fires rockets at targets far away, but not at close ones.",
-   "source": "From the Tank works",
-   "number": 4
+   "source": "For metal, with every wave"
   },
   {
    "commander": null,
@@ -484,12 +1218,11 @@
     "splash": 2.6
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 1000.0,
+   "number": 5,
    "name": "Colossus",
    "text": "Walking siege machine. Its beams hit at once, but not aircraft.",
-   "source": "For metal, now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper",
-   "number": 5
+   "source": "For metal, now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
   },
   {
    "commander": null,
@@ -513,13 +1246,12 @@
    "team_rule": null,
    "weapon": null,
    "withstands_abilities": false,
-   "works": null,
    "wreck": 24.0,
+   "number": 6,
    "name": "Radar tower",
    "text": "Shows enemies far away as blips.",
    "is_retired": true,
-   "source": "Factories mode",
-   "number": 6
+   "source": "Factories mode"
   },
   {
    "commander": null,
@@ -552,13 +1284,12 @@
     "splash": 1.8
    },
    "withstands_abilities": true,
-   "works": null,
    "wreck": 40.0,
+   "number": 7,
    "name": "Turret",
    "text": "Defends the area around it.",
    "is_retired": true,
-   "source": "Factories mode",
-   "number": 7
+   "source": "Factories mode"
   },
   {
    "commander": null,
@@ -595,13 +1326,12 @@
    "team_rule": null,
    "weapon": null,
    "withstands_abilities": false,
-   "works": null,
    "wreck": 48.0,
+   "number": 8,
    "name": "Repair pad",
    "text": "Repairs allies around it.",
    "is_retired": true,
-   "source": "Factories mode",
-   "number": 8
+   "source": "Factories mode"
   },
   {
    "commander": null,
@@ -625,13 +1355,12 @@
    "team_rule": null,
    "weapon": null,
    "withstands_abilities": false,
-   "works": null,
    "wreck": 80.0,
+   "number": 9,
    "name": "Factory",
    "text": "Produces units. Has to be near your Core.",
    "is_retired": true,
-   "source": "Factories mode",
-   "number": 9
+   "source": "Factories mode"
   },
   {
    "commander": null,
@@ -640,19 +1369,19 @@
      "grows": false,
      "name": "Extra damage to commanders",
      "unit": "%",
-     "value": 35.0
+     "value": 140.0
     },
     {
      "grows": false,
-     "name": "More with every further shot at a commander",
+     "name": "More with every further shot at a commander or giant",
      "unit": "%",
-     "value": 50.0
+     "value": 40.0
     },
     {
      "grows": false,
      "name": "More at most",
      "unit": "%",
-     "value": 150.0
+     "value": 200.0
     },
     {
      "grows": false,
@@ -662,7 +1391,7 @@
     }
    ],
    "flies": false,
-   "health": 16000.0,
+   "health": 24000.0,
    "height": 10.0,
    "hits_air": true,
    "id": "Bastion",
@@ -689,12 +1418,11 @@
     "splash": 0.0
    },
    "withstands_abilities": true,
-   "works": null,
    "wreck": 0.0,
+   "number": 10,
    "name": "Bastion",
    "text": "Guards the lane. Its shots never miss, and hurt commanders more with every hit. Abilities do nothing to it.",
-   "source": "Along every lane, and next to each Core",
-   "number": 10
+   "source": "Along every lane, and next to each Core"
   },
   {
    "commander": null,
@@ -718,12 +1446,11 @@
    "team_rule": null,
    "weapon": null,
    "withstands_abilities": true,
-   "works": null,
    "wreck": 0.0,
+   "number": 11,
    "name": "Core",
    "text": "Lose it, and you lose the match. In Lanes, nobody can hurt it while one of its two bastions stands.",
-   "source": "One for each team",
-   "number": 11
+   "source": "One for each team"
   },
   {
    "commander": {
@@ -739,84 +1466,72 @@
         "value": 340.0
        }
       ],
+      "id": "Hook",
+      "needs_victim": false,
       "radius": 1.2,
       "range": 24.0,
       "name": "Hook",
       "text": "A claw on a chain. Pulls the first enemy it meets to Barrow, except giants and buildings."
      },
      {
-      "aim": "around",
+      "aim": "area",
       "cooldown": 14.0,
-      "facts": [
-       {
-        "grows": true,
-        "name": "Repair",
-        "unit": "",
-        "value": 535.0
-       },
-       {
-        "grows": true,
-        "name": "More repair for each metal",
-        "unit": "",
-        "value": 11.0
-       },
-       {
-        "grows": false,
-        "name": "Metal at most",
-        "unit": "",
-        "value": 50.0
-       },
-       {
-        "grows": false,
-        "name": "Allies take less damage",
-        "unit": "%",
-        "value": 30.0
-       },
-       {
-        "grows": true,
-        "name": "For",
-        "unit": "s",
-        "value": 5.0
-       }
-      ],
-      "radius": 12.0,
-      "range": 0.0,
-      "name": "Devour",
-      "text": "Swallows up to 50 metal from the wrecks around Barrow at once and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds."
-     },
-     {
-      "aim": "around",
-      "cooldown": 11.0,
       "facts": [
        {
         "grows": true,
         "name": "Lasts",
         "unit": "s",
-        "value": 3.0
-       },
-       {
-        "grows": false,
-        "name": "Faster",
-        "unit": "%",
-        "value": 75.0
+        "value": 4.0
        },
        {
         "grows": true,
-        "name": "Trample damage",
-        "unit": "",
-        "value": 205.0
+        "name": "Longer with enough scrap",
+        "unit": "s",
+        "value": 4.0
        },
        {
         "grows": false,
-        "name": "Tramples every",
-        "unit": "s",
-        "value": 0.3
+        "name": "Scrap that it costs at most",
+        "unit": "%",
+        "value": 40.0
        }
       ],
-      "radius": 4.6,
+      "id": "ScrapWall",
+      "needs_victim": false,
+      "radius": 7.0,
+      "range": 20.0,
+      "name": "Scrap Wall",
+      "text": "Heaps up a wall that nobody passes, and every shot hits it. It costs eaten scrap: the more, the longer it stands."
+     },
+     {
+      "aim": "around",
+      "cooldown": 10.0,
+      "facts": [
+       {
+        "grows": true,
+        "name": "Damage",
+        "unit": "",
+        "value": 420.0
+       },
+       {
+        "grows": false,
+        "name": "Throws this far",
+        "unit": "m",
+        "value": 13.0
+       },
+       {
+        "grows": false,
+        "name": "Stuns for",
+        "unit": "s",
+        "value": 1.0
+       }
+      ],
+      "id": "Maw",
+      "needs_victim": true,
+      "radius": 6.0,
       "range": 0.0,
-      "name": "Stampede",
-      "text": "Runs much faster for 3 seconds and tramples everyone in its way, right through a wave."
+      "name": "Maw",
+      "text": "Grabs an enemy right next to Barrow and throws it far over its back, stunned. Not giants."
      },
      {
       "aim": "area",
@@ -832,7 +1547,7 @@
         "grows": true,
         "name": "Damage, full hopper",
         "unit": "",
-        "value": 3200.0
+        "value": 2500.0
        },
        {
         "grows": false,
@@ -841,10 +1556,12 @@
         "value": 0.9
        }
       ],
+      "id": "Avalanche",
+      "needs_victim": false,
       "radius": 9.0,
       "range": 34.0,
       "name": "Avalanche",
-      "text": "Hurls the whole load. An empty hopper does little damage, a full one more than four times as much."
+      "text": "Hurls the whole load and throws everyone out of the circle. A full hopper does more than three times the damage."
      }
     ],
     "attack": [
@@ -863,7 +1580,7 @@
     ],
     "passive": {
      "name": "Hopper",
-     "text": "Reclaimed wrecks fill Barrow's hopper. The fuller it is, the less damage Barrow takes and the harder its attacks hit.",
+     "text": "Reclaimed wrecks fill Barrow's hopper. The fuller it is, the less damage Barrow takes and the harder its attacks hit. Eating also repairs it.",
      "facts": [
       {
        "grows": false,
@@ -882,14 +1599,502 @@
        "name": "Full: stronger attacks",
        "unit": "%",
        "value": 60.0
+      },
+      {
+       "grows": false,
+       "name": "Repair for each metal it eats",
+       "unit": "",
+       "value": 17.0
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Hunger",
+         "lines": [
+          [
+           "They eat twice as fast",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Ghoul"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Bounty",
+           "number": 11
+          }
+         ],
+         "is_own": false,
+         "name": "Grave Tax",
+         "lines": [
+          [
+           "Your team gets %s%% of each victim's price",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.18,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           18
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           60
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.45,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Graveborn",
+         "lines": [
+          [
+           "%s%% of them rise again",
+           45
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Armor",
+           "number": 1
+          },
+          {
+           "amount": 0.4,
+           "boon": "Bounty",
+           "number": 11
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           25
+          ],
+          [
+           "Your team gets %s%% of each victim's price",
+           40
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Ghoul",
+      "name": "The Feast"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Mass Graves",
+         "lines": [
+          [
+           "They raise two of the fallen at once",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Gravedigger"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Graveborn",
+         "lines": [
+          [
+           "%s%% of them rise again",
+           25
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Resist",
+           "number": 2
+          }
+         ],
+         "is_own": false,
+         "name": "Oath of the Line",
+         "lines": [
+          [
+           "%s%% less damage from commanders",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           25
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.45,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Graveborn",
+         "lines": [
+          [
+           "%s%% of them rise again",
+           45
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Armor",
+           "number": 1
+          },
+          {
+           "amount": 0.4,
+           "boon": "Bounty",
+           "number": 11
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           25
+          ],
+          [
+           "Your team gets %s%% of each victim's price",
+           40
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Gravedigger",
+      "name": "The Graveyard"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Iron Grip",
+         "lines": [
+          [
+           "Whoever they pull is stunned",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Grapnel"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Prey",
+           "number": 16
+          }
+         ],
+         "is_own": false,
+         "name": "Easy Prey",
+         "lines": [
+          [
+           "%s%% more damage to enemies who are\nslow, rooted, stunned or marked",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.04,
+           "boon": "Mend",
+           "number": 8
+          }
+         ],
+         "is_own": false,
+         "name": "Self-Repair",
+         "lines": [
+          [
+           "Out of a fight: %s%% health per second",
+           4
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": true,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.45,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Graveborn",
+         "lines": [
+          [
+           "%s%% of them rise again",
+           45
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Armor",
+           "number": 1
+          },
+          {
+           "amount": 0.4,
+           "boon": "Bounty",
+           "number": 11
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           25
+          ],
+          [
+           "Your team gets %s%% of each victim's price",
+           40
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Grapnel",
+      "name": "The Crane"
+     }
+    ],
     "title": "the Wreck Eater"
    },
    "facts": [],
    "flies": false,
-   "health": 9200.0,
+   "health": 8900.0,
    "height": 3.6,
    "hits_air": true,
    "id": "Barrow",
@@ -905,12 +2110,12 @@
    "sight": 45.0,
    "speed": 7.2,
    "team_rule": [
-    1.0,
-    1.0
+    0.75,
+    1.2
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 240.0,
+    "damage": 212.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 17.0,
@@ -919,10 +2124,10 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 12,
    "name": "Barrow",
-   "text": "Lives off wrecks. Weak when empty, hard to stop when full.",
+   "text": "Catches enemies and throws them around. Lives off wrecks.",
    "color": "#e0b875",
    "belief": "A little of the god is in every wreck, so no wreck may be wasted.",
    "voice": "Come to me, broken ones. You will march again.",
@@ -930,9 +2135,9 @@
    "tips": [
     "Win the wrecks first. An empty hopper means weak attacks and thin armor.",
     "{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
+    "{E} throws an enemy over your back. Turn your back to your own army first.",
     "{R} empties the hopper. Use it to end a fight, not to open one."
-   ],
-   "number": 12
+   ]
   },
   {
    "commander": {
@@ -960,78 +2165,58 @@
         "value": 0.5
        }
       ],
+      "id": "Lance",
+      "needs_victim": false,
       "radius": 1.8,
       "range": 32.0,
       "name": "Lance",
       "text": "Shrike stands still and aims for half a second. Then a wide lance goes through a whole wave. Hurts giants and commanders most."
      },
      {
-      "aim": "around",
-      "cooldown": 14.0,
+      "aim": "area",
+      "cooldown": 12.0,
       "facts": [
        {
         "grows": true,
-        "name": "Hidden for",
+        "name": "Damage",
+        "unit": "",
+        "value": 380.0
+       },
+       {
+        "grows": false,
+        "name": "Roots for",
         "unit": "s",
-        "value": 6.0
+        "value": 1.7
        },
        {
         "grows": false,
-        "name": "Hidden: faster",
-        "unit": "%",
-        "value": 30.0
+        "name": "Ready after",
+        "unit": "s",
+        "value": 0.8
        },
        {
         "grows": false,
-        "name": "Seen by enemies within",
-        "unit": "m",
-        "value": 8.0
-       },
-       {
-        "grows": false,
-        "name": "Allies within",
-        "unit": "m",
-        "value": 14.0
-       },
-       {
-        "grows": false,
-        "name": "Allies charge: faster",
-        "unit": "%",
+        "name": "Waits for",
+        "unit": "s",
         "value": 60.0
        },
        {
         "grows": false,
-        "name": "Charge lasts",
-        "unit": "s",
-        "value": 2.0
-       },
-       {
-        "grows": false,
-        "name": "Allies move faster",
-        "unit": "%",
-        "value": 25.0
-       },
-       {
-        "grows": false,
-        "name": "Allies fire faster",
-        "unit": "%",
-        "value": 50.0
-       },
-       {
-        "grows": true,
-        "name": "For",
-        "unit": "s",
-        "value": 4.0
+        "name": "At most",
+        "unit": "traps",
+        "value": 3.0
        }
       ],
-      "radius": null,
-      "range": 0.0,
-      "name": "Call of the Hunt",
-      "text": "Allies nearby charge: faster, and quicker with their weapons. Shrike itself vanishes for 6 seconds, until it attacks, uses an ability or gets hurt. Enemies very close see it anyway."
+      "id": "Trap",
+      "needs_victim": false,
+      "radius": 3.0,
+      "range": 20.0,
+      "name": "Thorn Trap",
+      "text": "A hidden trap. The first commander or giant who steps on it is rooted. Up to three of them wait at the same time."
      },
      {
       "aim": "leap",
-      "cooldown": 11.0,
+      "cooldown": 13.0,
       "facts": [
        {
         "grows": true,
@@ -1046,10 +2231,12 @@
         "value": 50.0
        }
       ],
+      "id": "Pounce",
+      "needs_victim": false,
       "radius": 6.0,
       "range": 20.0,
       "name": "Pounce",
-      "text": "Leaps to a place, also over cliffs, and crushes a group of units where it lands. Half of its patience comes back."
+      "text": "Leaps to a place, also over cliffs, and hurts everyone where it lands. Ready again at once after it kills a commander or a giant."
      },
      {
       "aim": "area",
@@ -1080,6 +2267,8 @@
         "value": 38.0
        }
       ],
+      "id": "Verdict",
+      "needs_victim": true,
       "radius": 4.0,
       "range": 32.0,
       "name": "Verdict",
@@ -1089,7 +2278,7 @@
     "attack": [],
     "passive": {
      "name": "Patience",
-     "text": "The longer Shrike holds back, the harder its next attack or lance hits, up to three times as hard, and the faster it recovers. Grows faster while cloaked.",
+     "text": "The longer Shrike holds back, the harder its next attack or lance hits, up to three times as hard, and the faster it recovers. After 4 calm seconds nobody sees it until it strikes.",
      "facts": [
       {
        "grows": false,
@@ -1114,9 +2303,530 @@
        "name": "Full: health per second",
        "unit": "",
        "value": 175.0
+      },
+      {
+       "grows": false,
+       "name": "Hidden after",
+       "unit": "s",
+       "value": 4.0
+      },
+      {
+       "grows": false,
+       "name": "Hidden: seen by enemies within",
+       "unit": "m",
+       "value": 12.0
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Shadows",
+         "lines": [
+          [
+           "They hide again after a moment",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Stalker"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Opening",
+           "number": 13
+          }
+         ],
+         "is_own": false,
+         "name": "First Blood",
+         "lines": [
+          [
+           "%s%% more damage with the first shot",
+           100
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.2,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           20
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.8,
+           "boon": "Trophy",
+           "number": 5
+          }
+         ],
+         "is_own": true,
+         "name": "Giant Slayers",
+         "lines": [
+          [
+           "%s%% more damage to commanders and giants",
+           80
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Siege",
+           "number": 4
+          }
+         ],
+         "is_own": true,
+         "name": "Wall Breakers",
+         "lines": [
+          [
+           "%s%% more damage to buildings",
+           100
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.5,
+           "boon": "Opening",
+           "number": 13
+          },
+          {
+           "amount": 0.15,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": false,
+         "name": "First Blood",
+         "lines": [
+          [
+           "%s%% more damage with the first shot",
+           150
+          ],
+          [
+           "%s%% more damage",
+           15
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Range",
+           "number": 7
+          },
+          {
+           "amount": 0.5,
+           "boon": "Trophy",
+           "number": 5
+          }
+         ],
+         "is_own": false,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           25
+          ],
+          [
+           "%s%% more damage to commanders and giants",
+           50
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Stalker",
+      "name": "The Ambush"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Marked Prey",
+         "lines": [
+          [
+           "Their victims take a third more damage from everyone",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Falcon"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Trophy",
+           "number": 5
+          }
+         ],
+         "is_own": false,
+         "name": "Giant Slayers",
+         "lines": [
+          [
+           "%s%% more damage to commanders and giants",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.15,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": false,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           15
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Trophy",
+           "number": 5
+          }
+         ],
+         "is_own": true,
+         "name": "Giant Slayers",
+         "lines": [
+          [
+           "%s%% more damage to commanders and giants",
+           60
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.5,
+           "boon": "Opening",
+           "number": 13
+          },
+          {
+           "amount": 0.15,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": false,
+         "name": "First Blood",
+         "lines": [
+          [
+           "%s%% more damage with the first shot",
+           150
+          ],
+          [
+           "%s%% more damage",
+           15
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Range",
+           "number": 7
+          },
+          {
+           "amount": 0.5,
+           "boon": "Trophy",
+           "number": 5
+          }
+         ],
+         "is_own": false,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           25
+          ],
+          [
+           "%s%% more damage to commanders and giants",
+           50
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Falcon",
+      "name": "The Talons"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Barbed Mines",
+         "lines": [
+          [
+           "Their mines root",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Sower"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Prey",
+           "number": 16
+          }
+         ],
+         "is_own": false,
+         "name": "Easy Prey",
+         "lines": [
+          [
+           "%s%% more damage to enemies who are\nslow, rooted, stunned or marked",
+           60
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Slow",
+           "number": 14
+          }
+         ],
+         "is_own": false,
+         "name": "Shock Rounds",
+         "lines": [
+          [
+           "They slow down their victims for %s s",
+           0.6
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           25
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.5,
+           "boon": "Opening",
+           "number": 13
+          },
+          {
+           "amount": 0.15,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": false,
+         "name": "First Blood",
+         "lines": [
+          [
+           "%s%% more damage with the first shot",
+           150
+          ],
+          [
+           "%s%% more damage",
+           15
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Range",
+           "number": 7
+          },
+          {
+           "amount": 0.5,
+           "boon": "Trophy",
+           "number": 5
+          }
+         ],
+         "is_own": false,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           25
+          ],
+          [
+           "%s%% more damage to commanders and giants",
+           50
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Sower",
+      "name": "The Thornfield"
+     }
+    ],
     "title": "the Impaler"
    },
    "facts": [],
@@ -1151,37 +2861,37 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 13,
    "name": "Shrike",
-   "text": "Strikes from hiding. Deadly to giants and commanders, but fragile.",
+   "text": "Hides, sets traps and strikes once. Deadly to commanders, but fragile.",
    "color": "#db545c",
    "belief": "The god was murdered, and the murderer still walks.",
    "voice": "I saw you that night. Run.",
    "story": "Shrike guarded the gate of the furnace. On the last night she saw somebody leave with an ember, and did not see who. She has a list, and she kills one name after the other.",
    "tips": [
     "Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
-    "Patience grows faster while {W} hides you. {Q} right after it hits hardest.",
+    "Stay calm for a moment, and nobody sees you. Patience then grows faster, and {Q} hits hardest.",
+    "{W} only catches commanders and giants. Put it where they retreat.",
     "{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
-   ],
-   "number": 13
+   ]
   },
   {
    "commander": {
     "abilities": [
      {
-      "aim": "line",
-      "cooldown": 7.0,
+      "aim": "area",
+      "cooldown": 8.0,
       "facts": [
        {
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 260.0
+        "value": 300.0
        },
        {
         "grows": false,
-        "name": "Victims take more damage",
+        "name": "The named one takes more damage",
         "unit": "%",
         "value": 35.0
        },
@@ -1190,68 +2900,86 @@
         "name": "For",
         "unit": "s",
         "value": 5.0
-       }
-      ],
-      "radius": 1.6,
-      "range": 32.0,
-      "name": "Decree",
-      "text": "Goes through everyone in a line. Enemies it hits take a third more damage from everything for 5 seconds."
-     },
-     {
-      "aim": "around",
-      "cooldown": 15.0,
-      "facts": [
+       },
        {
         "grows": false,
-        "name": "Allies take less damage",
-        "unit": "%",
-        "value": 55.0
-       },
+        "name": "Units that obey, within",
+        "unit": "m",
+        "value": 32.0
+       }
+      ],
+      "id": "Decree",
+      "needs_victim": true,
+      "radius": 4.5,
+      "range": 32.0,
+      "name": "Decree",
+      "text": "Names one enemy, or a bastion. All units of your waves near it attack it, and it takes a third more damage for 5 seconds."
+     },
+     {
+      "aim": "area",
+      "cooldown": 15.0,
+      "facts": [
        {
         "grows": true,
         "name": "Lasts",
         "unit": "s",
-        "value": 4.0
+        "value": 4.5
        }
       ],
-      "radius": 15.0,
-      "range": 0.0,
-      "name": "Shield Wall",
-      "text": "Allies around Paragon take less than half the damage for 4 seconds."
+      "id": "LightWall",
+      "needs_victim": false,
+      "radius": 9.0,
+      "range": 12.0,
+      "name": "Wall of Light",
+      "text": "Raises a wall that stops every enemy shot, also those of commanders and bastions. Everybody can walk through it."
      },
      {
-      "aim": "dash",
-      "cooldown": 10.0,
+      "aim": "around",
+      "cooldown": 18.0,
       "facts": [
        {
-        "grows": true,
-        "name": "Damage",
-        "unit": "",
-        "value": 175.0
+        "grows": false,
+        "name": "The banner stands for",
+        "unit": "s",
+        "value": 10.0
+       },
+       {
+        "grows": false,
+        "name": "Allies fire faster",
+        "unit": "%",
+        "value": 50.0
        },
        {
         "grows": false,
         "name": "Allies move faster",
         "unit": "%",
-        "value": 60.0
+        "value": 25.0
        },
        {
         "grows": true,
-        "name": "For",
-        "unit": "s",
-        "value": 3.5
+        "name": "Return: damage",
+        "unit": "",
+        "value": 260.0
        },
        {
         "grows": false,
-        "name": "Allies within",
+        "name": "Return: stuns for",
+        "unit": "s",
+        "value": 0.8
+       },
+       {
+        "grows": false,
+        "name": "Return: within",
         "unit": "m",
-        "value": 16.0
+        "value": 6.0
        }
       ],
-      "radius": 3.0,
-      "range": 13.0,
-      "name": "Advance",
-      "text": "Charges ahead. Allies around it run much faster for a moment."
+      "id": "Banner",
+      "needs_victim": false,
+      "radius": 10.0,
+      "range": 0.0,
+      "name": "Banner",
+      "text": "Plants a banner for 10 seconds: allies around it fight and move faster. Use it again, and Paragon is back at the banner at once and stuns everyone there."
      },
      {
       "aim": "area",
@@ -1267,7 +2995,7 @@
         "grows": true,
         "name": "Wrecks worth at most, in metal",
         "unit": "",
-        "value": 130.0
+        "value": 110.0
        },
        {
         "grows": false,
@@ -1282,6 +3010,8 @@
         "value": 1.0
        }
       ],
+      "id": "Miracle",
+      "needs_victim": false,
       "radius": 12.0,
       "range": 26.0,
       "name": "Miracle",
@@ -1325,11 +3055,496 @@
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Three Hands",
+         "lines": [
+          [
+           "They repair three units at once",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Cherub"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.04,
+           "boon": "Mend",
+           "number": 8
+          }
+         ],
+         "is_own": false,
+         "name": "Self-Repair",
+         "lines": [
+          [
+           "Out of a fight: %s%% health per second",
+           4
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Resist",
+           "number": 2
+          }
+         ],
+         "is_own": false,
+         "name": "Oath of the Line",
+         "lines": [
+          [
+           "%s%% less damage from commanders",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.4,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           40
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Warden"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A Warden with one of %s waves, for nothing",
+           2
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Armor",
+           "number": 1
+          },
+          {
+           "amount": 0.2,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           25
+          ],
+          [
+           "%s%% of them rise again",
+           20
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Cherub",
+      "name": "The Choir"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Wide Shields",
+         "lines": [
+          [
+           "They protect twice as far",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Templar"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Zeal",
+           "number": 17
+          }
+         ],
+         "is_own": false,
+         "name": "Follow the Saint",
+         "lines": [
+          [
+           "%s%% more damage close to a commander",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Bulwark",
+           "number": 3
+          }
+         ],
+         "is_own": false,
+         "name": "Siege Plates",
+         "lines": [
+          [
+           "%s%% less damage from bastions",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           60
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.06,
+           "boon": "Mend",
+           "number": 8
+          }
+         ],
+         "is_own": true,
+         "name": "Self-Repair",
+         "lines": [
+          [
+           "Out of a fight: %s%% health per second",
+           6
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Warden"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A Warden with one of %s waves, for nothing",
+           2
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Armor",
+           "number": 1
+          },
+          {
+           "amount": 0.2,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           25
+          ],
+          [
+           "%s%% of them rise again",
+           20
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Templar",
+      "name": "The Order"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Blinding Light",
+         "lines": [
+          [
+           "Their bombs stun",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Seraph"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Prey",
+           "number": 16
+          }
+         ],
+         "is_own": false,
+         "name": "Easy Prey",
+         "lines": [
+          [
+           "%s%% more damage to enemies who are\nslow, rooted, stunned or marked",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.18,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           18
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.8,
+           "boon": "Siege",
+           "number": 4
+          }
+         ],
+         "is_own": true,
+         "name": "Wall Breakers",
+         "lines": [
+          [
+           "%s%% more damage to buildings",
+           80
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Warden"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A Warden with one of %s waves, for nothing",
+           2
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Armor",
+           "number": 1
+          },
+          {
+           "amount": 0.2,
+           "boon": "Rise",
+           "number": 10
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           25
+          ],
+          [
+           "%s%% of them rise again",
+           20
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Seraph",
+      "name": "The Heavens"
+     }
+    ],
     "title": "the Standard Bearer"
    },
    "facts": [],
    "flies": false,
-   "health": 8700.0,
+   "health": 9300.0,
    "height": 4.3,
    "hits_air": true,
    "id": "Paragon",
@@ -1340,17 +3555,17 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.4,
-   "reclaim": 19.0,
+   "reclaim": 17.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.6,
    "team_rule": [
-    1.0,
-    1.0
+    0.72,
+    1.35
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 225.0,
+    "damage": 240.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
@@ -1359,27 +3574,27 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 14,
    "name": "Paragon",
-   "text": "As strong as the army around it. Protects it, and brings back the fallen.",
+   "text": "Commands the wave: whom it attacks, what it survives, and who comes back.",
    "color": "#f2cc6b",
    "belief": "The god only sleeps, and can be lit again.",
    "voice": "The god lives. You will kneel. Thank you.",
    "story": "Paragon read out each night what God wanted, and led the load to the door. With enough embers he will light God again. Then the loads will walk again.",
    "tips": [
     "Walk with your wave. Alone you are weak, among many allies you hit much harder.",
-    "{Q} first, then attack: everything your army does hurts the branded more.",
+    "{Q} sends your wave against one enemy. Name a commander who came too close.",
+    "Use {E} before you attack. If the fight goes badly, use it again, and you are back at once.",
     "{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
-   ],
-   "number": 14
+   ]
   },
   {
    "commander": {
     "abilities": [
      {
       "aim": "area",
-      "cooldown": 7.0,
+      "cooldown": 8.0,
       "facts": [
        {
         "grows": true,
@@ -1404,70 +3619,68 @@
         "name": "Flies at",
         "unit": "m/s",
         "value": 30.0
+       },
+       {
+        "grows": true,
+        "name": "Burst damage",
+        "unit": "",
+        "value": 260.0
+       },
+       {
+        "grows": false,
+        "name": "Used again: stuns for",
+        "unit": "s",
+        "value": 0.9
        }
       ],
+      "id": "BallLightning",
+      "needs_victim": false,
       "radius": 6.5,
       "range": 30.0,
       "name": "Ball Lightning",
-      "text": "Throws a ball of lightning. It stays where it lands for 3 seconds and shocks all enemies around it."
+      "text": "Throws a ball that stays for 3 seconds and shocks everyone around it. Use it again, and it bursts and stuns them."
      },
      {
-      "aim": "around",
-      "cooldown": 13.0,
+      "aim": "area",
+      "cooldown": 12.0,
       "facts": [
        {
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 300.0
-       },
-       {
-        "grows": true,
-        "name": "Shield",
-        "unit": "",
-        "value": 2900.0
+        "value": 620.0
        },
        {
         "grows": false,
-        "name": "Shield lasts",
+        "name": "Has to hold for",
         "unit": "s",
-        "value": 4.0
+        "value": 1.6
        },
        {
         "grows": false,
-        "name": "Enemies move slower",
-        "unit": "%",
-        "value": 50.0
-       },
-       {
-        "grows": false,
-        "name": "For",
-        "unit": "s",
-        "value": 3.0
-       },
-       {
-        "grows": false,
-        "name": "Allies move faster",
-        "unit": "%",
+        "name": "Breaks beyond",
+        "unit": "m",
         "value": 25.0
        },
        {
         "grows": false,
-        "name": "Allies fire faster",
-        "unit": "%",
-        "value": 50.0
+        "name": "Then roots for",
+        "unit": "s",
+        "value": 1.6
        },
        {
-        "grows": true,
-        "name": "For",
-        "unit": "s",
-        "value": 4.0
+        "grows": false,
+        "name": "Meanwhile, the victim is slower",
+        "unit": "%",
+        "value": 50.0
        }
       ],
-      "radius": 11.0,
-      "range": 0.0,
-      "name": "Static Field",
-      "text": "Charges allies nearby: they move and fire faster for 4 seconds. Shields Tempest, hurts enemies around it and slows them."
+      "id": "Chain",
+      "needs_victim": true,
+      "radius": 4.0,
+      "range": 20.0,
+      "name": "Chain",
+      "text": "Ties lightning to an enemy. It hurts and slows. If the enemy does not get away in time, it is rooted."
      },
      {
       "aim": "leap",
@@ -1486,6 +3699,8 @@
         "value": 50.0
        }
       ],
+      "id": "Flicker",
+      "needs_victim": false,
       "radius": 5.0,
       "range": 16.0,
       "name": "Flicker",
@@ -1526,6 +3741,8 @@
         "value": 50.0
        }
       ],
+      "id": "Storm",
+      "needs_victim": false,
       "radius": 12.0,
       "range": 34.0,
       "name": "Storm",
@@ -1563,11 +3780,493 @@
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Chain of Fire",
+         "lines": [
+          [
+           "Their bolts jump to four enemies",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Coil"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.2,
+           "boon": "Spark",
+           "number": 12
+          }
+         ],
+         "is_own": false,
+         "name": "Live Wire",
+         "lines": [
+          [
+           "%s%% of their hits jump to two more enemies",
+           20
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.15,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": false,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           15
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.4,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           40
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": true,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Spark",
+           "number": 12
+          }
+         ],
+         "is_own": false,
+         "name": "Live Wire",
+         "lines": [
+          [
+           "%s%% of their hits jump to two more enemies",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.2,
+           "boon": "Haste",
+           "number": 6
+          },
+          {
+           "amount": 0.25,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           20
+          ],
+          [
+           "%s%% more damage",
+           25
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Coil",
+      "name": "The Conductor"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Thunderclap",
+         "lines": [
+          [
+           "Their lightning stuns for a moment",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Thunderhead"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Slow",
+           "number": 14
+          }
+         ],
+         "is_own": false,
+         "name": "Shock Rounds",
+         "lines": [
+          [
+           "They slow down their victims for %s s",
+           0.6
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.2,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           20
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Spark",
+           "number": 12
+          }
+         ],
+         "is_own": false,
+         "name": "Live Wire",
+         "lines": [
+          [
+           "%s%% of their hits jump to two more enemies",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.2,
+           "boon": "Haste",
+           "number": 6
+          },
+          {
+           "amount": 0.25,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           20
+          ],
+          [
+           "%s%% more damage",
+           25
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Thunderhead",
+      "name": "The Thundercloud"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "High Voltage",
+         "lines": [
+          [
+           "They stun twice as long",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Zephyr"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Prey",
+           "number": 16
+          }
+         ],
+         "is_own": false,
+         "name": "Easy Prey",
+         "lines": [
+          [
+           "%s%% more damage to enemies who are\nslow, rooted, stunned or marked",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.8,
+           "boon": "Opening",
+           "number": 13
+          }
+         ],
+         "is_own": false,
+         "name": "First Blood",
+         "lines": [
+          [
+           "%s%% more damage with the first shot",
+           80
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Spark",
+           "number": 12
+          }
+         ],
+         "is_own": false,
+         "name": "Live Wire",
+         "lines": [
+          [
+           "%s%% of their hits jump to two more enemies",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.2,
+           "boon": "Haste",
+           "number": 6
+          },
+          {
+           "amount": 0.25,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           20
+          ],
+          [
+           "%s%% more damage",
+           25
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Zephyr",
+      "name": "The Squall"
+     }
+    ],
     "title": "the Caged Storm"
    },
    "facts": [],
    "flies": false,
-   "health": 13600.0,
+   "health": 15200.0,
    "height": 4.2,
    "hits_air": true,
    "id": "Tempest",
@@ -1578,17 +4277,17 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.3,
-   "reclaim": 14.0,
+   "reclaim": 18.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 8.2,
    "team_rule": [
-    1.08,
-    0.95
+    1.15,
+    0.9
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 385.0,
+    "damage": 470.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
@@ -1597,20 +4296,20 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 15,
    "name": "Tempest",
-   "text": "Throws lightning into crowds. Has to keep moving to stay charged.",
+   "text": "Ties enemies down and bursts lightning among them. Never stands still.",
    "color": "#73adff",
    "belief": "There was no god, only a machine that kept everyone in chains.",
    "voice": "There was no god. There was only the, do you hear it, it is here.",
    "story": "Tempest was a storm, caught and chained to the bellows of the furnace. On the last night her chains broke. She fights everyone who wants to light a furnace again.",
    "tips": [
     "Step between attacks. Every meter charges the next one.",
-    "{Q} stays where it lands. Throw it where the enemy has to stand.",
+    "{Q} stays where it lands. Use it again when many enemies are close to it: the burst stuns them.",
+    "Stay close to the enemy that you tied with {W}. If it does not get away, it cannot move.",
     "{E} leaves a discharge where you were. Let them come close first."
-   ],
-   "number": 15
+   ]
   },
   {
    "commander": {
@@ -1623,7 +4322,7 @@
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 740.0
+        "value": 620.0
        },
        {
         "grows": false,
@@ -1632,6 +4331,8 @@
         "value": 1.0
        }
       ],
+      "id": "Knell",
+      "needs_victim": false,
       "radius": 6.0,
       "range": 44.0,
       "name": "Knell",
@@ -1639,43 +4340,45 @@
      },
      {
       "aim": "around",
-      "cooldown": 12.0,
+      "cooldown": 14.0,
       "facts": [
        {
         "grows": true,
-        "name": "Damage",
+        "name": "Damage of each ring",
         "unit": "",
         "value": 280.0
        },
        {
         "grows": false,
-        "name": "Enemies move slower",
-        "unit": "%",
-        "value": 50.0
-       },
-       {
-        "grows": false,
-        "name": "For",
-        "unit": "s",
-        "value": 2.0
-       },
-       {
-        "grows": false,
-        "name": "Allies take less damage",
-        "unit": "%",
-        "value": 30.0
-       },
-       {
-        "grows": true,
-        "name": "For",
-        "unit": "s",
+        "name": "First ring: throws this far",
+        "unit": "m",
         "value": 5.0
+       },
+       {
+        "grows": false,
+        "name": "Second ring after",
+        "unit": "s",
+        "value": 0.9
+       },
+       {
+        "grows": false,
+        "name": "Second ring: stuns for",
+        "unit": "s",
+        "value": 1.0
+       },
+       {
+        "grows": false,
+        "name": "Second ring: within",
+        "unit": "m",
+        "value": 14.0
        }
       ],
-      "radius": 13.0,
+      "id": "Peal",
+      "needs_victim": false,
+      "radius": 11.0,
       "range": 0.0,
       "name": "Peal",
-      "text": "Rings its bell: throws enemies back and slows them. Allies who hear it stand firm: a third less damage for 5 seconds."
+      "text": "Rings its bell twice. The first ring throws everyone back. The second one reaches further and stuns."
      },
      {
       "aim": "around",
@@ -1712,6 +4415,8 @@
         "value": 250.0
        }
       ],
+      "id": "Siege",
+      "needs_victim": false,
       "radius": 6.0,
       "range": 0.0,
       "name": "Siege",
@@ -1746,6 +4451,8 @@
         "value": 5.0
        }
       ],
+      "id": "LastHour",
+      "needs_victim": false,
       "radius": 13.0,
       "range": 75.0,
       "name": "Last Hour",
@@ -1784,6 +4491,491 @@
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Shock Shells",
+         "lines": [
+          [
+           "Their shells stun",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Bombard"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.18,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": false,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           18
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Siege",
+           "number": 4
+          }
+         ],
+         "is_own": false,
+         "name": "Wall Breakers",
+         "lines": [
+          [
+           "%s%% more damage to buildings",
+           50
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.25,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": true,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           25
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 3.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Artillery"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s artillery in each wave, for nothing",
+           3.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 130.0,
+           "boon": "Ember",
+           "number": 9
+          },
+          {
+           "amount": 0.8,
+           "boon": "Slow",
+           "number": 14
+          }
+         ],
+         "is_own": false,
+         "name": "Live Coals",
+         "lines": [
+          [
+           "They burst when they fall: %s damage",
+           130.0
+          ],
+          [
+           "They slow down their victims for %s s",
+           0.8
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Bombard",
+      "name": "The Cannonade"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Deep Armor",
+         "lines": [
+          [
+           "Bastions do almost nothing to them",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Sapper"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Siege",
+           "number": 4
+          }
+         ],
+         "is_own": false,
+         "name": "Wall Breakers",
+         "lines": [
+          [
+           "%s%% more damage to buildings",
+           60
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Bulwark",
+           "number": 3
+          }
+         ],
+         "is_own": false,
+         "name": "Siege Plates",
+         "lines": [
+          [
+           "%s%% less damage from bastions",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           30
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 3.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Artillery"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s artillery in each wave, for nothing",
+           3.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 130.0,
+           "boon": "Ember",
+           "number": 9
+          },
+          {
+           "amount": 0.8,
+           "boon": "Slow",
+           "number": 14
+          }
+         ],
+         "is_own": false,
+         "name": "Live Coals",
+         "lines": [
+          [
+           "They burst when they fall: %s damage",
+           130.0
+          ],
+          [
+           "They slow down their victims for %s s",
+           0.8
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Sapper",
+      "name": "The Breach"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Great Dome",
+         "lines": [
+          [
+           "Their dome is half again as large",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Rampart"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.18,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           18
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.6,
+           "boon": "Slow",
+           "number": 14
+          }
+         ],
+         "is_own": false,
+         "name": "Shock Rounds",
+         "lines": [
+          [
+           "They slow down their victims for %s s",
+           0.6
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 3.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Artillery"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s artillery in each wave, for nothing",
+           3.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 130.0,
+           "boon": "Ember",
+           "number": 9
+          },
+          {
+           "amount": 0.8,
+           "boon": "Slow",
+           "number": 14
+          }
+         ],
+         "is_own": false,
+         "name": "Live Coals",
+         "lines": [
+          [
+           "They burst when they fall: %s damage",
+           130.0
+          ],
+          [
+           "They slow down their victims for %s s",
+           0.8
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Rampart",
+      "name": "The Vault"
+     }
+    ],
     "title": "the Siege Bell"
    },
    "facts": [],
@@ -1804,12 +4996,12 @@
    "sight": 45.0,
    "speed": 6.2,
    "team_rule": [
-    0.8,
-    1.0
+    0.92,
+    0.92
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 380.0,
+    "damage": 312.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
@@ -1818,8 +5010,8 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 16,
    "name": "Toll",
    "text": "In siege mode, it outranges everything. Slow, and helpless on the move.",
    "color": "#adbdcc",
@@ -1828,10 +5020,9 @@
    "story": "Toll's bell called each load to the furnace. On the last night it stayed silent, because somebody had cut its rope. She built a gun as large as the bell, and shoots the crust open until something wakes up.",
    "tips": [
     "Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move.",
-    "{E} digs you in at once. It is a way in as much as a way out.",
-    "{W} throws back whoever got too close. Keep it for that."
-   ],
-   "number": 16
+    "End {E} in time. You need a moment until you can walk again.",
+    "{W} rings twice: first it throws everyone back, then it stuns them. Keep it for whoever gets too close."
+   ]
   },
   {
    "commander": {
@@ -1877,66 +5068,90 @@
         "value": 7.0
        }
       ],
+      "id": "Swarm",
+      "needs_victim": false,
       "radius": 6.0,
       "range": 40.0,
       "name": "Swarm",
       "text": "Sends all drones to a place. They dive on everyone there first, and return after a while."
      },
      {
-      "aim": "around",
-      "cooldown": 14.0,
+      "aim": "area",
+      "cooldown": 13.0,
       "facts": [
        {
-        "grows": true,
-        "name": "New drones",
-        "unit": "drones",
-        "value": 5.0
-       },
-       {
-        "grows": true,
-        "name": "At most in all",
-        "unit": "drones",
-        "value": 14.0
+        "grows": false,
+        "name": "Enemies move slower",
+        "unit": "%",
+        "value": 50.0
        },
        {
         "grows": false,
-        "name": "Allies: health repaired per second",
-        "unit": "%",
-        "value": 3.0
-       },
-       {
-        "grows": false,
-        "name": "Commanders: health repaired per second",
-        "unit": "%",
-        "value": 1.0
-       },
-       {
-        "grows": true,
-        "name": "Repairs for",
+        "name": "Closes after",
         "unit": "s",
-        "value": 5.0
+        "value": 1.3
+       },
+       {
+        "grows": false,
+        "name": "Then roots for",
+        "unit": "s",
+        "value": 1.4
+       },
+       {
+        "grows": true,
+        "name": "Damage when it closes",
+        "unit": "",
+        "value": 260.0
        }
       ],
-      "radius": 14.0,
-      "range": 0.0,
-      "name": "Clutch",
-      "text": "Five more drones at once, up to fourteen in all. Allies nearby are repaired for 5 seconds."
+      "id": "Web",
+      "needs_victim": false,
+      "radius": 7.0,
+      "range": 30.0,
+      "name": "Web",
+      "text": "Spins a web that slows enemies. After a moment it closes and roots everyone who is still in it."
      },
      {
-      "aim": "leap",
+      "aim": "area",
       "cooldown": 10.0,
       "facts": [
        {
-        "grows": true,
-        "name": "Landing damage",
+        "grows": false,
+        "name": "Units at most",
         "unit": "",
-        "value": 200.0
+        "value": 6.0
+       },
+       {
+        "grows": false,
+        "name": "For",
+        "unit": "s",
+        "value": 8.0
+       },
+       {
+        "grows": false,
+        "name": "Units: health lost per second",
+        "unit": "%",
+        "value": 7.0
+       },
+       {
+        "grows": false,
+        "name": "Commanders: health lost per second",
+        "unit": "%",
+        "value": 1.2
+       },
+       {
+        "grows": true,
+        "name": "Burst damage when one falls",
+        "unit": "",
+        "value": 150.0
        }
       ],
-      "radius": 3.5,
-      "range": 15.0,
-      "name": "Skitter",
-      "text": "Jumps to a place, also over cliffs, and calls its drones along."
+      "id": "Infest",
+      "needs_victim": false,
+      "radius": 6.0,
+      "range": 28.0,
+      "name": "Infest",
+      "text": "Puts drones into up to six enemies. They eat them from inside. Whoever falls meanwhile bursts, and a drone comes out."
      },
      {
       "aim": "area",
@@ -1961,6 +5176,8 @@
         "value": 12.0
        }
       ],
+      "id": "Hive",
+      "needs_victim": false,
       "radius": null,
       "range": 28.0,
       "name": "Hive",
@@ -1998,11 +5215,470 @@
       }
      ]
     },
+    "specializations": [
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Hurried Birth",
+         "lines": [
+          [
+           "They build almost twice as fast",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Hatchery"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 5.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Bot"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s bots in each wave, for nothing",
+           5.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Hatch",
+           "number": 15
+          }
+         ],
+         "is_own": false,
+         "name": "Nest Hulls",
+         "lines": [
+          [
+           "A wasp comes out of %s%% of the fallen",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.35,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": true,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           35
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           100
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 6.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Wasp"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s wasps in each wave, for nothing",
+           6.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.7,
+           "boon": "Hatch",
+           "number": 15
+          }
+         ],
+         "is_own": false,
+         "name": "Nest Hulls",
+         "lines": [
+          [
+           "A wasp comes out of %s%% of the fallen",
+           70
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Hatchery",
+      "name": "The Nest"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Strong Silk",
+         "lines": [
+          [
+           "They hold their victims twice as long",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Weaver"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Prey",
+           "number": 16
+          }
+         ],
+         "is_own": false,
+         "name": "Easy Prey",
+         "lines": [
+          [
+           "%s%% more damage to enemies who are\nslow, rooted, stunned or marked",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.15,
+           "boon": "Armor",
+           "number": 1
+          }
+         ],
+         "is_own": false,
+         "name": "Thick Plates",
+         "lines": [
+          [
+           "%s%% less damage taken",
+           15
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Range",
+           "number": 7
+          }
+         ],
+         "is_own": true,
+         "name": "Long Guns",
+         "lines": [
+          [
+           "%s%% more range",
+           30
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.8,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           80
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 6.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Wasp"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s wasps in each wave, for nothing",
+           6.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.7,
+           "boon": "Hatch",
+           "number": 15
+          }
+         ],
+         "is_own": false,
+         "name": "Nest Hulls",
+         "lines": [
+          [
+           "A wasp comes out of %s%% of the fallen",
+           70
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Weaver",
+      "name": "The Web"
+     },
+     {
+      "forks": [
+       [
+        {
+         "boons": [
+          {
+           "amount": 1.0,
+           "boon": "Skill",
+           "number": 18
+          }
+         ],
+         "is_own": true,
+         "name": "Shared Blood",
+         "lines": [
+          [
+           "They feed everyone around them twice as well",
+           null
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Leech"
+          }
+         ],
+         "is_own": true,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "A larger squad in each wave",
+           null
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.04,
+           "boon": "Mend",
+           "number": 8
+          }
+         ],
+         "is_own": false,
+         "name": "Self-Repair",
+         "lines": [
+          [
+           "Out of a fight: %s%% health per second",
+           4
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.18,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": false,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           18
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 0.5,
+           "boon": "Might",
+           "number": 0
+          }
+         ],
+         "is_own": true,
+         "name": "Stronger Arms",
+         "lines": [
+          [
+           "%s%% more damage",
+           50
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.3,
+           "boon": "Haste",
+           "number": 6
+          }
+         ],
+         "is_own": true,
+         "name": "Forced March",
+         "lines": [
+          [
+           "%s%% faster",
+           30
+          ]
+         ]
+        }
+       ],
+       [
+        {
+         "boons": [
+          {
+           "amount": 6.0,
+           "boon": "Extra",
+           "number": 19,
+           "unit": "Wasp"
+          }
+         ],
+         "is_own": false,
+         "name": "Reinforcements",
+         "lines": [
+          [
+           "+%s wasps in each wave, for nothing",
+           6.0
+          ]
+         ]
+        },
+        {
+         "boons": [
+          {
+           "amount": 0.7,
+           "boon": "Hatch",
+           "number": 15
+          }
+         ],
+         "is_own": false,
+         "name": "Nest Hulls",
+         "lines": [
+          [
+           "A wasp comes out of %s%% of the fallen",
+           70
+          ]
+         ]
+        }
+       ]
+      ],
+      "unit": "Leech",
+      "name": "The Thirst"
+     }
+    ],
     "title": "the Machine Mother"
    },
    "facts": [],
    "flies": false,
-   "health": 7200.0,
+   "health": 8200.0,
    "height": 3.4,
    "hits_air": true,
    "id": "Brood",
@@ -2032,8 +5708,8 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 150.0,
+   "number": 17,
    "name": "Brood",
    "text": "Never fights alone. Builds drones and sends them ahead.",
    "color": "#eda82e",
@@ -2043,9 +5719,9 @@
    "tips": [
     "Count your drones before you fight. Without them you are almost harmless.",
     "Living drones repair you, wherever they are. The more of them, the faster.",
+    "Use {E} on units that will fall soon. A drone comes out of each of them.",
     "{R} makes more drones than you can keep. Send them out with {Q} before they fall apart."
-   ],
-   "number": 17
+   ]
   },
   {
    "commander": null,
@@ -2078,12 +5754,11 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 0.0,
+   "number": 18,
    "name": "Drone",
    "text": "Follows Brood, repairs her and dies with her. Fast, but it does not reach far.",
-   "source": "Built by Brood",
-   "number": 18
+   "source": "Built by Brood"
   },
   {
    "commander": null,
@@ -2116,193 +5791,11 @@
     "splash": 1.8
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 12.0,
+   "number": 19,
    "name": "Wasp",
    "text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
-   "source": "From the Air works",
-   "number": 19
-  },
-  {
-   "commander": null,
-   "facts": [],
-   "flies": false,
-   "health": 1600.0,
-   "height": 4.6,
-   "hits_air": true,
-   "id": "BotWorks",
-   "is_commander": false,
-   "is_light": false,
-   "is_mobile": false,
-   "mass": 1000.0,
-   "metal": 150.0,
-   "radar": 0.0,
-   "radius": 2.2,
-   "reclaim": null,
-   "seconds": 10.0,
-   "sight": 25.0,
-   "speed": 0.0,
-   "team_rule": null,
-   "weapon": null,
-   "withstands_abilities": false,
-   "works": {
-    "crews": [
-     [
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "AntiArmor"
-     ],
-     [
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "AntiArmor"
-     ],
-     [
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
-      "AntiArmor"
-     ]
-    ],
-    "prices": [
-     150.0,
-     225.0,
-     300.0,
-     375.0
-    ]
-   },
-   "wreck": 60.0,
-   "name": "Bot works",
-   "text": "Adds crews of bots to your waves, and what your saint knows about them.",
-   "source": "In your base from the start",
-   "number": 20
-  },
-  {
-   "commander": null,
-   "facts": [],
-   "flies": false,
-   "health": 1600.0,
-   "height": 4.6,
-   "hits_air": true,
-   "id": "TankWorks",
-   "is_commander": false,
-   "is_light": false,
-   "is_mobile": false,
-   "mass": 1000.0,
-   "metal": 185.0,
-   "radar": 0.0,
-   "radius": 2.2,
-   "reclaim": null,
-   "seconds": 12.0,
-   "sight": 25.0,
-   "speed": 0.0,
-   "team_rule": null,
-   "weapon": null,
-   "withstands_abilities": false,
-   "works": {
-    "crews": [
-     [
-      "Tank",
-      "Tank",
-      "Tank"
-     ],
-     [
-      "Tank",
-      "Tank",
-      "Tank"
-     ],
-     [
-      "Tank",
-      "Tank",
-      "Tank",
-      "Artillery"
-     ]
-    ],
-    "prices": [
-     185.0,
-     278.0,
-     370.0,
-     463.0
-    ]
-   },
-   "wreck": 74.0,
-   "name": "Tank works",
-   "text": "Adds crews of tanks to your waves, and what your saint knows about them.",
-   "source": "In your base from the start",
-   "number": 21
-  },
-  {
-   "commander": null,
-   "facts": [],
-   "flies": false,
-   "health": 1600.0,
-   "height": 4.6,
-   "hits_air": true,
-   "id": "AirWorks",
-   "is_commander": false,
-   "is_light": false,
-   "is_mobile": false,
-   "mass": 1000.0,
-   "metal": 185.0,
-   "radar": 0.0,
-   "radius": 2.2,
-   "reclaim": null,
-   "seconds": 12.0,
-   "sight": 25.0,
-   "speed": 0.0,
-   "team_rule": null,
-   "weapon": null,
-   "withstands_abilities": false,
-   "works": {
-    "crews": [
-     [
-      "Wasp",
-      "Wasp",
-      "Wasp",
-      "Wasp"
-     ],
-     [
-      "Wasp",
-      "Wasp",
-      "Wasp",
-      "Wasp"
-     ],
-     [
-      "Wasp",
-      "Wasp",
-      "Wasp",
-      "Wasp"
-     ]
-    ],
-    "prices": [
-     185.0,
-     278.0,
-     370.0,
-     463.0
-    ]
-   },
-   "wreck": 74.0,
-   "name": "Air works",
-   "text": "Adds wasps to your waves, and what your saint knows about them. They fly over cliffs, and tanks and artillery cannot hit them.",
-   "source": "In your base from the start",
-   "number": 22
+   "source": "For metal, with every wave"
   },
   {
    "commander": null,
@@ -2348,12 +5841,11 @@
     "splash": 2.4
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 120.0,
+   "number": 23,
    "name": "Breaker",
    "text": "A ram on wheels for the early game. It breaks buildings, and bastions hardly hurt it.",
-   "source": "For metal, with the next wave",
-   "number": 23
+   "source": "For metal, with every wave"
   },
   {
    "commander": null,
@@ -2405,19 +5897,897 @@
     "splash": 0.0
    },
    "withstands_abilities": false,
-   "works": null,
    "wreck": 240.0,
+   "number": 24,
    "name": "Warden",
    "text": "A shrine that walks, for the middle of the game. It protects and repairs the wave around it.",
-   "source": "For metal, with the next wave",
-   "number": 24
+   "source": "For metal, with every wave"
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 420.0,
+   "height": 1.0,
+   "hits_air": false,
+   "id": "Stoker",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.2,
+   "metal": 12.0,
+   "radar": 0.0,
+   "radius": 0.5,
+   "reclaim": null,
+   "seconds": 2.0,
+   "sight": 35.0,
+   "speed": 10.5,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 430.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 2.4,
+    "reload": 1.0,
+    "shot_speed": 0.0,
+    "splash": 4.2
+   },
+   "withstands_abilities": false,
+   "wreck": 4.8,
+   "number": 25,
+   "name": "Stoker",
+   "text": "Runs into the enemy and bursts. Cheap, fast, and gone at once."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Burning ground, damage per second",
+     "unit": "",
+     "value": 70.0
+    },
+    {
+     "grows": false,
+     "name": "Burning ground lasts",
+     "unit": "s",
+     "value": 3.0
+    }
+   ],
+   "flies": false,
+   "health": 1300.0,
+   "height": 1.7,
+   "hits_air": false,
+   "id": "Crucible",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 7.0,
+   "metal": 80.0,
+   "radar": 0.0,
+   "radius": 1.1,
+   "reclaim": null,
+   "seconds": 7.0,
+   "sight": 35.0,
+   "speed": 4.6,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 150.0,
+    "flight": "arc",
+    "min_range": 8.0,
+    "range": 34.0,
+    "reload": 3.4,
+    "shot_speed": 20.0,
+    "splash": 3.2
+   },
+   "withstands_abilities": false,
+   "wreck": 32.0,
+   "number": 26,
+   "name": "Crucible",
+   "text": "Its shells leave burning ground behind."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Repair for each metal it eats",
+     "unit": "",
+     "value": 8.0
+    }
+   ],
+   "flies": false,
+   "health": 480.0,
+   "height": 1.0,
+   "hits_air": false,
+   "id": "Ghoul",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.6,
+   "metal": 20.0,
+   "radar": 0.0,
+   "radius": 0.6,
+   "reclaim": null,
+   "seconds": 3.0,
+   "sight": 35.0,
+   "speed": 8.6,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 50.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 3.0,
+    "reload": 0.6,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 8.0,
+   "number": 27,
+   "name": "Ghoul",
+   "text": "Eats wrecks: that repairs it, and the metal goes to your whole team."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Raises a fallen unit every",
+     "unit": "s",
+     "value": 6.0
+    }
+   ],
+   "flies": false,
+   "health": 2300.0,
+   "height": 2.2,
+   "hits_air": true,
+   "id": "Gravedigger",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 8.0,
+   "metal": 90.0,
+   "radar": 0.0,
+   "radius": 1.1,
+   "reclaim": null,
+   "seconds": 8.0,
+   "sight": 35.0,
+   "speed": 5.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 90.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 16.0,
+    "reload": 1.4,
+    "shot_speed": 50.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 36.0,
+   "number": 28,
+   "name": "Gravedigger",
+   "text": "Raises the last of the fallen around it, again and again."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "First hit: more damage",
+     "unit": "%",
+     "value": 200.0
+    }
+   ],
+   "flies": false,
+   "health": 620.0,
+   "height": 1.3,
+   "hits_air": true,
+   "id": "Stalker",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.6,
+   "metal": 22.0,
+   "radar": 0.0,
+   "radius": 0.6,
+   "reclaim": null,
+   "seconds": 3.0,
+   "sight": 35.0,
+   "speed": 8.8,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 0.7,
+    "damage": 195.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 15.0,
+    "reload": 1.8,
+    "shot_speed": 75.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 8.8,
+   "number": 29,
+   "name": "Stalker",
+   "text": "Nobody sees it until it strikes. Its first hit does three times the damage."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": true,
+   "health": 650.0,
+   "height": 1.0,
+   "hits_air": true,
+   "id": "Falcon",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 2.0,
+   "metal": 45.0,
+   "radar": 0.0,
+   "radius": 1.0,
+   "reclaim": null,
+   "seconds": 5.0,
+   "sight": 35.0,
+   "speed": 9.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 0.5,
+    "damage": 125.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 30.0,
+    "reload": 3.2,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 18.0,
+   "number": 30,
+   "name": "Falcon",
+   "text": "An aircraft with a long gun. Hunts commanders and giants."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Repair per second",
+     "unit": "",
+     "value": 100.0
+    }
+   ],
+   "flies": true,
+   "health": 540.0,
+   "height": 1.0,
+   "hits_air": true,
+   "id": "Cherub",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.4,
+   "metal": 35.0,
+   "radar": 0.0,
+   "radius": 0.6,
+   "reclaim": null,
+   "seconds": 4.0,
+   "sight": 35.0,
+   "speed": 8.0,
+   "team_rule": null,
+   "weapon": null,
+   "withstands_abilities": false,
+   "wreck": 14.0,
+   "number": 31,
+   "name": "Cherub",
+   "text": "A small aircraft that repairs whoever needs it most. It has no weapon."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 2450.0,
+   "height": 2.4,
+   "hits_air": true,
+   "id": "Templar",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 12.0,
+   "metal": 40.0,
+   "radar": 0.0,
+   "radius": 1.0,
+   "reclaim": null,
+   "seconds": 5.0,
+   "sight": 35.0,
+   "speed": 6.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 95.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 14.0,
+    "reload": 1.2,
+    "shot_speed": 50.0,
+    "splash": 1.4
+   },
+   "withstands_abilities": false,
+   "wreck": 16.0,
+   "number": 32,
+   "name": "Templar",
+   "text": "Very tough. Allies close to it take less damage."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1500.0,
+   "height": 2.4,
+   "hits_air": true,
+   "id": "Coil",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 6.0,
+   "metal": 80.0,
+   "radar": 0.0,
+   "radius": 1.0,
+   "reclaim": null,
+   "seconds": 7.0,
+   "sight": 35.0,
+   "speed": 5.4,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 190.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 20.0,
+    "reload": 1.6,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 32.0,
+   "number": 33,
+   "name": "Coil",
+   "text": "Each of its bolts jumps to two more enemies."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": true,
+   "health": 3300.0,
+   "height": 1.6,
+   "hits_air": false,
+   "id": "Thunderhead",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 6.0,
+   "metal": 110.0,
+   "radar": 0.0,
+   "radius": 1.5,
+   "reclaim": null,
+   "seconds": 9.0,
+   "sight": 35.0,
+   "speed": 4.6,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 320.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 10.0,
+    "reload": 2.2,
+    "shot_speed": 0.0,
+    "splash": 3.6
+   },
+   "withstands_abilities": false,
+   "wreck": 44.0,
+   "number": 34,
+   "name": "Thunderhead",
+   "text": "A slow storm above the crowd. Hurts and slows many at once."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1000.0,
+   "height": 2.2,
+   "hits_air": false,
+   "id": "Bombard",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 10.0,
+   "metal": 110.0,
+   "radar": 0.0,
+   "radius": 1.3,
+   "reclaim": null,
+   "seconds": 9.0,
+   "sight": 35.0,
+   "speed": 3.4,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 0.8,
+    "damage": 330.0,
+    "flight": "arc",
+    "min_range": 18.0,
+    "range": 68.0,
+    "reload": 6.0,
+    "shot_speed": 26.0,
+    "splash": 4.4
+   },
+   "withstands_abilities": false,
+   "wreck": 44.0,
+   "number": 35,
+   "name": "Bombard",
+   "text": "Reaches further than any bastion. Helpless when someone is close."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 2100.0,
+   "height": 1.4,
+   "hits_air": false,
+   "id": "Sapper",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 4.0,
+   "metal": 40.0,
+   "radar": 0.0,
+   "radius": 0.8,
+   "reclaim": null,
+   "seconds": 5.0,
+   "sight": 35.0,
+   "speed": 7.4,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 170.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 3.4,
+    "reload": 1.1,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 16.0,
+   "number": 36,
+   "name": "Sapper",
+   "text": "Tears buildings down. Bastions hardly hurt it."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "A new bot every",
+     "unit": "s",
+     "value": 7.0
+    }
+   ],
+   "flies": false,
+   "health": 2300.0,
+   "height": 2.0,
+   "hits_air": true,
+   "id": "Hatchery",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 10.0,
+   "metal": 110.0,
+   "radar": 0.0,
+   "radius": 1.3,
+   "reclaim": null,
+   "seconds": 9.0,
+   "sight": 35.0,
+   "speed": 4.6,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 40.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 16.0,
+    "reload": 0.9,
+    "shot_speed": 50.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 44.0,
+   "number": 37,
+   "name": "Hatchery",
+   "text": "Builds a new bot every few seconds while it marches."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": false,
+   "health": 1050.0,
+   "height": 1.4,
+   "hits_air": true,
+   "id": "Weaver",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 2.4,
+   "metal": 35.0,
+   "radar": 0.0,
+   "radius": 0.8,
+   "reclaim": null,
+   "seconds": 4.0,
+   "sight": 35.0,
+   "speed": 7.4,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 150.0,
+    "flight": "rocket",
+    "min_range": 0.0,
+    "range": 20.0,
+    "reload": 2.4,
+    "shot_speed": 40.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 14.0,
+   "number": 38,
+   "name": "Weaver",
+   "text": "Its shots hold the victim where it stands."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Stuns units for",
+     "unit": "s",
+     "value": 0.7
+    }
+   ],
+   "flies": false,
+   "health": 5200.0,
+   "height": 2.6,
+   "hits_air": false,
+   "id": "Smith",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 14.0,
+   "metal": 100.0,
+   "radar": 0.0,
+   "radius": 1.2,
+   "reclaim": null,
+   "seconds": 8.0,
+   "sight": 35.0,
+   "speed": 5.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 400.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 3.4,
+    "reload": 1.9,
+    "shot_speed": 0.0,
+    "splash": 2.6
+   },
+   "withstands_abilities": false,
+   "wreck": 40.0,
+   "number": 40,
+   "name": "Smith",
+   "text": "A heavy walker. Its hammer stuns everyone it hits."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Pulls an enemy every",
+     "unit": "s",
+     "value": 5.0
+    },
+    {
+     "grows": false,
+     "name": "From as far as",
+     "unit": "m",
+     "value": 20.0
+    }
+   ],
+   "flies": false,
+   "health": 2000.0,
+   "height": 1.8,
+   "hits_air": true,
+   "id": "Grapnel",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 9.0,
+   "metal": 80.0,
+   "radar": 0.0,
+   "radius": 1.1,
+   "reclaim": null,
+   "seconds": 7.0,
+   "sight": 35.0,
+   "speed": 5.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 110.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 20.0,
+    "reload": 2.6,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 32.0,
+   "number": 41,
+   "name": "Grapnel",
+   "text": "Pulls the heaviest enemy out of its line, again and again."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "A mine every",
+     "unit": "s",
+     "value": 3.0
+    },
+    {
+     "grows": false,
+     "name": "Damage of a mine",
+     "unit": "",
+     "value": 420.0
+    }
+   ],
+   "flies": false,
+   "health": 1050.0,
+   "height": 1.4,
+   "hits_air": true,
+   "id": "Sower",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 2.4,
+   "metal": 25.0,
+   "radar": 0.0,
+   "radius": 0.8,
+   "reclaim": null,
+   "seconds": 3.0,
+   "sight": 35.0,
+   "speed": 8.4,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 60.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 16.0,
+    "reload": 0.7,
+    "shot_speed": 55.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 10.0,
+   "number": 42,
+   "name": "Sower",
+   "text": "Leaves mines behind that burst under the enemy."
+  },
+  {
+   "commander": null,
+   "facts": [],
+   "flies": true,
+   "health": 1100.0,
+   "height": 1.3,
+   "hits_air": false,
+   "id": "Seraph",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 4.0,
+   "metal": 55.0,
+   "radar": 0.0,
+   "radius": 1.3,
+   "reclaim": null,
+   "seconds": 5.0,
+   "sight": 35.0,
+   "speed": 7.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 420.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 6.0,
+    "reload": 2.4,
+    "shot_speed": 0.0,
+    "splash": 4.2
+   },
+   "withstands_abilities": false,
+   "wreck": 22.0,
+   "number": 43,
+   "name": "Seraph",
+   "text": "An aircraft that drops heavy bombs on whoever is below."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Stuns units for",
+     "unit": "s",
+     "value": 0.35
+    }
+   ],
+   "flies": false,
+   "health": 1100.0,
+   "height": 1.3,
+   "hits_air": true,
+   "id": "Zephyr",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 2.2,
+   "metal": 38.0,
+   "radar": 0.0,
+   "radius": 0.8,
+   "reclaim": null,
+   "seconds": 4.0,
+   "sight": 35.0,
+   "speed": 11.5,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 175.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 15.0,
+    "reload": 1.5,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 15.2,
+   "number": 44,
+   "name": "Zephyr",
+   "text": "A very fast skiff. Its bolts stun for a moment."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Radius of the dome",
+     "unit": "m",
+     "value": 5.5
+    }
+   ],
+   "flies": false,
+   "health": 2000.0,
+   "height": 2.4,
+   "hits_air": false,
+   "id": "Rampart",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 16.0,
+   "metal": 110.0,
+   "radar": 0.0,
+   "radius": 1.4,
+   "reclaim": null,
+   "seconds": 9.0,
+   "sight": 35.0,
+   "speed": 4.4,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 60.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 18.0,
+    "reload": 1.4,
+    "shot_speed": 45.0,
+    "splash": 1.6
+   },
+   "withstands_abilities": false,
+   "wreck": 44.0,
+   "number": 45,
+   "name": "Rampart",
+   "text": "Carries a dome that stops enemy shots."
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Health per second from a victim",
+     "unit": "",
+     "value": 60.0
+    }
+   ],
+   "flies": false,
+   "health": 760.0,
+   "height": 1.0,
+   "hits_air": true,
+   "id": "Leech",
+   "is_commander": false,
+   "is_light": true,
+   "is_mobile": true,
+   "mass": 1.8,
+   "metal": 32.0,
+   "radar": 0.0,
+   "radius": 0.7,
+   "reclaim": null,
+   "seconds": 4.0,
+   "sight": 35.0,
+   "speed": 8.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 65.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 4.0,
+    "reload": 0.5,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "wreck": 12.8,
+   "number": 46,
+   "name": "Leech",
+   "text": "Drinks from its victims and feeds everyone around it."
   }
  ],
- "version": "0.16.0",
+ "version": "0.17.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
    "the Walking Foundry": "die wandelnde Gießerei",
+   "The Pyre": "Der Scheiterhaufen",
+   "Burning Ashes": "Brennende Asche",
+   "They leave burning ground where they burst": "Wo sie zerplatzen, brennt der Boden",
+   "Reinforcements": "Verstärkung",
+   "A larger squad in each wave": "Ein größerer Trupp in jeder Welle",
+   "Live Coals": "Glühende Kohlen",
+   "They burst when they fall: %s damage": "Sie bersten, wenn sie fallen: %s Schaden",
+   "Thick Plates": "Dicke Platten",
+   "%s%% less damage taken": "%s %% weniger erlittener Schaden",
+   "Stronger Arms": "Stärkere Arme",
+   "%s%% more damage": "%s %% mehr Schaden",
+   "Forced March": "Gewaltmarsch",
+   "%s%% faster": "%s %% schneller",
+   "A Colossus with one of %s waves, for nothing": "Ein Koloss mit jeder %s. Welle, kostenlos",
+   "The Foundry": "Die Gießerei",
+   "Deep Pools": "Tiefe Glut",
+   "Their burning ground is larger and lasts longer": "Ihr brennender Boden ist größer und bleibt länger",
+   "Wall Breakers": "Mauerbrecher",
+   "%s%% more damage to buildings": "%s %% mehr Schaden an Gebäuden",
+   "Siege Plates": "Belagerungsplatten",
+   "%s%% less damage from bastions": "%s %% weniger Schaden durch Bastionen",
+   "Long Guns": "Lange Rohre",
+   "%s%% more range": "%s %% mehr Reichweite",
+   "The Anvil": "Der Amboss",
+   "Heavy Hammers": "Schwere Hämmer",
+   "They stun twice as long": "Sie betäuben doppelt so lange",
+   "Easy Prey": "Leichte Beute",
+   "%s%% more damage to enemies who are\nslow, rooted, stunned or marked": "%s %% mehr Schaden an verlangsamten,\nfestgehaltenen, betäubten und\nmarkierten Feinden",
+   "Follow the Saint": "Folgt dem Heiligen",
+   "%s%% more damage close to a commander": "%s %% mehr Schaden nahe am Kommandanten",
    "Heat": "Hitze",
    "Attacks and abilities heat Kiln up. At full heat it melts down: for 6 seconds its attacks are twice as fast and explode.": "Angriffe und Fähigkeiten heizen Kiln auf. Bei voller Hitze beginnt die Kernschmelze: 6 Sekunden lang sind seine Angriffe doppelt so schnell und explodieren.",
    "Heat from every attack": "Hitze pro Angriff",
@@ -2432,16 +6802,20 @@
    "Burst radius": "Explosionsradius",
    "Burning ground, damage per second": "Brennender Boden, Schaden pro Sekunde",
    "Burning ground lasts": "Der Boden brennt",
-   "Stoke": "Schüren",
-   "Shields Kiln. Allies around it move and fire faster for 5 seconds.": "Gibt Kiln einen Schild. Verbündete in der Nähe laufen und schießen 5 Sekunden lang schneller.",
+   "Furnace Breath": "Ofenatem",
+   "For 3 seconds, Kiln breathes fire at everyone ahead of it while it walks. The fire slows enemies and shields Kiln.": "Kiln speit 3 Sekunden lang Feuer auf alle vor ihm, auch während er geht. Das Feuer verlangsamt Feinde und gibt Kiln einen Schild.",
+   "Damage per second": "Schaden pro Sekunde",
    "Shield": "Schild",
    "Lasts": "Hält",
-   "Allies move faster": "Verbündete laufen schneller",
-   "Allies fire faster": "Verbündete schießen schneller",
-   "Piston Dash": "Kolbenstoß",
-   "Charges forward and throws enemies out of the way.": "Stürmt vorwärts und wirft Feinde aus dem Weg.",
+   "Enemies move slower": "Feinde laufen langsamer",
+   "Hammer": "Hammer",
+   "Slams the ground in front of Kiln and stuns everyone there. The hotter Kiln is, the larger the slam and the longer the stun.": "Schlägt vor Kiln auf den Boden und betäubt dort alle Feinde. Je heißer Kiln ist, desto größer ist der Schlag und desto länger betäubt er.",
+   "Stuns for": "Betäubt für",
+   "Full heat: stuns longer by": "Volle Hitze: betäubt länger um",
+   "Full heat: larger by": "Volle Hitze: größer um",
    "Eruption": "Eruption",
-   "After a short warning the ground erupts and leaves a lake of lava.": "Nach einer kurzen Warnung bricht der Boden auf und hinterlässt einen See aus Lava.",
+   "After a short warning the ground erupts, throws everyone into the air and leaves a lake of lava.": "Nach einer kurzen Warnung bricht der Boden auf, schleudert alle in die Luft und hinterlässt einen See aus Lava.",
+   "In the air for": "In der Luft für",
    "Against the units of a wave": "Gegen die Einheiten einer Welle",
    "Erupts after": "Bricht aus nach",
    "Lava, damage per second": "Lava, Schaden pro Sekunde",
@@ -2454,7 +6828,7 @@
    "Tank": "Panzer",
    "Fires rockets at targets far away, but not at close ones.": "Feuert Raketen auf weit entfernte Ziele, aber nicht auf nahe.",
    "Artillery": "Artillerie",
-   "Walking siege machine. Only one per team at a time.": "Laufende Belagerungsmaschine. Jedes Team hat höchstens einen.",
+   "The heaviest guns and the thickest walls of the war.": "Die schwersten Geschütze und die dicksten Mauern des Krieges.",
    "Colossus": "Koloss",
    "Shows enemies far away as blips.": "Zeigt weit entfernte Feinde als Punkte.",
    "Radar tower": "Radarturm",
@@ -2467,58 +6841,86 @@
    "Produces units. Has to be near your Core.": "Baut Einheiten. Sie muss nahe bei deinem Kern stehen.",
    "Factory": "Fabrik",
    "Extra damage to commanders": "Mehr Schaden gegen Kommandanten",
-   "More with every further shot at a commander": "Mehr mit jedem weiteren Schuss auf einen Kommandanten",
+   "More with every further shot at a commander or giant": "Mehr mit jedem weiteren Schuss auf einen Kommandanten oder Giganten",
    "More at most": "Höchstens mehr",
    "Extra damage taken once its line is broken": "Mehr Schaden erlitten, wenn die Linie gebrochen ist",
-   "Lives off wrecks. Weak when empty, hard to stop when full.": "Lebt von Wracks. Leer ist er schwach, voll kaum aufzuhalten.",
+   "Catches enemies and throws them around. Lives off wrecks.": "Fängt Feinde und wirft sie umher. Er lebt von Wracks.",
    "the Wreck Eater": "der Wrackfresser",
    "Burst damage": "Explosionsschaden",
+   "The Feast": "Das Festmahl",
+   "Hunger": "Hunger",
+   "They eat twice as fast": "Sie fressen doppelt so schnell",
+   "Grave Tax": "Grabzoll",
+   "Your team gets %s%% of each victim's price": "%s %% vom Preis der Opfer für dein Team",
+   "Graveborn": "Grabgeborene",
+   "%s%% of them rise again": "%s %% von ihnen stehen wieder auf",
+   "The Graveyard": "Der Friedhof",
+   "Mass Graves": "Massengräber",
+   "They raise two of the fallen at once": "Sie erwecken zwei Gefallene zugleich",
+   "Oath of the Line": "Eid der Linie",
+   "%s%% less damage from commanders": "%s %% weniger Schaden durch Kommandanten",
+   "The Crane": "Der Kran",
+   "Iron Grip": "Eiserner Griff",
+   "Whoever they pull is stunned": "Sie betäuben, wen sie ziehen",
+   "Self-Repair": "Selbstreparatur",
+   "Out of a fight: %s%% health per second": "Außer Gefecht: %s %% Leben pro Sekunde",
    "Hopper": "Schrottmulde",
-   "Reclaimed wrecks fill Barrow's hopper. The fuller it is, the less damage Barrow takes and the harder its attacks hit.": "Gesammelte Wracks füllen Barrows Mulde. Je voller sie ist, desto weniger Schaden erleidet er und desto härter trifft er.",
+   "Reclaimed wrecks fill Barrow's hopper. The fuller it is, the less damage Barrow takes and the harder its attacks hit. Eating also repairs it.": "Gesammelte Wracks füllen Barrows Mulde. Je voller sie ist, desto weniger Schaden erleidet er und desto härter trifft er. Fressen repariert ihn auch.",
    "Metal for a full hopper": "Metall für eine volle Mulde",
    "Full: less damage taken": "Voll: weniger Schaden erlitten",
    "Full: stronger attacks": "Voll: stärkere Angriffe",
+   "Repair for each metal it eats": "Reparatur für jedes gefressene Metall",
    "Hook": "Haken",
    "A claw on a chain. Pulls the first enemy it meets to Barrow, except giants and buildings.": "Eine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft, zu Barrow. Giganten und Gebäude zieht sie nicht.",
-   "Devour": "Verschlingen",
-   "Swallows up to 50 metal from the wrecks around Barrow at once and repairs it. Allies nearby get plates from the scrap: a third less damage for 5 seconds.": "Verschluckt sofort bis zu 50 Metall aus den Wracks um Barrow und repariert ihn. Verbündete in der Nähe bekommen Platten aus dem Schrott: 5 Sekunden lang ein Drittel weniger Schaden.",
-   "Repair": "Reparatur",
-   "More repair for each metal": "Mehr Reparatur pro Metall",
-   "Metal at most": "Metall höchstens",
-   "Allies take less damage": "Verbündete erleiden weniger Schaden",
-   "For": "Dauer",
-   "Stampede": "Stampede",
-   "Runs much faster for 3 seconds and tramples everyone in its way, right through a wave.": "Läuft 3 Sekunden lang viel schneller und zertrampelt alle, die im Weg stehen, mitten durch eine Welle.",
-   "Faster": "Schneller",
-   "Trample damage": "Schaden beim Zertrampeln",
-   "Tramples every": "Zertrampelt alle",
+   "Scrap Wall": "Schrottwall",
+   "Heaps up a wall that nobody passes, and every shot hits it. It costs eaten scrap: the more, the longer it stands.": "Türmt einen Wall auf. Niemand kommt hindurch, und jeder Schuss trifft ihn. Er kostet gefressenen Schrott: Je mehr, desto länger steht er.",
+   "Longer with enough scrap": "Länger mit genug Schrott",
+   "Scrap that it costs at most": "Kosten in Schrott höchstens",
+   "Maw": "Schlund",
+   "Grabs an enemy right next to Barrow and throws it far over its back, stunned. Not giants.": "Packt einen Feind direkt neben Barrow, wirft ihn weit über den Rücken und betäubt ihn. Giganten packt er nicht.",
+   "Throws this far": "Wirft so weit",
    "Avalanche": "Lawine",
-   "Hurls the whole load. An empty hopper does little damage, a full one more than four times as much.": "Schleudert die ganze Ladung. Eine leere Mulde macht wenig Schaden, eine volle mehr als viermal so viel.",
+   "Hurls the whole load and throws everyone out of the circle. A full hopper does more than three times the damage.": "Schleudert die ganze Ladung und wirft alle aus dem Kreis. Eine volle Mulde macht mehr als dreimal so viel Schaden.",
    "Damage, empty hopper": "Schaden, leere Mulde",
    "Damage, full hopper": "Schaden, volle Mulde",
    "Lands after": "Landet nach",
-   "Strikes from hiding. Deadly to giants and commanders, but fragile.": "Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, aber zerbrechlich.",
+   "Hides, sets traps and strikes once. Deadly to commanders, but fragile.": "Versteckt sich, stellt Fallen und schlägt einmal zu. Tödlich für Kommandanten, aber zerbrechlich.",
    "the Impaler": "die Pfählerin",
+   "The Ambush": "Der Hinterhalt",
+   "Shadows": "Schatten",
+   "They hide again after a moment": "Sie verstecken sich nach kurzer Zeit wieder",
+   "First Blood": "Erstes Blut",
+   "%s%% more damage with the first shot": "%s %% mehr Schaden beim ersten Schuss",
+   "Giant Slayers": "Gigantentöter",
+   "%s%% more damage to commanders and giants": "%s %% mehr gegen Kommandanten, Giganten",
+   "The Talons": "Die Krallen",
+   "Marked Prey": "Markierte Beute",
+   "Their victims take a third more damage from everyone": "Ihre Opfer erleiden von allen ein Drittel mehr Schaden",
+   "The Thornfield": "Das Dornenfeld",
+   "Barbed Mines": "Stachelminen",
+   "Their mines root": "Ihre Minen halten Feinde fest",
+   "Shock Rounds": "Schockgeschosse",
+   "They slow down their victims for %s s": "Sie bremsen ihre Opfer für %s s",
    "Patience": "Geduld",
-   "The longer Shrike holds back, the harder its next attack or lance hits, up to three times as hard, and the faster it recovers. Grows faster while cloaked.": "Je länger Shrike wartet, desto härter trifft ihr nächster Angriff oder ihre Lanze, bis zu dreimal so hart, und desto schneller erholt sie sich. Getarnt wächst die Geduld schneller.",
+   "The longer Shrike holds back, the harder its next attack or lance hits, up to three times as hard, and the faster it recovers. After 4 calm seconds nobody sees it until it strikes.": "Je länger Shrike wartet, desto härter trifft ihr nächster Angriff oder ihre Lanze, bis zu dreimal so hart, und desto schneller erholt sie sich. Nach 4 ruhigen Sekunden sieht niemand sie, bis sie zuschlägt.",
    "Full after": "Voll nach",
    "Full after, cloaked": "Voll nach, getarnt",
    "Full: stronger attack or Lance": "Voll: stärkerer Angriff oder Lanze",
    "Full: health per second": "Voll: Leben pro Sekunde",
+   "Hidden after": "Versteckt nach",
+   "Hidden: seen by enemies within": "Versteckt: sichtbar für Feinde im Umkreis",
    "Lance": "Lanze",
    "Shrike stands still and aims for half a second. Then a wide lance goes through a whole wave. Hurts giants and commanders most.": "Shrike steht still und zielt eine halbe Sekunde lang. Dann geht eine breite Lanze durch eine ganze Welle. Trifft Giganten und Kommandanten am härtesten.",
    "More to giants and commanders": "Mehr gegen Giganten und Kommandanten",
    "Flies after": "Fliegt nach",
-   "Call of the Hunt": "Ruf der Jagd",
-   "Allies nearby charge: faster, and quicker with their weapons. Shrike itself vanishes for 6 seconds, until it attacks, uses an ability or gets hurt. Enemies very close see it anyway.": "Verbündete in der Nähe stürmen los: Sie laufen und schießen schneller. Shrike selbst verschwindet 6 Sekunden lang, bis sie angreift, eine Fähigkeit einsetzt oder Schaden erleidet. Sehr nahe Feinde sehen sie.",
-   "Hidden for": "Versteckt für",
-   "Hidden: faster": "Versteckt: schneller",
-   "Seen by enemies within": "Feinde sehen sie im Umkreis",
-   "Allies within": "Verbündete im Umkreis",
-   "Allies charge: faster": "Verbündete laufen schneller",
-   "Charge lasts": "Die Ladung hält",
+   "Thorn Trap": "Dornenfalle",
+   "A hidden trap. The first commander or giant who steps on it is rooted. Up to three of them wait at the same time.": "Eine versteckte Falle. Sie hält den ersten Kommandanten oder Giganten fest, der auf sie tritt. Bis zu drei Fallen warten zugleich.",
+   "Roots for": "Hält fest für",
+   "Ready after": "Bereit nach",
+   "Waits for": "Wartet",
+   "At most": "Höchstens",
    "Pounce": "Sprung",
-   "Leaps to a place, also over cliffs, and crushes a group of units where it lands. Half of its patience comes back.": "Springt an einen Ort, auch über Klippen, und zermalmt dort eine Gruppe von Einheiten. Die Hälfte ihrer Geduld kommt zurück.",
+   "Leaps to a place, also over cliffs, and hurts everyone where it lands. Ready again at once after it kills a commander or a giant.": "Springt an einen Ort, auch über Klippen, und verletzt dort alle Feinde. Tötet der Sprung einen Kommandanten oder Giganten, ist er sofort wieder bereit.",
    "Landing damage": "Schaden bei der Landung",
    "Patience back": "Geduld zurück",
    "Verdict": "Urteil",
@@ -2526,28 +6928,57 @@
    "Plus, of the health already lost": "Dazu vom schon verlorenen Leben",
    "Strikes after": "Schlägt zu nach",
    "Escape beyond": "Rettung ab",
-   "As strong as the army around it. Protects it, and brings back the fallen.": "So stark wie die Armee um ihn herum. Er schützt sie und holt die Gefallenen zurück.",
+   "Commands the wave: whom it attacks, what it survives, and who comes back.": "Befiehlt der Welle: wen sie angreift, was sie übersteht und wer zurückkommt.",
    "the Standard Bearer": "der Bannerträger",
+   "The Choir": "Der Chor",
+   "Three Hands": "Drei Hände",
+   "They repair three units at once": "Sie reparieren drei Einheiten zugleich",
+   "A Warden with one of %s waves, for nothing": "Ein Hüter mit jeder %s. Welle, kostenlos",
+   "The Order": "Der Orden",
+   "Wide Shields": "Weite Schilde",
+   "They protect twice as far": "Sie schützen doppelt so weit",
+   "The Heavens": "Der Himmel",
+   "Blinding Light": "Blendendes Licht",
+   "Their bombs stun": "Ihre Bomben betäuben",
    "Devotion": "Hingabe",
    "The more allied units follow Paragon, the harder it hits and the less damage it takes. All allies around it take less damage.": "Je mehr verbündete Einheiten Paragon folgen, desto härter trifft er und desto weniger Schaden erleidet er. Alle Verbündeten in der Nähe erleiden weniger Schaden.",
    "Allies for full devotion": "Verbündete für volle Hingabe",
    "Within": "Im Umkreis",
    "Full: stronger attacks and Decree": "Voll: stärkere Angriffe und Erlass",
+   "Allies take less damage": "Verbündete erleiden weniger Schaden",
    "Decree": "Erlass",
-   "Goes through everyone in a line. Enemies it hits take a third more damage from everything for 5 seconds.": "Geht durch alle auf einer Linie. Getroffene Feinde erleiden 5 Sekunden lang ein Drittel mehr Schaden, egal wovon.",
-   "Victims take more damage": "Opfer erleiden mehr Schaden",
-   "Shield Wall": "Schildwall",
-   "Allies around Paragon take less than half the damage for 4 seconds.": "Verbündete um Paragon erleiden 4 Sekunden lang weniger als den halben Schaden.",
-   "Advance": "Vormarsch",
-   "Charges ahead. Allies around it run much faster for a moment.": "Stürmt voran. Verbündete in der Nähe laufen für einen Moment viel schneller.",
+   "Names one enemy, or a bastion. All units of your waves near it attack it, and it takes a third more damage for 5 seconds.": "Benennt einen Feind oder eine Bastion. Alle Einheiten deiner Wellen in der Nähe greifen dieses Ziel an. Es erleidet 5 Sekunden lang ein Drittel mehr Schaden.",
+   "The named one takes more damage": "Das Ziel erleidet mehr Schaden",
+   "For": "Dauer",
+   "Units that obey, within": "Einheiten gehorchen im Umkreis",
+   "Wall of Light": "Lichtwall",
+   "Raises a wall that stops every enemy shot, also those of commanders and bastions. Everybody can walk through it.": "Errichtet einen Wall, der jeden feindlichen Schuss aufhält, auch von Kommandanten und Bastionen. Jeder kann hindurchgehen.",
+   "Banner": "Banner",
+   "Plants a banner for 10 seconds: allies around it fight and move faster. Use it again, and Paragon is back at the banner at once and stuns everyone there.": "Stellt für 10 Sekunden ein Banner auf: Verbündete in der Nähe kämpfen und laufen schneller. Setze es noch einmal ein, und Paragon ist sofort wieder beim Banner und betäubt dort alle Feinde.",
+   "The banner stands for": "Das Banner steht",
+   "Allies fire faster": "Verbündete schießen schneller",
+   "Allies move faster": "Verbündete laufen schneller",
+   "Return: damage": "Rückkehr: Schaden",
+   "Return: stuns for": "Rückkehr: betäubt für",
+   "Return: within": "Rückkehr: im Umkreis",
    "Miracle": "Wunder",
    "Units of your team that fell here in the last 25 seconds come back. Their wrecks are used up.": "Einheiten deines Teams, die hier in den letzten 25 Sekunden fielen, kommen zurück. Das verbraucht ihre Wracks.",
    "Fell within the last": "Gefallen in den letzten",
    "Wrecks worth at most, in metal": "Wracks im Wert von höchstens, in Metall",
    "Health of the risen": "Leben der Zurückgekehrten",
    "Rise after": "Rückkehr nach",
-   "Throws lightning into crowds. Has to keep moving to stay charged.": "Schleudert Blitze in Mengen. Bleibt nur in Bewegung geladen.",
+   "Ties enemies down and bursts lightning among them. Never stands still.": "Hält Feinde fest und lässt Blitze zwischen ihnen zerplatzen. Sie steht nie still.",
    "the Caged Storm": "der gefangene Sturm",
+   "The Conductor": "Der Blitzleiter",
+   "Chain of Fire": "Feuerkette",
+   "Their bolts jump to four enemies": "Ihre Blitze springen auf vier Feinde",
+   "Live Wire": "Unter Strom",
+   "%s%% of their hits jump to two more enemies": "%s %% der Treffer springen auf zwei Feinde",
+   "The Thundercloud": "Das Gewitter",
+   "Thunderclap": "Donnerschlag",
+   "Their lightning stuns for a moment": "Ihre Blitze betäuben kurz",
+   "The Squall": "Die Sturmbö",
+   "High Voltage": "Hochspannung",
    "Current": "Strom",
    "Moving charges Tempest. The fuller its charge, the more enemies its next attack jumps to, up to seven. A lone enemy gets it all.": "Bewegung lädt Tempest auf. Je voller ihre Ladung ist, desto mehr Feinde trifft ihr nächster Angriff, bis zu sieben. Ein einzelner Feind bekommt alles ab.",
    "Full after a way of": "Voll nach einem Weg von",
@@ -2555,14 +6986,17 @@
    "Each within": "Jeder im Umkreis",
    "Lone enemy: more damage for each unused jump": "Einzelner Feind: mehr Schaden pro ungenutztem Sprung",
    "Ball Lightning": "Kugelblitz",
-   "Throws a ball of lightning. It stays where it lands for 3 seconds and shocks all enemies around it.": "Wirft einen Kugelblitz. Er bleibt 3 Sekunden, wo er landet, und trifft alle Feinde um sich herum.",
+   "Throws a ball that stays for 3 seconds and shocks everyone around it. Use it again, and it bursts and stuns them.": "Wirft einen Kugelblitz. Er bleibt 3 Sekunden und trifft alle um sich herum. Setze ihn noch einmal ein, und er zerplatzt und betäubt sie.",
    "Damage of each strike": "Schaden jedes Blitzes",
    "Strikes every": "Trifft alle",
    "Flies at": "Fluggeschwindigkeit",
-   "Static Field": "Statisches Feld",
-   "Charges allies nearby: they move and fire faster for 4 seconds. Shields Tempest, hurts enemies around it and slows them.": "Lädt Verbündete in der Nähe auf: Sie laufen und schießen 4 Sekunden lang schneller. Gibt Tempest einen Schild, verletzt Feinde in der Nähe und verlangsamt sie.",
-   "Shield lasts": "Der Schild hält",
-   "Enemies move slower": "Feinde laufen langsamer",
+   "Used again: stuns for": "Zweiter Einsatz: betäubt für",
+   "Chain": "Kette",
+   "Ties lightning to an enemy. It hurts and slows. If the enemy does not get away in time, it is rooted.": "Bindet einen Blitz an einen Feind. Er verletzt und verlangsamt ihn. Wenn der Feind nicht rechtzeitig entkommt, hält die Kette ihn fest.",
+   "Has to hold for": "Muss halten für",
+   "Breaks beyond": "Reißt ab",
+   "Then roots for": "Hält dann fest für",
+   "Meanwhile, the victim is slower": "Das Opfer ist solange langsamer",
    "Flicker": "Flackern",
    "Is somewhere else at once, also across cliffs. Leaves a discharge behind and gains half a charge.": "Ist sofort an einem anderen Ort, auch hinter Klippen. Hinterlässt eine Entladung und gewinnt eine halbe Ladung.",
    "Discharge damage": "Schaden der Entladung",
@@ -2573,6 +7007,16 @@
    "Same enemy at most every": "Derselbe Feind höchstens alle",
    "In siege mode, it outranges everything. Slow, and helpless on the move.": "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und unterwegs hilflos.",
    "the Siege Bell": "die Belagerungsglocke",
+   "The Cannonade": "Die Kanonade",
+   "Shock Shells": "Schockgranaten",
+   "Their shells stun": "Ihre Granaten betäuben",
+   "+%s artillery in each wave, for nothing": "+%s Artillerie in jeder Welle, kostenlos",
+   "The Breach": "Die Bresche",
+   "Deep Armor": "Tiefe Panzerung",
+   "Bastions do almost nothing to them": "Bastionen schaden ihnen fast gar nicht",
+   "The Vault": "Das Gewölbe",
+   "Great Dome": "Große Kuppel",
+   "Their dome is half again as large": "Ihre Kuppel ist um die Hälfte größer",
    "Siege Gun": "Belagerungsgeschütz",
    "Its attacks burst, and do two and a half times the damage to buildings. 40% of the metal of distant victims flies to Toll at once.": "Ihre Angriffe explodieren und richten an Gebäuden zweieinhalbmal so viel Schaden an. 40 % des Metalls ferner Opfer fliegen sofort zu Toll.",
    "More against buildings": "Mehr gegen Gebäude",
@@ -2580,13 +7024,17 @@
    "Knell": "Totenglocke",
    "A heavy shell with a long way to fall. Hits harder in siege mode.": "Eine schwere Granate mit einem langen Fall. Im Belagerungsmodus trifft sie härter.",
    "Peal": "Geläut",
-   "Rings its bell: throws enemies back and slows them. Allies who hear it stand firm: a third less damage for 5 seconds.": "Läutet die Glocke, wirft Feinde zurück und verlangsamt sie. Verbündete, die sie hören, stehen fest: 5 Sekunden lang ein Drittel weniger Schaden.",
+   "Rings its bell twice. The first ring throws everyone back. The second one reaches further and stuns.": "Läutet die Glocke zweimal. Der erste Ring wirft alle Feinde zurück. Der zweite reicht weiter und betäubt sie.",
+   "Damage of each ring": "Schaden jedes Rings",
+   "First ring: throws this far": "Erster Ring: wirft so weit",
+   "Second ring after": "Zweiter Ring nach",
+   "Second ring: stuns for": "Zweiter Ring: betäubt für",
+   "Second ring: within": "Zweiter Ring: im Umkreis",
    "Siege": "Belagerung",
    "Starts or ends the siege mode. Toll cannot move then, but it attacks on its own, reaches almost twice as far, hits harder and takes less damage. The spades throw back enemies who are close.": "Startet oder beendet den Belagerungsmodus. Toll kann dann nicht gehen, aber sie greift von selbst an, schießt fast doppelt so weit, trifft härter und erleidet weniger Schaden. Die Sporne werfen nahe Feinde zurück.",
    "Siege mode: longer range": "Belagerungsmodus: mehr Reichweite",
    "Siege mode: stronger attacks and Knell": "Belagerungsmodus: stärkere Angriffe und Totenglocke",
    "Siege mode: less damage taken": "Belagerungsmodus: weniger Schaden erlitten",
-   "Ready after": "Bereit nach",
    "Damage of the spades": "Schaden der Sporne",
    "Last Hour": "Letzte Stunde",
    "Shells rain on an area for 5 seconds, from very far away.": "Granaten regnen 5 Sekunden lang aus großer Ferne auf ein Gebiet.",
@@ -2595,11 +7043,23 @@
    "A shell every": "Eine Granate alle",
    "Never fights alone. Builds drones and sends them ahead.": "Kämpft nie allein. Sie baut Drohnen und schickt sie voraus.",
    "the Machine Mother": "die Maschinenmutter",
+   "The Nest": "Das Nest",
+   "Hurried Birth": "Hastige Geburt",
+   "They build almost twice as fast": "Sie bauen fast doppelt so schnell",
+   "+%s bots in each wave, for nothing": "+%s Bots in jeder Welle, kostenlos",
+   "Nest Hulls": "Nesthüllen",
+   "A wasp comes out of %s%% of the fallen": "Aus %s %% der Gefallenen steigt eine Wespe",
+   "+%s wasps in each wave, for nothing": "+%s Wespen in jeder Welle, kostenlos",
+   "The Web": "Das Netz",
+   "Strong Silk": "Starke Seide",
+   "They hold their victims twice as long": "Sie halten Opfer doppelt so lange fest",
+   "The Thirst": "Der Durst",
+   "Shared Blood": "Geteiltes Blut",
+   "They feed everyone around them twice as well": "Sie reparieren alle in der Nähe doppelt so gut",
    "Drones": "Drohnen",
    "Brood builds a drone every few seconds, up to eight. They follow it, repair it and die with it.": "Brood baut alle paar Sekunden eine Drohne, bis zu acht. Sie folgen ihr, reparieren sie und sterben mit ihr.",
    "A drone every": "Eine Drohne alle",
    "On its own up to": "Von selbst bis zu",
-   "At most": "Höchstens",
    "Full swarm: health per second": "Voller Schwarm: Leben pro Sekunde",
    "Swarm": "Schwarm",
    "Sends all drones to a place. They dive on everyone there first, and return after a while.": "Schickt alle Drohnen an einen Ort. Sie stürzen sich dort zuerst auf alle und kommen nach einer Weile zurück.",
@@ -2608,31 +7068,82 @@
    "Fire rate of the drones": "Feuerrate der Drohnen",
    "Drones move faster": "Drohnen fliegen schneller",
    "Back after": "Zurück nach",
-   "Clutch": "Gelege",
-   "Five more drones at once, up to fourteen in all. Allies nearby are repaired for 5 seconds.": "Sofort fünf Drohnen mehr, bis zu vierzehn insgesamt. Repariert Verbündete in der Nähe 5 Sekunden lang.",
-   "New drones": "Neue Drohnen",
-   "At most in all": "Höchstens insgesamt",
-   "Allies: health repaired per second": "Verbündete: Reparatur pro Sekunde",
-   "Commanders: health repaired per second": "Kommandanten: Reparatur pro Sekunde",
-   "Repairs for": "Repariert für",
-   "Skitter": "Huschen",
-   "Jumps to a place, also over cliffs, and calls its drones along.": "Springt an einen Ort, auch über Klippen, und ruft ihre Drohnen mit.",
+   "Web": "Netz",
+   "Spins a web that slows enemies. After a moment it closes and roots everyone who is still in it.": "Spinnt ein Netz, das Feinde verlangsamt. Nach einem Moment zieht es sich zu und hält alle fest, die noch darin sind.",
+   "Closes after": "Zieht sich zu nach",
+   "Damage when it closes": "Schaden beim Zuziehen",
+   "Infest": "Befall",
+   "Puts drones into up to six enemies. They eat them from inside. Whoever falls meanwhile bursts, and a drone comes out.": "Setzt Drohnen in bis zu sechs Feinde. Sie fressen die Feinde von innen auf. Wer dabei fällt, zerplatzt, und eine Drohne kommt heraus.",
+   "Units at most": "Einheiten höchstens",
+   "Units: health lost per second": "Einheiten: Verlust von Leben pro Sekunde",
+   "Commanders: health lost per second": "Kommandanten: Verlust von Leben pro Sekunde",
+   "Burst damage when one falls": "Explosionsschaden, wenn einer fällt",
    "Hive": "Brutstock",
    "For 9 seconds a hive makes one drone after the other, beyond the usual limit. Those too many soon fall apart.": "9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch über die Grenze hinaus. Überzählige Drohnen zerfallen bald.",
    "Drones made, about": "Gebaute Drohnen, etwa",
    "Health lost per second by those too many": "Verlust pro Sekunde bei überzähligen Drohnen",
-   "Adds crews of bots to your waves, and what your saint knows about them.": "Bringt Trupps von Bots in deine Wellen, und was dein Heiliger aus ihnen macht.",
-   "Bot works": "Bot-Werk",
-   "Adds crews of tanks to your waves, and what your saint knows about them.": "Bringt Trupps von Panzern in deine Wellen, und was dein Heiliger aus ihnen macht.",
-   "Tank works": "Panzerwerk",
-   "Adds wasps to your waves, and what your saint knows about them. They fly over cliffs, and tanks and artillery cannot hit them.": "Bringt Wespen in deine Wellen, und was dein Heiliger aus ihnen macht. Sie fliegen über Klippen, und Panzer und Artillerie treffen sie nicht.",
-   "Air works": "Flugwerk",
-   "A ram on wheels. Fast, breaks buildings, and bastions hardly hurt it. For the early game.": "Ein Rammbock auf Rädern. Er ist schnell, zerbricht Gebäude, und Bastionen schaden ihm kaum. Für den Anfang des Matches.",
+   "An aircraft. Flies over cliffs, and tanks and artillery cannot hit it.": "Ein Flugzeug. Fliegt über Klippen, und Panzer und Artillerie treffen es nicht.",
+   "Wasp": "Wespe",
+   "A ram on wheels. Breaks buildings, and bastions hardly hurt it.": "Ein Rammbock auf Rädern. Er zerbricht Gebäude, und Bastionen schaden ihm kaum.",
    "Breaker": "Brecher",
    "Less damage from bastions": "Weniger Schaden durch Bastionen",
-   "A shrine that walks. Units around it take a third less damage and repair. For the middle of the game.": "Ein Schrein auf Beinen. Einheiten um ihn herum erleiden ein Drittel weniger Schaden und reparieren sich. Für die Mitte des Matches.",
+   "A shrine that walks. Units around it take a third less damage and repair.": "Ein Schrein auf Beinen. Einheiten um ihn erleiden ein Drittel weniger Schaden und reparieren sich.",
    "Warden": "Hüter",
-   "Units: health per second": "Einheiten: Leben pro Sekunde"
+   "Allies within": "Verbündete im Umkreis",
+   "Units: health per second": "Einheiten: Leben pro Sekunde",
+   "Runs into the enemy and bursts. Cheap, fast, and gone at once.": "Rennt in den Feind und zerplatzt. Billig, schnell und sofort weg.",
+   "Stoker": "Heizer",
+   "Its shells leave burning ground behind.": "Seine Granaten hinterlassen brennenden Boden.",
+   "Crucible": "Tiegel",
+   "Eats wrecks: that repairs it, and the metal goes to your whole team.": "Frisst Wracks: Das repariert ihn, und das Metall geht an dein ganzes Team.",
+   "Ghoul": "Ghul",
+   "Raises the last of the fallen around it, again and again.": "Erweckt immer wieder die zuletzt Gefallenen in seiner Nähe.",
+   "Gravedigger": "Totengräber",
+   "Raises a fallen unit every": "Erweckt einen Gefallenen alle",
+   "Nobody sees it until it strikes. Its first hit does three times the damage.": "Niemand sieht ihn, bis er zuschlägt. Sein erster Treffer macht dreifachen Schaden.",
+   "Stalker": "Pirscher",
+   "First hit: more damage": "Erster Treffer: mehr Schaden",
+   "An aircraft with a long gun. Hunts commanders and giants.": "Ein Flugzeug mit langem Rohr. Jagt Kommandanten und Giganten.",
+   "Falcon": "Falke",
+   "A small aircraft that repairs whoever needs it most. It has no weapon.": "Ein kleines Flugzeug ohne Waffe. Es repariert den, der es am nötigsten hat.",
+   "Cherub": "Cherub",
+   "Repair per second": "Reparatur pro Sekunde",
+   "Very tough. Allies close to it take less damage.": "Sehr zäh. Verbündete in seiner Nähe erleiden weniger Schaden.",
+   "Templar": "Templer",
+   "Each of its bolts jumps to two more enemies.": "Jeder ihrer Blitze springt auf zwei weitere Feinde.",
+   "Coil": "Spule",
+   "A slow storm above the crowd. Hurts and slows many at once.": "Ein langsames Gewitter über der Menge. Trifft und verlangsamt viele zugleich.",
+   "Thunderhead": "Donnerwolke",
+   "Reaches further than any bastion. Helpless when someone is close.": "Schießt weiter als jede Bastion. Hilflos, wenn jemand nahe ist.",
+   "Bombard": "Bombarde",
+   "Tears buildings down. Bastions hardly hurt it.": "Reißt Gebäude nieder. Bastionen schaden ihm kaum.",
+   "Sapper": "Pionier",
+   "Builds a new bot every few seconds while it marches.": "Baut unterwegs alle paar Sekunden einen neuen Bot.",
+   "Hatchery": "Brüter",
+   "A new bot every": "Ein neuer Bot alle",
+   "Its shots hold the victim where it stands.": "Seine Schüsse halten das Opfer fest, wo es steht.",
+   "Weaver": "Weber",
+   "A heavy walker. Its hammer stuns everyone it hits.": "Ein schwerer Läufer. Sein Hammer betäubt alle, die er trifft.",
+   "Smith": "Schmied",
+   "Stuns units for": "Betäubt Einheiten für",
+   "Pulls the heaviest enemy out of its line, again and again.": "Zieht immer wieder den schwersten Feind aus seiner Reihe.",
+   "Grapnel": "Greifer",
+   "Pulls an enemy every": "Zieht einen Feind alle",
+   "From as far as": "Aus bis zu",
+   "Leaves mines behind that burst under the enemy.": "Legt Minen, die unter dem Feind explodieren.",
+   "Sower": "Säer",
+   "A mine every": "Eine Mine alle",
+   "Damage of a mine": "Schaden einer Mine",
+   "An aircraft that drops heavy bombs on whoever is below.": "Ein Flugzeug, das schwere Bomben auf alle unter sich wirft.",
+   "Seraph": "Seraph",
+   "A very fast skiff. Its bolts stun for a moment.": "Ein sehr schneller Gleiter. Seine Blitze betäuben kurz.",
+   "Zephyr": "Zephyr",
+   "Carries a dome that stops enemy shots.": "Trägt eine Kuppel, die feindliche Schüsse aufhält.",
+   "Rampart": "Bollwerk",
+   "Radius of the dome": "Radius der Kuppel",
+   "Drinks from its victims and feeds everyone around it.": "Saugt seine Opfer aus und repariert damit alle in seiner Nähe.",
+   "Leech": "Egel",
+   "Health per second from a victim": "Leben pro Sekunde von einem Opfer"
   }
  }
 }
