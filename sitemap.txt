@@ -26,6 +26,8 @@ https://deusferrum.dev/units/wasp.html
 https://deusferrum.dev/units/botworks.html
 https://deusferrum.dev/units/tankworks.html
 https://deusferrum.dev/units/airworks.html
+https://deusferrum.dev/units/breaker.html
+https://deusferrum.dev/units/warden.html
 https://deusferrum.dev/de/
 https://deusferrum.dev/de/lore.html
 https://deusferrum.dev/de/technology.html
@@ -54,3 +56,5 @@ https://deusferrum.dev/de/units/wasp.html
 https://deusferrum.dev/de/units/botworks.html
 https://deusferrum.dev/de/units/tankworks.html
 https://deusferrum.dev/de/units/airworks.html
+https://deusferrum.dev/de/units/breaker.html
+https://deusferrum.dev/de/units/warden.html

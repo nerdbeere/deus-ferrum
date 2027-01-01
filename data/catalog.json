@@ -488,7 +488,7 @@
    "wreck": 1000.0,
    "name": "Colossus",
    "text": "Walking siege machine. Its beams hit at once, but not aircraft.",
-   "source": "Now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper",
+   "source": "For metal, now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper",
    "number": 5
   },
   {
@@ -900,7 +900,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.5,
-   "reclaim": 15.0,
+   "reclaim": 13.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.2,
@@ -945,19 +945,25 @@
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 485.0
+        "value": 520.0
        },
        {
         "grows": false,
         "name": "More to giants and commanders",
         "unit": "%",
         "value": 40.0
+       },
+       {
+        "grows": false,
+        "name": "Flies after",
+        "unit": "s",
+        "value": 0.5
        }
       ],
       "radius": 1.8,
-      "range": 38.0,
+      "range": 32.0,
       "name": "Lance",
-      "text": "A wide lance that goes through a whole wave. Hurts giants and commanders most."
+      "text": "Shrike stands still and aims for half a second. Then a wide lance goes through a whole wave. Hurts giants and commanders most."
      },
      {
       "aim": "around",
@@ -1053,31 +1059,31 @@
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 1340.0
+        "value": 1200.0
        },
        {
         "grows": false,
         "name": "Plus, of the health already lost",
         "unit": "%",
-        "value": 35.0
+        "value": 30.0
        },
        {
         "grows": false,
         "name": "Strikes after",
         "unit": "s",
-        "value": 0.9
+        "value": 1.6
        },
        {
         "grows": false,
         "name": "Escape beyond",
         "unit": "m",
-        "value": 45.0
+        "value": 38.0
        }
       ],
-      "radius": 5.0,
+      "radius": 4.0,
       "range": 32.0,
       "name": "Verdict",
-      "text": "Marks the greatest enemy in the circle and executes it a moment later. The more health it has lost, the more this hurts. Cover saves the victim."
+      "text": "Marks the commander or giant you point at, and executes it after 1.6 seconds. The more health it has lost, the more this hurts. Cover and distance save the victim, and everyone sees the line."
      }
     ],
     "attack": [],
@@ -1126,7 +1132,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.3,
-   "reclaim": 10.0,
+   "reclaim": 14.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 8.6,
@@ -1577,8 +1583,8 @@
    "sight": 45.0,
    "speed": 8.2,
    "team_rule": [
-    1.0,
-    1.0
+    1.08,
+    0.95
    ],
    "weapon": {
     "against_light": 1.0,
@@ -1762,13 +1768,19 @@
     ],
     "passive": {
      "name": "Siege Gun",
-     "text": "Its attacks burst, and do two and a half times the damage to buildings.",
+     "text": "Its attacks burst, and do two and a half times the damage to buildings. 40% of the metal of distant victims flies to Toll at once.",
      "facts": [
       {
        "grows": false,
        "name": "More against buildings",
        "unit": "%",
        "value": 150.0
+      },
+      {
+       "grows": false,
+       "name": "Metal of distant victims, at once",
+       "unit": "%",
+       "value": 40.0
       }
      ]
     },
@@ -1792,7 +1804,7 @@
    "sight": 45.0,
    "speed": 6.2,
    "team_rule": [
-    0.75,
+    0.8,
     1.0
    ],
    "weapon": {
@@ -2001,7 +2013,7 @@
    "metal": null,
    "radar": 70.0,
    "radius": 1.5,
-   "reclaim": 19.0,
+   "reclaim": 20.0,
    "seconds": null,
    "sight": 45.0,
    "speed": 7.4,
@@ -2123,7 +2135,7 @@
    "is_light": false,
    "is_mobile": false,
    "mass": 1000.0,
-   "metal": 120.0,
+   "metal": 150.0,
    "radar": 0.0,
    "radius": 2.2,
    "reclaim": null,
@@ -2142,18 +2154,24 @@
       "Bot",
       "Bot",
       "Bot",
-      "AntiArmor"
-     ],
-     [
-      "Bot",
-      "Bot",
-      "Bot",
-      "Bot",
       "Bot",
       "Bot",
       "AntiArmor"
      ],
      [
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "Bot",
+      "AntiArmor"
+     ],
+     [
+      "Bot",
+      "Bot",
       "Bot",
       "Bot",
       "Bot",
@@ -2164,17 +2182,15 @@
      ]
     ],
     "prices": [
-     120.0,
-     180.0,
-     240.0,
+     150.0,
+     225.0,
      300.0,
-     360.0,
-     420.0
+     375.0
     ]
    },
-   "wreck": 48.0,
+   "wreck": 60.0,
    "name": "Bot works",
-   "text": "Every level adds 6 bots and 1 anti-armor to every wave. It also makes all units of your waves 4% stronger.",
+   "text": "Adds crews of bots to your waves, and what your saint knows about them.",
    "source": "In your base from the start",
    "number": 20
   },
@@ -2190,7 +2206,7 @@
    "is_light": false,
    "is_mobile": false,
    "mass": 1000.0,
-   "metal": 150.0,
+   "metal": 185.0,
    "radar": 0.0,
    "radius": 2.2,
    "reclaim": null,
@@ -2204,30 +2220,31 @@
     "crews": [
      [
       "Tank",
-      "Tank"
-     ],
-     [
       "Tank",
       "Tank"
      ],
      [
+      "Tank",
+      "Tank",
+      "Tank"
+     ],
+     [
+      "Tank",
       "Tank",
       "Tank",
       "Artillery"
      ]
     ],
     "prices": [
-     150.0,
-     225.0,
-     300.0,
-     375.0,
-     450.0,
-     525.0
+     185.0,
+     278.0,
+     370.0,
+     463.0
     ]
    },
-   "wreck": 60.0,
+   "wreck": 74.0,
    "name": "Tank works",
-   "text": "Every level adds 2 tanks to every wave, and artillery to every third. It also makes all units of your waves 4% stronger.",
+   "text": "Adds crews of tanks to your waves, and what your saint knows about them.",
    "source": "In your base from the start",
    "number": 21
   },
@@ -2243,7 +2260,7 @@
    "is_light": false,
    "is_mobile": false,
    "mass": 1000.0,
-   "metal": 150.0,
+   "metal": 185.0,
    "radar": 0.0,
    "radius": 2.2,
    "reclaim": null,
@@ -2258,36 +2275,145 @@
      [
       "Wasp",
       "Wasp",
+      "Wasp",
       "Wasp"
      ],
      [
       "Wasp",
       "Wasp",
+      "Wasp",
       "Wasp"
      ],
      [
+      "Wasp",
       "Wasp",
       "Wasp",
       "Wasp"
      ]
     ],
     "prices": [
-     150.0,
-     225.0,
-     300.0,
-     375.0,
-     450.0,
-     525.0
+     185.0,
+     278.0,
+     370.0,
+     463.0
     ]
    },
-   "wreck": 60.0,
+   "wreck": 74.0,
    "name": "Air works",
-   "text": "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them. It also makes all units of your waves 4% stronger.",
+   "text": "Adds wasps to your waves, and what your saint knows about them. They fly over cliffs, and tanks and artillery cannot hit them.",
    "source": "In your base from the start",
    "number": 22
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "More against buildings",
+     "unit": "%",
+     "value": 200.0
+    },
+    {
+     "grows": false,
+     "name": "Less damage from bastions",
+     "unit": "%",
+     "value": 50.0
+    }
+   ],
+   "flies": false,
+   "health": 5200.0,
+   "height": 3.0,
+   "hits_air": false,
+   "id": "Breaker",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 50.0,
+   "metal": 300.0,
+   "radar": 0.0,
+   "radius": 1.7,
+   "reclaim": null,
+   "seconds": 20.0,
+   "sight": 35.0,
+   "speed": 7.0,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 300.0,
+    "flight": "bullet",
+    "min_range": 0.0,
+    "range": 9.0,
+    "reload": 1.5,
+    "shot_speed": 60.0,
+    "splash": 2.4
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 120.0,
+   "name": "Breaker",
+   "text": "A ram on wheels for the early game. It breaks buildings, and bastions hardly hurt it.",
+   "source": "For metal, with the next wave",
+   "number": 23
+  },
+  {
+   "commander": null,
+   "facts": [
+    {
+     "grows": false,
+     "name": "Allies within",
+     "unit": "m",
+     "value": 14.0
+    },
+    {
+     "grows": false,
+     "name": "Allies take less damage",
+     "unit": "%",
+     "value": 30.0
+    },
+    {
+     "grows": false,
+     "name": "Units: health per second",
+     "unit": "%",
+     "value": 3.0
+    }
+   ],
+   "flies": false,
+   "health": 9500.0,
+   "height": 5.0,
+   "hits_air": true,
+   "id": "Warden",
+   "is_commander": false,
+   "is_light": false,
+   "is_mobile": true,
+   "mass": 70.0,
+   "metal": 600.0,
+   "radar": 0.0,
+   "radius": 1.9,
+   "reclaim": null,
+   "seconds": 40.0,
+   "sight": 35.0,
+   "speed": 5.6,
+   "team_rule": null,
+   "weapon": {
+    "against_light": 1.0,
+    "damage": 120.0,
+    "flight": "beam",
+    "min_range": 0.0,
+    "range": 22.0,
+    "reload": 1.1,
+    "shot_speed": 0.0,
+    "splash": 0.0
+   },
+   "withstands_abilities": false,
+   "works": null,
+   "wreck": 240.0,
+   "name": "Warden",
+   "text": "A shrine that walks, for the middle of the game. It protects and repairs the wave around it.",
+   "source": "For metal, with the next wave",
+   "number": 24
   }
  ],
- "version": "0.14.0",
+ "version": "0.15.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -2380,8 +2506,9 @@
    "Full: stronger attack or Lance": "Voll: stärkerer Angriff oder Lanze",
    "Full: health per second": "Voll: Leben pro Sekunde",
    "Lance": "Lanze",
-   "A wide lance that goes through a whole wave. Hurts giants and commanders most.": "Eine breite Lanze, die durch eine ganze Welle geht. Trifft Giganten und Kommandanten am härtesten.",
+   "Shrike stands still and aims for half a second. Then a wide lance goes through a whole wave. Hurts giants and commanders most.": "Shrike steht still und zielt eine halbe Sekunde lang. Dann geht eine breite Lanze durch eine ganze Welle. Trifft Giganten und Kommandanten am härtesten.",
    "More to giants and commanders": "Mehr gegen Giganten und Kommandanten",
+   "Flies after": "Fliegt nach",
    "Call of the Hunt": "Ruf der Jagd",
    "Allies nearby charge: faster, and quicker with their weapons. Shrike itself vanishes for 6 seconds, until it attacks, uses an ability or gets hurt. Enemies very close see it anyway.": "Verbündete in der Nähe stürmen los: Sie laufen und schießen schneller. Shrike selbst verschwindet 6 Sekunden lang, bis sie angreift, eine Fähigkeit einsetzt oder Schaden erleidet. Sehr nahe Feinde sehen sie.",
    "Hidden for": "Versteckt für",
@@ -2395,7 +2522,7 @@
    "Landing damage": "Schaden bei der Landung",
    "Patience back": "Geduld zurück",
    "Verdict": "Urteil",
-   "Marks the greatest enemy in the circle and executes it a moment later. The more health it has lost, the more this hurts. Cover saves the victim.": "Markiert den größten Feind im Kreis und richtet ihn kurz darauf hin. Je mehr Leben er verloren hat, desto mehr Schaden erleidet er. Deckung rettet das Opfer.",
+   "Marks the commander or giant you point at, and executes it after 1.6 seconds. The more health it has lost, the more this hurts. Cover and distance save the victim, and everyone sees the line.": "Markiert den Kommandanten oder Giganten, auf den du zeigst, und richtet ihn nach 1,6 Sekunden hin. Je mehr Leben er verloren hat, desto mehr Schaden erleidet er. Deckung und Abstand retten das Opfer, und jeder sieht die Linie.",
    "Plus, of the health already lost": "Dazu vom schon verlorenen Leben",
    "Strikes after": "Schlägt zu nach",
    "Escape beyond": "Rettung ab",
@@ -2447,8 +2574,9 @@
    "In siege mode, it outranges everything. Slow, and helpless on the move.": "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und unterwegs hilflos.",
    "the Siege Bell": "die Belagerungsglocke",
    "Siege Gun": "Belagerungsgeschütz",
-   "Its attacks burst, and do two and a half times the damage to buildings.": "Ihre Angriffe explodieren und richten an Gebäuden zweieinhalbmal so viel Schaden an.",
+   "Its attacks burst, and do two and a half times the damage to buildings. 40% of the metal of distant victims flies to Toll at once.": "Ihre Angriffe explodieren und richten an Gebäuden zweieinhalbmal so viel Schaden an. 40 % des Metalls ferner Opfer fliegen sofort zu Toll.",
    "More against buildings": "Mehr gegen Gebäude",
+   "Metal of distant victims, at once": "Metall ferner Opfer, sofort",
    "Knell": "Totenglocke",
    "A heavy shell with a long way to fall. Hits harder in siege mode.": "Eine schwere Granate mit einem langen Fall. Im Belagerungsmodus trifft sie härter.",
    "Peal": "Geläut",
@@ -2493,12 +2621,18 @@
    "For 9 seconds a hive makes one drone after the other, beyond the usual limit. Those too many soon fall apart.": "9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch über die Grenze hinaus. Überzählige Drohnen zerfallen bald.",
    "Drones made, about": "Gebaute Drohnen, etwa",
    "Health lost per second by those too many": "Verlust pro Sekunde bei überzähligen Drohnen",
-   "Every level adds 6 bots and 1 anti-armor to every wave. It also makes all units of your waves 4% stronger.": "Jede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle. Sie macht auch alle Einheiten deiner Wellen 4 % stärker.",
+   "Adds crews of bots to your waves, and what your saint knows about them.": "Bringt Trupps von Bots in deine Wellen, und was dein Heiliger aus ihnen macht.",
    "Bot works": "Bot-Werk",
-   "Every level adds 2 tanks to every wave, and artillery to every third. It also makes all units of your waves 4% stronger.": "Jede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte. Sie macht auch alle Einheiten deiner Wellen 4 % stärker.",
+   "Adds crews of tanks to your waves, and what your saint knows about them.": "Bringt Trupps von Panzern in deine Wellen, und was dein Heiliger aus ihnen macht.",
    "Tank works": "Panzerwerk",
-   "Every level adds 3 wasps to every wave. They fly over cliffs, and tanks and artillery cannot hit them. It also makes all units of your waves 4% stronger.": "Jede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen. Panzer und Artillerie können sie nicht treffen. Sie macht auch alle Einheiten deiner Wellen 4 % stärker.",
-   "Air works": "Flugwerk"
+   "Adds wasps to your waves, and what your saint knows about them. They fly over cliffs, and tanks and artillery cannot hit them.": "Bringt Wespen in deine Wellen, und was dein Heiliger aus ihnen macht. Sie fliegen über Klippen, und Panzer und Artillerie treffen sie nicht.",
+   "Air works": "Flugwerk",
+   "A ram on wheels. Fast, breaks buildings, and bastions hardly hurt it. For the early game.": "Ein Rammbock auf Rädern. Er ist schnell, zerbricht Gebäude, und Bastionen schaden ihm kaum. Für den Anfang des Matches.",
+   "Breaker": "Brecher",
+   "Less damage from bastions": "Weniger Schaden durch Bastionen",
+   "A shrine that walks. Units around it take a third less damage and repair. For the middle of the game.": "Ein Schrein auf Beinen. Einheiten um ihn herum erleiden ein Drittel weniger Schaden und reparieren sich. Für die Mitte des Matches.",
+   "Warden": "Hüter",
+   "Units: health per second": "Einheiten: Leben pro Sekunde"
   }
  }
 }
