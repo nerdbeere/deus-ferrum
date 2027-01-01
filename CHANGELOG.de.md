@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.15.0 (1. Januar 2027)
+
 ### Neu
 
 - **Jeder Heilige bringt seinen eigenen Ausbau für die Lanes:** Deine drei Werke haben jetzt vier große Stufen, und jede bringt einen Trupp in deine Wellen. Die zweite und die vierte Stufe hängen von deinem Heiligen ab. Die Bots von Kiln bersten, wenn sie fallen, und die Einheiten von Barrow stehen wieder auf. Nur eines deiner Werke erreicht die letzte Stufe, also musst du wählen. Drücke U, um alle Stufen zu sehen.

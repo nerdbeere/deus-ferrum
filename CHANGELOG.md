@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.15.0 (1 January 2027)
+
 ### New
 
 - **Each saint brings its own lane upgrades:** your three works have four large steps now, and each step adds a crew to your waves. The second and the fourth step depend on your saint. Bots of Kiln burst when they fall, and units of Barrow rise again. Only one of your works can reach the last step, so you have to choose. Press U to see all steps.
