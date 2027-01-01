@@ -17,9 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/PirataOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/Teko-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/BarlowCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?233e74bf">
+<link rel="stylesheet" href="style.css?f28db940">
 </head>
 <body data-soon="In the next version">
 <a class="skip" href="#content">Go to the content</a>
@@ -171,7 +171,7 @@
 			<article class="reveal">
 				<div class="shot"><video class="cover loop" style="--d: 0.2" src="media/films/loop_core.mp4?3d87a23e" poster="media/films/loop_core.webp?a86e9446" role="img" aria-label="A base with a Core and works, from which a wave sets out" muted loop playsinline preload="none"></video></div>
 				<h3>Feed the wave</h3>
-				<p>Wrecks give metal to your whole team. Order squads for it: bots, tanks, aircraft or giants. They come with every wave, and so do the units that only your saint has.</p>
+				<p>Wrecks give metal to your whole team. With every wave, it turns into more units by itself: first those that only your saint has, then tanks, aircraft or giants.</p>
 			</article>
 			<article class="reveal">
 				<div class="shot"><video class="cover loop" style="--d: 0.2" src="media/films/loop_sleeper.mp4?29e48de3" poster="media/films/loop_sleeper.webp?a16b3576" role="img" aria-label="A giant from the time of the furnace sleeps between blades of slag glass" muted loop playsinline preload="none"></video></div>
@@ -284,7 +284,25 @@
 
 	<section id="changelog">
 		<h2>Changelog</h2>
-		<details open><summary>0.17.1 (1 January 2027)</summary>
+		<details open><summary>0.18.0 (1 January 2027)</summary>
+<h4>New</h4>
+<ul>
+<li><b>Chat:</b> press Enter in a match to write to your team. Press Shift and Enter to write to all players. While you write, Tab changes who can read it. In a match without other people in your team, Enter writes to all players.</li>
+<li><b>Turn off the chat:</b> in the settings under &quot;General&quot;, you can turn off the team chat and the global chat separately. If a chat is off, you do not see its messages.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+<li><b>Titles and menus have a new font:</b> it is the font of the new logo, and it is easier to read. The iron of the logo is also smoother now, like the map.</li>
+<li><b>You do not order units any more:</b> the panel with squads and prices is gone. Your metal turns into more units with every wave, by itself. First come the units of your specialization, then the strongest that your metal is enough for.</li>
+<li><b>More time at the start:</b> the first wave comes after 30 seconds, not after 10. Use the time to walk to the lane and to choose a specialization.</li>
+<li><b>Fog of war is always on:</b> you cannot turn it off for a match any more.</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+<li><b>Barrow does not get stuck any more:</b> it ran into its own Scrap Wall. Barrow and its team now walk through the wall. It still stops all enemies.</li>
+</ul>
+</details>
+<details><summary>0.17.1 (1 January 2027)</summary>
 <h4>Changed</h4>
 <ul>
 <li><b>See at once what your wave costs:</b> a bar shows your metal and the cost of your squads, for example &quot;142 / 180&quot;. Each part of the bar is one squad. Bright squads are paid, and pale squads are paid before the wave comes. Red squads stay at home.</li>
@@ -715,7 +733,7 @@
 
 <footer>
 	<div class="columns"><img src="images/emblem.svg" alt="" width="120" height="120" loading="lazy"><div><h2>The game</h2><ul><li><a href="index.html#trailer">Trailer</a></li><li><a href="index.html#lanes">How a lane is won</a></li><li><a href="index.html#install">Install</a></li><li><a href="index.html#changelog">Changelog</a></li></ul></div><div><h2>The war</h2><ul><li><a href="lore.html">The world</a></li><li><a href="index.html#commanders">Commanders</a></li><li><a href="units.html">All units</a></li></ul></div><div><h2>Behind it</h2><ul><li><a href="technology.html">Technology</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum">Source code</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/releases">All versions</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/issues">Report a problem</a></li><li><a href="privacy.html">Performance data</a></li></ul></div></div>
-	<p class="dim">Made with Godot and Rust. Nothing is wasted. Nothing is forgiven.<br>All numbers come from version 0.17.1 of the game.</p>
+	<p class="dim">Made with Godot and Rust. Nothing is wasted. Nothing is forgiven.<br>All numbers come from version 0.18.0 of the game.</p>
 </footer>
 <script src="site.js?47d286d6"></script>
 <script src="downloads.js?58e42126"></script>

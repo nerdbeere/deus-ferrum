@@ -17,9 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
-<link rel="preload" href="../fonts/PirataOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../fonts/Teko-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="../fonts/BarlowCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../style.css?233e74bf">
+<link rel="stylesheet" href="../style.css?f28db940">
 </head>
 <body data-soon="In der nächsten Version">
 <a class="skip" href="#content">Zum Inhalt</a>
@@ -171,7 +171,7 @@
 			<article class="reveal">
 				<div class="shot"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_core.mp4?3d87a23e" poster="../media/films/loop_core.webp?a86e9446" role="img" aria-label="Eine Basis mit Kern und Werken, aus der eine Welle aufbricht" muted loop playsinline preload="none"></video></div>
 				<h3>Nähre die Welle</h3>
-				<p>Wracks geben deinem ganzen Team Metall. Bestelle dafür Trupps: Bots, Panzer, Flugzeuge oder Giganten. Sie kommen mit jeder Welle, ebenso die Einheiten, die nur dein Heiliger hat.</p>
+				<p>Wracks geben deinem ganzen Team Metall. Mit jeder Welle wird es von selbst zu mehr Einheiten: zuerst zu denen, die nur dein Heiliger hat, dann zu Panzern, Flugzeugen oder Giganten.</p>
 			</article>
 			<article class="reveal">
 				<div class="shot"><video class="cover loop" style="--d: 0.2" src="../media/films/loop_sleeper.mp4?29e48de3" poster="../media/films/loop_sleeper.webp?a16b3576" role="img" aria-label="Ein Gigant aus der Zeit des Ofens schläft zwischen Klingen aus Schlackenglas" muted loop playsinline preload="none"></video></div>
@@ -284,7 +284,25 @@
 
 	<section id="changelog">
 		<h2>Neuigkeiten</h2>
-		<details open><summary>0.17.1 (1. Januar 2027)</summary>
+		<details open><summary>0.18.0 (1. Januar 2027)</summary>
+<h4>Neu</h4>
+<ul>
+<li><b>Chat:</b> Drücke in einem Match die Eingabetaste, um an dein Team zu schreiben. Halte dabei Umschalt, um an alle Spieler zu schreiben. Während du schreibst, ändert Tab, wer es liest. Wenn kein anderer Mensch in deinem Team ist, schreibst du mit der Eingabetaste an alle Spieler.</li>
+<li><b>Schalte den Chat aus:</b> In den Einstellungen unter „Allgemein“ kannst du den Team-Chat und den globalen Chat getrennt ausschalten. Wenn ein Chat aus ist, siehst du seine Nachrichten nicht.</li>
+</ul>
+<h4>Geändert</h4>
+<ul>
+<li><b>Titel und Menüs haben eine neue Schrift:</b> Es ist die Schrift des neuen Logos, und du kannst sie leichter lesen. Auch das Eisen des Logos ist jetzt glatter, wie die Karte.</li>
+<li><b>Du bestellst keine Einheiten mehr:</b> Die Anzeige mit Trupps und Preisen ist weg. Dein Metall wird mit jeder Welle von selbst zu mehr Einheiten. Zuerst kommen die Einheiten deiner Spezialisierung, dann die stärksten, für die dein Metall reicht.</li>
+<li><b>Mehr Zeit am Anfang:</b> Die erste Welle kommt nach 30 Sekunden, nicht nach 10. Nutze die Zeit, um zur Lane zu gehen und eine Spezialisierung zu wählen.</li>
+<li><b>Der Nebel des Krieges ist immer an:</b> Du kannst ihn für ein Match nicht mehr ausschalten.</li>
+</ul>
+<h4>Behoben</h4>
+<ul>
+<li><b>Barrow bleibt nicht mehr stecken:</b> Er lief gegen seinen eigenen Schrottwall. Barrow und sein Team gehen jetzt durch den Wall. Alle Feinde hält er weiter auf.</li>
+</ul>
+</details>
+<details><summary>0.17.1 (1. Januar 2027)</summary>
 <h4>Geändert</h4>
 <ul>
 <li><b>Du siehst sofort, was deine Welle kostet:</b> Ein Balken zeigt dein Metall und die Kosten deiner Trupps, zum Beispiel „142 / 180“. Jeder Teil des Balkens ist ein Trupp. Helle Trupps sind bezahlt, blasse sind bezahlt, bevor die Welle kommt. Rote Trupps bleiben daheim.</li>
@@ -715,7 +733,7 @@
 
 <footer>
 	<div class="columns"><img src="../images/emblem.svg" alt="" width="120" height="120" loading="lazy"><div><h2>Das Spiel</h2><ul><li><a href="index.html#trailer">Trailer</a></li><li><a href="index.html#lanes">So gewinnst du eine Lane</a></li><li><a href="index.html#install">Installation</a></li><li><a href="index.html#changelog">Neuigkeiten</a></li></ul></div><div><h2>Der Krieg</h2><ul><li><a href="lore.html">Die Welt</a></li><li><a href="index.html#commanders">Kommandanten</a></li><li><a href="units.html">Alle Einheiten</a></li></ul></div><div><h2>Dahinter</h2><ul><li><a href="technology.html">Technik</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum">Quellcode</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/releases">Alle Versionen</a></li><li><a href="https://github.com/nerdbeere/deus-ferrum/issues">Problem melden</a></li><li><a href="privacy.html">Leistungsdaten</a></li></ul></div></div>
-	<p class="dim">Gebaut mit Godot und Rust. Nichts wird verschwendet. Nichts wird vergeben.<br>Alle Zahlen stammen aus Version 0.17.1 des Spiels.</p>
+	<p class="dim">Gebaut mit Godot und Rust. Nichts wird verschwendet. Nichts wird vergeben.<br>Alle Zahlen stammen aus Version 0.18.0 des Spiels.</p>
 </footer>
 <script src="../site.js?47d286d6"></script>
 <script src="../downloads.js?58e42126"></script>

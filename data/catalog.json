@@ -1501,7 +1501,7 @@
       "radius": 7.0,
       "range": 20.0,
       "name": "Scrap Wall",
-      "text": "Heaps up a wall that nobody passes, and every shot hits it. It costs eaten scrap: the more, the longer it stands."
+      "text": "Heaps up a wall that stops enemies, and every shot hits it. Your team walks through it. It costs eaten scrap: the more, the longer it stands."
      },
      {
       "aim": "around",
@@ -6753,7 +6753,7 @@
    "text": "Drinks from its victims and feeds everyone around it."
   }
  ],
- "version": "0.17.1",
+ "version": "0.18.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -6873,7 +6873,7 @@
    "Hook": "Haken",
    "A claw on a chain. Pulls the first enemy it meets to Barrow, except giants and buildings.": "Eine Klaue an einer Kette. Zieht den ersten Feind, den sie trifft, zu Barrow. Giganten und Gebäude zieht sie nicht.",
    "Scrap Wall": "Schrottwall",
-   "Heaps up a wall that nobody passes, and every shot hits it. It costs eaten scrap: the more, the longer it stands.": "Türmt einen Wall auf. Niemand kommt hindurch, und jeder Schuss trifft ihn. Er kostet gefressenen Schrott: Je mehr, desto länger steht er.",
+   "Heaps up a wall that stops enemies, and every shot hits it. Your team walks through it. It costs eaten scrap: the more, the longer it stands.": "Türmt einen Wall auf. Er hält Feinde auf, und jeder Schuss trifft ihn. Dein Team geht hindurch. Er kostet gefressenen Schrott: Je mehr, desto länger steht er.",
    "Longer with enough scrap": "Länger mit genug Schrott",
    "Scrap that it costs at most": "Kosten in Schrott höchstens",
    "Maw": "Schlund",
