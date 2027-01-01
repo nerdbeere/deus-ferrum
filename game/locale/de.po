@@ -37,15 +37,6 @@ msgstr "Radarturm\nZeigt weit entfernte Feinde als Punkte."
 msgid "Repair pad\nRepairs allies around it."
 msgstr "Reparaturplatz\nRepariert Verbündete in der Nähe."
 
-msgid "Bot works\nEvery level adds 6 bots and 1 anti-armor to every wave.\nIt also makes all units of your waves 4% stronger."
-msgstr "Bot-Werk\nJede Stufe bringt 6 Bots und 1 Panzerabwehr mehr in jede Welle.\nSie macht auch alle Einheiten deiner Wellen 4 % stärker."
-
-msgid "Tank works\nEvery level adds 2 tanks to every wave, and artillery to every third.\nIt also makes all units of your waves 4% stronger."
-msgstr "Panzerwerk\nJede Stufe bringt 2 Panzer mehr in jede Welle und Artillerie in jede dritte.\nSie macht auch alle Einheiten deiner Wellen 4 % stärker."
-
-msgid "Air works\nEvery level adds 3 wasps to every wave. They fly over cliffs, and tanks\nand artillery cannot hit them.\nIt also makes all units of your waves 4% stronger."
-msgstr "Flugwerk\nJede Stufe bringt 3 Wespen mehr in jede Welle. Sie fliegen über Klippen.\nPanzer und Artillerie können sie nicht treffen.\nSie macht auch alle Einheiten deiner Wellen 4 % stärker."
-
 msgid "Core"
 msgstr "Kern"
 
@@ -77,9 +68,6 @@ msgstr "Umschalt: 5, %s: 20. Ein Rechtsklick nimmt zurück."
 
 msgid "Ctrl"
 msgstr "Strg"
-
-msgid "Click to upgrade it, from wherever you are. It takes a moment, and\nevery level costs more. Nobody can destroy it."
-msgstr "Klicke, um es auszubauen. Das geht von überall und dauert einen Moment.\nJede Stufe kostet mehr. Niemand kann es zerstören."
 
 msgid "The commander walks there if it is too far away."
 msgstr "Wenn der Ort zu weit weg ist, geht der Kommandant dorthin."
@@ -1111,9 +1099,6 @@ msgstr "Gebäude 6"
 msgid "Repeat production"
 msgstr "Produktion wiederholen"
 
-msgid "Upgrade the selected works"
-msgstr "Ausgewähltes Werk ausbauen"
-
 msgid "Go to the commander"
 msgstr "Zum Kommandanten springen"
 
@@ -1292,17 +1277,11 @@ msgstr "Schlägt aus dem Versteck zu. Tödlich für Giganten und Kommandanten, a
 msgid "Patience (passive)\nThe longer Shrike holds back, the harder its next attack or lance\nhits, up to three times as hard, and the faster it recovers.\nGrows faster while cloaked."
 msgstr "Geduld (passiv)\nJe länger Shrike wartet, desto härter trifft ihr nächster Angriff oder\nihre Lanze, bis zu dreimal so hart, und desto schneller erholt sie sich.\nGetarnt wächst die Geduld schneller."
 
-msgid "Lance\nA wide lance that goes through a whole wave.\nHurts giants and commanders most."
-msgstr "Lanze\nEine breite Lanze, die durch eine ganze Welle geht.\nTrifft Giganten und Kommandanten am härtesten."
-
 msgid "Call of the Hunt\nAllies nearby charge: faster, and quicker with their weapons.\nShrike itself vanishes for 6 seconds, until it attacks, uses an\nability or gets hurt. Enemies very close see it anyway."
 msgstr "Ruf der Jagd\nVerbündete in der Nähe stürmen los: Sie laufen und schießen schneller.\nShrike selbst verschwindet 6 Sekunden lang, bis sie angreift, eine\nFähigkeit einsetzt oder Schaden erleidet. Sehr nahe Feinde sehen sie."
 
 msgid "Pounce\nLeaps to a place, also over cliffs, and crushes a group of units\nwhere it lands. Half of its patience comes back."
 msgstr "Sprung\nSpringt an einen Ort, auch über Klippen, und zermalmt dort eine\nGruppe von Einheiten. Die Hälfte ihrer Geduld kommt zurück."
-
-msgid "Verdict (ultimate)\nMarks the greatest enemy in the circle and executes it a moment\nlater. The more health it has lost, the more this hurts.\nCover saves the victim."
-msgstr "Urteil (ultimativ)\nMarkiert den größten Feind im Kreis und richtet ihn kurz darauf hin.\nJe mehr Leben er verloren hat, desto mehr Schaden erleidet er.\nDeckung rettet das Opfer."
 
 # -------------------------------------------------------------------- Paragon (er)
 
@@ -1367,9 +1346,6 @@ msgstr "Toll, die Belagerungsglocke"
 msgid "In siege mode, it outranges everything. Slow, and helpless on the move."
 msgstr "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und unterwegs hilflos."
 
-msgid "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings."
-msgstr "Belagerungsgeschütz (passiv)\nIhre Angriffe explodieren und richten an Gebäuden zweieinhalbmal\nso viel Schaden an."
-
 msgid "Knell\nA heavy shell with a long way to fall. Hits harder in siege mode."
 msgstr "Totenglocke\nEine schwere Granate mit einem langen Fall. Im Belagerungsmodus trifft sie härter."
 
@@ -1407,15 +1383,6 @@ msgstr "Huschen\nSpringt an einen Ort, auch über Klippen, und ruft ihre Drohnen
 
 msgid "Hive (ultimate)\nFor 9 seconds a hive makes one drone after the other,\nbeyond the usual limit. Those too many soon fall apart."
 msgstr "Brutstock (ultimativ)\n9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch\nüber die Grenze hinaus. Überzählige Drohnen zerfallen bald."
-
-msgid "+6 bots per wave"
-msgstr "+6 Bots pro Welle"
-
-msgid "+2 tanks per wave"
-msgstr "+2 Panzer pro Welle"
-
-msgid "+3 wasps per wave"
-msgstr "+3 Wespen pro Welle"
 
 msgid "Level %d"
 msgstr "Stufe %d"
@@ -2532,3 +2499,309 @@ msgstr "Kiln ist gefallen. Die Glut gießt ihn neu."
 
 msgid "The Core is broken. In Lastlight, the children freeze one after the other."
 msgstr "Der Kern ist zerbrochen. In Letztlicht erfriert ein Kind nach dem anderen."
+
+msgid "Breaker\nA ram on wheels. Fast, breaks buildings, and bastions hardly hurt it.\nFor the early game."
+msgstr "Brecher\nEin Rammbock auf Rädern. Er ist schnell, zerbricht Gebäude, und Bastionen\nschaden ihm kaum. Für den Anfang des Matches."
+
+msgid "Warden\nA shrine that walks. Units around it take a third less damage and repair.\nFor the middle of the game."
+msgstr "Hüter\nEin Schrein auf Beinen. Einheiten um ihn herum erleiden ein Drittel weniger\nSchaden und reparieren sich. Für die Mitte des Matches."
+
+msgid "Bot works\nAdds crews of bots to your waves, and what your saint knows about them."
+msgstr "Bot-Werk\nBringt Trupps von Bots in deine Wellen, und was dein Heiliger aus ihnen macht."
+
+msgid "Tank works\nAdds crews of tanks to your waves, and what your saint knows about them."
+msgstr "Panzerwerk\nBringt Trupps von Panzern in deine Wellen, und was dein Heiliger aus ihnen macht."
+
+msgid "Air works\nAdds wasps to your waves, and what your saint knows about them. They fly\nover cliffs, and tanks and artillery cannot hit them."
+msgstr "Flugwerk\nBringt Wespen in deine Wellen, und was dein Heiliger aus ihnen macht. Sie fliegen\nüber Klippen, und Panzer und Artillerie treffen sie nicht."
+
+msgid "+8 bots per wave"
+msgstr "+8 Bots pro Welle"
+
+msgid "+3 tanks per wave"
+msgstr "+3 Panzer pro Welle"
+
+msgid "+4 wasps per wave"
+msgstr "+4 Wespen pro Welle"
+
+msgid "Click to take the next step. Your commander has to be in your base, or dead.\n%s shows all steps."
+msgstr "Klicke für die nächste Stufe. Dein Kommandant muss in deiner Basis sein, oder tot.\n%s zeigt alle Stufen."
+
+msgid "Show all steps"
+msgstr "Alle Stufen zeigen"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Go on"
+msgstr "Weiter"
+
+msgid "The match waits for you. %s: go on"
+msgstr "Das Match wartet auf dich. %s: weiter"
+
+msgid "%s stopped the match. It goes on in %d seconds.\nAnyone can end the pause: %s"
+msgstr "%s hält das Match an. In %d Sekunden geht es weiter.\nJeder kann die Pause beenden: %s"
+
+msgid "The Forge"
+msgstr "Die Schmiede"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Each step adds a crew and makes all units of your waves 6% stronger. Only one of the three works can reach the last step."
+msgstr "Jede Stufe bringt einen Trupp und macht alle Einheiten deiner Wellen 6 % stärker. Nur eines der drei Werke erreicht die letzte Stufe."
+
+msgid "Or send an experimental with the next wave. It helps once, and at once."
+msgstr "Oder schicke ein Experiment mit der nächsten Welle. Es hilft nur einmal, aber sofort."
+
+msgid "Choose what your works bring to the lanes."
+msgstr "Wähle, was deine Werke auf die Lanes bringen."
+
+msgid "Your works only obey you in your base. Return with %s."
+msgstr "Deine Werke gehorchen dir nur in deiner Basis. Kehre mit %s zurück."
+
+msgid "Closed"
+msgstr "Verschlossen"
+
+msgid "Comes next"
+msgstr "Kommt als Nächstes"
+
+msgid "Return to your base first (%s)"
+msgstr "Kehre zuerst in deine Basis zurück (%s)"
+
+msgid "One is already waiting for the next wave"
+msgstr "Einer wartet schon auf die nächste Welle"
+
+msgid "Upgrades of the base"
+msgstr "Ausbau der Basis"
+
+msgid "Lance\nShrike stands still and aims for half a second. Then a wide lance goes\nthrough a whole wave. Hurts giants and commanders most."
+msgstr "Lanze\nShrike steht still und zielt eine halbe Sekunde lang. Dann geht eine breite\nLanze durch eine ganze Welle. Trifft Giganten und Kommandanten am härtesten."
+
+msgid "Verdict (ultimate)\nMarks the commander or giant you point at, and executes it after\n1.6 seconds. The more health it has lost, the more this hurts.\nCover and distance save the victim, and everyone sees the line."
+msgstr "Urteil (ultimativ)\nMarkiert den Kommandanten oder Giganten, auf den du zeigst, und richtet ihn\nnach 1,6 Sekunden hin. Je mehr Leben er verloren hat, desto mehr Schaden erleidet er.\nDeckung und Abstand retten das Opfer, und jeder sieht die Linie."
+
+msgid "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.\n40% of the metal of distant victims flies to Toll at once."
+msgstr "Belagerungsgeschütz (passiv)\nIhre Angriffe explodieren und richten an Gebäuden zweieinhalbmal\nso viel Schaden an. 40 % des Metalls ferner Opfer fliegen sofort zu Toll."
+
+msgid "Early"
+msgstr "Anfang"
+
+msgid "Middle"
+msgstr "Mitte"
+
+msgid "Late"
+msgstr "Ende"
+
+msgid "Three times the damage to buildings,\nhalf the damage from bastions"
+msgstr "Dreifacher Schaden an Gebäuden,\nhalber Schaden durch Bastionen"
+
+msgid "Units around it take a third less\ndamage and repair themselves"
+msgstr "Einheiten um ihn erleiden ein Drittel\nweniger Schaden und reparieren sich"
+
+msgid "The heaviest guns and the thickest\nwalls of the war"
+msgstr "Die schwersten Geschütze und die\ndicksten Mauern des Krieges"
+
+msgid "Live Coals"
+msgstr "Glühende Kohlen"
+
+msgid "Ash March"
+msgstr "Aschemarsch"
+
+msgid "Slag Rounds"
+msgstr "Schlackegeschosse"
+
+msgid "Walking Furnaces"
+msgstr "Wandelnde Öfen"
+
+msgid "Cinder Wings"
+msgstr "Glutschwingen"
+
+msgid "Fire Rain"
+msgstr "Feuerregen"
+
+msgid "Graveborn"
+msgstr "Grabgeborene"
+
+msgid "No Rest"
+msgstr "Keine Ruhe"
+
+msgid "Scrap Plates"
+msgstr "Schrottpanzer"
+
+msgid "Grave Tax"
+msgstr "Grabzoll"
+
+msgid "Carrion Flight"
+msgstr "Aasflug"
+
+msgid "Black Flock"
+msgstr "Schwarzer Schwarm"
+
+msgid "First Blood"
+msgstr "Erstes Blut"
+
+msgid "The Pack"
+msgstr "Das Rudel"
+
+msgid "Giant Slayers"
+msgstr "Gigantentöter"
+
+msgid "The Long Hunt"
+msgstr "Die lange Jagd"
+
+msgid "Falcons"
+msgstr "Falken"
+
+msgid "Talons"
+msgstr "Krallen"
+
+msgid "Oath of the Line"
+msgstr "Eid der Linie"
+
+msgid "Immortals"
+msgstr "Unsterbliche"
+
+msgid "Shields of Brass"
+msgstr "Schilde aus Messing"
+
+msgid "The Procession"
+msgstr "Die Prozession"
+
+msgid "Heralds"
+msgstr "Herolde"
+
+msgid "Radiance"
+msgstr "Strahlenkranz"
+
+msgid "Live Wire"
+msgstr "Unter Strom"
+
+msgid "Storm Front"
+msgstr "Sturmfront"
+
+msgid "Shock Rounds"
+msgstr "Schockgeschosse"
+
+msgid "Conductors"
+msgstr "Blitzleiter"
+
+msgid "Thunderheads"
+msgstr "Gewitterwolken"
+
+msgid "Skyfire"
+msgstr "Himmelsfeuer"
+
+msgid "Wrecking Crews"
+msgstr "Abrisstrupps"
+
+msgid "The Breach"
+msgstr "Die Bresche"
+
+msgid "Battery"
+msgstr "Batterie"
+
+msgid "Long Guns"
+msgstr "Lange Rohre"
+
+msgid "Bombers"
+msgstr "Bomber"
+
+msgid "Death Knell"
+msgstr "Totengeläut"
+
+msgid "Hatchlings"
+msgstr "Schlüpflinge"
+
+msgid "Endless Brood"
+msgstr "Endlose Brut"
+
+msgid "Nest Hulls"
+msgstr "Nesthüllen"
+
+msgid "Living Armor"
+msgstr "Lebender Panzer"
+
+msgid "New Wings"
+msgstr "Neue Flügel"
+
+msgid "The Queen's Guard"
+msgstr "Garde der Königin"
+
+msgid "+8 bots and 1 anti-armor in each wave"
+msgstr "+8 Bots und 1 Panzerabwehr in jeder Welle"
+
+msgid "+3 tanks in each wave,\nartillery in every third"
+msgstr "+3 Panzer in jeder Welle,\nArtillerie in jeder dritten"
+
+msgid "+4 wasps in each wave"
+msgstr "+4 Wespen in jeder Welle"
+
+msgid "One more crew"
+msgstr "Ein weiterer Trupp"
+
+msgid "Another crew"
+msgstr "Noch ein Trupp"
+
+msgid "%s%% more damage"
+msgstr "%s %% mehr Schaden"
+
+msgid "%s%% less damage taken"
+msgstr "%s %% weniger erlittener Schaden"
+
+msgid "%s%% less damage from commanders"
+msgstr "%s %% weniger Schaden durch Kommandanten"
+
+msgid "%s%% less damage from bastions"
+msgstr "%s %% weniger Schaden durch Bastionen"
+
+msgid "%s%% more damage to buildings"
+msgstr "%s %% mehr Schaden an Gebäuden"
+
+msgid "%s%% more damage to commanders and giants"
+msgstr "%s %% mehr gegen Kommandanten, Giganten"
+
+msgid "%s%% faster"
+msgstr "%s %% schneller"
+
+msgid "%s%% more range"
+msgstr "%s %% mehr Reichweite"
+
+msgid "Out of a fight: %s%% health per second"
+msgstr "Außer Gefecht: %s %% Leben pro Sekunde"
+
+msgid "They burst when they fall: %s damage"
+msgstr "Sie bersten, wenn sie fallen: %s Schaden"
+
+msgid "%s%% of them rise again"
+msgstr "%s %% von ihnen stehen wieder auf"
+
+msgid "%s%% of each victim's price goes to the next wave"
+msgstr "%s %% vom Preis der Opfer für die nächste Welle"
+
+msgid "%s%% of their hits jump to two more enemies"
+msgstr "%s %% der Treffer springen auf zwei Feinde"
+
+msgid "%s%% more damage with the first shot"
+msgstr "%s %% mehr Schaden beim ersten Schuss"
+
+msgid "They slow down their victims for %s s"
+msgstr "Sie bremsen ihre Opfer für %s s"
+
+msgid "A wasp comes out of %s%% of the fallen"
+msgstr "Aus %s %% der Gefallenen steigt eine Wespe"
+
+msgid "+%s bots in each wave"
+msgstr "+%s Bots in jeder Welle"
+
+msgid "+%s tanks in each wave"
+msgstr "+%s Panzer in jeder Welle"
+
+msgid "+%s artillery in each wave"
+msgstr "+%s Artillerie in jeder Welle"
+
+msgid "+%s wasps in each wave"
+msgstr "+%s Wespen in jeder Welle"
+
+msgid "A Colossus with every %dth wave"
+msgstr "Ein Koloss mit jeder %d. Welle"

@@ -28,31 +28,6 @@ const CREWS := {
 	GameSim.TANK_WORKS: "+3 tanks in each wave,\nartillery in every third",
 	GameSim.AIR_WORKS: "+4 wasps in each wave",
 }
-const UNITS := {
-	GameSim.BOT: "+%s bots in each wave",
-	GameSim.TANK: "+%s tanks in each wave",
-	GameSim.ARTILLERY: "+%s artillery in each wave",
-	GameSim.WASP: "+%s wasps in each wave",
-}
-## In the order of `Boon` in `tech.rs`. All but three are percentages.
-const BOONS: Array[String] = [
-	"%s%% more damage",
-	"%s%% less damage taken",
-	"%s%% less damage from commanders",
-	"%s%% less damage from bastions",
-	"%s%% more damage to buildings",
-	"%s%% more damage to commanders and giants",
-	"%s%% faster",
-	"%s%% more range",
-	"Out of a fight: %s%% health per second",
-	"They burst when they fall: %s damage",
-	"%s%% of them rise again",
-	"%s%% of each victim's price goes to the next wave",
-	"%s%% of their hits jump to two more enemies",
-	"%s%% more damage with the first shot",
-	"They slow down their victims for %s s",
-	"A wasp comes out of %s%% of the fallen",
-]
 const EMBER := 9
 const SLOW := 14
 
@@ -77,11 +52,36 @@ static func text_of(saint: int, works: int, step: int) -> String:
 
 static func _line(effect: Dictionary) -> String:
 	var root: Node = Engine.get_main_loop().root
+	# In the order of `Boon` in `tech.rs`.
+	var boons: Array[String] = [
+		root.tr("%s%% more damage"),
+		root.tr("%s%% less damage taken"),
+		root.tr("%s%% less damage from commanders"),
+		root.tr("%s%% less damage from bastions"),
+		root.tr("%s%% more damage to buildings"),
+		root.tr("%s%% more damage to commanders and giants"),
+		root.tr("%s%% faster"),
+		root.tr("%s%% more range"),
+		root.tr("Out of a fight: %s%% health per second"),
+		root.tr("They burst when they fall: %s damage"),
+		root.tr("%s%% of them rise again"),
+		root.tr("%s%% of each victim's price goes to the next wave"),
+		root.tr("%s%% of their hits jump to two more enemies"),
+		root.tr("%s%% more damage with the first shot"),
+		root.tr("They slow down their victims for %s s"),
+		root.tr("A wasp comes out of %s%% of the fallen"),
+	]
+	var units := {
+		GameSim.BOT: root.tr("+%s bots in each wave"),
+		GameSim.TANK: root.tr("+%s tanks in each wave"),
+		GameSim.ARTILLERY: root.tr("+%s artillery in each wave"),
+		GameSim.WASP: root.tr("+%s wasps in each wave"),
+	}
 	if effect.kind >= 0:
 		if effect.amount < 1.0:
 			return root.tr("A Colossus with every %dth wave") % roundi(1.0 / effect.amount)
-		return root.tr(UNITS[effect.kind]) % str(roundi(effect.amount))
-	var text := root.tr(BOONS[effect.boon])
+		return units[effect.kind] % str(roundi(effect.amount))
+	var text := boons[effect.boon]
 	match int(effect.boon):
 		EMBER:
 			return text % str(roundi(effect.amount))

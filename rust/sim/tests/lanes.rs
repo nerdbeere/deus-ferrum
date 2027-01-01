@@ -301,20 +301,16 @@ fn works_can_be_upgraded() {
     let mut new = units(&game.world, Kind::Tank, 0);
     new.retain(|id| !before.contains(id));
     assert_eq!(new.len(), 9, "three times the crew");
-    for _ in 0..10 {
-        game.apply(0, Command::UpgradeBuilding(tanks));
-        run(&mut game, 13.0);
-    }
+    game.apply(0, Command::UpgradeBuilding(tanks));
+    run(&mut game, 13.0);
     assert_eq!(game.world.tier(tanks), max_tier(Kind::TankWorks));
     assert_eq!(game.world.upgrade_price(tanks), None);
 
     // Only one of them gets to the last step.
     let bots = works(&game, 0, Kind::BotWorks);
-    for _ in 0..6 {
-        // It may have walked off to fight.
-        go_to_base(&mut game);
+    for _ in 0..4 {
         game.apply(0, Command::UpgradeBuilding(bots));
-        run(&mut game, 13.0);
+        run(&mut game, 11.0);
     }
     assert_eq!(game.world.tier(bots), 3);
     assert_eq!(game.world.upgrade_price(bots), None);

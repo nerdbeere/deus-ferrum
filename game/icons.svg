@@ -23,4 +23,6 @@
 <g transform="translate(64 704)"><path d="M-46 50V-6L-30-22H30L46-6V50Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><circle cy="14" r="20" fill="#111"/><path d="M-7 4 11 14-7 24Z" fill="#fff"/></g>
 <g transform="translate(192 704)"><path d="M-46 50V-6L-30-22H30L46-6V50Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M0-12 26 14 0 40-26 14Z" fill="#111"/></g>
 <g transform="translate(320 704)"><path d="M-46 50V-6L-30-22H30L46-6V50Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M0-14 6 6 32-2 26 12 8 16 0 40-8 16-26 12-32-2-6 6Z" fill="#111"/></g>
+<g transform="translate(448 704)"><path d="M-54-14-40-34H16L58 4 16 40H-40L-54 20Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M-36-8H8V8H-36ZM20-8 38 4 20 14Z" fill="#111"/></g>
+<g transform="translate(64 832)"><path d="M0-60 50-22H34V18L50 52H26L16 26H-16L-26 52H-50L-34 18V-22H-50Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M0-20 12 2 0 18-12 2Z" fill="#111"/></g>
 </svg>

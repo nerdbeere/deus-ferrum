@@ -31,7 +31,7 @@ const SPADE_DAMAGE: f32 = 250.0;
 const SPADE_THROW: f32 = 14.0;
 pub(crate) const LAST_HOUR_SECONDS: f32 = 5.0;
 /// Part of the metal of a victim that flies to Toll at once, if the wreck is out of its reach.
-pub(crate) const DUE: f32 = 0.5;
+pub(crate) const DUE: f32 = 0.4;
 /// In ticks.
 const SHELL_INTERVAL: u32 = 12;
 const SHELL_DAMAGE: f32 = 920.0;

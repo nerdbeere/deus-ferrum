@@ -37,10 +37,11 @@ const LONGEST_QUEUE: usize = 200;
 /// where commanders are balanced against each other, see `docs/balance.md`.
 pub fn reclaim_radius(kind: Kind) -> f32 {
     match kind {
-        Kind::Paragon | Kind::Brood => 19.0,
-        Kind::Kiln | Kind::Barrow => 15.0,
+        Kind::Paragon => 19.0,
+        Kind::Brood => 20.0,
+        Kind::Kiln => 15.0,
+        Kind::Barrow => 13.0,
         Kind::Toll => 12.0,
-        Kind::Shrike => 10.0,
         _ => 14.0,
     }
 }

@@ -233,7 +233,7 @@ const LIST := {
 		"crest": preload("res://game/ui/crest_toll.svg"),
 		"passive": {
 			"symbol": SkillButton.Symbol.FOOTING,
-			"tip": "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.\nHalf of the metal of distant victims flies to Toll at once.",
+			"tip": "Siege Gun (passive)\nIts attacks burst, and do two and a half times the damage to buildings.\n40% of the metal of distant victims flies to Toll at once.",
 		},
 		"abilities": [
 			{

@@ -41,7 +41,10 @@ The rest of this document describes the Factories mode, unless it says otherwise
 ### What Lanes adds
 
 - **Levels:** commanders gain experience near dying enemies. Each level makes them stronger and lets the player improve one ability.
-- **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold; each level adds a crew to every wave and makes all units of the waves stronger. They are upgraded from anywhere and cannot be destroyed, so nobody has to walk home to build.
+- **Works:** everyone has three in the base from the start, for bots, tanks and aircraft. They begin cold. Each of their four steps adds a crew to every wave and makes all units of the waves stronger. They cannot be destroyed. To take a step, the commander has to be in the base, or dead.
+- **Lane upgrades:** the second and the fourth step of each works belong to the saint. They change only the units of the waves, never a commander. Only one works of each player can take the fourth step, so every match is a choice. The works grow with each step: more chimneys, banners, fires, and a halo at the end.
+- **Experimentals:** instead of a permanent step, a player can send a giant with the next wave. The Breaker helps early, the Warden in the middle, the Colossus late.
+- **Pause:** everyone can stop a match for a moment, and everyone else can end that.
 - **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
 - **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
 - **Bounties:** a fallen commander pays its killer and helpers, and makes their waves bigger. The stronger the victim, the more.
@@ -72,7 +75,7 @@ It plays like a champion in League of Legends:
 - **Sanctuary:** a large paved headland behind the Core, with smokestacks around it and a crucible in the middle. Commanders start and rise there. Up to its ring of brass it heals quickly and burns enemies, and whoever leaves it is faster for a moment. A commander that stands still for 6 s returns to it from anywhere.
 - **Passive:** something that gives each commander its own rhythm.
 - **Building:** a small menu of supporting structures (see [Buildings](#buildings)).
-- **Upgrades:** a click on an own building opens its menu, where it can be upgraded to level 3. The commander does not have to be there.
+- **Upgrades:** a click on an own building opens its menu, where it can be upgraded to level 3. In Lanes, see [What Lanes adds](#what-lanes-adds).
 - **Reclaim:** automatically collects wrecks within a radius, even while fighting. The radius is different for each commander and balances them. A circle on the ground shows it when a wreck is close, and the choice of commanders compares it.
 
 ### Kiln, the Walking Foundry
@@ -106,10 +109,10 @@ A lean raptor with a rail lance and cloaking vanes on its back. It hunts single 
 | Key | Ability | Effect |
 |---|---|---|
 | Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits. Grows faster while cloaked, and heals it meanwhile |
-| Q | Lance | Wide skillshot along a line. Goes through a whole wave, and hurts giants and commanders most |
+| Q | Lance | Shrike stands and aims for half a second, and everyone sees the line. Then a wide lance goes through a whole wave, and hurts giants and commanders most |
 | W | Call of the Hunt | Allies around it charge: they move and fire faster. Shrike itself is hidden from sight and radar, and faster, until it attacks, uses an ability or gets hurt |
 | E | Pounce | Leaps to a place, also over cliffs, and crushes a group of units where it lands |
-| R | Verdict | Marks the greatest enemy in a circle and executes it a moment later. The more health it has lost, the more this hurts. Breaking the line of sight saves it |
+| R | Verdict | Marks the commander or giant that the player points at, and executes it after 1.6 s. The more health it has lost, the more this hurts. Cover or distance saves it, and everyone sees the line |
 
 ### Paragon, the Standard Bearer
 
@@ -175,6 +178,8 @@ Every commander needs:
 
 Each commander type has its own abilities and its own tech tree. All seven can be played; everyone picks theirs on the selection screen, which shows the model, the strengths and all abilities. Their styles, and proposed tree branches:
 
+The lane upgrades in Lanes matches are built, see [balance.md](balance.md). The branches in this table are about the commander itself and only proposed.
+
 | Type | Style | Tree branches |
 |---|---|---|
 | Kiln | Fights in the front line and heats up | Armor, fire, mobility |
@@ -212,7 +217,8 @@ The commander is the default selection, and it moves like any other unit.
 | B | Build menu; the bottom row of the keyboard chooses the building |
 | Bottom row (Z X C V) and G | Queue a unit; with Shift 5, with Ctrl or Cmd 20. Right-click on its button takes one back |
 | T | Repeat: finished units go back into the queue |
-| U | Upgrade the selected building, or the Core; again to cancel the upgrade of the Core |
+| U | Lanes: show the lane upgrades and the experimentals. Otherwise: upgrade the selected building, or the Core; again to cancel the upgrade of the Core |
+| P | Pause, and go on |
 | Right-click with a factory selected | Set its rally point; with A its units fight on the way |
 | S | Stop |
 | Q, W, E, R | Commander abilities, whatever is selected: hold to aim, release to cast |

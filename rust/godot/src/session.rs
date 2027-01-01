@@ -3,9 +3,6 @@
 
 use crate::GameSim;
 use crate::snapshot::{Snapshot, SnapshotMaker, ViewSettings};
-use crate::terrain;
-use godot::classes::Image;
-use godot::classes::image::Format;
 use godot::prelude::*;
 use hb_net::{
     ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Pause, Performance, Playout, Room,
@@ -423,21 +420,6 @@ impl Session {
     fn map_names(&self) -> PackedStringArray {
         let names = MapId::ALL.iter().map(|map| map.layout().name);
         names.map(GString::from).collect()
-    }
-
-    /// Small picture of a map from above, for the menu.
-    #[func]
-    fn map_picture(&self, map: i64) -> Option<Gd<Image>> {
-        let layout = MapId::ALL[map as usize].layout();
-        let (width, height) = terrain::picture_size(layout.size);
-        let data = terrain::picture(layout, layout.build().ground());
-        Image::create_from_data(
-            width as i32,
-            height as i32,
-            false,
-            Format::RGB8,
-            &PackedByteArray::from(data),
-        )
     }
 
     /// Port of the own server, or 0.

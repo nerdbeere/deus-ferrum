@@ -4,9 +4,25 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Each saint brings its own lane upgrades:** your three works have four large steps now, and each step adds a crew to your waves. The second and the fourth step depend on your saint. Bots of Kiln burst when they fall, and units of Barrow rise again. Only one of your works can reach the last step, so you have to choose. Press U to see all steps.
+- **Your base grows:** with each step, the works get larger. They get chimneys, banners, fires and at last a halo. To take a step, your commander has to be in your base, or dead.
+- **Send giants:** instead of a permanent step, you can send an experimental with the next wave. The Breaker breaks buildings early. The Warden protects the wave around it. The Colossus is for the end.
+- **Pause:** press P to stop a match for 15 seconds. You can do this twice in each match, and everyone else can end the pause. Alone against bots, the pause has no limit.
+
 ### Changed
 
 - **The lobby shows the real map:** you see the ground, the rocks and the melt from above, as in the match. The Cores, bastions and lanes are easy to find. Your side is blue, and the enemy side is red.
+- **Attacks are faster, and you do not cancel them by accident:** an attack that has started always hits, also if you walk on at once. It also starts about a third faster.
+- **Shrike gives a warning:** for the Lance, Shrike stands and aims for half a second, and everyone sees the line. The range is 32 m, not 38 m. The Verdict hits the commander or giant you point at, and a circle shows you who that is. It strikes after 1.6 seconds, not 0.9, and does less damage. In return, Shrike collects metal from 14 m away, not 10 m.
+- **Toll gets metal from far away:** 40% of the metal of victims out of its reach flies to Toll at once. In team matches, it does 20% less damage, not 25%.
+- **Small changes to the reach for metal:** Brood collects from 20 m away, not 19 m. Barrow collects from 13 m away, not 15 m.
+- **Damage numbers are smaller:** they appear beside the health bar and do not cover it.
+
+### Fixed
+
+- **A right click on the upper part of an enemy attacks it:** before, a click on the head of a commander or on the top of a bastion counted as a click on the ground.
 
 ## 0.14.0 (1 January 2027)
 

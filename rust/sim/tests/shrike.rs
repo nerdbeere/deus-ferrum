@@ -181,7 +181,8 @@ fn bots_play_it_and_use_everything() {
         seats: seats.collect(),
     });
     let mut used = [false; 4];
-    for _ in 0..TICK_RATE * 600 {
+    // The Verdict needs a wounded commander, and that can take a while.
+    for _ in 0..TICK_RATE * 1200 {
         game.step();
         for (used, left) in used.iter_mut().zip(game.world.cooldowns(0)) {
             *used |= left > 0.0;

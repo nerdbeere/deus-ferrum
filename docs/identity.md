@@ -107,6 +107,8 @@ Common engines were cast in great numbers, so they carry no relic. They are iron
 | Tank | Ram with a keel; the turret has two horns |
 | Artillery | Organ of eight rocket tubes on tracks |
 | Wasp | Spearhead between four blades that beat |
+| Breaker | Furnace on six toothed wheels, with a ram in front |
+| Warden | Shrine on four legs, with a fire inside and two rings around it |
 | Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
 
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.

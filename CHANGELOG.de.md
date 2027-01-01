@@ -4,9 +4,25 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Jeder Heilige bringt seinen eigenen Ausbau für die Lanes:** Deine drei Werke haben jetzt vier große Stufen, und jede bringt einen Trupp in deine Wellen. Die zweite und die vierte Stufe hängen von deinem Heiligen ab. Die Bots von Kiln bersten, wenn sie fallen, und die Einheiten von Barrow stehen wieder auf. Nur eines deiner Werke erreicht die letzte Stufe, also musst du wählen. Drücke U, um alle Stufen zu sehen.
+- **Deine Basis wächst:** Mit jeder Stufe werden die Werke größer. Sie bekommen Schornsteine, Banner, Feuer und am Ende einen Heiligenschein. Für eine Stufe muss dein Kommandant in deiner Basis sein, oder tot.
+- **Schicke Giganten:** Statt einer dauerhaften Stufe kannst du ein Experiment mit der nächsten Welle schicken. Der Brecher zerbricht früh Gebäude. Der Hüter schützt die Welle um sich herum. Der Koloss ist für das Ende.
+- **Pause:** Drücke P, um ein Match für 15 Sekunden anzuhalten. Das geht zweimal in jedem Match, und jeder andere kann die Pause beenden. Allein gegen Bots hat die Pause keine Grenze.
+
 ### Geändert
 
 - **Die Lobby zeigt die echte Karte:** Du siehst den Boden, die Felsen und die Schmelze von oben, wie im Match. Kerne, Bastionen und Lanes findest du sofort. Deine Seite ist blau, und die Seite des Feindes ist rot.
+- **Angriffe sind schneller, und du brichst sie nicht mehr aus Versehen ab:** Ein begonnener Angriff trifft immer, auch wenn du sofort weitergehst. Er beginnt auch etwa ein Drittel schneller.
+- **Shrike warnt ihre Opfer:** Für die Lanze steht Shrike still und zielt eine halbe Sekunde lang, und jeder sieht die Linie. Die Reichweite ist 32 m, nicht 38 m. Das Urteil trifft den Kommandanten oder Giganten, auf den du zeigst, und ein Kreis zeigt dir, wer das ist. Es schlägt nach 1,6 Sekunden zu, nicht nach 0,9, und richtet weniger Schaden an. Dafür sammelt Shrike Metall aus 14 m Entfernung, nicht aus 10 m.
+- **Toll bekommt Metall aus der Ferne:** 40 % des Metalls von Opfern außerhalb ihrer Reichweite fliegen sofort zu Toll. In Team-Matches richtet sie 20 % weniger Schaden an, nicht 25 %.
+- **Kleine Änderungen an der Reichweite für Metall:** Brood sammelt aus 20 m Entfernung, nicht aus 19 m. Barrow sammelt aus 13 m Entfernung, nicht aus 15 m.
+- **Schadenszahlen sind kleiner:** Sie erscheinen neben dem Lebensbalken und verdecken ihn nicht.
+
+### Behoben
+
+- **Ein Rechtsklick auf den oberen Teil eines Feindes greift ihn an:** Bisher zählte ein Klick auf den Kopf eines Kommandanten oder die Spitze einer Bastion als Klick auf den Boden.
 
 ## 0.14.0 (1. Januar 2027)
 

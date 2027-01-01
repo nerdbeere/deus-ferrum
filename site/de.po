@@ -100,8 +100,8 @@ msgstr "Eine Basis mit Kern und Werken, aus der eine Welle aufbricht"
 msgid "Feed the wave"
 msgstr "Nähre die Welle"
 
-msgid "Your works send bots, tanks and aircraft with every wave. Upgrade them from anywhere, without leaving the fight."
-msgstr "Deine Werke schicken mit jeder Welle Bots, Panzer und Flugzeuge. Baue sie von überall aus, ohne den Kampf zu verlassen."
+msgid "Your works send bots, tanks and aircraft with every wave. In your base, you choose what your saint makes of them. Or you send a giant."
+msgstr "Deine Werke schicken mit jeder Welle Bots, Panzer und Flugzeuge. In deiner Basis wählst du, was dein Heiliger aus ihnen macht. Oder du schickst einen Giganten."
 
 msgid "Wake the Sleeper"
 msgstr "Wecke den Schläfer"
@@ -585,8 +585,8 @@ msgstr "Von Brood gebaut"
 msgid "Walking siege machine. Its beams hit at once, but not aircraft."
 msgstr "Laufende Belagerungsmaschine. Ihre Strahlen treffen sofort, aber keine Flugzeuge."
 
-msgid "Now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
-msgstr "Ab und zu in einer Welle, in jeder Welle nach dem Bruch der feindlichen Linie und als Schläfer"
+msgid "For metal, now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
+msgstr "Für Metall, ab und zu in einer Welle, in jeder Welle nach dem Bruch der feindlichen Linie und als Schläfer"
 
 msgid "Bastion"
 msgstr "Bastion"
@@ -1390,3 +1390,24 @@ msgstr "Flieg, Oda. Verbrenne sie alle, und komm nach Hause."
 
 msgid "Brood cast the young machines. On the last night, God took ten thousand of her children at once. She gives each new child the name of one that she lost. She is looking for the stoker."
 msgstr "Brood goss die jungen Maschinen. In der letzten Nacht nahm Gott zehntausend ihrer Kinder auf einmal. Jedem neuen Kind gibt sie den Namen eines verlorenen. Sie sucht den Heizer."
+
+msgid "A ram on wheels for the early game. It breaks buildings, and bastions hardly hurt it."
+msgstr "Ein Rammbock auf Rädern für den Anfang des Matches. Er zerbricht Gebäude, und Bastionen schaden ihm kaum."
+
+msgid "A shrine that walks, for the middle of the game. It protects and repairs the wave around it."
+msgstr "Ein Schrein auf Beinen für die Mitte des Matches. Er schützt und repariert die Welle um sich herum."
+
+msgid "For metal, with the next wave"
+msgstr "Für Metall, mit der nächsten Welle"
+
+msgid "Flies after"
+msgstr "Fliegt nach"
+
+msgid "Metal of distant victims, at once"
+msgstr "Metall ferner Opfer, sofort"
+
+msgid "Less damage from bastions"
+msgstr "Weniger Schaden durch Bastionen"
+
+msgid "Units: health per second"
+msgstr "Einheiten: Leben pro Sekunde"

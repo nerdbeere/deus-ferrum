@@ -1,7 +1,7 @@
 //! Lane upgrades: what each saint adds to the works, and with them to the waves of its team.
 //!
-//! Each works has four steps. The first and the third add a crew. The second and the fourth
-//! belong to the saint, and only one of the three works of a player can reach the fourth.
+//! Each works has four steps, and each step adds a crew. The second and the fourth also bring
+//! something of the saint, and only one of the three works of a player can reach the fourth.
 //! Nothing here makes a commander stronger.
 
 use crate::combat::{Beam, EffectKind, Look};

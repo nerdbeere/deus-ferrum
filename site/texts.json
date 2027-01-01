@@ -104,7 +104,15 @@
 		},
 		"Colossus": {
 			"text": "Walking siege machine. Its beams hit at once, but not aircraft.",
-			"source": "Now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
+			"source": "For metal, now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
+		},
+		"Breaker": {
+			"text": "A ram on wheels for the early game. It breaks buildings, and bastions hardly hurt it.",
+			"source": "For metal, with the next wave"
+		},
+		"Warden": {
+			"text": "A shrine that walks, for the middle of the game. It protects and repairs the wave around it.",
+			"source": "For metal, with the next wave"
 		},
 		"Bastion": {
 			"name": "Bastion",

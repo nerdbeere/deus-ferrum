@@ -106,7 +106,7 @@ Radar blips are off by up to 3 m. A cloaked unit is revealed within 8 m of an en
 
 | | Cooldown | Range | Effect |
 |---|---:|---:|---|
-| Attack | 0.63 s, windup 0.14 s | 21 m | 235 damage |
+| Attack | 0.63 s, windup 0.1 s | 21 m | 235 damage |
 | Q Slag Shot | 4 s | 30 m | 300 damage, burst radius 4.5 m |
 | W Stoke | 12 s | 15 m around | 3,000 shield; allies move 25% and fire 50% faster for 5 s |
 | E Piston Dash | 7 s | 14 m | 320 damage |
@@ -120,7 +120,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 9,200 |
 | Speed | 7.2 m/s |
-| Attack | 240 damage, every 0.98 s, windup 0.2 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Attack | 240 damage, every 0.98 s, windup 0.13 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
 | With a full hopper | 20% less damage taken, attacks 60% stronger |
 
@@ -137,15 +137,15 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 11,300 |
 | Speed | 8.6 m/s |
-| Attack | 450 damage, every 1.33 s, windup 0.27 s, 25 m |
+| Attack | 450 damage, every 1.33 s, windup 0.17 s, 25 m |
 | Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 175 health per second |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Lance | 5 s | 38 m, 3.6 m wide, 485 damage, 40% more against giants and commanders; times patience |
+| Lance | 5 s | after 0.5 s in which Shrike stands; 32 m, 3.6 m wide, 520 damage, 40% more against giants and commanders; times patience |
 | Call of the Hunt | 14 s | hidden for 6 s and 30% faster; allies within 14 m move 25% and fire 50% faster for 4 s, and run for the first 2 s |
 | Pounce | 11 s | 20 m, 485 damage within 6 m, half of the patience back |
-| Verdict | 42 s | 32 m, after 0.9 s; 1,340 damage plus 35% of the health already lost |
+| Verdict | 42 s | 32 m, on the closest commander or giant within 4 m of the cursor; after 1.6 s 1,200 damage plus 30% of the health already lost. Cover or 38 m distance save the victim |
 
 ## Commander: Paragon
 
@@ -153,7 +153,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 8,700 |
 | Speed | 7.6 m/s |
-| Attack | 225 damage, every 0.88 s, windup 0.17 s, 20 m |
+| Attack | 225 damage, every 0.88 s, windup 0.12 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
 | With full devotion | 50% more damage dealt, 22% less taken |
 | Allies within 16 m | 15% less damage taken |
@@ -171,7 +171,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 13,600 |
 | Speed | 8.2 m/s |
-| Attack | 385 damage, every 0.83 s, windup 0.14 s, 20 m |
+| Attack | 385 damage, every 0.83 s, windup 0.1 s, 20 m |
 | Full charge | 30 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time. Every jump that finds nobody adds 18% to the first hit |
 
 | Ability | Cooldown | Values |
@@ -187,7 +187,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 11,300 |
 | Speed | 6.2 m/s |
-| Attack | 380 damage, every 1.78 s, windup 0.3 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
+| Attack | 380 damage, every 1.78 s, windup 0.2 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
@@ -202,7 +202,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 |---|---:|
 | Health | 7,200 |
 | Speed | 7.4 m/s |
-| Attack | 175 damage, every 0.88 s, windup 0.17 s, 18 m |
+| Attack | 175 damage, every 0.88 s, windup 0.12 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 95 health per second |
 | A drone | 400 health, 11 m/s, 24 damage every 0.35 s, 12 m |
 
@@ -219,7 +219,7 @@ A commander that is fair in 1v1 can be too strong or too weak in a team. So in L
 
 | Commander | Damage | Damage taken |
 |---|---:|---:|
-| Toll | −25% | |
+| Toll | −20% | |
 | Shrike | +15% | −10% |
 | Brood | +25% | −25% |
 
@@ -243,17 +243,19 @@ Damage is what attacks, abilities and drones do. The waves of the player do not 
 
 `levers` and `plans` change many things at the same time and by chance. A model then tells the effects apart, so each match answers all questions.
 
-Chance against the average of the other commanders. "Before" is 1,764 duels with levers after the attacks got their rhythm and Toll its siege mode, when all but Barrow (15 m) reclaimed within 14 m and Devour took up to 100 metal. "Now" is 1,176 duels with the numbers of this document. "3v3 without the rule" is 360 matches before commanders had the rule for team matches. "3v3" and "2v2" are 420 matches each with it. In 19 of 20 cases, the real value is not more than 6 points away in 1v1; for one map it is up to 10, up to 15 in 3v3 without the rule, and up to 6 in the last two columns.
+Chance against the average of the other commanders, with the lane upgrades, the experimentals and the faster attacks. "1v1" is 1,176 duels, half of them before the last small change to Toll and Brood. The maps are from 588 of them. "3v3" is 420 matches in which Toll still did 25% less damage. In 19 of 20 cases, the real value is not more than 6 points away in 1v1 and in 3v3, and up to 14 for one map.
 
-| Commander | Before | Now | Ironway | Twin Rivers | Twin Chokes | 3v3 without the rule | 3v3 | 2v2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Paragon | 28% | 54% | 51% | 56% | 56% | 50% | 53% | 51% |
-| Barrow | 64% | 52% | 46% | 62% | 48% | 54% | 46% | 46% |
-| Shrike | 72% | 52% | 40% | 58% | 57% | 36% | 47% | 55% |
-| Brood | 29% | 52% | 19% | 81% | 57% | 40% | 50% | 45% |
-| Tempest | 52% | 51% | 62% | 33% | 57% | 52% | 45% | 48% |
-| Kiln | 44% | 46% | 65% | 38% | 36% | 47% | 59% | 56% |
-| Toll | 61% | 43% | 68% | 22% | 40% | 70% | 49% | 49% |
+| Commander | 1v1 | Ironway | Twin Rivers | Twin Chokes | 3v3 |
+|---|---:|---:|---:|---:|---:|
+| Tempest | 53% | 50% | 58% | 46% | 48% |
+| Paragon | 53% | 65% | 42% | 46% | 52% |
+| Kiln | 52% | 54% | 46% | 52% | 58% |
+| Barrow | 51% | 46% | 62% | 60% | 46% |
+| Shrike | 49% | 27% | 56% | 48% | 50% |
+| Brood | 48% | 40% | 60% | 62% | 56% |
+| Toll | 43% | 69% | 25% | 35% | 41% |
+
+The following tables and findings are from before the lane upgrades. They still show what matters, but the numbers have to be measured again.
 
 What 10% more of something changes, in wins out of 100 matches (error 1):
 
@@ -296,28 +298,58 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 
 | Commander | Reach |
 |---|---:|
-| Paragon, Brood | 19 m |
-| Kiln, Barrow | 15 m |
-| Tempest | 14 m |
-| Toll | 12 m |
-| Shrike | 10 m |
+| Brood | 20 m |
+| Paragon | 19 m |
+| Kiln | 15 m |
+| Shrike, Tempest | 14 m |
+| Barrow | 13 m |
+| Toll | 12 m, and 40% of the metal of victims further away, at once |
 
 **Waves:** one per lane every 20 s, the first after 10 s. They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. The next wave takes half of the metal in the bank of the team. For each metal, units worth 2 metal come. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
 ### Works
 
-Everyone starts with one of each, at level 0. Each level adds one crew to every wave, right where the works stand. They take turns between the lanes. The highest level is 6.
+Everyone starts with one of each, cold. Each works has four steps. Each step adds a crew to every wave, right where the works stand. The second and the fourth step also bring something of the saint, see below. The crews take turns between the lanes. A player can take a step only while the commander is in the base (48 m around the Core) or dead.
 
-| Works | Metal for the first level | Seconds | Each level adds to every wave |
+| Works | Metal for the first step | Seconds | Each step adds to every wave |
 |---|---:|---:|---|
-| Bot works | 120 | 10 | 6 bots, 1 anti-armor |
-| Tank works | 150 | 12 | 2 tanks, and artillery every third time |
-| Air works | 150 | 12 | 3 wasps |
+| Bot works | 150 | 10 | 8 bots, 1 anti-armor |
+| Tank works | 185 | 12 | 3 tanks, and artillery every third time |
+| Air works | 185 | 12 | 4 wasps |
 
-- Every level of any works makes the next one 50% of the first price more expensive.
-- Every level of any works makes the units of all waves of the team 4% stronger: they do more damage, and other units and bastions do less damage to them. In a team, the average of all players counts. Commanders, abilities and drones are not affected: units do not hit commanders harder because of the works. More units also leave more wrecks for the enemy, but stronger units do not.
+- Every step of any works makes the next one 50% of the first price more expensive.
+- Only one of the three works of a player can take the fourth step.
+- Every step of any works makes the units of all waves of the team 6% stronger: they do more damage, and other units and bastions do less damage to them. In a team, the average of all players counts. Commanders, abilities and drones are not affected: units do not hit commanders harder because of the works. More units also leave more wrecks for the enemy, but stronger units do not.
 - Every level of a commander reduces the damage that it takes from units by 4%, down to 56% at level 12. Bastions are not affected.
 - They cannot be destroyed, and send nothing while they are being upgraded.
+
+### Lane upgrades of the saints
+
+They change the units of the waves, never a commander. All numbers are in `rust/sim/src/tech.rs`. They count for all waves of the team. With more players, the sum is divided by the square root of their number. Giants count as tanks.
+
+| Saint | Bot works | Tank works | Air works |
+|---|---|---|---|
+| Kiln | burst with 90 damage; then 35% less from bastions, 50% more to buildings | 20% more damage; then 25% less taken, 2 more tanks | burst with 120 damage; then 40% more damage, 50% more to buildings |
+| Barrow | 25% rise again; then 55%, and 2% health per second | 15% less taken; then 30%, and 40% of each victim's price for the bank | 40% of each victim's price for the bank; then 35% rise again, 3 more wasps |
+| Shrike | first shot twice as hard; then three times, 20% faster | 40% more to commanders and giants; then 80%, 20% more range | first shot twice as hard; then 30% more damage, 60% more to commanders and giants |
+| Paragon | 25% less from commanders; then 20% less from all, 3% health per second | 25% less from bastions; then a Colossus with every 5th wave | 20% less taken; then 4% health per second, 25% more damage |
+| Tempest | 15% of hits jump to two more; then 30%, 15% faster | slow victims for 0.6 s; then 35% of hits jump, 20% less from commanders | 25% faster; then 35% of hits jump, 15% more damage |
+| Toll | 50% more to buildings; then 100%, 30% less from bastions | 1 more artillery; then 2, 20% more range | 70% more to buildings; then slow victims for 0.8 s, burst with 140 damage |
+| Brood | 4 more bots; then 10, 10% faster | a wasp comes out of 35% of the fallen; then of all, 3% health per second | 2 more wasps; then 5, 20% less taken |
+
+### Experimentals
+
+A player sends one with the next wave instead of a permanent step. The same place is needed as for the works, and only one can wait at a time. It goes to the lane on which the team has the fewest bastions.
+
+| Giant | Metal | Made for | Values |
+|---|---:|---|---|
+| Breaker | 220 | early | 5,200 health, 7 m/s, 300 damage every 1.5 s within 9 m, three times as much to buildings; half the damage from bastions |
+| Warden | 500 | middle | 9,500 health, 5.6 m/s; units within 14 m take 30% less damage and repair 3% of their health per second |
+| Colossus | 1,400 | late | 30,000 health, 3 m/s, 450 damage every 0.9 s, 28 m |
+
+### Pause
+
+Everyone in a match can stop it for 15 s, twice per match. Everyone else can end the pause at once. Alone against bots, the pause has no limit.
 
 ### The Sleeper
 

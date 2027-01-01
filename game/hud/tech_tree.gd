@@ -78,7 +78,7 @@ func _ready() -> void:
 			node.pressed.connect(func() -> void: wanted.emit(works))
 			branch.add_child(node)
 			_nodes.append(node)
-	var note := Style.label("Each step also makes all units of your waves 6% stronger. Only one of the three works can reach the last step.", 16, Color(Style.BONE, 0.6))
+	var note := Style.label("Each step adds a crew and makes all units of your waves 6% stronger. Only one of the three works can reach the last step.", 16, Color(Style.BONE, 0.6))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(note)
 	column.add_child(Overlay.Rule.create(BRANCH * 3 + 40))

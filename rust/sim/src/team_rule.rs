@@ -31,7 +31,7 @@ impl TeamRule {
     /// Measured with `--example balance -- rules` and `teams`.
     pub fn of(kind: Kind) -> Self {
         let (dealt, taken) = match kind {
-            Kind::Toll => (0.75, 1.0),
+            Kind::Toll => (0.8, 1.0),
             Kind::Shrike => (1.15, 0.9),
             Kind::Brood => (1.25, 0.75),
             _ => (1.0, 1.0),

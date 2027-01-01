@@ -25,7 +25,7 @@ pub(crate) const PATIENT_RECOVERY: f32 = 175.0;
 const LANCE_SPEED: f32 = 80.0;
 /// It stands still and everyone sees where the lance will go.
 pub(crate) const LANCE_WINDUP: f32 = 0.5;
-const LANCE_DAMAGE: f32 = 485.0;
+const LANCE_DAMAGE: f32 = 520.0;
 /// Factor against giants and commanders.
 const AGAINST_GREAT: f32 = 1.4;
 
