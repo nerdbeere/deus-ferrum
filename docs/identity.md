@@ -59,7 +59,7 @@ Epic, dark and solemn. The machines mean every word they say. Everything is at s
 |---|---|---|
 | Soot | `#0B0A0C` | Backgrounds |
 | Iron | `#2A292E` | Panels, machine bodies |
-| Bone | `#D9CDB8` | Text, wordmark, masks |
+| Bone | `#D9CDB8` | Text, masks |
 | Brass | `#A9792F` | Borders, halos, ornaments |
 | Ember | `#FF6A1A` | The one accent: eyes, fire, what needs attention |
 | White heat | `#FFC46B` | Core of a flame, highlights |
@@ -143,20 +143,35 @@ Both are under the SIL Open Font License and are in `brand/fonts` with their lic
 
 ## Emblem
 
-A furnace mask in a broken halo, held by three nails. The halo is broken because the god is dead; the fire behind the mask is what is left of it.
+The head of Kiln in a broken halo. The halo is broken because the god is dead. The fire behind the mask is the ember that Kiln carries.
+
+The head follows the model in `game/units/kiln_mesh.gd`:
+
+- One slit burns across the whole mask. It is never two eyes.
+- A ridge of brass divides the brow, and four nails are the crown.
+- Kiln breathes through three slits in the iron below.
+- The brow is bare iron with old cuts, not the color of a team. On the right it is burnt, on the side where the halo is broken.
+- On the burnt side, embers glow in cracks, and melt runs from the slit down the cheek.
+- The jaw ends in spikes. Nothing floats free below the head.
+
+The app icon shows the head larger, so that it stays clear at 32 px.
 
 | File | Use |
 |---|---|
-| `logo.svg` | Main logo, stacked |
-| `logo-wide.svg` | Wide spaces |
-| `wordmark.svg` | Where the emblem is already visible |
-| `emblem.svg` | Alone, from about 48 px |
+| `logo.webp` | Main logo, stacked |
+| `logo-wide.webp` | Wide spaces |
+| `wordmark.webp`, `emblem.webp` | The parts in cold iron |
+| `wordmark_embers.webp`, `emblem_embers.webp` | The embers in the parts. They lie on top, and they can flicker |
+| `logo.svg`, `logo-wide.svg`, `wordmark.svg`, `emblem.svg` | The same in flat areas: below about 200 px, and for print |
+| `letters/` | Teko Bold, the font of the name, with its license |
 | `emblem-mono.svg` | One color, and very small sizes |
 | `icon.svg` | App icon, same as `icon.svg` in the project root |
 | `crests/` | One crest per commander |
 | `pitch/` | Pitch deck: open `index.html`, or `deus-ferrum-pitch.pdf` |
 | `key-art.png` | Title picture, made from the game's own models |
 
+- The name is in iron, with cracks in which embers glow. Teko is only for the name, never for other text.
+- `tools/make_logo.py` makes all files except `emblem-mono.svg` from `emblem.svg` and the font. Do not edit the other files.
 - Always on a dark background, with free space of at least one long halo spike around it.
 - Do not close the halo, turn the emblem or change the color of the fire.
 

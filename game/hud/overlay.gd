@@ -241,9 +241,7 @@ func _build_stage(has_won: bool, title: String, text: String, is_alone := false)
 	_header.add_child(_furnace)
 	_glow = _gradient([Color(Style.EMBER, 0.6), Color(Style.DRIED_BLOOD, 0.4), Color(Style.SOOT, 0.0)], Vector2(0.5, 0.5), Vector2(1.0, 0.5))
 	_glow.modulate.a = 0.0
-	_emblem.texture = preload("res://game/ui/emblem.svg")
-	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Forged.dress(_emblem, Forged.EMBLEM, 0.0 if has_won else 1.0)
 	_emblem.modulate = COLD if has_won else Color.WHITE
 	for part: TextureRect in [_glow, _emblem]:
 		_furnace.add_child(part)
@@ -360,6 +358,8 @@ func _run_stage() -> void:
 		# The blow lights the furnace.
 		plan.tween_property(_emblem, "modulate", Color(1.7, 1.6, 1.4), 0.1).set_delay(LANDING)
 		plan.tween_property(_emblem, "modulate", Color.WHITE, 0.7).set_delay(LANDING + 0.1)
+		plan.tween_property(_emblem, Forged.FIRE, 2.0, 0.1).set_delay(LANDING)
+		plan.tween_property(_emblem, Forged.FIRE, 1.0, 0.9).set_delay(LANDING + 0.1)
 		plan.tween_property(_glow, "modulate", Color(1.5, 1.5, 1.5), 0.1).set_delay(LANDING)
 		plan.tween_property(_glow, "modulate", Color.WHITE, 0.7).set_delay(LANDING + 0.1)
 	else:
@@ -367,6 +367,7 @@ func _run_stage() -> void:
 		_glow.modulate.a = 0.8
 		plan.tween_property(_glow, "modulate:a", 0.0, 0.7).set_delay(OUT)
 		plan.tween_property(_emblem, "modulate", COLD, 0.9).set_delay(OUT)
+		plan.tween_property(_emblem, Forged.FIRE, 0.0, 0.9).set_delay(OUT)
 
 	var ends := OUT + 0.9
 	if not _is_alone:

@@ -282,9 +282,7 @@ func _build_home() -> void:
 		if _home.is_visible_in_tree():
 			arrive(Motion.QUICK)
 	)
-	_logo.texture = preload("res://game/ui/wordmark.svg")
-	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	Forged.dress(_logo, Forged.NAME)
 	_logo.custom_minimum_size = Vector2(466, 92)
 	_home.add_child(_logo)
 	_home.add_child(_gap(34))

@@ -9,6 +9,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **Common units and the Colossus have new models:** bots wear deep hoods and carry blades below their guns. The rockets of anti-armor units stand in a small shrine. Tanks have a toothed plough and a horned helmet, and artillery has the front of a chapel. Wasps, drones and the Colossus also have much more detail. Zoom in to see it. If you zoom out, the game shows simpler models, so that large battles stay fast.
 - **The commanders, the Breaker and the Warden have much more detail:** Shrike carries a different trophy on each thorn, and the bell of Toll hangs between pointed arches. The next drone lies in a mould of Brood. The Breaker is now a furnace with a horned ram, and the Warden is a shrine with a spire and lamps. All commanders keep their shape, so you still know them at once.
 - **The paint is old:** the color of your team has come off in some places, on units and on buildings.
+- **The game has a new logo:** it shows the head of Kiln in the broken halo, and the name in cracked iron. When the game starts, the cold iron catches fire. The embers also glow in the menu, at the end of a match and on the website.
 
 ## 0.15.0 (1 January 2027)
 

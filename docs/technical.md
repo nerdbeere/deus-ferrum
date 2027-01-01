@@ -99,6 +99,7 @@ All need the same version, so the easiest way is the published one: see the READ
 - `game/settings.gd` holds all settings with their defaults, and the keys. Code asks for actions such as `attack`, never for keys.
 - The interface and the website are in English and German. [translation.md](translation.md) tells how to add texts and languages.
 - `game/ui/splash.gd` is the opening. It starts with exactly what the engine shows while loading (`boot.png`, made by `tools/make_boot_picture.gd`), so nothing jumps. A narrator then speaks over pictures, with subtitles. `STORY` has the times.
+- `game/ui/forged.gd` shows the logo with embers that flicker. `tools/make_logo.py` makes the pictures of the logo.
 - `game/units/commanders.gd` holds name, crest, abilities and texts of each commander for the interface.
 - **Experiments:** parts that are not finished have a setting in `experiments/` in `game/settings.gd`, which is off at first, and a switch in the settings under "Experiments".
 - `game/campaign` is the campaign, one of these experiments. A mission is a match on the own server with a `Mission` in its `Setup`. [campaign.md](campaign.md) lists the parts.

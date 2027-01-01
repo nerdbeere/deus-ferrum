@@ -39,8 +39,8 @@ shutil.copytree(str(ROOT / "site"), str(out), ignore=shutil.ignore_patterns("*.h
 shutil.copytree(str(MEDIA), str(out / "media"))
 shutil.copytree(str(ROOT / "brand/crests"), str(out / "images/crests"))
 shutil.copytree(str(ROOT / "brand/fonts"), str(out / "fonts"))
-for name in ["wordmark", "emblem", "icon"]:
-    shutil.copy(str(ROOT / f"brand/{name}.svg"), str(out / "images"))
+for name in ["wordmark.svg", "emblem.svg", "icon.svg", "wordmark.webp", "wordmark_embers.webp"]:
+    shutil.copy(str(ROOT / "brand" / name), str(out / "images"))
 # Otherwise GitHub would run it through Jekyll.
 (out / ".nojekyll").touch()
 
