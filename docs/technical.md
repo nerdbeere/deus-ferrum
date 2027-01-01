@@ -59,6 +59,7 @@ All need the same version, so the easiest way is the published one: see the READ
 ### Releases and updates
 
 - `tools/release.sh 0.3.0` runs all tests, sets the version in `project.godot`, `rust/Cargo.toml` and both changelogs, and pushes a tag. GitHub Actions (`.github/workflows/release.yml`) only builds for macOS and Windows and publishes both with the changelog. No tests run on GitHub, to save its minutes: run `cargo test`, `cargo fmt --check` and `cargo clippy` before pushing.
+- After the release is public, the job `discord` posts the version and its English changelog to our Discord server, see `tools/discord.py`. It needs the secret `DISCORD_WEBHOOK` in the GitHub repository. If the job fails, the release stays public. Correct the cause, then run only this job again.
 - `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
 - `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. Run it on macOS and Windows after changing `game/updater.gd` or the export.
 - `site/` is the website. `tools/website.sh` puts it together and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
