@@ -5,10 +5,12 @@ use crate::admin::{Desk, Order, PlayerReport, Report};
 use crate::discovery::{Answer, Beacon};
 use crate::door::{Door, Guest, Limits, Newcomer};
 use crate::pack::Packer;
+use crate::performance::{Archive, Entry};
 use crate::protocol::*;
 use crate::rooms::random;
 use hb_sim::view::{Observer, PlayerView};
 use hb_sim::{Command, DT, Kind, MapId, Match, Mode, Rules, Seat, Setup, Skill};
+use std::collections::VecDeque;
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -123,9 +125,52 @@ struct Client {
     outbox: SyncSender<Arc<[u8]>>,
     stream: TcpStream,
     is_lost: bool,
-    /// Milliseconds there and back.
-    ping: Option<u32>,
+    /// When the pings left that have no answer yet, the oldest first.
+    unanswered: VecDeque<Instant>,
+    quality: Quality,
+    /// Only from players who share it.
+    performance: Option<Box<Performance>>,
     _guest: Guest,
+}
+
+/// How good a connection is. All but `ping` is about the current match.
+#[derive(Clone, Copy, Default)]
+struct Quality {
+    /// The latest one, in milliseconds there and back.
+    ping: Option<u32>,
+    pings: u32,
+    ping_sum: u64,
+    highest_ping: u32,
+    /// How often the picture of the player stood still.
+    stalls: u32,
+    /// In milliseconds.
+    longest_stall: u32,
+}
+
+impl Quality {
+    fn add_ping(&mut self, ping: u32) {
+        self.ping = Some(ping);
+        self.pings += 1;
+        self.ping_sum += ping as u64;
+        self.highest_ping = self.highest_ping.max(ping);
+    }
+
+    fn usual_ping(&self) -> Option<u32> {
+        let usual = self.ping_sum.checked_div(self.pings as u64);
+        usual.map(|usual| usual as u32)
+    }
+
+    fn add_stall(&mut self, milliseconds: u32) {
+        self.stalls = self.stalls.saturating_add(1);
+        self.longest_stall = self.longest_stall.max(milliseconds);
+    }
+
+    fn start_match(&mut self) {
+        *self = Self {
+            ping: self.ping,
+            ..Self::default()
+        };
+    }
 }
 
 impl Client {
@@ -172,6 +217,10 @@ struct Game {
     /// Still to come, after the first step.
     countdown: Duration,
     won_at: Option<Instant>,
+    /// Milliseconds for all ticks, and for the slowest one.
+    step_sum: f32,
+    slowest_step: f32,
+    most_units: usize,
 }
 
 impl Game {
@@ -193,13 +242,14 @@ pub(crate) struct Hall {
     info: Option<Arc<Mutex<RoomInfo>>>,
     /// Only for those rooms, too: to look after them.
     pub desk: Option<Desk>,
+    /// Where the performance goes that players share.
+    pub archive: Option<Arc<Archive>>,
     /// Whether a newer version has taken over: the running match is the last one.
     pub is_leaving: Arc<AtomicBool>,
     next_report: Instant,
     /// Seconds of work since the last report.
     work: f32,
     is_closed: bool,
-    last_ping: Instant,
     next_ping: Instant,
     /// Since when nobody is here.
     empty_since: Option<Instant>,
@@ -242,11 +292,11 @@ impl Hall {
             beacon: None,
             info,
             desk: None,
+            archive: None,
             is_leaving: Arc::default(),
             next_report: Instant::now(),
             work: 0.0,
             is_closed: false,
-            last_ping: Instant::now(),
             next_ping: Instant::now(),
             empty_since: None,
             next_client: 0,
@@ -308,6 +358,7 @@ impl Hall {
                 return;
             }
         }
+        self.record_match();
         for client in &self.clients {
             let _ = client.stream.shutdown(Shutdown::Both);
         }
@@ -321,6 +372,7 @@ impl Hall {
     }
 
     fn say_goodbye(&mut self) {
+        self.record_match();
         let bytes = message(&ServerMessage::Refused(OUTDATED.into()));
         for client in &mut self.clients {
             client.send(&bytes);
@@ -343,11 +395,61 @@ impl Hall {
         let now = Instant::now();
         if now >= self.next_ping {
             self.next_ping = now + PING_INTERVAL;
-            self.last_ping = now;
-            let bytes = message(&ServerMessage::Ping);
             for client in &mut self.clients {
-                client.send(&bytes);
+                client.unanswered.push_back(now);
+                client.send(&message(&ServerMessage::Ping(client.quality.ping)));
             }
+        }
+    }
+
+    /// Writes down how the match was for all who are still here.
+    fn record_match(&self) {
+        for client in &self.clients {
+            self.record(client);
+        }
+    }
+
+    /// Writes down how the match was for a player, without the name. Only on an internet
+    /// server.
+    fn record(&self, client: &Client) {
+        let Some(game) = &self.game else { return };
+        let player = game.clients.iter().position(|&id| id == Some(client.id));
+        let (Some(player), Some(info)) = (player, &self.info) else {
+            return;
+        };
+        let code = info.lock().map_or(String::new(), |info| info.code.clone());
+        let quality = &client.quality;
+        let ping = match quality.usual_ping() {
+            Some(usual) => format!("{usual} ms, highest {} ms", quality.highest_ping),
+            None => "unknown".into(),
+        };
+        println!(
+            "room {code}, player {}: ping {ping}; {} stalls, longest {} ms",
+            player + 1,
+            quality.stalls,
+            quality.longest_stall
+        );
+        let (Some(archive), Some(performance)) = (&self.archive, &client.performance) else {
+            return;
+        };
+        let (setup, ticks) = (game.running.setup(), game.running.world.tick());
+        let saved = archive.add(Entry {
+            version: VERSION,
+            mode: setup.mode,
+            map: setup.map,
+            players: setup.seats.len(),
+            minutes: ticks as f32 * DT / 60.0,
+            units: game.most_units,
+            server_usual: game.step_sum / ticks.max(1) as f32,
+            server_worst: game.slowest_step,
+            ping_usual: quality.usual_ping(),
+            ping_highest: quality.highest_ping,
+            stalls: quality.stalls,
+            longest_stall: quality.longest_stall,
+            game: (**performance).clone(),
+        });
+        if let Err(error) = saved {
+            println!("cannot save performance data: {error}");
         }
     }
 
@@ -376,7 +478,10 @@ impl Hall {
         let since = REPORT_INTERVAL + now.duration_since(self.next_report);
         let load = std::mem::take(&mut self.work) / since.as_secs_f32();
         self.next_report = now + REPORT_INTERVAL;
-        let ping = |id: u32| self.clients.iter().find(|c| c.id == id)?.ping;
+        let quality = |id: Option<u32>| {
+            let client = self.clients.iter().find(|c| Some(c.id) == id);
+            client.map_or(Quality::default(), |client| client.quality)
+        };
         let mut report = Report {
             load,
             ..Report::default()
@@ -387,14 +492,19 @@ impl Hall {
             report.seconds = world.tick() as f32 * DT;
             let seats = game.running.setup().seats.iter().enumerate();
             report.players = seats
-                .map(|(player, seat)| PlayerReport {
-                    name: game.names[player].clone(),
-                    team: seat.team,
-                    commander: format!("{:?}", seat.commander),
-                    client: game.clients[player],
-                    ping: game.clients[player].and_then(ping),
-                    kills: world.tally(player).kills,
-                    deaths: world.tally(player).deaths,
+                .map(|(player, seat)| {
+                    let quality = quality(game.clients[player]);
+                    PlayerReport {
+                        name: game.names[player].clone(),
+                        team: seat.team,
+                        commander: format!("{:?}", seat.commander),
+                        client: game.clients[player],
+                        ping: quality.ping,
+                        stalls: quality.stalls,
+                        longest_stall: quality.longest_stall,
+                        kills: world.tally(player).kills,
+                        deaths: world.tally(player).deaths,
+                    }
                 })
                 .collect();
         } else {
@@ -405,7 +515,9 @@ impl Hall {
                     team: slot.team,
                     commander: format!("{:?}", slot.commander),
                     client: slot.client,
-                    ping: slot.client.and_then(ping),
+                    ping: quality(slot.client).ping,
+                    stalls: 0,
+                    longest_stall: 0,
                     kills: 0,
                     deaths: 0,
                 })
@@ -507,7 +619,9 @@ impl Hall {
             outbox,
             stream,
             is_lost: false,
-            ping: None,
+            unanswered: VecDeque::new(),
+            quality: Quality::default(),
+            performance: None,
             _guest: guest,
         };
         let code = self.info.as_ref().and_then(|info| info.lock().ok());
@@ -618,8 +732,18 @@ impl Hall {
         match event {
             Event::Lost => self.clients[index].is_lost = true,
             Event::Pong(at) => {
-                let way = at.saturating_duration_since(self.last_ping);
-                self.clients[index].ping = Some(way.as_millis() as u32);
+                // Answers come in the same order as the pings.
+                let client = &mut self.clients[index];
+                if let Some(sent) = client.unanswered.pop_front() {
+                    let way = at.saturating_duration_since(sent);
+                    client.quality.add_ping(way.as_millis() as u32);
+                }
+            }
+            Event::Message(ClientMessage::Stalled(milliseconds)) => {
+                self.clients[index].quality.add_stall(milliseconds);
+            }
+            Event::Message(ClientMessage::Performance(performance)) => {
+                self.clients[index].performance = performance;
             }
             Event::Message(ClientMessage::Lobby(change)) => self.change_lobby(id, change),
             Event::Message(ClientMessage::Command(command)) => self.command(id, command),
@@ -668,6 +792,7 @@ impl Hall {
                 return;
             }
             if change == LobbyChange::BackToLobby && is_host {
+                self.record_match();
                 self.game = None;
                 self.lobby.is_playing = false;
                 self.publish_lobby();
@@ -885,6 +1010,8 @@ impl Hall {
         };
         self.lobby.is_playing = true;
         for client in &mut self.clients {
+            client.quality.start_match();
+            client.performance = None;
             if let Some(you) = clients.iter().position(|&id| id == Some(client.id)) {
                 client.send(&message(&ServerMessage::Start(Start {
                     setup: setup.clone(),
@@ -905,6 +1032,9 @@ impl Hall {
             steps: is_stepped.then_some(1),
             countdown: Duration::from_secs_f32(countdown),
             won_at: None,
+            step_sum: 0.0,
+            slowest_step: 0.0,
+            most_units: 0,
         });
     }
 
@@ -953,6 +1083,9 @@ impl Hall {
             game.won_at = Some(now);
         }
         let step_ms = now.elapsed().as_secs_f32() * 1e3;
+        game.step_sum += step_ms;
+        game.slowest_step = game.slowest_step.max(step_ms);
+        game.most_units = game.most_units.max(game.running.world.len());
         for (team, stream) in game.streams.iter_mut().enumerate() {
             let seats = game.running.setup().seats.iter().enumerate();
             let players: Vec<(usize, u32)> = seats
@@ -984,6 +1117,7 @@ impl Hall {
         let mut changed = false;
         while let Some(index) = self.clients.iter().position(|client| client.is_lost) {
             let client = self.clients.swap_remove(index);
+            self.record(&client);
             let _ = client.stream.shutdown(Shutdown::Both);
             if let Some(game) = &mut self.game
                 && let Some(player) = game.clients.iter().position(|&id| id == Some(client.id))

@@ -179,7 +179,7 @@ class Pages:
         columns = [
             ("The game", [("index.html#trailer", "Trailer"), ("index.html#lanes", "How a lane is won"), ("index.html#install", "Install"), ("index.html#changelog", "Changelog")]),
             ("The war", [("lore.html", "The world"), ("index.html#commanders", "Commanders"), ("units.html", "All units")]),
-            ("Behind it", [("technology.html", "Technology"), (github, "Source code"), (f"{github}/releases", "All versions"), (f"{github}/issues", "Report a problem")]),
+            ("Behind it", [("technology.html", "Technology"), (github, "Source code"), (f"{github}/releases", "All versions"), (f"{github}/issues", "Report a problem"), ("privacy.html", "Performance data")]),
         ]
         lists = "".join(
             f"<div><h2>{t(title)}</h2><ul>" + "".join(f'<li><a href="{place if "://" in place else home + place}">{t(name)}</a></li>' for place, name in links) + "</ul></div>"

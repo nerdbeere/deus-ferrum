@@ -87,8 +87,8 @@ msgstr "Wenn der Ort zu weit weg ist, geht der Kommandant dorthin."
 msgid "Back in %d"
 msgstr "Zurück in %d"
 
-msgid "%d FPS\nserver %s ms\nnetwork %.0f ms"
-msgstr "%d FPS\nServer %s ms\nNetzwerk %.0f ms"
+msgid "%d FPS\nserver %s ms\nping %s ms\nbuffer %.0f ms\nstalls %d, longest %d ms"
+msgstr "%d FPS\nServer %s ms\nPing %s ms\nPuffer %.0f ms\nAussetzer %d, längster %d ms"
 
 msgid "%d in your army"
 msgstr "%d in deiner Armee"
@@ -1860,6 +1860,42 @@ msgstr "In der Lobby"
 
 msgid "Show in Discord what I play"
 msgstr "In Discord zeigen, was ich spiele"
+
+msgid "Share performance data"
+msgstr "Leistungsdaten teilen"
+
+msgid "Our server saves how well your online matches run, and on which hardware. Without your name or IP address, for 90 days."
+msgstr "Unser Server speichert, wie gut deine Online-Matches laufen und auf welcher Hardware. Ohne Namen und IP-Adresse, für 90 Tage."
+
+msgid "Will you help to make the game faster?"
+msgstr "Hilfst du, das Spiel schneller zu machen?"
+
+msgid "Our server can save how well your online matches run. Thus we find out why the game is slow for some players."
+msgstr "Unser Server kann speichern, wie gut deine Online-Matches laufen. So finden wir heraus, warum das Spiel bei manchen Spielern langsam ist."
+
+msgid "What we save"
+msgstr "Was wir speichern"
+
+msgid "Times of the pictures, ping and stalls. Processor, graphics card, memory and system. Your picture settings. Map, mode, size and length of the match."
+msgstr "Bildzeiten, Ping und Aussetzer. Prozessor, Grafikkarte, Arbeitsspeicher und System. Deine Bildeinstellungen. Karte, Modus, Größe und Länge des Matches."
+
+msgid "What we do not save"
+msgstr "Was wir nicht speichern"
+
+msgid "Your name, your IP address, or anything else that says who you are."
+msgstr "Deinen Namen, deine IP-Adresse oder etwas anderes, das sagt, wer du bist."
+
+msgid "We delete the data after 90 days. You can change your answer in the settings at any time."
+msgstr "Wir löschen die Daten nach 90 Tagen. Du kannst deine Antwort jederzeit in den Einstellungen ändern."
+
+msgid "No, thanks"
+msgstr "Nein, danke"
+
+msgid "Share"
+msgstr "Teilen"
+
+msgid "Read more on the website"
+msgstr "Mehr auf der Website"
 
 msgid "Your profile shows your commander and the size of the match."
 msgstr "Dein Profil zeigt deinen Kommandanten und die Größe des Matches."

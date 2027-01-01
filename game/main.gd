@@ -47,6 +47,7 @@ func _ready() -> void:
 	_curtain.hide()
 	var splash := Splash.create(session, _menu.logo())
 	splash.left.connect(_menu.arrive.bind(0.2))
+	splash.left.connect(_menu.ask_to_share)
 	front.add_child(splash)
 
 

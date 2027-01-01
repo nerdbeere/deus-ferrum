@@ -201,7 +201,8 @@ fn playout_is_even_although_arrivals_are_not() {
         let jitter = tick.wrapping_mul(2_654_435_761) % 25;
         let arrival =
             Duration::from_secs_f32(tick as f32 * DT) + Duration::from_millis(40 + jitter as u64);
-        let (due, delay) = playout.arrived(tick, start + arrival);
+        let (due, delay, stall) = playout.arrived(tick, start + arrival);
+        assert_eq!(stall, None, "tick {tick}");
         let shown = due + Duration::from_secs_f32(delay);
         assert!(shown + Duration::from_micros(100) >= start + arrival);
         if tick > 100 {
@@ -209,6 +210,32 @@ fn playout_is_even_although_arrivals_are_not() {
             assert!((step - DT).abs() < 0.004, "{step} s between two updates");
         }
         last = shown;
+    }
+}
+
+#[test]
+fn a_late_update_is_one_stall_as_long_as_the_picture_stood_still() {
+    // Too short to notice, smoothed afterwards, and too long for that.
+    for (pause, is_stall) in [(0.04, false), (0.12, true), (0.5, true)] {
+        let mut playout = Playout::new();
+        let start = Instant::now();
+        let mut stalls = Vec::new();
+        for tick in 2..200u32 {
+            // What was held up comes all at once.
+            let time = tick as f32 * DT;
+            let held_up = 100.0 * DT..100.0 * DT + pause;
+            let arrival = if held_up.contains(&time) {
+                held_up.end
+            } else {
+                time
+            };
+            let (_, _, stall) = playout.arrived(tick, start + Duration::from_secs_f32(arrival));
+            stalls.extend(stall);
+        }
+        assert_eq!(stalls.len(), is_stall as usize, "{pause} s: {stalls:?}");
+        for stall in stalls {
+            assert!((stall.as_secs_f32() - pause).abs() < 0.01, "{stall:?}");
+        }
     }
 }
 

@@ -128,6 +128,7 @@ func open(tab: int) -> void:
 			_add_choice("display/language", "Language", [""] + Language.NAMES.keys(), ["Like the system"] + Language.NAMES.values())
 			_add_switch("display/story", "Story at the start", "Any key skips it.")
 			_add_switch("online/discord", "Show in Discord what I play", "Your profile shows your commander and the size of the match.")
+			_add_switch("online/share_performance", "Share performance data", "Our server saves how well your online matches run, and on which hardware. Without your name or IP address, for 90 days.")
 			_add_group("Picture")
 			_add_switch("display/fullscreen", "Fullscreen", "Also with F11.")
 			_add_choice("display/render_scale", "Resolution", [0.5, 0.67, 0.8, 1.0, 1.5], ["50%", "67%", "80%", "100%", "150%"], "Of the 3D world. Lower is faster, higher is sharper.")

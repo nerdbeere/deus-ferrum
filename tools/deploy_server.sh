@@ -30,6 +30,9 @@ User=deus-ferrum
 RuntimeDirectory=deus-ferrum
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes
+# For the performance data that players share, see docs/server.md.
+StateDirectory=deus-ferrum
+StateDirectoryMode=0700
 ProtectSystem=strict
 ProtectHome=yes
 PrivateDevices=yes

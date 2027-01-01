@@ -2,10 +2,13 @@
 //! of a room.
 //!
 //! deus-ferrum-server [--port 47810] [--rooms 16] [--admin 47811] [--handover folder]
+//!                    [--reports folder]
 //!
 //! `--admin` opens a page to look after it, only for this computer.
 //! With `--handover`, a newer version in the same folder takes over the ports, and the one
 //! before ends after its last match.
+//! `--reports` is where the server saves what players share about the performance of their
+//! game. Without it, this is the folder that systemd provides, or nothing is saved.
 
 use hb_net::{Options, PORT, VERSION, serve};
 use std::io::ErrorKind;
@@ -13,7 +16,7 @@ use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
 
 const USAGE: &str = "Usage: deus-ferrum-server [--port 47810] [--rooms 16] [--admin 47811] \
-                     [--handover folder]";
+                     [--handover folder] [--reports folder]";
 
 fn options() -> Result<Options, String> {
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -24,6 +27,8 @@ fn options() -> Result<Options, String> {
         admin: None,
         version: VERSION.into(),
         handover: None,
+        // Older versions do not know the argument, but start with the same settings.
+        reports: std::env::var_os("STATE_DIRECTORY").map(Into::into),
     };
     let mut arguments = std::env::args().skip(1);
     while let Some(name) = arguments.next() {
@@ -33,6 +38,7 @@ fn options() -> Result<Options, String> {
             "--rooms" => options.rooms = value.parse().map_err(|_| USAGE)?,
             "--admin" => options.admin = Some(value.parse().map_err(|_| USAGE)?),
             "--handover" => options.handover = Some(value.into()),
+            "--reports" => options.reports = Some(value.into()),
             _ => return Err(USAGE.into()),
         }
     }

@@ -146,6 +146,40 @@ pub enum ClientMessage {
     Pong,
     Lobby(LobbyChange),
     Command(Command),
+    /// An update came so late that the picture stood still, for so many milliseconds.
+    Stalled(u32),
+    /// How well the game runs, from the start of the match until now. Only if the player has
+    /// agreed to share it. `None` takes it back.
+    Performance(Option<Box<Performance>>),
+}
+
+/// Nothing in here says who the player is. If you add something, also add it to the question
+/// in `game/menu/share_prompt.gd` and to `site/privacy.html`.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Performance {
+    /// Seconds with the game in front.
+    pub seconds: f32,
+    /// Milliseconds for a usual picture, and for the slowest of a hundred.
+    pub frame_usual: f32,
+    pub frame_slow: f32,
+    /// Pictures that took longer than 50 ms.
+    pub hitches: u32,
+    /// How much later updates were shown on average, in milliseconds.
+    pub buffer: f32,
+    pub processor: String,
+    pub graphics: String,
+    /// In megabytes.
+    pub memory: u32,
+    pub system: String,
+    pub width: u16,
+    pub height: u16,
+    pub is_fullscreen: bool,
+    pub render_scale: f32,
+    pub antialiasing: u8,
+    pub shadows: u8,
+    /// Pictures per second, or 0.
+    pub frame_limit: u16,
+    pub has_vsync: bool,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -172,8 +206,8 @@ pub enum ServerMessage {
     },
     /// The answer to `Room::List`.
     Rooms(RoomList),
-    /// Is anybody there?
-    Ping,
+    /// Is anybody there? With the milliseconds that the previous ping needed there and back.
+    Ping(Option<u32>),
     /// Why there is no connection.
     Refused(String),
     Lobby(Lobby),

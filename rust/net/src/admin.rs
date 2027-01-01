@@ -36,6 +36,9 @@ pub(crate) struct PlayerReport {
     pub client: Option<u32>,
     /// Milliseconds there and back.
     pub ping: Option<u32>,
+    /// How often the picture stood still in this match, and the longest time in milliseconds.
+    pub stalls: u32,
+    pub longest_stall: u32,
     pub kills: u16,
     pub deaths: u16,
 }

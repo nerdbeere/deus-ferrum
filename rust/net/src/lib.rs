@@ -8,6 +8,7 @@ mod door;
 #[cfg_attr(not(unix), allow(dead_code))]
 mod handover;
 mod pack;
+mod performance;
 mod protocol;
 mod rooms;
 mod server;
@@ -16,8 +17,8 @@ pub use client::{Answer, Playout, Receiver, Sender, connect, list_rooms};
 pub use discovery::{Found, Search};
 pub use pack::Packer;
 pub use protocol::{
-    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Room, RoomInfo, RoomList, ServerMessage,
-    Slot, Start, VERSION,
+    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Performance, Room, RoomInfo, RoomList,
+    ServerMessage, Slot, Start, VERSION,
 };
 pub use rooms::{Options, serve};
 pub use server::Server;

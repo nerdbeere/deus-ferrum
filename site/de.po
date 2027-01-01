@@ -154,6 +154,83 @@ msgstr "Quellcode"
 msgid "Report a problem"
 msgstr "Problem melden"
 
+# ------------------------------------------------------------------- performance data
+
+msgid "Performance data: what Deus Ferrum shares"
+msgstr "Leistungsdaten: was Deus Ferrum teilt"
+
+msgid "Which performance data the game shares if you agree, what we use it for, and how you stop it."
+msgstr "Welche Leistungsdaten das Spiel teilt, wenn du zustimmst, wofür wir sie nutzen und wie du das beendest."
+
+msgid "Privacy"
+msgstr "Datenschutz"
+
+msgid "Performance data"
+msgstr "Leistungsdaten"
+
+msgid "The game can share how well your online matches run. It only does this if you agree. At first, this is off."
+msgstr "Das Spiel kann teilen, wie gut deine Online-Matches laufen. Es tut das nur, wenn du zustimmst. Am Anfang ist das ausgeschaltet."
+
+msgid "What we use it for"
+msgstr "Wofür wir sie nutzen"
+
+msgid "We want to know why the game is slow for some players. The data shows whether the computer, the connection or our server is the cause."
+msgstr "Wir wollen wissen, warum das Spiel bei manchen Spielern langsam ist. Die Daten zeigen, ob es am Computer, an der Verbindung oder an unserem Server liegt."
+
+msgid "What we save"
+msgstr "Was wir speichern"
+
+msgid "Times of the pictures, and how long the game was in front"
+msgstr "Bildzeiten, und wie lange das Spiel im Vordergrund war"
+
+msgid "Ping, stalls and buffer of the connection"
+msgstr "Ping, Aussetzer und Puffer der Verbindung"
+
+msgid "Names of the processor, the graphics card and the system, and the size of the memory"
+msgstr "Namen von Prozessor, Grafikkarte und System, und die Größe des Arbeitsspeichers"
+
+msgid "Size of the window and picture settings"
+msgstr "Größe des Fensters und Bildeinstellungen"
+
+msgid "Version of the game, map, mode, number of players, number of units and length of the match"
+msgstr "Version des Spiels, Karte, Modus, Zahl der Spieler, Zahl der Einheiten und Länge des Matches"
+
+msgid "Speed of our server during the match"
+msgstr "Tempo unseres Servers während des Matches"
+
+msgid "The day"
+msgstr "Der Tag"
+
+msgid "What we do not save"
+msgstr "Was wir nicht speichern"
+
+msgid "We do not save your name, your IP address or the code of the room with this data. There is also no number that connects two of your matches."
+msgstr "Wir speichern bei diesen Daten weder deinen Namen noch deine IP-Adresse noch den Code des Raums. Es gibt auch keine Nummer, die zwei deiner Matches verbindet."
+
+msgid "Where, and for how long"
+msgstr "Wo und wie lange"
+
+msgid "The data is on the server on which you play. We do not give it to others. The server deletes it after 90 days."
+msgstr "Die Daten liegen auf dem Server, auf dem du spielst. Wir geben sie nicht an andere weiter. Der Server löscht sie nach 90 Tagen."
+
+msgid "The game only shares data with our own server. It shares nothing if you play alone, in a local network or on the server of somebody else."
+msgstr "Das Spiel teilt Daten nur mit unserem eigenen Server. Es teilt nichts, wenn du allein, im lokalen Netzwerk oder auf einem fremden Server spielst."
+
+msgid "How you stop it"
+msgstr "Wie du es beendest"
+
+msgid "Open the settings of the game and turn off \"Share performance data\". If you do this during a match, the server also forgets the data of this match."
+msgstr "Öffne die Einstellungen des Spiels und schalte „Leistungsdaten teilen“ aus. Wenn du das während eines Matches tust, vergisst der Server auch die Daten dieses Matches."
+
+msgid "We cannot find or delete older data of one player, because we do not know whose it is."
+msgstr "Ältere Daten eines einzelnen Spielers können wir weder finden noch löschen, weil wir nicht wissen, wem sie gehören."
+
+msgid "Questions"
+msgstr "Fragen"
+
+msgid "Write to us on GitHub"
+msgstr "Schreib uns auf GitHub"
+
 msgid "Made with Godot and Rust. Nothing is wasted. Nothing is forgiven."
 msgstr "Gebaut mit Godot und Rust. Nichts wird verschwendet. Nichts wird vergeben."
 

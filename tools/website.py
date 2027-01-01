@@ -120,6 +120,7 @@ for language in po.LANGUAGES:
         "index.html": written(pages, "index.html", scripts=["downloads.js"]),
         "lore.html": written(pages, "lore.html", "lore"),
         "technology.html": written(pages, "technology.html", "technology", ["swarm.js"]),
+        "privacy.html": written(pages, "privacy.html"),
         "units.html": pages.units_page(),
     }
     made.update((address(unit), pages.commander_page(unit) if unit["is_commander"] else pages.unit_page(unit)) for unit in pages.units)

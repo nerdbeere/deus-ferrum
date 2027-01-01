@@ -65,7 +65,7 @@ To update at once: `ssh ubuntu@203.0.113.7 sudo systemctl start deus-ferrum-upda
 tools/admin.sh ubuntu@203.0.113.7
 ```
 
-This opens a page in your browser with all rooms, the players with their pings, and the load. There you can:
+This opens a page in your browser with all rooms, the players with their pings and stalls, and the load. There you can:
 
 - **Stop new rooms**, for example before the computer restarts. Running matches continue. A new version allows them again.
 - **Close a room**, which ends its match for everyone.
@@ -76,6 +76,44 @@ The page needs no password because it is only reachable from the server itself; 
 After an update, the page also shows the matches that the old version still finishes.
 
 The log: `ssh ubuntu@203.0.113.7 journalctl -f -u 'deus-ferrum*'`
+
+### Find the cause of a slow game
+
+If a player leaves a match or the match ends, the server writes one line about the connection of each player to the log:
+
+```
+room ABCDE, player 1: ping 45 ms, highest 130 ms; 3 stalls, longest 240 ms
+```
+
+- **Ping:** the average and the highest value of the match. The server measures it every 3 seconds.
+- **Stalls:** how often the picture of the player stood still for 50 ms or more, because an update was late.
+- **A high ping and few stalls:** the player is far away from the server.
+- **Many stalls:** the connection loses data, or the server or the computer of the player is too slow. Compare the load of the server, and the values of other players in the room.
+- After a lost connection, the values start again at 0. The log has one line for each connection.
+- **Player:** the number is the place in the list of players. The log has no names.
+
+### Performance data that players share
+
+If a player agrees, the server saves one line of JSON for each of their matches. The files are in `/var/lib/deus-ferrum`, one for each day.
+
+```
+python3 tools/performance.py ubuntu@203.0.113.7 30
+```
+
+This shows the last 30 days in tables: by version, map, graphics card, system, picture settings and frame limit.
+
+| Column | Meaning |
+|---|---|
+| FPS | Pictures per second in a usual moment of a usual match |
+| slow ms | 99 of 100 pictures are faster than this |
+| hitches/min | Pictures per minute that took longer than 50 ms |
+| ping ms, stalls/min | The connection, as in the log |
+| server ms, worst ms | The usual and the slowest tick of the server. A tick has 33 ms |
+
+- **Setup:** run `tools/deploy_server.sh` once after this version is out. It gives the server a folder to save the data. Without it, the server saves nothing.
+- **Another way to run the server:** add `--reports <folder>`.
+- **Limits:** the server deletes files after 90 days, and saves at most 20 MB per day.
+- **Promise to the players:** `game/menu/share_prompt.gd` and `site/privacy.html` say what the server saves. If you change the data or the time, change both texts. If you save more than before, ask the players again.
 
 ## Test it
 

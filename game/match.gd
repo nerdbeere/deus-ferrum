@@ -127,6 +127,10 @@ func _ready() -> void:
 	_hud.leave_clicked.connect(session.leave)
 	_hud.end_clicked.connect(session.back_to_lobby)
 	_hud.build(sim, session.lobby().get("is_host", false))
+	var recorder := PerformanceRecorder.new()
+	recorder.sim = sim
+	recorder.is_ours = session.internet_server() == OnlinePage.SERVER
+	add_child(recorder)
 
 	if sim.commander() >= 0:
 		selection = [sim.commander()]

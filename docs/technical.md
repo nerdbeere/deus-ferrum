@@ -62,7 +62,7 @@ All need the same version, so the easiest way is the published one: see the READ
 - `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
 - `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. Run it on macOS and Windows after changing `game/updater.gd` or the export.
 - `site/` is the website. `tools/website.sh` puts it together and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
-  - **Written pages:** `site/index.html`, `site/lore.html` and `site/technology.html`. The first two lines are the title and the description. `<!-- name -->` is a part that `tools/website.py` fills in. `tools/pages.py` adds the menu and the footer.
+  - **Written pages:** `site/index.html`, `site/lore.html`, `site/technology.html` and `site/privacy.html`. The first two lines are the title and the description. `<!-- name -->` is a part that `tools/website.py` fills in. `tools/pages.py` adds the menu and the footer.
   - **Moving pictures:** each scene has transparent layers. `site/site.js` measures the scroll position, and `site/style.css` moves the layers. `tools/make_website_pictures.gd` makes the layers and the portraits from the models of the game. If the models change, run it again.
   - **Unit database:** the address contains the filter, the order and the units to compare. So a player can share a comparison.
   - **Demo:** `site/swarm.js` shows a flow field on the page about the technology. It is not the code of the game.
@@ -154,7 +154,9 @@ The host is authoritative: clients send commands and receive state.
 - **Packing:** `net/src/pack.rs` sends how units differ from moving on as before, and compresses that with one zstd stream per team and match. A late 5v5 with 2,000 units takes 136 KB/s per client instead of 755.
 - **Uneven connections:** the client measures how late updates arrive and shows them that much later, at an even pace.
 - **Leaving:** a bot takes over. A client that lost the connection returns on its own within a minute and gets its commander back.
-- **Pings:** every 3 seconds, so that both sides notice a dead connection.
+- **Pings:** every 3 seconds, so that both sides notice a dead connection. Each ping tells the client how long the previous one took.
+- **Stalls:** `Playout` in `rust/net/src/client.rs` notices if an update is so late that the picture stands still for 50 ms or more. The client counts these stalls and reports them to the server. [server.md](server.md) tells how to read the values.
+- **Performance data:** `game/performance_recorder.gd` measures the pictures of a match. If the player agrees, it sends a summary to our server every 30 seconds. The server keeps the last one in memory, and `rust/net/src/performance.rs` saves it when the player leaves or the match ends. Matches on other servers share nothing.
 - **Testing:** networked builds are tested with about 80 ms of artificial delay and packet loss from the start.
 
 ## Using Beyond All Reason as a reference

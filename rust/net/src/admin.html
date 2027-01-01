@@ -81,7 +81,7 @@
 		head.append(button("Close room", `Close room ${room.code}? Its match ends for everyone.`, `/rooms/${room.code}/close`));
 		box.append(head);
 		const table = make("table"), titles = make("tr");
-		for (const title of ["Player", "Commander", "Team", "Kills / deaths", "Ping", ""]) titles.append(make("th", title));
+		for (const title of ["Player", "Commander", "Team", "Kills / deaths", "Ping", "Stalls", ""]) titles.append(make("th", title));
 		table.append(titles);
 		for (const p of [...room.players].sort((a, b) => a.team - b.team)) {
 			const row = make("tr"), last = make("td");
@@ -92,6 +92,8 @@
 				make("td", ["West", "East"][p.team]),
 				make("td", room.is_playing ? `${p.kills} / ${p.deaths}` : "–"),
 				make("td", isBot ? "bot" : p.ping === null ? "…" : `${p.ping} ms`, isBot ? "dim" : p.ping > 120 ? "bad" : ""),
+				// Older versions do not count stalls.
+				make("td", isBot || !room.is_playing || p.stalls === undefined ? "–" : p.stalls ? `${p.stalls}, longest ${p.longest_stall} ms` : "0", isBot ? "dim" : ""),
 				last);
 			if (!isBot) last.append(button("Kick", `Kick ${p.name}? A bot takes over.`, `/rooms/${room.code}/kick/${p.client}`));
 			table.append(row);

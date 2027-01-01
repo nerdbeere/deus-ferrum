@@ -9,6 +9,7 @@ mod snapshot;
 mod terrain;
 
 use godot::prelude::*;
+use hb_net::Performance;
 use hb_sim::glam::Vec2;
 use hb_sim::maps::WATER_LEVEL;
 use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
@@ -275,10 +276,65 @@ impl GameSim {
         self.snapshot.step_ms
     }
 
-    /// How uneven the connection is, in milliseconds.
+    /// How much later updates are shown, because they arrive unevenly.
     #[func]
     fn delay_milliseconds(&self) -> f32 {
         self.snapshot.delay * 1e3
+    }
+
+    /// To the server and back, or -1 if that is not known yet.
+    #[func]
+    fn ping_milliseconds(&self) -> i64 {
+        self.running.connection().ping.map_or(-1, i64::from)
+    }
+
+    /// How often the picture stood still because an update was late.
+    #[func]
+    fn stalls(&self) -> i64 {
+        self.running.connection().stalls as i64
+    }
+
+    #[func]
+    fn longest_stall_milliseconds(&self) -> i64 {
+        self.running.connection().longest_stall.as_millis() as i64
+    }
+
+    /// Tells the server how well the game runs, see `PerformanceRecorder`. Each time replaces
+    /// the one before.
+    #[func]
+    fn share_performance(&self, values: VarDictionary) {
+        fn get<T: FromGodot>(values: &VarDictionary, name: &str) -> T {
+            values.at(name).to()
+        }
+        let number = |name| get::<f64>(&values, name) as f32;
+        let count = |name| get::<i64>(&values, name);
+        let text = |name| get::<GString>(&values, name).to_string();
+        let is = |name| get::<bool>(&values, name);
+        self.running.share(Some(Performance {
+            seconds: number("seconds"),
+            frame_usual: number("frame_usual"),
+            frame_slow: number("frame_slow"),
+            hitches: count("hitches") as u32,
+            buffer: number("buffer"),
+            processor: text("processor"),
+            graphics: text("graphics"),
+            memory: count("memory") as u32,
+            system: text("system"),
+            width: count("width") as u16,
+            height: count("height") as u16,
+            is_fullscreen: is("is_fullscreen"),
+            render_scale: number("render_scale"),
+            antialiasing: count("antialiasing") as u8,
+            shadows: count("shadows") as u8,
+            frame_limit: count("frame_limit") as u16,
+            has_vsync: is("has_vsync"),
+        }));
+    }
+
+    /// The server forgets what this game has shared in this match.
+    #[func]
+    fn take_back_performance(&self) {
+        self.running.share(None);
     }
 
     /// Seconds until the match begins, or 0. Everybody already sees the map.

@@ -10,7 +10,7 @@ English is in the code, and it is the key. A PO file contains the other language
 |---|---|---|
 | Game | In `game/*.gd` | `game/locale/de.po` |
 | Messages of the server and the connection | In `rust/net` and `rust/godot` | `game/locale/de.po` |
-| Home page, lore and technology | Between `{{` and `}}` in `site/*.html` | `site/de.po` |
+| Home page, lore, technology and performance data | Between `{{` and `}}` in `site/*.html` | `site/de.po` |
 | Menu, unit database, pages of commanders and units | In `tools/pages.py`, `site/texts.json` and `FACTS` in `rust/sim` | `site/de.po` |
 | Names and tooltips on these pages | From the game | From `game/locale/de.po` |
 | Changelog | `CHANGELOG.md` | `CHANGELOG.de.md` |

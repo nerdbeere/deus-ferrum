@@ -4,6 +4,11 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **See how good your connection is:** the display of frame rate and network now shows your ping and the number of stalls. A stall is a moment in which the picture stands still, because data from the server is late. Turn on the display in the settings. If the game feels slow, send us a screenshot of it.
+- **Help us to make the game faster:** the game asks once whether our server may save how well your online matches run. This is off until you agree. The data has no name and no IP address, and we delete it after 90 days. You can change your answer in the settings at any time.
+
 ### Fixed
 
 - **The army in the main menu walks around the rock:** before, units walked through the rock of your commander, and the first rows disappeared in front of you.

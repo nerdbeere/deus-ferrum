@@ -17,6 +17,7 @@ var _corner := HBoxContainer.new()
 var _licenses: Button
 ## Only at the first start, until the player has a name.
 var _name_prompt: NamePrompt
+var _share_prompt: SharePrompt
 ## The panel on the right side; only one is visible.
 var _pages: Dictionary[String, Control] = {}
 var _page := ""
@@ -80,6 +81,7 @@ func _ready() -> void:
 		_name_prompt.finished.connect(func() -> void:
 			_name_prompt = null
 			arrive(0.1)
+			ask_to_share()
 		)
 		add_child(_name_prompt)
 
@@ -104,6 +106,15 @@ func arrive(delay := 0.0) -> void:
 	Motion.enter(_corner, Motion.FROM_ABOVE, delay + 0.1)
 	if _pages.get(_page) is PagePanel:
 		_pages[_page].arrive(delay)
+
+
+## Once, after the opening and when the player has a name.
+func ask_to_share() -> void:
+	if _name_prompt or _share_prompt or Settings.read("online/was_asked_to_share") or Settings.read("online/share_performance"):
+		return
+	_share_prompt = SharePrompt.new()
+	_share_prompt.answered.connect(func() -> void: _share_prompt = null)
+	add_child(_share_prompt)
 
 
 ## Where the name of the game is.

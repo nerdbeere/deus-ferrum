@@ -36,16 +36,18 @@ pub struct Receiver {
 }
 
 impl Receiver {
-    /// Waits for the next message.
+    /// Waits for the next message. Pings are answered here already.
     pub fn receive(&mut self) -> io::Result<ServerMessage> {
-        loop {
-            match read(&mut self.reader, LONGEST_MESSAGE)? {
-                ServerMessage::Ping => self.sender.send(&ClientMessage::Pong),
-                ServerMessage::Packed(bytes) => {
-                    let update = self.unpacker.unpack(&bytes)?;
-                    return Ok(ServerMessage::Team(Box::new(update)));
+        match read(&mut self.reader, LONGEST_MESSAGE)? {
+            ServerMessage::Packed(bytes) => {
+                let update = self.unpacker.unpack(&bytes)?;
+                Ok(ServerMessage::Team(Box::new(update)))
+            }
+            message => {
+                if matches!(message, ServerMessage::Ping(_)) {
+                    self.sender.send(&ClientMessage::Pong);
                 }
-                message => return Ok(message),
+                Ok(message)
             }
         }
     }
@@ -108,6 +110,8 @@ pub struct Playout {
 
 /// Longer delays are not smoothed any more.
 const MAX_DELAY: f32 = 0.15;
+/// The picture stands still for at least so many seconds before it counts as a stall.
+const STALL: f32 = 0.05;
 
 impl Playout {
     #[expect(
@@ -122,8 +126,9 @@ impl Playout {
     }
 
     /// For an update that arrived at `now`: when its tick was due, and how many seconds
-    /// after that to show it.
-    pub fn arrived(&mut self, tick: u32, now: Instant) -> (Instant, f32) {
+    /// after that to show it. If it came too late for that, also how long the picture stood
+    /// still.
+    pub fn arrived(&mut self, tick: u32, now: Instant) -> (Instant, f32, Option<Duration>) {
         let time = Duration::from_secs_f64(tick as f64 * DT as f64);
         let start = self.start.get_or_insert(now - time);
         // The clocks may drift apart, so the estimate slowly gives way.
@@ -133,13 +138,15 @@ impl Playout {
         }
         let due = *start + time;
         let late = (now - due).as_secs_f32();
+        let still = late - self.delay;
+        let stall = (still >= STALL).then(|| Duration::from_secs_f32(still));
         if late > MAX_DELAY {
             // A long hitch: go on from here instead of catching up.
             *start = now - time;
             self.delay = 0.0;
-            return (now, 0.0);
+            return (now, 0.0, stall);
         }
         self.delay = late.max(self.delay * 0.995);
-        (due, self.delay)
+        (due, self.delay, stall)
     }
 }

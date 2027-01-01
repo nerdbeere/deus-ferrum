@@ -8,8 +8,8 @@ use godot::classes::Image;
 use godot::classes::image::Format;
 use godot::prelude::*;
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Playout, Room, RoomList, Search, Sender,
-    Server, ServerMessage, Start, connect, list_rooms,
+    ClientMessage, Lobby, LobbyChange, MAX_PER_TEAM, PORT, Performance, Playout, Room, RoomList,
+    Search, Sender, Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Command, Gifts, Kind, Map, MapId, Mission, MissionId, Mode, Skill, TeamRule};
@@ -50,14 +50,35 @@ pub struct Running {
     pub map: Map,
     latest: Mutex<Arc<Snapshot>>,
     settings: Mutex<ViewSettings>,
+    connection: Mutex<Connection>,
     sender: Arc<Sender>,
     /// The end of the countdown.
     pub begins: Instant,
 }
 
+/// How good the connection is during a match.
+#[derive(Clone, Copy, Default)]
+pub struct Connection {
+    /// Milliseconds there and back.
+    pub ping: Option<u32>,
+    /// How often the picture stood still because an update was late.
+    pub stalls: u32,
+    pub longest_stall: Duration,
+}
+
 impl Running {
     pub fn latest(&self) -> Arc<Snapshot> {
         lock(&self.latest).clone()
+    }
+
+    pub fn connection(&self) -> Connection {
+        *lock(&self.connection)
+    }
+
+    /// `None` takes back what was shared.
+    pub fn share(&self, performance: Option<Performance>) {
+        let performance = performance.map(Box::new);
+        self.sender.send(&ClientMessage::Performance(performance));
     }
 
     pub fn send(&self, command: Command) {
@@ -104,6 +125,7 @@ struct Session {
     server: Option<Server>,
     /// Whether other people cannot reach the own server.
     is_alone: bool,
+    internet_server: GString,
     search: Option<Search>,
     rooms: Arc<Mutex<Browser>>,
     /// Changes with every new match.
@@ -167,6 +189,7 @@ impl Session {
     #[func]
     fn create_room(&mut self, server: GString, name: GString, open: bool) {
         self.leave();
+        self.internet_server = server.clone();
         let room = Room::New { is_open: open };
         self.join_address(Err(with_port(&server)), name.to_string(), room);
     }
@@ -174,6 +197,7 @@ impl Session {
     #[func]
     fn join_room(&mut self, server: GString, code: GString, name: GString) {
         self.leave();
+        self.internet_server = server.clone();
         let room = Room::Code(code.to_string());
         self.join_address(Err(with_port(&server)), name.to_string(), room);
     }
@@ -262,6 +286,13 @@ impl Session {
         self.game = None;
         self.server = None;
         self.is_alone = false;
+        self.internet_server = GString::new();
+    }
+
+    /// The address as the player gave it, or empty if this is not an internet server.
+    #[func]
+    fn internet_server(&self) -> GString {
+        self.internet_server.clone()
     }
 
     /// Leave, and continue with the match of `other`. After this, `other` is offline.
@@ -272,6 +303,7 @@ impl Session {
         self.link = std::mem::take(&mut other.link);
         self.server = other.server.take();
         self.is_alone = std::mem::take(&mut other.is_alone);
+        self.internet_server = std::mem::take(&mut other.internet_server);
     }
 
     /// The running match, or null. It is a new one for every match.
@@ -654,6 +686,7 @@ fn follow(
     let mut refusal = None;
     let mut back = None;
     let mut playing: Option<Playing> = None;
+    let mut latest_ping = None;
     for (arrival, message) in messages {
         // The game may have left in the meantime.
         if link.is_closed.load(Ordering::Relaxed) {
@@ -676,7 +709,13 @@ fn follow(
                 }
                 state.lobby = Some((lobby, arrival));
             }
-            ServerMessage::Start(start) => playing = Some(Playing::new(start)),
+            ServerMessage::Start(start) => playing = Some(Playing::new(start, latest_ping)),
+            ServerMessage::Ping(ping) => {
+                latest_ping = ping;
+                if let Some(playing) = &mut playing {
+                    playing.connection.ping = ping;
+                }
+            }
             ServerMessage::Player(me) => {
                 if let Some(playing) = &mut playing {
                     playing.me = me;
@@ -691,7 +730,7 @@ fn follow(
                 }
             }
             // The receiver takes care of these, or they answer other questions.
-            ServerMessage::Rooms(_) | ServerMessage::Ping | ServerMessage::Packed(_) => {}
+            ServerMessage::Rooms(_) | ServerMessage::Packed(_) => {}
         }
     }
     sender.close();
@@ -711,12 +750,13 @@ struct Playing {
     known: Known,
     me: PlayerView,
     playout: Playout,
+    connection: Connection,
     /// See `LobbyChange::StartStepped`.
     is_stepped: bool,
 }
 
 impl Playing {
-    fn new(start: Start) -> Self {
+    fn new(start: Start, ping: Option<u32>) -> Self {
         let map = start.setup.map.layout().build();
         let team = start.setup.seats[start.you as usize].team;
         let is_stepped = start.is_stepped;
@@ -727,6 +767,10 @@ impl Playing {
             known: Known::default(),
             me: PlayerView::default(),
             playout: Playout::new(),
+            connection: Connection {
+                ping,
+                ..Connection::default()
+            },
             is_stepped,
         }
     }
@@ -748,11 +792,17 @@ impl Playing {
     }
 
     fn show(&mut self, link: &Link, sender: &Arc<Sender>, arrival: Instant) {
-        let (due, delay) = if self.is_stepped {
-            (arrival, 0.0)
+        // The match waits after the first tick, until the countdown is over.
+        let (due, delay, stall) = if self.is_stepped || self.known.now.tick <= 1 {
+            (arrival, 0.0, None)
         } else {
             self.playout.arrived(self.known.now.tick, arrival)
         };
+        if let Some(stall) = stall {
+            self.connection.stalls += 1;
+            self.connection.longest_stall = self.connection.longest_stall.max(stall);
+            sender.send(&ClientMessage::Stalled(stall.as_millis() as u32));
+        }
         let settings = self.running.as_ref().map(|r| lock(&r.settings).clone());
         let settings = settings.unwrap_or_default();
         let snapshot = self
@@ -763,6 +813,7 @@ impl Playing {
         let time = due + Duration::from_secs_f32(delay);
         std::thread::sleep(time.saturating_duration_since(Instant::now()));
         if let Some(running) = &self.running {
+            *lock(&running.connection) = self.connection;
             *lock(&running.latest) = snapshot;
         } else if let Some((start, map)) = self.fresh.take() {
             let begins = arrival + Duration::from_secs_f32(start.countdown);
@@ -771,6 +822,7 @@ impl Playing {
                 map,
                 latest: Mutex::new(snapshot),
                 settings: Mutex::default(),
+                connection: Mutex::new(self.connection),
                 sender: sender.clone(),
                 begins,
             });

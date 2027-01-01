@@ -10,6 +10,10 @@ const DEFAULTS := {
 	"online/is_lan": false,
 	## Whether the profile in Discord says what the player does.
 	"online/discord": true,
+	## Whether our server may save how well the game runs, and whether the player has answered
+	## that question. See `SharePrompt` and `PerformanceRecorder`.
+	"online/share_performance": false,
+	"online/was_asked_to_share": false,
 	## A name from `Commanders`.
 	"player/commander": "Kiln",
 	## How well new bots play: 0 is easy, 2 is hard.

@@ -1,6 +1,6 @@
 use hb_net::{
-    ClientMessage, Lobby, LobbyChange, Options, Receiver, Room, Sender, ServerMessage, VERSION,
-    connect, list_rooms, serve,
+    ClientMessage, Lobby, LobbyChange, Options, Performance, Receiver, Room, Sender, ServerMessage,
+    VERSION, connect, list_rooms, serve,
 };
 use hb_sim::view::{Known, PlayerView};
 use hb_sim::{Kind, Skill};
@@ -26,20 +26,22 @@ impl Online {
 
     /// With a folder, versions take over from each other.
     fn version(version: &str, rooms: usize, folder: Option<&Path>) -> Self {
-        let version = version.to_string();
-        let handover = folder.map(Path::to_path_buf);
+        Self::with(Options {
+            port: 0,
+            rooms,
+            admin: Some(0),
+            version: version.to_string(),
+            handover: folder.map(Path::to_path_buf),
+            reports: None,
+        })
+    }
+
+    fn with(options: Options) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let (ready, port) = mpsc::channel();
         let thread = std::thread::spawn({
             let stop = stop.clone();
             move || {
-                let options = Options {
-                    port: 0,
-                    rooms,
-                    admin: Some(0),
-                    version,
-                    handover,
-                };
                 serve(&options, &stop, |port, admin| {
                     ready.send((port, admin.unwrap())).unwrap()
                 })
@@ -410,6 +412,112 @@ fn the_page_closes_rooms_and_keeps_new_ones_away() {
 }
 
 #[test]
+fn ping_and_stalls_are_known_on_both_sides() {
+    let online = Online::start(1);
+    let mut anna = Player::enter(&online, "Anna", NEW).unwrap();
+    anna.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Hard,
+    });
+    anna.change(LobbyChange::StartNow);
+    let ping = loop {
+        if let ServerMessage::Ping(Some(ping)) = anna.receiver.receive().unwrap() {
+            break ping;
+        }
+    };
+    assert!(ping < 1000, "{ping} ms on the same computer");
+    for milliseconds in [80, 240, 60] {
+        anna.sender.send(&ClientMessage::Stalled(milliseconds));
+    }
+    assert!(sees(&online, "\"longest_stall\":240"));
+    assert!(sees(&online, "\"stalls\":3"));
+    // The next match counts from the start.
+    anna.change(LobbyChange::BackToLobby);
+    anna.lobby(|lobby| !lobby.is_playing);
+    anna.change(LobbyChange::StartNow);
+    anna.lobby(|lobby| lobby.is_playing);
+    anna.sender.send(&ClientMessage::Stalled(70));
+    assert!(sees(&online, "\"longest_stall\":70"));
+    assert!(sees(&online, "\"stalls\":1"));
+}
+
+#[test]
+fn only_what_players_share_is_saved_and_without_their_names() {
+    let folder = std::env::temp_dir().join(format!("hb-reports-{}", std::process::id()));
+    let online = Online::with(Options {
+        port: 0,
+        rooms: 1,
+        admin: Some(0),
+        version: VERSION.into(),
+        handover: None,
+        reports: Some(folder.clone()),
+    });
+    let mut anna = Player::enter(&online, "Anna", NEW).unwrap();
+    let friends = ["Ben", "Carla"];
+    let friends = friends.map(|name| {
+        let room = Room::Code(anna.code.clone());
+        Player::enter(&online, name, room).unwrap()
+    });
+    anna.lobby(|lobby| lobby.slots.len() == 3);
+    anna.change(LobbyChange::StartNow);
+    anna.play(&mut Known::default(), 5);
+    let performance = |graphics: &str| {
+        ClientMessage::Performance(Some(Box::new(Performance {
+            seconds: 60.0,
+            frame_usual: 8.3,
+            frame_slow: f32::NAN,
+            hitches: 2,
+            buffer: 4.0,
+            processor: "A processor".into(),
+            graphics: graphics.into(),
+            memory: 16_384,
+            system: "Windows 10".into(),
+            width: 1920,
+            height: 1080,
+            is_fullscreen: true,
+            render_scale: 1.0,
+            antialiasing: 2,
+            shadows: 2,
+            frame_limit: 0,
+            has_vsync: false,
+        })))
+    };
+    // Each one replaces the one before, and the last word counts.
+    anna.sender.send(&performance("An old card"));
+    let long = format!("A \"new\"\ncard{}", "!".repeat(200));
+    anna.sender.send(&performance(&long));
+    friends[0].sender.send(&performance("A secret card"));
+    friends[0].sender.send(&ClientMessage::Performance(None));
+    anna.play(&mut Known::default(), 10);
+    for friend in &friends {
+        friend.sender.close();
+    }
+    anna.lobby(|lobby| lobby.slots.len() == 1);
+    anna.change(LobbyChange::BackToLobby);
+    anna.lobby(|lobby| !lobby.is_playing);
+
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().collect();
+    assert_eq!(files.len(), 1);
+    let saved = std::fs::read_to_string(files[0].as_ref().unwrap().path()).unwrap();
+    assert_eq!(saved.lines().count(), 1, "{saved}");
+    let graphics = format!("A \\\"new\\\"card{}\"", "!".repeat(64 - 11));
+    for part in [
+        &graphics,
+        "\"frame_usual\":8.3",
+        "\"frame_slow\":null",
+        "\"players\":3",
+        "\"map\":\"OneLane\"",
+        "\"stalls\":0",
+    ] {
+        assert!(saved.contains(part), "{part} is not in {saved}");
+    }
+    for secret in ["Anna", "127.0.0.1", &anna.code, "old card", "secret"] {
+        assert!(!saved.contains(secret), "{secret} is in {saved}");
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
 fn who_is_kicked_from_a_match_cannot_return_to_it() {
     let online = Online::start(1);
     let mut anna = Player::enter(&online, "Anna", Room::New { is_open: false }).unwrap();
@@ -609,6 +717,7 @@ mod updates {
                 admin: None,
                 version: version.into(),
                 handover: Some(folder.0.clone()),
+                reports: None,
             };
             serve(&options, &AtomicBool::new(true), |_, _| {})
         };

@@ -406,8 +406,10 @@ func update(sim: GameSim, selection: PackedInt32Array, aiming: int, attack_armed
 		_update_bank(sim)
 	_title.text = _commander.title if is_alive else tr("Back in %d") % ceili(sim.respawn_seconds())
 	_status.visible = Settings.read("display/show_stats")
-	_status.text = tr("%d FPS\nserver %s ms\nnetwork %.0f ms") % [
-		Engine.get_frames_per_second(), Language.decimal(sim.step_milliseconds()), sim.delay_milliseconds(),
+	var ping := sim.ping_milliseconds()
+	_status.text = tr("%d FPS\nserver %s ms\nping %s ms\nbuffer %.0f ms\nstalls %d, longest %d ms") % [
+		Engine.get_frames_per_second(), Language.decimal(sim.step_milliseconds()), "–" if ping < 0 else str(ping),
+		sim.delay_milliseconds(), sim.stalls(), sim.longest_stall_milliseconds(),
 	]
 	_army.visible = not _has_works and sim.mission_waves() == 0
 	_army.text = tr("%d in your army") % sim.army_size() if selection.size() < 2 else tr("%d in your army   %d selected") % [sim.army_size(), selection.size()]

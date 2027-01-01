@@ -4,6 +4,7 @@
 use crate::admin::{self, Desk, Order, Report, RoomState};
 use crate::door::{Door, Limits, Newcomer};
 use crate::handover::{Doors, Host, Siblings};
+use crate::performance::Archive;
 use crate::protocol::{OUTDATED, Room, RoomInfo, RoomList, ServerMessage, encode};
 use crate::server::{Hall, Newcomers};
 use hb_sim::{MapId, Mode};
@@ -44,6 +45,7 @@ pub(crate) struct Rooms {
     /// Whether a newer version has taken over. From then on, this one only finishes its
     /// matches.
     is_leaving: Arc<AtomicBool>,
+    archive: Option<Arc<Archive>>,
 }
 
 pub struct Options {
@@ -57,6 +59,9 @@ pub struct Options {
     /// Folder where versions meet: a newer one takes over the ports of the one before,
     /// which finishes its matches and ends.
     pub handover: Option<PathBuf>,
+    /// Folder for what players share about the performance of their game. Without it, that is
+    /// not saved.
+    pub reports: Option<PathBuf>,
 }
 
 /// What other versions get to see of this one.
@@ -115,6 +120,8 @@ pub fn serve(
     stop: &AtomicBool,
     ready: impl FnOnce(u16, Option<u16>),
 ) -> io::Result<()> {
+    let archive = options.reports.clone().map(Archive::open).transpose()?;
+    let archive = archive.map(Arc::new);
     let folder = options.handover.as_deref();
     let siblings = folder.map(|folder| Siblings::new(folder, &options.version));
     let mut takeover = siblings.as_ref().map(|s| s.take_over()).transpose()?;
@@ -132,6 +139,7 @@ pub fn serve(
         version: options.version.clone(),
         siblings: siblings.clone(),
         is_leaving: Arc::default(),
+        archive: archive.clone(),
     };
     let limits = Limits {
         total: options.rooms * 12,
@@ -159,6 +167,14 @@ pub fn serve(
                 .name("siblings".into())
                 .spawn_scoped(scope, move || {
                     siblings.answer(&listener, &host, || is_over.load(Ordering::Relaxed));
+                })?;
+        }
+        if let Some(archive) = &archive {
+            let is_over = &is_over;
+            std::thread::Builder::new()
+                .name("archive".into())
+                .spawn_scoped(scope, move || {
+                    archive.keep_tidy(|| is_over.load(Ordering::Relaxed));
                 })?;
         }
         let result = (|| {
@@ -369,6 +385,7 @@ impl Rooms {
             orders: desk,
         });
         hall.is_leaving = self.is_leaving.clone();
+        hall.archive = self.archive.clone();
         let rooms = self.clone();
         let name = code.clone();
         let thread = std::thread::Builder::new()

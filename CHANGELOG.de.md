@@ -4,6 +4,11 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Sieh, wie gut deine Verbindung ist:** Die Anzeige für Bildrate und Netzwerk zeigt jetzt deinen Ping und die Zahl der Aussetzer. Bei einem Aussetzer steht das Bild still, weil Daten vom Server zu spät kommen. Schalte die Anzeige in den Einstellungen ein. Wenn sich das Spiel träge anfühlt, schick uns einen Screenshot davon.
+- **Hilf uns, das Spiel schneller zu machen:** Das Spiel fragt einmal, ob unser Server speichern darf, wie gut deine Online-Matches laufen. Das ist ausgeschaltet, bis du zustimmst. Die Daten enthalten keinen Namen und keine IP-Adresse, und wir löschen sie nach 90 Tagen. Du kannst deine Antwort jederzeit in den Einstellungen ändern.
+
 ### Behoben
 
 - **Die Armee im Hauptmenü geht um den Felsen herum:** Bisher gingen Einheiten durch den Felsen deines Kommandanten, und die ersten Reihen verschwanden vor deinen Augen.
