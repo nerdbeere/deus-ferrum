@@ -175,7 +175,7 @@ class Pages:
             for unit in self.in_game() if group(unit) != "saint"
         )
         return f"""<header class="top">
-	<a class="home" href="{home}index.html"><img src="{up}images/emblem.svg" alt="" width="46" height="46"><img src="{up}images/wordmark.svg" alt="Deus Ferrum" width="182" height="40"></a>
+	<a class="home" href="{home}index.html"><img src="{up}images/emblem.svg" alt="" width="46" height="46"><img src="{up}images/wordmark.svg" alt="Deus Ferrum" width="182" height="22"></a>
 	<nav id="menu" aria-label="{t("Main menu")}">
 		<ul>
 			<li>{link("lore.html", "The world", "lore")}</li>

@@ -59,7 +59,7 @@ Epic, dark and solemn. The machines mean every word they say. Everything is at s
 |---|---|---|
 | Soot | `#0B0A0C` | Backgrounds |
 | Iron | `#2A292E` | Panels, machine bodies |
-| Bone | `#D9CDB8` | Text, wordmark, masks |
+| Bone | `#D9CDB8` | Text, masks |
 | Brass | `#A9792F` | Borders, halos, ornaments |
 | Ember | `#FF6A1A` | The one accent: eyes, fire, what needs attention |
 | White heat | `#FFC46B` | Core of a flame, highlights |
@@ -102,16 +102,20 @@ Common engines were cast in great numbers, so they carry no relic. They are iron
 
 | Unit | Shape |
 |---|---|
-| Bot | Acolyte, bent forward under a long hood that points backwards |
-| Anti-armor | Bearer under a rack with three rockets |
-| Tank | Ram with a keel; the turret has two horns |
-| Artillery | Organ of eight rocket tubes on tracks |
+| Bot | Acolyte, bent forward under a long hood that points backwards, with a blade below each gun |
+| Anti-armor | Bearer under a small shrine: a steep roof with three rockets in front |
+| Tank | Ram with a toothed plough; the turret is a steep helmet with two horns |
+| Artillery | Organ of eight rocket tubes on tracks, behind the front of a chapel |
 | Wasp | Spearhead between four blades that beat |
-| Breaker | Furnace on six toothed wheels, with a ram in front |
-| Warden | Shrine on four legs, with a fire inside and two rings around it |
+| Breaker | Furnace on six toothed wheels; the ram in front is a horned helmet as wide as a gate |
+| Warden | Shrine on four legs: a steep spire, lamps at its corners, a fire inside and two rings around it |
 | Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
 
 The units of a specialization belong to one saint. Each of them takes a shape from that saint, for example a furnace for the Stoker of Kiln, or a bell for the Bombard of Toll. They still have the plates in the color of their player. What they do must show in their shape: a dome, a crane, a hammer, mines.
+
+The color of the team has come off in some places, on engines, saints and buildings. It must always cover most of what one sees from above.
+
+Nails, bolts and chains belong to all of them. They follow the shape of the model and never hide its relic. Nothing on a model may look like a smile or a toy.
 
 Gaps never run across roads, bases or shores, so that they are not mistaken for a border or an attack. They glow in a few places only.
 
@@ -141,20 +145,35 @@ Both are under the SIL Open Font License and are in `brand/fonts` with their lic
 
 ## Emblem
 
-A furnace mask in a broken halo, held by three nails. The halo is broken because the god is dead; the fire behind the mask is what is left of it.
+The head of Kiln in a broken halo. The halo is broken because the god is dead. The fire behind the mask is the ember that Kiln carries.
+
+The head follows the model in `game/units/kiln_mesh.gd`:
+
+- One slit burns across the whole mask. It is never two eyes.
+- A ridge of brass divides the brow, and four nails are the crown.
+- Kiln breathes through three slits in the iron below.
+- The brow is bare iron with old cuts, not the color of a team. On the right it is burnt, on the side where the halo is broken.
+- On the burnt side, embers glow in cracks, and melt runs from the slit down the cheek.
+- The jaw ends in spikes. Nothing floats free below the head.
+
+The app icon shows the head larger, so that it stays clear at 32 px.
 
 | File | Use |
 |---|---|
-| `logo.svg` | Main logo, stacked |
-| `logo-wide.svg` | Wide spaces |
-| `wordmark.svg` | Where the emblem is already visible |
-| `emblem.svg` | Alone, from about 48 px |
+| `logo.webp` | Main logo, stacked |
+| `logo-wide.webp` | Wide spaces |
+| `wordmark.webp`, `emblem.webp` | The parts in cold iron |
+| `wordmark_embers.webp`, `emblem_embers.webp` | The embers in the parts. They lie on top, and they can flicker |
+| `logo.svg`, `logo-wide.svg`, `wordmark.svg`, `emblem.svg` | The same in flat areas: below about 200 px, and for print |
+| `letters/` | Teko Bold, the font of the name, with its license |
 | `emblem-mono.svg` | One color, and very small sizes |
 | `icon.svg` | App icon, same as `icon.svg` in the project root |
 | `crests/` | One crest per commander |
 | `pitch/` | Pitch deck: open `index.html`, or `deus-ferrum-pitch.pdf` |
-| `key-art.png` | Title picture, made from the game's own models |
+| `key-art.png` | Title picture with Kiln in the middle. `tools/make_title_pictures.gd` makes it from the game's own models, and also `site/images/share.jpg` |
 
+- The name is in iron, with cracks in which embers glow. Teko is only for the name, never for other text.
+- `tools/make_logo.py` makes all files except `emblem-mono.svg` from `emblem.svg` and the font. Do not edit the other files.
 - Always on a dark background, with free space of at least one long halo spike around it.
 - Do not close the halo, turn the emblem or change the color of the fire.
 

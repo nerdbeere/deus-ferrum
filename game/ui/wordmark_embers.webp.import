@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1perbda2pxup"
-path="res://.godot/imported/wordmark.svg-d2579fabfe1a4dbe0b0cb39dad5cf23d.ctex"
+uid="uid://jkyyqaskhydl"
+path="res://.godot/imported/wordmark_embers.webp-ae2aff8b525e3e0690976442604ea1a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/ui/wordmark.svg"
-dest_files=["res://.godot/imported/wordmark.svg-d2579fabfe1a4dbe0b0cb39dad5cf23d.ctex"]
+source_file="res://game/ui/wordmark_embers.webp"
+dest_files=["res://.godot/imported/wordmark_embers.webp-ae2aff8b525e3e0690976442604ea1a5.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

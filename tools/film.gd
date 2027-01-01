@@ -144,6 +144,10 @@ class Stage extends Node:
 			if slots[i].commander != wanted:
 				session.set_commander(i, wanted)
 				return
+		_start_match()
+
+	## The match waits for `step`, so that a slow picture does not make it jump.
+	func _start_match() -> void:
 		session.start_stepped()
 
 
@@ -501,9 +505,7 @@ class Cards extends Node:
 			role.position = Vector2(226, 790)
 			await _take([crest, name, role], "name_%s" % about.name)
 		var word := TextureRect.new()
-		word.texture = preload("res://game/ui/wordmark.svg")
-		word.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		word.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		Forged.dress(word, Forged.NAME)
 		word.position = Vector2(300, 300)
 		word.size = Vector2(1000, 220)
 		var free := _text("Free playtest for macOS and Windows", Style.TEXT_FONT, 44, Style.BONE)

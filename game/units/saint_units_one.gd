@@ -14,7 +14,7 @@ const BOTH: Array[float] = [-1.0, 1.0]
 static func stoker() -> ArrayMesh:
 	var mesh := UnitMeshes._start(0.40, 0.32)
 	for side in BOTH:
-		UnitMeshes._leg(mesh, side, 0.20, 0.40, 0.12, Rig.STEEL)
+		UnitMeshes._leg(mesh, side, 0.20, 0.40, 0.12, Rig.STEEL, false)
 		# Arms that reach back and hold the load.
 		UnitMeshes._part(mesh, UnitMeshes.BODY, Rig.STEEL)
 		mesh.beam(Vector3(0.40, 0.62, side * 0.20), Vector3(0.38, 0.42, side * 0.46), Vector2(0.12, 0.12), Vector2(0.8, 0.8), 0.0, false)
@@ -66,7 +66,7 @@ static func stoker_shadow() -> ArrayMesh:
 ## A bowl of melt on tracks. The bowl hangs between two arms and throws what is in it.
 static func crucible() -> ArrayMesh:
 	var mesh := UnitMeshes._start(1.0, 0.0)
-	UnitMeshes._tracks(mesh, 2.35, 0.94, 0.40)
+	UnitMeshes._tracks(mesh, 2.35, 0.94, 0.40, false)
 	UnitMeshes._part(mesh, UnitMeshes.BODY, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.05, 0.50, 0)), Vector3(2.05, 0.44, 1.50), Vector2(0.9, 0.9))
 	UnitMeshes._part(mesh, UnitMeshes.BODY, Rig.TEAM)
@@ -392,7 +392,7 @@ static func falcon_shadow() -> ArrayMesh:
 static func smith() -> ArrayMesh:
 	var mesh := UnitMeshes._start(0.95, 0.55)
 	for side in BOTH:
-		UnitMeshes._leg(mesh, side, 0.36, 0.95, 0.34, Rig.STEEL)
+		UnitMeshes._leg(mesh, side, 0.36, 0.95, 0.34, Rig.STEEL, false)
 	UnitMeshes._part(mesh, UnitMeshes.UPPER, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.04, 1.06, 0)), Vector3(0.62, 0.34, 0.86), Vector2(1, 1.1))
 	mesh.box(LowPoly.at(Vector3(0.0, 1.62, 0), Vector3(0, 0, -8)), Vector3(0.80, 0.94, 1.10), Vector2(1.15, 1.25))
@@ -453,7 +453,7 @@ static func smith_shadow() -> ArrayMesh:
 ## A low crane on tracks. Its claw is open, and comes back along the chain with each pull.
 static func grapnel() -> ArrayMesh:
 	var mesh := UnitMeshes._start(1.0, 0.0)
-	UnitMeshes._tracks(mesh, 1.95, 0.76, 0.38)
+	UnitMeshes._tracks(mesh, 1.95, 0.76, 0.38, false)
 	UnitMeshes._part(mesh, UnitMeshes.BODY, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.02, 0.48, 0)), Vector3(1.75, 0.40, 1.16), Vector2(0.9, 0.9))
 	UnitMeshes._part(mesh, UnitMeshes.BODY, Rig.TEAM)

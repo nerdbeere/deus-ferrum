@@ -31,6 +31,8 @@ const SPARE := 8.0
 
 ## Upload all units, wherever the camera looks. For films, which move the camera themselves.
 var shows_all := false
+## Whether common units show all their detail.
+var _is_close := true
 var _uploaded := Rect2()
 ## What there are thousands of: smoke, and kinds without joints. The others are few, and
 ## `rig.gdshader` gives each instance its own rhythm by its number, which must not change when
@@ -147,6 +149,16 @@ func _make_room(buffer: int, count: int) -> bool:
 		layer.instance_count = ceili(count * 1.25 / GROWTH) * GROWTH
 	layer.visible_instance_count = count
 	return count > 0
+
+
+## Common units have a mesh for the close view, and one with fewer faces for all else.
+func show_detail(is_close: bool) -> void:
+	if is_close == _is_close:
+		return
+	_is_close = is_close
+	for kind in UNIT_KINDS:
+		if not UnitLook.has_joints(kind):
+			_layers[kind].mesh = UnitLook.mesh(kind) if is_close else UnitLook.far_mesh(kind)
 
 
 func update_frame(alpha: float, icon_fade: float, pixel_scale: float) -> void:

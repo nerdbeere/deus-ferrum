@@ -273,7 +273,7 @@ func _place_wrecks() -> void:
 		wreck.node.hide()
 		add_child(wreck.node)
 		var heap := MeshInstance3D.new()
-		heap.mesh = UnitMeshes.build(GameSim.TANK)
+		heap.mesh = UnitLook.mesh(GameSim.TANK)
 		heap.material_override = WalkStage.matte(Color(0.12, 0.115, 0.13))
 		heap.transform = Transform3D(Basis.from_euler(Vector3(_random.randf_range(0.5, 0.9), _random.randf_range(0, TAU), 0.5)).scaled(Vector3.ONE * 1.7), Vector3(0, 0.5, 0))
 		wreck.node.add_child(heap)

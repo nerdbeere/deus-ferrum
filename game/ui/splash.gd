@@ -73,12 +73,10 @@ func _ready() -> void:
 	light.width = 256
 	light.height = 256
 	_glow.texture = light
-	_emblem.texture = preload("res://game/ui/emblem.svg")
-	_name.texture = preload("res://game/ui/wordmark.svg")
-	for part: TextureRect in [_glow, _emblem, _name]:
-		part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Forged.dress(_emblem, Forged.EMBLEM, 0.0)
+	Forged.dress(_name, Forged.NAME, 0.0)
 	_stage.add_child(_glow)
 	_stage.add_child(_emblem)
 	_glow.modulate.a = 0.0
@@ -119,8 +117,11 @@ func _tell() -> void:
 	else:
 		_tween.tween_interval(1.0)
 	_tween.tween_callback(Sounds.play.bind("toll"))
-	_tween.tween_property(_name, "modulate:a", 1.0, 0.8)
-	_tween.tween_interval(1.3)
+	_tween.tween_property(_name, "modulate:a", 1.0, 0.5)
+	# The fire runs into the cold iron.
+	_tween.tween_property(_name, Forged.FIRE, 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween.tween_property(_name, Forged.FIRE, 1.0, 0.7)
+	_tween.tween_interval(0.7)
 	_tween.tween_callback(_leave)
 
 
@@ -160,6 +161,9 @@ func _show_story() -> void:
 func _burn() -> void:
 	_fade(_glow, Color.WHITE, 0.9)
 	_fade(_emblem, Color(1.25, 1.18, 1.1), 0.7).tween_property(_emblem, "modulate", Color.WHITE, 0.5)
+	var fire := create_tween()
+	fire.tween_property(_emblem, Forged.FIRE, 1.8, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fire.tween_property(_emblem, Forged.FIRE, 1.0, 0.6)
 
 
 func _fade(part: CanvasItem, color: Color, seconds: float) -> Tween:
@@ -192,7 +196,7 @@ func _arrange() -> void:
 	_emblem.position = middle - emblem * 0.5
 	_glow.size = emblem * 3.4
 	_glow.position = middle - _glow.size * 0.5
-	_name.size = Vector2(620, 130) * scale_
+	_name.size = Vector2(800, 130) * scale_
 	_name.position = middle + Vector2(-_name.size.x * 0.5, emblem.y * 0.5 + 34.0 * scale_)
 	_text.size = Vector2(size.x * 0.7, 120)
 	_text.position = Vector2(size.x * 0.15, size.y * 0.84)
@@ -216,6 +220,7 @@ func _leave() -> void:
 		_logo.self_modulate.a = 0.0
 		var place := _logo.get_global_rect()
 		tween.tween_property(_name, "modulate:a", 1.0, 0.25)
+		tween.tween_property(_name, Forged.FIRE, 1.0, 0.5)
 		tween.tween_property(_name, "position", place.position, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(_name, "size", place.size, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.chain().tween_callback(func() -> void:

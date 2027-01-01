@@ -329,7 +329,7 @@ func _build_host() -> void:
 
 ## Common engines that only stand.
 func stand(kind: int, places: Array[Transform3D]) -> MultiMeshInstance3D:
-	var node := crowd(UnitMeshes.build(kind), engines, places.size())
+	var node := crowd(UnitLook.far_mesh(kind), engines, places.size())
 	for i in places.size():
 		node.multimesh.set_instance_transform(i, places[i])
 		node.multimesh.set_instance_custom_data(i, Color(_random.randf(), 0, 0, 0))

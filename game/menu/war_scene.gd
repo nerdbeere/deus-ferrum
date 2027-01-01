@@ -25,11 +25,20 @@ const PARTS_FROM := -46.0
 const PARTS_UNTIL := -5.0
 ## The first row. A whole pattern disappears at once, so all of it must be below the picture.
 const FRONT := 31.0
+## Behind this, units have fewer faces.
+const DETAIL_FROM := -4.0
 ## Camera and what it looks at: in the menu, and in the lobby.
 const VIEWS := {
 	"menu": [Vector3(0.0, 3.7, 26.0), Vector3(1.8, 9.4, -30.0)],
 	"lobby": [Vector3(-4.0, 9.0, 21.0), Vector3(0.0, 17.0, -40.0)],
 }
+
+## A part of those who march: where they are, the phases of their steps, and where they come from.
+class Host:
+	var places: Array[Transform3D] = []
+	var phases := PackedFloat32Array()
+	var moves: Array[Color] = []
+
 
 var view := "menu"
 var _port := SubViewport.new()
@@ -169,9 +178,8 @@ func _build_host() -> void:
 ## `files` are the place where each file is first, far from the rock, and with y the phase of its
 ## steps.
 func _march(kind: int, files: Array[Vector3], length: int, way: float, stride: float) -> void:
-	var places: Array[Transform3D] = []
-	var phases := PackedFloat32Array()
-	var moves: Array[Color] = []
+	var close := Host.new()
+	var far := Host.new()
 	for file in files:
 		var phase := file.y
 		# From the last one to the first: each comes from the place behind it.
@@ -183,10 +191,12 @@ func _march(kind: int, files: Array[Vector3], length: int, way: float, stride: f
 			var basis_ := Basis(Vector3.UP, yaw)
 			var move := basis_.inverse() * (before - at)
 			phase = fposmod(phase + move.length() * PI / (2.0 * stride), TAU)
-			places.append(Transform3D(basis_, at))
-			phases.append(phase)
-			moves.append(Color(move.x, 0, move.z, yaw - _yaw_on_path(file.x, z - way)))
-	_walk(kind, places, phases, moves, way, PACE, 0.0)
+			var host := close if z > DETAIL_FROM else far
+			host.places.append(Transform3D(basis_, at))
+			host.phases.append(phase)
+			host.moves.append(Color(move.x, 0, move.z, yaw - _yaw_on_path(file.x, z - way)))
+	for host: Host in [close, far]:
+		_walk(kind, host.places, host.phases, host.moves, way, PACE, 0.0, host == close)
 
 
 static func _on_path(x: float, z: float) -> Vector3:
@@ -205,8 +215,8 @@ static func _yaw_on_path(x: float, z: float) -> float:
 
 ## `moves` lead from each place back to the one where the unit comes from, see `unit.gdshader`.
 ## They and `way` are in the units of the model.
-func _walk(kind: int, places: Array[Transform3D], phases: PackedFloat32Array, moves: Array[Color], way: float, pace: float, start: float) -> void:
-	var node := Diorama.units(kind, places, 15 << 5 | 31 << 9, phases)
+func _walk(kind: int, places: Array[Transform3D], phases: PackedFloat32Array, moves: Array[Color], way: float, pace: float, start: float, is_close := true) -> void:
+	var node := Diorama.units(kind, places, 15 << 5 | 31 << 9, phases, is_close)
 	for i in places.size():
 		node.multimesh.set_instance_custom_data(i, moves[i])
 	node.custom_aabb = AABB(Vector3(-60, -1, -260), Vector3(120, 40, 300))

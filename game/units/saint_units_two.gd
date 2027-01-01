@@ -92,7 +92,7 @@ static func templar() -> ArrayMesh:
 	var mesh := _start(TEMPLAR_GAIT)
 	var hip := TEMPLAR_GAIT.x
 	for side in SIDES:
-		UnitMeshes._leg(mesh, side, 0.32, hip, 0.30, Rig.STEEL)
+		UnitMeshes._leg(mesh, side, 0.32, hip, 0.30, Rig.STEEL, false)
 	_part(mesh, UPPER, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.05, 1.28, 0)), Vector3(0.62, 0.80, 0.78), Vector2(1.15, 1.25))
 	# The cloak falls wide behind.
@@ -287,7 +287,7 @@ static func bombard() -> ArrayMesh:
 	var mesh := _start()
 	# Higher tracks than those of a tank. Their lugs keep the distance that the shader needs.
 	mesh.frame = Transform3D(Basis.from_scale(Vector3(1, 1.25, 1)), Vector3.ZERO)
-	UnitMeshes._tracks(mesh, 3.30, 1.34, 0.56)
+	UnitMeshes._tracks(mesh, 3.30, 1.34, 0.56, false)
 	mesh.frame = Transform3D.IDENTITY
 	_part(mesh, BODY, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.10, 0.56, 0)), Vector3(3.00, 0.52, 2.16), Vector2(0.94, 0.94))
@@ -355,7 +355,7 @@ static func bombard_shadow() -> ArrayMesh:
 ## A mole of iron: almost half of it is the drill.
 static func sapper() -> ArrayMesh:
 	var mesh := _start()
-	UnitMeshes._tracks(mesh, 2.05, 0.78, 0.42)
+	UnitMeshes._tracks(mesh, 2.05, 0.78, 0.42, false)
 	_part(mesh, BODY, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.22, 0.56, 0)), Vector3(1.70, 0.54, 1.18), Vector2(0.9, 0.9))
 	_part(mesh, BODY, Rig.TEAM)
@@ -594,7 +594,7 @@ static func zephyr_shadow() -> ArrayMesh:
 ## light in it makes the dome.
 static func rampart() -> ArrayMesh:
 	var mesh := _start()
-	UnitMeshes._tracks(mesh, 2.60, 1.02, 0.50)
+	UnitMeshes._tracks(mesh, 2.60, 1.02, 0.50, false)
 	_part(mesh, BODY, Rig.IRON)
 	mesh.box(LowPoly.at(Vector3(-0.05, 0.54, 0)), Vector3(2.40, 0.50, 1.56), Vector2(0.92, 0.94))
 	_part(mesh, BODY, Rig.STEEL)

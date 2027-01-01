@@ -68,6 +68,7 @@ void vertex() {
 	float part = UV.x;
 
 	local = VERTEX;
+	float beaten = hammered(NORMAL);
 	float walked = length(INSTANCE_CUSTOM.xz) * remaining;
 	float phase = mod(walk - condition * 2000.0, 8.0) - walked * PI / (2.0 * (stride > 0.0 ? stride : 1.0));
 	if (part > 3.5 && part < 4.5) {
@@ -112,7 +113,7 @@ void vertex() {
 	vec3 light;
 	float polish;
 	get_paint(int(UV.y + 0.5), team_colors[team], heat, flash, local.y, color, light, polish);
-	albedo = color;
+	albedo = color * beaten;
 	glow = light;
 	shine = polish;
 	// Little light gets under them, and dust lies on their feet.
@@ -132,6 +133,7 @@ void fragment() {
 	vec3 color = ALBEDO;
 	vec3 light = EMISSION;
 	finish_paint(paint, local, color, light);
+	wear_paint(paint, local, color);
 	ALBEDO = color;
 	EMISSION = light;
 	METALLIC = shine;

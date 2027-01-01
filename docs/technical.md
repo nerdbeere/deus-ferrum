@@ -59,6 +59,7 @@ All need the same version, so the easiest way is the published one: see the READ
 ### Releases and updates
 
 - `tools/release.sh 0.3.0` runs all tests, sets the version in `project.godot`, `rust/Cargo.toml` and both changelogs, and pushes a tag. GitHub Actions (`.github/workflows/release.yml`) only builds for macOS and Windows and publishes both with the changelog. No tests run on GitHub, to save its minutes: run `cargo test`, `cargo fmt --check` and `cargo clippy` before pushing.
+- After the release is public, the job `discord` posts the version and its English changelog to our Discord server, see `tools/discord.py`. It needs the secret `DISCORD_WEBHOOK` in the GitHub repository. If the job fails, the release stays public. Correct the cause, then run only this job again.
 - `game/updater.gd` reads `latest.json` of the newest release at the start, downloads the new version in the background and checks its hash. It is installed on "Restart to update" or when the game is closed. If the swap fails, the old version stays.
 - `tools/update_test.py` installs a build, offers it an update and checks that it replaces itself. Run it on macOS and Windows after changing `game/updater.gd` or the export.
 - `site/` is the website. `tools/website.sh` puts it together and publishes it to the branch `gh-pages`; a release does this too. The page asks GitHub for the newest version. Parts with `data-since` are marked until that version is out.
@@ -99,6 +100,7 @@ All need the same version, so the easiest way is the published one: see the READ
 - `game/settings.gd` holds all settings with their defaults, and the keys. Code asks for actions such as `attack`, never for keys.
 - The interface and the website are in English and German. [translation.md](translation.md) tells how to add texts and languages.
 - `game/ui/splash.gd` is the opening. It starts with exactly what the engine shows while loading (`boot.png`, made by `tools/make_boot_picture.gd`), so nothing jumps. A narrator then speaks over pictures, with subtitles. `STORY` has the times.
+- `game/ui/forged.gd` shows the logo with embers that flicker. `tools/make_logo.py` makes the pictures of the logo.
 - `game/units/commanders.gd` holds name, crest, abilities and texts of each commander for the interface.
 - **Experiments:** parts that are not finished have a setting in `experiments/` in `game/settings.gd`, which is off at first, and a switch in the settings under "Experiments".
 - `game/campaign` is the campaign, one of these experiments. A mission is a match on the own server with a `Mission` in its `Setup`. [campaign.md](campaign.md) lists the parts.
@@ -107,7 +109,10 @@ All need the same version, so the easiest way is the published one: see the READ
 - The time between two attacks starts with the windup, see `Kind::attack_windup`. A windup that is cancelled costs no time.
 - After the start by the host, `Lobby::is_choosing` is true until all people have locked in a commander, or until the time is over. Then the server makes one step, so that everybody sees the map, and waits for the countdown.
 - The menu shows `game/menu/war_scene.gd`. Its units never get new places: `alpha` of their shader moves them along one period of the pattern.
-- Common units stay below 250 (bot), 300 (anti-armor, Wasp) and 700 triangles (tank, artillery), because thousands of them are on the screen. They have no joints. They have no faces that look down, because the camera never sees them.
+- Common units have two meshes, and `UnitMeshes.build` makes both with the same code. They have no joints. They have no faces that look down, because the camera never sees them.
+  - **Close:** up to `DETAIL_UNTIL` in `game/match.gd`, a unit shows all its detail. The limits are 200 triangles (drone), 800 (bot, anti-armor, Wasp) and 1,800 (tank, artillery).
+  - **Far:** thousands of units are on the screen, so the limits are 250 triangles (bot, drone), 300 (anti-armor, Wasp) and 700 (tank, artillery). Keep the shape and the colors the same as in the close mesh. Otherwise players see the change.
+- Saints and giants are few, so they have one mesh, with at most 5,500 triangles.
 - `UnitMeshes.build_shadow` makes a simple shape for each common unit, and only this shape casts a shadow. If you change a model, change its shadow too. Before this, the shadows were a fifth of the time of the graphics card.
 - Do not use `discard` in `unit.gdshader`. It makes each frame of a large battle about 5% slower.
 - `tools/make_sounds.py` computes all sounds. The sounds of a commander have its name, `kiln_shot` and `kiln_1` to `kiln_4`; a new commander needs all five. A sound can have more versions with the endings `_2` and `_3`. The music and all voices come from ElevenLabs, and `tools/make_voices.py` adds the effects for the saints. [soundtrack.md](soundtrack.md) has the rights and the rules for new pieces and lines. `game/audio/saint_voice.gd` has the lines of the saints and shows them. `game/audio/sounds.gd` plays them: of the same sound, only the one closest to the middle of the screen in each tick.

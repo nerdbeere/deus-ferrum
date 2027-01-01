@@ -6,10 +6,11 @@ extends SceneTree
 func _initialize() -> void:
 	var picture := Image.create_empty(int(Splash.BOOT_SIZE.x), int(Splash.BOOT_SIZE.y), false, Image.FORMAT_RGBA8)
 	picture.fill(Style.SOOT)
-	var emblem := Image.new()
-	var source := FileAccess.get_file_as_string("res://game/ui/emblem.svg")
-	emblem.load_svg_from_string(source, Splash.EMBLEM_SIZE / 512.0)
+	# Cold iron: the fire starts in the opening.
+	var emblem := Forged.EMBLEM[0].get_image()
+	emblem.clear_mipmaps()
 	emblem.convert(Image.FORMAT_RGBA8)
+	emblem.resize(int(Splash.EMBLEM_SIZE), int(Splash.EMBLEM_SIZE), Image.INTERPOLATE_LANCZOS)
 	for y in emblem.get_height():
 		for x in emblem.get_width():
 			emblem.set_pixel(x, y, emblem.get_pixel(x, y) * Color(Splash.COLD, 1.0))

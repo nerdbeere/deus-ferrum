@@ -58,6 +58,18 @@ static func _leg(rig: Rig, side: float) -> void:
 		rig.beam(foot + Vector3(0.42, 0.22, toe), foot + Vector3(0.98, 0.07, toe * 1.15), Vector2(0.34, 0.44), Vector2(0.45, 0.85))
 	rig.on_leg(leg, Rig.FOOT, Rig.BRASS)
 	rig.prism(LowPoly.at(foot + Vector3(-0.02, 0.34, 0)), 8, 0.50, 0.46, 0.12)
+	rig.on_leg(leg, Rig.FOOT, Rig.STEEL)
+	for toe: float in [-0.25, 0.25]:
+		rig.beam(foot + Vector3(0.86, 0.16, toe * 1.12), foot + Vector3(1.24, 0.02, toe * 1.3), Vector2(0.24, 0.26), Vector2(0.1, 0.3))
+	rig.beam(foot + Vector3(-0.52, 0.16, 0), foot + Vector3(-0.90, 0.02, 0), Vector2(0.24, 0.30), Vector2(0.1, 0.3))
+	rig.rivets(LowPoly.at(foot + Vector3(-0.02, 0.40, 0)), 0.49, 10, 0.07)
+	# A nail above each knee, and bolts on the plate of the shin.
+	rig.on_leg(leg, Rig.THIGH, Rig.STEEL)
+	rig.beam(knee + Vector3(0.28, 0.06, 0), knee + Vector3(0.58, 0.46, side * 0.06), Vector2(0.24, 0.24), Vector2.ZERO)
+	rig.on_leg(leg, Rig.SHIN, Rig.BRASS)
+	for z: float in [-0.24, 0.24]:
+		for share: float in [0.18, 0.82]:
+			rig.box(LowPoly.at((knee + Vector3(0.40, 0.02, z)).lerp(foot + Vector3(0.50, 0.36, z * 1.2), share)), Vector3(0.09, 0.09, 0.09))
 
 
 static func _hips(rig: Rig, body: int) -> void:
@@ -70,6 +82,15 @@ static func _hips(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.STEEL)
 	for side: float in [-1.0, 1.0]:
 		rig.beam(Vector3(0.0, 1.92, side * 0.92), Vector3(0.0, 1.22, side * 1.22), Vector2(0.86, 0.14), Vector2(0.8, 1))
+	# A burnt apron behind, and the chains with which it was tied to the furnace.
+	for strip: Array in [[-0.42, 0.95], [0.0, 1.20], [0.42, 0.90]]:
+		rig.on(body, Rig.CLOTH)
+		rig.hang(1.9, 0.6)
+		rig.beam(Vector3(-0.80, 1.86, strip[0]), Vector3(-1.02, 1.86 - strip[1], strip[0] * 1.15), Vector2(0.06, 0.40), Vector2(1, 0.4))
+	rig.on(body, Rig.STEEL)
+	rig.chain(Vector3(0.84, 1.74, 0.34), Vector3(0.66, 1.36, 0.80), 0.19)
+	rig.chain(Vector3(0.66, 1.36, 0.80), Vector3(0.20, 1.66, 1.10), 0.19)
+	rig.chain(Vector3(0.84, 1.74, -0.34), Vector3(0.72, 1.22, -0.72), 0.19)
 
 
 ## A bellied kettle. Its left side faced the fire: there it is black, and it ran.
@@ -87,6 +108,13 @@ static func _furnace(rig: Rig, torso: int) -> void:
 		var out := Vector3(cos(angle), 0, sin(angle))
 		rig.beam(out * 1.20 + Vector3(0, 3.36, 0), out * 1.10 + Vector3(0, 2.1 + 0.12 * (i % 2), 0), Vector2(0.24, 0.62), Vector2(0.9, 0.6))
 	rig.drips([Vector3(-0.55, 2.35, -1.12), Vector3(-0.15, 2.3, -1.24), Vector3(0.25, 2.35, -1.18), Vector3(-0.9, 2.4, -0.82)], 0.55, 0.22)
+	# Staves hold the kettle together.
+	rig.on(torso, Rig.STEEL)
+	for i in 5:
+		var angle := deg_to_rad(44.0 + i * 24.0)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		rig.beam(out * 1.24 + Vector3(0, 2.70, 0), out * 1.13 + Vector3(0, 3.34, 0), Vector2(0.10, 0.15))
+		rig.beam(out * 1.22 + Vector3(0, 2.52, 0), out * 0.96 + Vector3(0, 2.10, 0), Vector2(0.10, 0.15))
 	# Pipes around the belly.
 	rig.on(torso, Rig.RUST)
 	for y: float in [2.22, 3.0]:
@@ -119,6 +147,10 @@ static func _doors(rig: Rig, torso: int) -> void:
 		rig.on(leaf, Rig.BRASS)
 		for y: float in [-0.38, 0.38]:
 			rig.box(LowPoly.at(hinge + Vector3(0.08, y, -side * 0.24)), Vector3(0.14, 0.11, 0.56))
+		rig.on(leaf, Rig.STEEL)
+		for y: float in [-0.38, 0.38]:
+			for z: float in [0.06, 0.42]:
+				rig.beam(hinge + Vector3(0.14, y, -side * z), hinge + Vector3(0.28, y, -side * z), Vector2(0.11, 0.11), Vector2.ZERO)
 
 
 ## Its relic, and the place where its ember burns.
@@ -145,14 +177,20 @@ static func _crucible(rig: Rig, torso: int) -> void:
 			continue
 		var turn := place * Transform3D(Basis(Vector3.UP, TAU * i / 12.0), Vector3(0, 1.0, 0))
 		rig.box(turn * LowPoly.at(Vector3(1.16, 0, 0)), Vector3(0.22, 0.24, 0.66))
+		# Every second part of the rim is a claw.
+		if i % 2 == 0:
+			rig.beam(turn * Vector3(1.22, 0.06, 0), turn * Vector3(1.40, 0.46, 0), Vector2(0.18, 0.26), Vector2(0.1, 0.1))
 	# The spout at the back, where the melt has run over the edge.
 	rig.on(pot, Rig.MELT)
 	rig.prism(place * LowPoly.at(Vector3(0, 0.94, 0)), 12, 1.10, 1.08, 0.06)
 	rig.beam(place * Vector3(-1.0, 0.98, 0), place * Vector3(-1.34, 0.90, 0), Vector2(0.10, 0.46), Vector2(1, 0.8))
 	rig.beam(place * Vector3(-1.32, 0.93, 0), place * Vector3(-1.30, 0.22, 0), Vector2(0.09, 0.34), Vector2(1, 0.35))
+	rig.on(pot, Rig.STEEL)
+	rig.rivets(place * LowPoly.at(Vector3(0, 0.525, 0)), 1.20, 16, 0.09)
+	# Slag drifts on it: sharp plates at the edge, and never two that look like eyes.
 	rig.on(pot, Rig.BURNT)
-	for lump: Array in [[Vector3(-0.35, 0.98, 0.38), 0.32], [Vector3(0.42, 0.98, -0.30), 0.24], [Vector3(0.1, 0.98, 0.62), 0.16]]:
-		rig.prism(place * LowPoly.at(lump[0], Vector3(0, 40, 4)), 6, lump[1], lump[1] * 0.5, 0.09)
+	for lump: Array in [[Vector3(0.72, 0.97, 0.10), 0.30, 4], [Vector3(0.46, 0.97, 0.52), 0.36, 5], [Vector3(0.02, 0.97, 0.80), 0.24, 4], [Vector3(0.50, 0.97, -0.44), 0.20, 5], [Vector3(-0.30, 0.97, 0.62), 0.14, 4], [Vector3(-0.10, 0.97, -0.86), 0.16, 5], [Vector3(0.14, 0.97, 0.36), 0.11, 4]]:
+		rig.prism(place * LowPoly.at(lump[0], Vector3(3, lump[1] * 400, 4)) * Transform3D(Basis.from_scale(Vector3(1.25, 1, 0.8)), Vector3.ZERO), lump[2], lump[1], lump[1] * 0.6, 0.09)
 
 
 ## Sunk between the shoulders: a smith's mask with one slit.
@@ -171,6 +209,15 @@ static func _head(rig: Rig, torso: int) -> void:
 	rig.beam(Vector3(1.40, 3.90, 0), Vector3(0.62, 4.10, 0), Vector2(0.20, 0.74), Vector2(0.9, 0.7))
 	rig.on(head, Rig.BRASS)
 	rig.beam(Vector3(1.36, 4.00, 0), Vector3(0.50, 4.34, 0), Vector2(0.24, 0.12), Vector2(1.5, 1))
+	# It breathes through slits, and wears the nails of its trade as a crown.
+	rig.on(head, Rig.HOLE)
+	for z: float in [-0.14, 0.0, 0.14]:
+		rig.box(LowPoly.at(Vector3(1.43, 3.48, z), Vector3(0, 0, 8)), Vector3(0.06, 0.20, 0.05))
+	rig.on(head, Rig.STEEL)
+	for side: float in [-1.0, 1.0]:
+		rig.beam(Vector3(1.06, 4.02, side * 0.30), Vector3(0.82, 4.50, side * 0.46), Vector2(0.15, 0.15), Vector2.ZERO)
+		rig.beam(Vector3(0.72, 4.06, side * 0.28), Vector3(0.42, 4.44, side * 0.42), Vector2(0.14, 0.14), Vector2.ZERO)
+		rig.joint(Vector3(0.98, 3.72, side * 0.36), 0.14, 0.10)
 
 
 static func _stack(rig: Rig, torso: int, side: float) -> void:
@@ -183,8 +230,16 @@ static func _stack(rig: Rig, torso: int, side: float) -> void:
 	rig.ring(low, top, 0.64, 0.33, 0.12)
 	rig.on(torso, Rig.IRON)
 	rig.tube(top - Vector3(-0.02, 0.10, 0), top + Vector3(-0.05, 0.24, 0), 0.28, 0.42)
+	rig.on(torso, Rig.HOLE)
+	rig.tube(top + Vector3(-0.05, 0.22, 0), top + Vector3(-0.053, 0.25, 0), 0.36, 0.35)
 	rig.on(torso, Rig.FIRE)
-	rig.tube(top + Vector3(-0.05, 0.22, 0), top + Vector3(-0.055, 0.26, 0), 0.32, 0.30)
+	rig.tube(top + Vector3(-0.05, 0.22, 0), top + Vector3(-0.055, 0.27, 0), 0.23, 0.21)
+	rig.on(torso, Rig.BRASS)
+	rig.ring(low, top, 0.92, 0.31, 0.12)
+	rig.on(torso, Rig.STEEL)
+	for i in 6:
+		var out := Vector3(cos(i * TAU / 6.0), 0, sin(i * TAU / 6.0))
+		rig.beam(top + Vector3(-0.05, 0.10, 0) + out * 0.38, top + Vector3(-0.05, 0.50, 0) + out * 0.48, Vector2(0.11, 0.13), Vector2.ZERO)
 
 
 static func _shoulder(rig: Rig, torso: int, side: float) -> void:
@@ -192,7 +247,13 @@ static func _shoulder(rig: Rig, torso: int, side: float) -> void:
 	rig.on(torso, Rig.IRON)
 	rig.tube(Vector3(0.05, 3.0, side * 0.9), Vector3(0.05, 3.05, side * 1.62), 0.32)
 	rig.on(torso, Rig.TEAM)
-	rig.box(LowPoly.at(Vector3(0.12, 3.48, side * 1.58), tilt), Vector3(1.46, 0.36, 1.12), Vector2(0.70, 0.66), Vector2(0, -side * 0.06))
+	rig.plate(LowPoly.at(Vector3(0.12, 3.47, side * 1.60), tilt), Vector3(1.48, 0.34, 1.14), 0.14, Vector2(0.86, 0.84))
+	# Pennants of iron hang from the edge.
+	for x: float in [-0.40, 0.12, 0.64]:
+		rig.beam(Vector3(x, 3.10, side * 2.22), Vector3(x, 2.60, side * 2.34), Vector2(0.44, 0.08), Vector2(0.25, 1))
+	rig.on(torso, Rig.STEEL)
+	for x: float in [-0.34, 0.12, 0.58]:
+		rig.beam(Vector3(x, 3.50, side * 1.94), Vector3(x - 0.10, 4.02, side * 2.26), Vector2(0.19, 0.19), Vector2.ZERO)
 	rig.on(torso, Rig.BRASS)
 	rig.box(LowPoly.at(Vector3(0.12, 3.28, side * 1.62), tilt), Vector3(1.62, 0.13, 1.26))
 	rig.on(torso, Rig.STEEL)
@@ -226,8 +287,14 @@ static func _cannon(rig: Rig, torso: int) -> void:
 	rig.prism(forward.call(2.12), 10, 0.42, 0.38, 0.04)
 	for x: float in [0.0, 0.22]:
 		rig.box(LowPoly.at(Vector3(x, 2.62, z)), Vector3(0.10, 0.10, 0.44))
+	rig.on(barrel, Rig.STEEL)
+	rig.rivets(forward.call(-0.115), 0.61, 12, 0.09)
+	# A crown of teeth around the muzzle.
+	for i in 8:
+		var out := Vector3(0, cos(i * TAU / 8.0), sin(i * TAU / 8.0))
+		rig.beam(Vector3(1.96, 2.10, z) + out * 0.50, Vector3(2.40, 2.10, z) + out * 0.60, Vector2(0.15, 0.17), Vector2.ZERO)
 	rig.on(barrel, Rig.TEAM)
-	rig.box(LowPoly.at(Vector3(0.10, 2.18, z + 0.54)), Vector3(1.05, 0.60, 0.16), Vector2(0.8, 1))
+	rig.plate(LowPoly.at(Vector3(0.10, 2.18, z + 0.56), Vector3(90, 0, 0)), Vector3(1.05, 0.18, 0.62), 0.06)
 
 
 ## Its fist is the head of a steam hammer.
@@ -257,3 +324,13 @@ static func _hammer(rig: Rig, torso: int) -> void:
 	rig.on(fore, Rig.FIRE)
 	for y: float in [1.22, 1.50]:
 		rig.box(LowPoly.at(Vector3(0.70, y, z - 0.55)), Vector3(0.60, 0.09, 0.06))
+	# The face of the hammer breaks what it does not flatten.
+	rig.on(fore, Rig.STEEL)
+	for y: float in [1.10, 1.62]:
+		for side: float in [-0.28, 0.28]:
+			rig.beam(Vector3(1.68, y, z + side), Vector3(2.04, y, z + side), Vector2(0.30, 0.30), Vector2.ZERO)
+	rig.beam(Vector3(0.10, 1.36, z), Vector3(-0.50, 1.44, z), Vector2(0.44, 0.44), Vector2.ZERO)
+	for x: float in [0.22, 1.18]:
+		for side: float in [-0.44, 0.44]:
+			rig.box(LowPoly.at(Vector3(x, 1.94, z + side)), Vector3(0.12, 0.10, 0.12))
+	rig.chain(Vector3(0.20, 1.92, z), Vector3(-0.10, 2.52, z), 0.18)

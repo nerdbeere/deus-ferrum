@@ -118,3 +118,18 @@ jobs:
           python3 tools/changelog.py notes "$version" > notes.md
           gh release create "$GITHUB_REF_NAME" build/deus-ferrum-* build/latest.json \
             --verify-tag --notes-file notes.md --title "Deus Ferrum $version"
+
+  # A separate job: if Discord fails, the release stays, and only this job has to run again.
+  discord:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python3 tools/changelog.py notes "$version" > notes.md
+          python3 tools/discord.py "$version" notes.md
