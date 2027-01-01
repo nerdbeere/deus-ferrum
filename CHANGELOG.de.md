@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.17.0 (1. Januar 2027)
+
 ### Neu
 
 - **Jeder Heilige kämpft auf neue Art:** Alle sieben haben neue oder geänderte Fähigkeiten.

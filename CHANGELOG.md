@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.17.0 (1 January 2027)
+
 ### New
 
 - **Every saint fights in a new way:** all seven have new or changed abilities.
