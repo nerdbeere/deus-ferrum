@@ -68,7 +68,7 @@ impl Player {
         }
     }
 
-    /// Follow the match until something is true. The first wave takes half a minute.
+    /// Follow the match until something is true.
     fn watch(&mut self, until: impl Fn(&Known, &PlayerView) -> bool) {
         let start = Instant::now();
         loop {
@@ -83,7 +83,7 @@ impl Player {
                 _ => {}
             }
             assert!(
-                start.elapsed() < Duration::from_secs(40),
+                start.elapsed() < Duration::from_secs(20),
                 "it never happened"
             );
         }
@@ -145,14 +145,6 @@ fn two_players_meet_and_play() {
         let unit = known.unit(mine).unwrap();
         unit.position.get().distance(from) > 8.0
     });
-    // The first wave arrives everywhere. Who does not listen for so long loses the connection.
-    let has_wave =
-        |known: &Known, _: &PlayerView| known.units.iter().any(|unit| unit.kind == Kind::Bot);
-    std::thread::scope(|scope| {
-        scope.spawn(|| guest.watch(has_wave));
-        host.watch(has_wave);
-    });
-
     // When the guest leaves, the match goes on.
     guest.sender.close();
     host.lobby(|lobby| lobby.slots.len() == 3);
@@ -160,6 +152,24 @@ fn two_players_meet_and_play() {
     host.watch(|known, _| known.now.tick > tick + 30);
     host.change(LobbyChange::BackToLobby);
     host.lobby(|lobby| !lobby.is_playing);
+}
+
+#[test]
+fn the_first_wave_arrives_everywhere() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let mut host = Player::join(&server, "Host");
+    host.lobby(|lobby| lobby.slots.len() == 1);
+    let mut guest = Player::join(&server, "Guest");
+    host.lobby(|lobby| lobby.slots.len() == 2);
+    // It takes half a minute, but not if the match does not wait for the clock.
+    host.change(LobbyChange::StartStepped);
+    host.change(LobbyChange::Step(950));
+    let has_wave =
+        |known: &Known, _: &PlayerView| known.units.iter().any(|unit| unit.kind == Kind::Bot);
+    std::thread::scope(|scope| {
+        scope.spawn(|| guest.watch(has_wave));
+        host.watch(has_wave);
+    });
 }
 
 #[test]

@@ -35,7 +35,7 @@ Supports the rules in [game-design.md](game-design.md).
 | `rust/godot` | Binding for Godot: `Session` (menu, lobby, connection) and `GameSim` (a running match) |
 | `game` | `main` switches between `menu` and `match`; `hud`, `units`, `world` and `shaders` belong to the match; `ui` holds fonts and colors |
 
-After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Network traffic: `cargo run --release -p hb-net --example traffic`.
+After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. While you work on one thing, run only its tests, for example `cargo test -p hb-sim --test all barrow::`. Network traffic: `cargo run --release -p hb-net --example traffic`.
 
 ### Benchmarks
 

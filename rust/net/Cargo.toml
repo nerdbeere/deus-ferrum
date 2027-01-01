@@ -3,6 +3,10 @@ name = "hb-net"
 version.workspace = true
 edition = "2024"
 
+# There are none, and the search for them takes time.
+[lib]
+doctest = false
+
 [dependencies]
 hb-sim = { path = "../sim" }
 serde_json = "1"

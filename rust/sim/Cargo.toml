@@ -3,6 +3,10 @@ name = "hb-sim"
 version.workspace = true
 edition = "2024"
 
+# There are none, and the search for them takes time.
+[lib]
+doctest = false
+
 [dependencies]
 glam = { version = "0.30", features = ["serde"] }
 rayon = "1"

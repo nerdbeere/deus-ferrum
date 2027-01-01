@@ -530,6 +530,40 @@ fn the_first_wave_leaves_time_to_look_around() {
 }
 
 #[test]
+fn with_rounds_a_wave_waits_for_the_end_of_the_fight() {
+    let mut game = teams(1);
+    assert_eq!(game.round(), None);
+    let rules = Rules {
+        has_rounds: true,
+        ..Rules::default()
+    };
+    game = Match::new(Setup {
+        mode: Mode::Lanes,
+        map: MapId::OneLane,
+        fog: false,
+        rules,
+        mission: None,
+        seats: vec![],
+    });
+    assert_eq!((game.round(), game.next_wave()), (Some(0), Some(30.0)));
+    run(&mut game, 30.1);
+    assert_eq!((game.round(), game.next_wave()), (Some(1), None));
+    // Without rounds, the next wave would be there after 20 s.
+    run(&mut game, 24.0);
+    assert_eq!((game.round(), game.next_wave()), (Some(1), None));
+    // The longest fight takes 100 s, and there are 12 s after it.
+    let mut left = 100.0;
+    while game.next_wave().is_none() {
+        run(&mut game, 1.0);
+        left -= 1.0;
+        assert!(left > 0.0, "no fight lasts forever");
+    }
+    assert!(game.next_wave().unwrap() > 10.0);
+    run(&mut game, 12.5);
+    assert_eq!((game.round(), game.next_wave()), (Some(2), None));
+}
+
+#[test]
 fn metal_turns_into_squads_by_itself() {
     let mut game = game(Mode::Lanes, false);
     let metal = |game: &mut Match, metal| {

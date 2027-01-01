@@ -327,6 +327,10 @@ fn waves_wear_down_the_fortifications() {
 #[test]
 fn six_bots_play_on_two_lanes() {
     play(Mode::Lanes, MapId::TwoLanes, 3, 5.0);
+}
+
+#[test]
+fn six_bots_play_with_factories_on_two_lanes() {
     play(Mode::Rts, MapId::TwoLanes, 3, 5.0);
 }
 
