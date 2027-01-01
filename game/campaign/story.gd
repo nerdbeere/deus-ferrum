@@ -7,8 +7,8 @@ signal ended
 
 const FADE := 0.8
 ## Before a line begins, and after it.
-const BREATH := 0.7
-const REST := 0.9
+const BREATH := 0.45
+const REST := 0.7
 
 var _scenes: Array
 var _index := -1
@@ -82,12 +82,17 @@ func _exit_tree() -> void:
 
 func _next() -> void:
 	_index += 1
+	var line := {}
+	while _index < _scenes.size():
+		line = Campaign.line(_scenes[_index][1], Campaign.living())
+		if not line.is_empty():
+			break
+		_index += 1
 	if _index >= _scenes.size():
 		_end()
 		return
 	var scene: Array = _scenes[_index]
-	var line: Array = Campaign.LINES[scene[1]]
-	var stream := Campaign.voice(scene[1])
+	var stream: AudioStream = line.voice
 	var seconds := BREATH + stream.get_length() + REST
 	var old := _pictures.get_child(-1) as Splash.Picture if _pictures.get_child_count() > 0 else null
 	var picture := Splash.Picture.new()
@@ -105,10 +110,9 @@ func _next() -> void:
 	if not is_same:
 		picture.create_tween().tween_property(picture, "modulate:a", 1.0, FADE)
 
-	var kind := Campaign.kind_of(line[0])
-	_crest.texture = null if kind == Campaign.NARRATOR else Commanders.of(kind).crest
-	_speaker.text = "" if kind == Campaign.NARRATOR else Commanders.of(kind).name
-	_text.text = line[1]
+	_crest.texture = line.crest
+	_speaker.text = line.name
+	_text.text = line.text
 	for part: CanvasItem in [_crest, _speaker, _text]:
 		part.modulate.a = 0.0
 	if _tween:

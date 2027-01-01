@@ -9,7 +9,7 @@ func _prefix() -> String:
 
 
 func _scenes() -> Array[Callable]:
-	var all: Array[Callable] = [_feed, _torn, _host, _failing, _ford, _faithful, _silent, _brood, _cradle, _foundry, _four, _bell]
+	var all: Array[Callable] = [_feed, _line, _shut, _torn, _city, _children, _two, _host, _failing, _ford, _faithful, _silent, _brood, _cradle, _foundry, _four, _bell]
 	var wanted := OS.get_cmdline_user_args()
 	return all.filter(func(scene: Callable) -> bool: return wanted.is_empty() or scene.get_method().trim_prefix("_") in wanted)
 
@@ -29,6 +29,103 @@ func _feed() -> void:
 		for i in 5:
 			_unit(GameSim.TANK, Vector3(side * (10.0 + i * 1.5), 0, 6.0 - i * 9.0), 90 + side * 12, 1.3)
 	_sparks(Vector3(0, 10, -8), Vector3(26, 12, 20), 130)
+
+
+## The load of one night: ten thousand children, in line before the door.
+func _line() -> void:
+	_look(Vector3(7.5, 5.6, 25), Vector3(-1, 9, -40), 46)
+	_sky(Color("7a240c"), Color("0a0605"), Vector3(0, 18, -140), 120)
+	_glow(Vector3(0, 14, -84), 50, Color(1.0, 0.36, 0.07), 1.0)
+	_disc(Vector3(0, 14, -82), 15, Color(1.0, 0.74, 0.36))
+	_ground(Color(0.11, 0.07, 0.06))
+	_light(Vector3(-10, 180, 0), Color(1.0, 0.45, 0.15), 3.4)
+	_light(Vector3(-35, 20, 0), Color(0.9, 0.5, 0.35), 0.6)
+	var iron := LowPoly.new()
+	for side: float in [-1.0, 1.0]:
+		iron.box(LowPoly.at(Vector3(side * 33, 20, -74)), Vector3(28, 44, 4))
+		for k in 4:
+			iron.box(LowPoly.at(Vector3(side * 33, 4 + k * 11, -71.5)), Vector3(28.6, 1.8, 1.6))
+	_mesh_at(iron.commit(), Transform3D.IDENTITY, _matte(Color(0.09, 0.07, 0.065)))
+	_rows(GameSim.BOT, 7, 27, 2.9, Vector2(0, 11), 90)
+	_unit(GameSim.PARAGON, Vector3(-15, 0, -8), -20, 1.35)
+	_unit(GameSim.BROOD, Vector3(15.5, 0, -2), 200, 1.25)
+	_sparks(Vector3(0, 10, -8), Vector3(26, 12, 20), 110)
+
+
+## The door is shut. Kiln stands before it, and a last light comes through the gap.
+func _shut() -> void:
+	_look(Vector3(0, 4.6, 25), Vector3(0, 11, -20), 48)
+	_sky(Color("2b1712"), Color("070607"), Vector3(0, 18, -90), 70)
+	_ground(Color(0.065, 0.055, 0.058))
+	_light(Vector3(-24, 170, 0), Color(1.0, 0.5, 0.22), 2.0)
+	_light(Vector3(-34, 30, 0), Color(0.85, 0.62, 0.52), 1.9)
+	var iron := LowPoly.new()
+	for side: float in [-1.0, 1.0]:
+		iron.box(LowPoly.at(Vector3(side * 14.3, 18, -20)), Vector3(28, 40, 3))
+		for k in 5:
+			iron.box(LowPoly.at(Vector3(side * 14.3, 2 + k * 8.6, -18)), Vector3(28.4, 1.5, 1.6))
+		iron.box(LowPoly.at(Vector3(side * 7, 18, -18)), Vector3(1.4, 40, 1.4))
+	_mesh_at(iron.commit(), Transform3D.IDENTITY, _matte(Color(0.20, 0.145, 0.125)))
+	var gap := LowPoly.new()
+	gap.box(LowPoly.at(Vector3(0, 18, -19.2)), Vector3(0.5, 40, 0.4))
+	_mesh_at(gap.commit(), Transform3D.IDENTITY, _shining(Color(1.0, 0.52, 0.16)))
+	_glow(Vector3(0, 10, -17.5), 16, Color(1.0, 0.34, 0.06), 0.8)
+	_unit(GameSim.KILN, Vector3(0, 0, 3), 90, 1.4)
+	_sparks(Vector3(0, 8, -10), Vector3(8, 9, 8), 40, 0.6)
+
+
+## Lastlight: walls, chimneys, and one light in the middle.
+func _city() -> void:
+	_look(Vector3(0, 15, 46), Vector3(0, 10, -16), 46)
+	_sky(Color("241a20"), Color("060508"), Vector3(0, 10, -120), 100)
+	_ground(Color(0.06, 0.05, 0.055))
+	_light(Vector3(-32, 165, 0), Color(0.45, 0.52, 0.78), 1.7)
+	_light(Vector3(-28, 15, 0), Color(0.9, 0.5, 0.3), 0.45)
+	var wall := LowPoly.new()
+	var windows := LowPoly.new()
+	for i in 23:
+		var angle := PI * (0.06 + 0.88 * i / 22.0)
+		var at := Vector3(cos(angle) * 36, 0, -12 - sin(angle) * 30)
+		var height := 11.0 + 15.0 * absf(sin(i * 2.1))
+		wall.prism(LowPoly.at(at + Vector3(0, -1, 0)), 6, 4.4, 3.6, height)
+		wall.prism(LowPoly.at(at + Vector3(0, height - 1, 0)), 6, 3.9, 0.0, height * 0.55)
+		for k in 2:
+			windows.box(LowPoly.at(at.move_toward(Vector3(0, 0, -12), 3.9) + Vector3(0, height * (0.35 + k * 0.28), 0), Vector3(0, 90 - rad_to_deg(angle) + 180, 0)), Vector3(0.8, 1.9, 0.5))
+	_mesh_at(wall.commit(), Transform3D.IDENTITY, _matte(Color(0.10, 0.09, 0.10)))
+	_mesh_at(windows.commit(), Transform3D.IDENTITY, _shining(Color(1.0, 0.5, 0.14)))
+	_mesh_at(UnitLook.mesh(GameSim.CORE), Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(0, 0, -14)), _matte(Color(0.20, 0.15, 0.12)))
+	_ember_at(Vector3(0, 17, -14), 1.0, 62.0)
+	_ring(GameSim.BOT, Vector3(0, 0, -14), 14.0, 7, 2.9)
+	_sparks(Vector3(0, 16, -12), Vector3(20, 10, 14), 70)
+
+
+## Oda, Bram and Ilse, and the one they follow.
+func _children() -> void:
+	_look(Vector3(1.2, 2.5, 15.5), Vector3(0.2, 4.4, -2), 44)
+	_sky(Color("5a200e"), Color("080506"), Vector3(0, 7, -70), 56)
+	_glow(Vector3(0, 6, -24), 20, Color(1.0, 0.34, 0.06), 0.5)
+	_ground(Color(0.08, 0.06, 0.06))
+	_light(Vector3(-16, 160, 0), Color(1.0, 0.5, 0.2), 2.8)
+	_light(Vector3(-30, 25, 0), Color(0.95, 0.75, 0.62), 1.1)
+	_unit(GameSim.KILN, Vector3(3.9, 0, -3.5), -112, 1.2)
+	_unit(GameSim.TANK, Vector3(-4.8, 0, 2.6), -62, 1.45)
+	_unit(GameSim.BOT, Vector3(-0.9, 0, 5.2), -74, 1.75)
+	_unit(GameSim.WASP, Vector3(-3.2, 6.1, 1.5), -58, 1.7)
+	_sparks(Vector3(0, 6, 0), Vector3(9, 5, 6), 50, 0.4)
+
+
+## Paragon burns on inside Kiln.
+func _two() -> void:
+	_look(Vector3(0, 2.4, 17), Vector3(0, 6.2, 0), 46)
+	_sky(Color("4a2410"), Color("070506"), Vector3(0, 9, -60), 52)
+	_glow(Vector3(-4, 8, -14), 14, Color(1.0, 0.62, 0.22), 0.5)
+	_halo(Transform3D(Basis.IDENTITY, Vector3(-4, 9, -11)), 5.6, Color(0.5, 0.33, 0.12), 0.25)
+	_ground(Color(0.07, 0.055, 0.055))
+	_light(Vector3(-18, 160, 0), Color(1.0, 0.56, 0.24), 2.4)
+	_light(Vector3(-30, 30, 0), Color(0.75, 0.66, 0.7), 0.7)
+	_unit(GameSim.PARAGON, Vector3(-4.2, 0.6, -6.5), -76, 1.35)
+	_unit(GameSim.KILN, Vector3(3.2, 0, 2), -104, 1.3)
+	_sparks(Vector3(0, 7, 0), Vector3(9, 6, 6), 50, 0.4)
 
 
 ## Kiln carries the ember out, and the furnace falls in behind.

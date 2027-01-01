@@ -1,10 +1,13 @@
 use hb_sim::glam::vec2;
-use hb_sim::{Command, Gift, Gifts, Kind, Match, Mission, MissionId, Mode, TICK_RATE, UnitId};
+use hb_sim::{
+    Command, Company, Gift, Gifts, Kind, Match, Mission, MissionId, Mode, TICK_RATE, UnitId,
+};
 
 fn mission(id: MissionId, gifts: &[Gift]) -> Match {
     let bits = gifts.iter().fold(0, |bits, &gift| bits | 1 << gift as u8);
     let gifts = Gifts(bits);
-    Match::new(Mission { id, gifts }.setup())
+    let company = Company::default();
+    Match::new(Mission { id, gifts, company }.setup())
 }
 
 fn run(game: &mut Match, seconds: f32) {
@@ -129,4 +132,55 @@ fn gifts_change_what_they_promise() {
     };
     assert!((finished(&[]) - 8.0).abs() < 0.2);
     assert!((finished(&[Gift::Haste]) - 8.0 / 1.3).abs() < 0.2);
+}
+
+#[test]
+fn the_children_follow_kiln_and_the_dead_ones_stay_away() {
+    for id in [MissionId::Ford, MissionId::Night, MissionId::Foundry] {
+        let company = Company {
+            saved: 7,
+            friends: 0b101,
+        };
+        let gifts = Gifts::default();
+        let mut game = Match::new(Mission { id, gifts, company }.setup());
+        let before = find(&game, 0, Kind::Bot).len();
+        run(&mut game, 1.0);
+        assert_eq!(find(&game, 0, Kind::Bot).len(), before + 7, "{id:?}");
+        let kiln = game.world.commander(0).unwrap();
+        let target = game.world.position(kiln) + vec2(30.0, 0.0);
+        let ids = vec![kiln];
+        game.apply(
+            0,
+            Command::Move {
+                ids,
+                target,
+                queue: false,
+                attack: false,
+            },
+        );
+        run(&mut game, 8.0);
+        let friends = game.mission().unwrap().friends;
+        assert!(friends[1].is_none());
+        for friend in [friends[0].unwrap(), friends[2].unwrap()] {
+            let away = game.world.position(friend).distance(target);
+            assert!(away < 16.0, "{id:?}: {away}");
+        }
+    }
+}
+
+#[test]
+fn brood_spares_her_own_children() {
+    let company = Company {
+        saved: 0,
+        friends: 0b111,
+    };
+    let (id, gifts) = (MissionId::Night, Gifts::default());
+    let mut game = Match::new(Mission { id, gifts, company }.setup());
+    // Nobody builds anything, and the waves reach the Core.
+    while game.winner().is_none() && game.world.tick() < 400 * TICK_RATE {
+        game.step();
+    }
+    assert_eq!(game.winner(), Some(1));
+    let friends = game.mission().unwrap().friends;
+    assert!(friends.iter().all(|friend| friend.is_some()), "{friends:?}");
 }

@@ -53,59 +53,62 @@ The game and the website exist in English and German. If you add or change a tex
 
 For briefings, voice lines, announcements and every other text set in the world. World, saints and look: [docs/identity.md](docs/identity.md).
 
-The measure is the opening of the game. If a text sounds smaller than this, write it again:
+The story is clear first and epic second. A player who hears a text once must be able to answer: who speaks, what happened, what do they want, and what is lost if they fail? If not, write it again.
 
-> You were built to serve a burning god. The god is dead, and the fire is almost gone. Across the ash, they are coming for what is left. Rise. And take theirs first.
+[docs/campaign.md](docs/campaign.md) has the truth about the world. Every text must fit to it. Only the campaign gives its secrets away.
 
 ### Who speaks
 
-- **Briefings:** a narrator outside the world, always reliable, who speaks to the player. They say what has happened, who is coming and what is lost if the player fails. At most 40 words, ending in an order.
-- **Voice lines:** the saints, in the first person. They can be wrong and contradict each other. One breath long, about 12 words at most.
+- **Briefings:** a narrator outside the world, always reliable, who speaks to the player. They say where we are, who is there, what these people want, and what is lost if the player fails. One briefing is at most 60 words, and ends with an order. Then the people who are there talk.
+- **Conversations:** two to four lines of at most 18 words. Somebody asks, somebody answers. An answer can be a lie, but it must be an answer.
+- **Voice lines in a match:** the saints, in the first person. One breath long, about 12 words at most.
 - **Announcements:** the narrator, at most 8 words.
-- The story is seen through the saints. Common engines appear in it, but do not tell it.
 
 ### How it sounds
 
-- Epic, dark and direct. Everything is at stake, now: a fire, an army, a world.
-- Short, hard sentences with strong verbs: burn, break, march, rise. Read them aloud. They need a beat, like a drum.
-- Large pictures that everybody sees at once: a black sky, a drowned city, ten thousand machines. No small, clever details.
-- Plain words. Epic comes from scale and rhythm, not from old or rare words, and not from many adjectives.
-- What happens is always clear. What it means stays open; never explain it.
-- Deadly serious. No irony, no wordplay, no jokes. The machines mean every word.
+- Say what happens: "Kiln shut the door, and God died." Not: "The fire fell silent."
+- Use names, numbers and places: ten thousand children, nine nights, Slagford. Not: many, soon, somewhere.
+- Short, hard sentences with strong verbs: burn, break, march, freeze. Read them aloud.
+- Everybody wants something that a player understands at once: a child back, a warm city, revenge.
+- People talk like people. They ask, answer, interrupt and lie.
+- A large picture needs a small one next to it: ten thousand stand in the cold, and one of them is called Nils.
+- Deadly serious. No irony, no wordplay, no jokes.
 
 Reference briefing:
 
-> The ford is burning. Kiln fell there this morning, and the line fell with them. Now Kiln has risen, and the enemy is already across the river. Take back the ford. If it is lost, the fire is lost.
+> This is Slagford, the only way across the melt. Paragon holds it. He has an ember and an army that lives by it. This morning he threw Kiln back into the river. Break his two bastions, take his Core, and bring the ember home.
 
-> Die Furt brennt. Kiln fiel dort heute Morgen, und mit ihm die Linie. Jetzt ist er auferstanden, und der Feind steht schon diesseits des Flusses. Holt die Furt zurück. Fällt sie, erlischt das Feuer.
+> Das ist Schlackenfurt, der einzige Weg durch die Schmelze. Paragon hält ihn. Er hat eine Glut und eine Armee, die von ihr lebt. Heute Morgen warf er Kiln zurück in den Fluss. Brich seine zwei Bastionen, nimm seinen Kern und bring die Glut nach Hause.
 
 ### Never
 
 - Prophecies and chosen ones.
-- New capitalized terms, unless the world cannot do without them.
-- Named feelings. Show what the machine does instead.
-- Quaint or cute details: a lost arm, a shovel, a list of names read aloud.
-- Sayings that sound deep and mean nothing.
+- A question that the story does not answer. The only one is who built the furnace.
+- Sayings that sound deep and mean nothing. If nobody can say what a line means, delete it.
+- Abstract words in the place of things: "the truth", "the darkness", "what remains".
+- Cute details. A child is brave or afraid, never sweet.
 
-### Saints
+### Saints and children
 
-It must be clear who speaks without a name. All stay within the same solemn world.
+It must be clear who speaks without a name.
 
-| Saint | German | Speaks | Example |
-|---|---|---|---|
-| Kiln | er | Commands the work of the fire; everything is fuel | "Feed the fire. Feed it everything." |
-| Shrike | sie | Few words, always to the prey | "I saw you that night. Run." |
-| Paragon | er | Courteous; gives orders as if already obeyed | "The god lives. You will kneel. Thank you." |
-| Barrow | er | Gentle and terrible; talks to the wrecks | "Come to me, broken ones. You will march again." |
-| Tempest | sie | Quick; breaks off sentences | "There was no god. There was only the, do you hear it, it is here." |
-| Toll | sie | Slow; counts down to the blow | "Three strikes for the wall. The fourth is for you." |
-| Brood | sie | A mother at war; every drone has a name | "Fly, Oda. Burn them all, and come home." |
+|Saint|German|English|Speaks|Example|
+|---|---|---|---|---|
+|Kiln|er|he|Short orders. Avoids every question about that night|"Nine nights. Get ready to march."|
+|Shrike|sie|she|Few words, always to the prey|"I saw you that night. Run."|
+|Paragon|er|he|Courteous; gives orders as if already obeyed|"They are fuel. So are you. So am I."|
+|Barrow|er|he|Gentle and terrible; counts the dead|"Four million, Kiln. I carried out every one of them."|
+|Tempest|sie|she|Quick; breaks off sentences|"There was no god. There was only the, do you hear it, it is here."|
+|Toll|sie|she|Slow; counts down to the blow|"Three strikes for the wall. The fourth is for you."|
+|Brood|sie|she|A mother at war; every child has a name|"Fly, Oda. Burn them all, and come home."|
+|Oda|sie|she|Fast and bright; says what she sees|"One tower is down! One more!"|
+|Bram|er|he|Few words, stubborn, loyal|"I am holding the wall. But I want an answer after this."|
+|Ilse|sie|she|Asks what nobody wants to hear|"Did we do that?"|
 
 - More saints will be added. Never give their total number or call the known ones all there are, and never build a plot that only works with exactly these.
-- A new saint needs a row here before its first line is written: a German pronoun, a way of speaking that no other saint has, and an example.
+- A new saint needs a row here before its first line is written: a pronoun, a way of speaking that no other saint has, and an example. It also needs a row in "Who wants what" in [docs/campaign.md](docs/campaign.md).
 
 ### English and German
 
 - Write both together. German is rewritten until it sounds native, never translated word for word. Facts, names and orders are the same in both.
-- English: every saint is "they". Repeat the name where "they" could also mean a group.
-- German: the pronoun from the table.
+- Use the pronoun from the table in both languages. A commander that the player has chosen, in tooltips and announcements, stays "they".

@@ -68,6 +68,38 @@ impl Gifts {
 pub struct Mission {
     pub id: MissionId,
     pub gifts: Gifts,
+    pub company: Company,
+}
+
+/// Oda, Bram and Ilse: they stay close to Kiln in every mission.
+pub const FRIENDS: [Kind; 3] = [Kind::Wasp, Kind::Tank, Kind::Bot];
+/// Part of the damage that reaches one of them.
+pub(crate) const FRIEND_DAMAGE: f32 = 0.1;
+/// Part of their health that they get back per second, this long after the last hit.
+const FRIEND_MENDS: f32 = 0.06;
+const FRIEND_REST: f32 = 3.0;
+/// Where each of them walks, seen from Kiln: ahead, and to the side.
+const FRIEND_PLACES: [Vec2; 3] = [
+    Vec2::new(3.0, -5.0),
+    Vec2::new(-4.0, 5.0),
+    Vec2::new(-6.0, -3.5),
+];
+/// They come back when they are this far from their place, and they stop to fight only if
+/// they are closer than the second distance.
+const FRIEND_LEASH: f32 = 5.0;
+const FRIEND_FIGHT: f32 = 20.0;
+/// They do not come closer to enemy bastions and Cores, or they would take the fire for Kiln.
+const FRIEND_DISTANCE: f32 = 36.0;
+/// More than this many others do not come along.
+pub const MOST_SAVED: u8 = 20;
+
+/// Who comes along from the furnace.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug, Serialize, Deserialize)]
+pub struct Company {
+    /// Common engines.
+    pub saved: u8,
+    /// One bit for each of `FRIENDS` who is still alive.
+    pub friends: u8,
 }
 
 /// What the player has to know about the state of a mission.
@@ -79,6 +111,8 @@ pub struct MissionView {
     /// Whether the saint on the other side has taken the field yet, and its health.
     pub has_come: bool,
     pub saint: f32,
+    /// Those of `FRIENDS` who are alive.
+    pub friends: [Option<UnitId>; 3],
 }
 
 /// Second, and what comes on each of the lanes.
@@ -99,6 +133,8 @@ static NIGHT: [Wave; 8] = [
 ];
 /// Brood comes this long after the last wave.
 const BROOD_SECONDS: u32 = 32;
+/// She is half frozen herself.
+const BROOD_HEALTH: f32 = 0.8;
 
 /// The faithful are already across the river; Paragon follows later.
 const PARAGON_SECONDS: u32 = 60;
@@ -110,7 +146,7 @@ const FORD_CORE: f32 = 0.6;
 /// Metal per second that Barrow gets from its Core.
 const BARROW_INCOME: f32 = 6.5;
 /// The same for Kiln, who has fewer wrecks to live on.
-const KILN_INCOME: f32 = 10.0;
+const KILN_INCOME: f32 = 11.0;
 
 impl MissionId {
     pub fn enemy(self) -> Kind {
@@ -171,6 +207,15 @@ impl Mission {
     pub(crate) fn prepare(self, world: &mut World) {
         world.teams[0].gifts = self.gifts;
         let enemy = 1;
+        let crew = world.crew(0);
+        let kiln = world
+            .commander(0)
+            .map_or(world.map().base(0), |id| world.position(id));
+        for (k, kind) in FRIENDS.into_iter().enumerate() {
+            if self.company.friends >> k & 1 != 0 {
+                world.friends[k] = world.spawn(kind, crew, kiln + FRIEND_PLACES[k]);
+            }
+        }
         match self.id {
             MissionId::Ford => {
                 world.dismiss(enemy, Some(PARAGON_SECONDS * TICK_RATE));
@@ -191,6 +236,7 @@ impl Mission {
             }
             MissionId::Night => {
                 world.dismiss(enemy, None);
+                world.spares_friends = true;
                 world.team_share = 0.0;
                 world.players[0].metal = 450.0;
                 // One for each road, to begin with.
@@ -275,7 +321,13 @@ impl Script {
     }
 
     /// Returns the units that have to march, with their lanes.
-    pub fn step(&mut self, world: &mut World, lanes: &[Vec<Vec2>]) -> Vec<(UnitId, usize)> {
+    /// `own` are the lanes of the player, and `lanes` those of the enemy.
+    pub fn step(
+        &mut self,
+        world: &mut World,
+        own: &[Vec<Vec2>],
+        lanes: &[Vec<Vec2>],
+    ) -> Vec<(UnitId, usize)> {
         if self.mission.gifts.has(Gift::Care) {
             world.care_for(0);
         }
@@ -284,12 +336,24 @@ impl Script {
             world.players[1].metal = 0.0;
             world.teams[1].bank = 0.0;
         }
+        if world.tick().is_multiple_of(TICK_RATE / 2) {
+            world.lead_friends();
+        }
+        world.mend_friends();
         let saint = world.commander(1);
         if self.is_night() && self.has_come && saint.is_none() {
             // Brood carries the ember, so there is no Core where she could rise.
             world.winner = Some(0);
         }
         let mut new = Vec::new();
+        if world.tick() == 0 {
+            let saved = self.mission.place_saved(world);
+            if self.mission.id == MissionId::Ford {
+                // They march with the first wave.
+                march(world, &saved, &own[0]);
+                new.extend(saved.into_iter().map(|id| (id, 0)));
+            }
+        }
         if self.is_night() {
             let second = world.tick() / TICK_RATE;
             if let Some(Wave(at, units)) = NIGHT.get(self.wave)
@@ -304,6 +368,7 @@ impl Script {
             if !self.has_come && second >= brood_second() {
                 let (gate, _) = gate(&lanes[0]);
                 world.spawn(Kind::Brood, 1, gate);
+                world.wear(1, Kind::Brood, BROOD_HEALTH);
             }
             self.lead_brood(world, &lanes[0]);
         }
@@ -340,6 +405,7 @@ impl Script {
             },
             has_come: self.has_come,
             saint: world.commander(1).map_or(0.0, |id| world.health(id)),
+            friends: world.friends.map(|id| id.filter(|&id| world.is_alive(id))),
         }
     }
 }
@@ -374,7 +440,98 @@ fn send(world: &mut World, lane: &[Vec2], units: &[(Kind, usize)]) -> Vec<UnitId
     ids
 }
 
+impl Mission {
+    /// Those who came out of the furnace with Kiln. In a war of armies they obey the player,
+    /// at home they guard the Core.
+    fn place_saved(self, world: &mut World) -> Vec<UnitId> {
+        let owner = match self.id {
+            MissionId::Foundry => 0,
+            _ => world.crew(0),
+        };
+        let front = match self.id {
+            MissionId::Night => world.map().core(0) + Vec2::new(24.0, 0.0),
+            _ => world.map().base(0) + Vec2::new(8.0, 0.0),
+        };
+        (0..self.company.saved.min(MOST_SAVED))
+            .filter_map(|k| {
+                let (row, column) = ((k / 5) as f32, (k % 5) as f32 - 2.0);
+                world.spawn(Kind::Bot, owner, front + Vec2::new(row * 2.2, column * 2.4))
+            })
+            .collect()
+    }
+}
+
 impl World {
+    /// The extra player who has the units of a team that nobody commands.
+    fn crew(&self, team: usize) -> u8 {
+        (self.players.len() - 2 + team) as u8
+    }
+
+    /// The children are harder to kill than other engines of their kind.
+    pub(crate) fn friend_damage(&self, i: usize) -> f32 {
+        if self.is_spared(i) {
+            0.0
+        } else if self.friends.contains(&Some(self.ids[i])) {
+            FRIEND_DAMAGE
+        } else {
+            1.0
+        }
+    }
+
+    /// Brood does not fire at her own children.
+    pub(crate) fn spared_friends(&self) -> [Option<UnitId>; 3] {
+        if self.spares_friends {
+            self.friends
+        } else {
+            [None; 3]
+        }
+    }
+
+    pub(crate) fn is_spared(&self, i: usize) -> bool {
+        self.spared_friends().contains(&Some(self.ids[i]))
+    }
+
+    fn mend_friends(&mut self) {
+        for id in self.friends.into_iter().flatten() {
+            if self.is_alive(id) && self.seconds_since_hit(id) > FRIEND_REST {
+                let i = self.slot(id);
+                self.heal(i, self.full_health(i) * FRIEND_MENDS * DT);
+            }
+        }
+    }
+
+    /// The children stay with Kiln, and wait at the Core while he is gone.
+    fn lead_friends(&mut self) {
+        let (at, way) = match self.players[0].commander {
+            Some(id) => (self.position(id), Vec2::from_angle(self.heading(id))),
+            None => (self.map().base(0), Vec2::X),
+        };
+        let guns = self.bodies.iter().zip(&self.position);
+        let guns = guns.filter(|(body, _)| body.team == 1 && body.kind.is_landmark());
+        let guns: Vec<Vec2> = guns.map(|(_, &p)| p).collect();
+        for (k, place) in FRIEND_PLACES.into_iter().enumerate() {
+            let Some(id) = self.friends[k].filter(|&id| self.is_alive(id)) else {
+                continue;
+            };
+            let mut target = at + way.rotate(place);
+            for gun in &guns {
+                let apart = target - *gun;
+                if apart.length() < FRIEND_DISTANCE {
+                    target = *gun + apart.normalize_or(-Vec2::X) * FRIEND_DISTANCE;
+                }
+            }
+            let far = self.position(id).distance(target);
+            let is_under_fire = guns
+                .iter()
+                .any(|gun| gun.distance(self.position(id)) < FRIEND_DISTANCE - 2.0);
+            if far > FRIEND_FIGHT || is_under_fire {
+                self.order_move(&[id], target, false);
+            } else if far > FRIEND_LEASH {
+                self.order_attack_move(&[id], target, false);
+            }
+        }
+    }
+
     /// Take the commander of a player off the field. It returns at that tick, if at all.
     fn dismiss(&mut self, player: usize, back: Option<u32>) {
         if let Some(i) = self.players[player]

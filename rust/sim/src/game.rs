@@ -403,7 +403,7 @@ impl Match {
                 Mode::Rts => {}
             }
             if let Some(script) = &mut self.script {
-                let new = script.step(&mut self.world, &self.lanes[1]);
+                let new = script.step(&mut self.world, &self.lanes[0], &self.lanes[1]);
                 self.waves.marching.extend(new);
             }
             for bot in &mut self.bots {

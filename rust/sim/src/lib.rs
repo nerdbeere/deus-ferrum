@@ -57,7 +57,7 @@ pub use kills::{Kill, Slayer, Victim};
 pub use kinds::*;
 pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;
-pub use mission::{Gift, Gifts, Mission, MissionId, MissionView};
+pub use mission::{Company, FRIENDS, Gift, Gifts, MOST_SAVED, Mission, MissionId, MissionView};
 pub use progress::{MAX_LEVEL, MAX_RANKS, Progress, ULTIMATE_LEVELS};
 pub use sleeper::{SLEEPER_RADIUS, SleeperView};
 pub use stats::{ARMY, ATTACK, DRONES, PARTS, Tally, withstands_abilities};

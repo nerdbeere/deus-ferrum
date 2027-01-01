@@ -1,19 +1,27 @@
 //! Plays the missions of the campaign without a person, to see how long and how hard they are:
-//! cargo run --release -p hb-sim --example campaign -- <0, 1 or 2> <gifts, one bit each>
+//! cargo run --release -p hb-sim --example campaign -- <0, 1 or 2> <gifts, one bit each> <saved>
+//! The three children are there, unless <saved> is missing.
 //!
 //! A bot plays the first one. The others have simple players of their own: one builds turrets
 //! around the Core and stays close to them, the other gathers an army and attacks with all of it.
 
 use hb_sim::glam::{Vec2, vec2};
 use hb_sim::view::PlayerView;
-use hb_sim::{Ability, Command, Gifts, Kind, Match, Mission, MissionId, TICK_RATE, UnitId};
+use hb_sim::{
+    Ability, Command, Company, Gifts, Kind, Match, Mission, MissionId, TICK_RATE, UnitId,
+};
 
 fn main() {
     let mut arguments = std::env::args().skip(1).filter_map(|a| a.parse().ok());
     let id = [MissionId::Ford, MissionId::Night, MissionId::Foundry]
         [arguments.next().unwrap_or(0usize).min(2)];
     let gifts = Gifts(arguments.next().unwrap_or(0) as u8);
-    let mut game = Match::new(Mission { id, gifts }.setup());
+    let saved = arguments.next();
+    let company = Company {
+        saved: saved.unwrap_or(0) as u8,
+        friends: if saved.is_some() { 0b111 } else { 0 },
+    };
+    let mut game = Match::new(Mission { id, gifts, company }.setup());
     if id == MissionId::Ford {
         game.replace_by_bot(0);
     }

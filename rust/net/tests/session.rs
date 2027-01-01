@@ -1,7 +1,7 @@
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
 use hb_net::{Playout, Room, Start, connect};
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, DT, Gifts, Kind, Mission, MissionId, Mode, Skill};
+use hb_sim::{Command, Company, DT, Gifts, Kind, Mission, MissionId, Mode, Skill};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -141,6 +141,10 @@ fn a_mission_starts_with_its_own_rules() {
     let mission = Mission {
         id: MissionId::Night,
         gifts: Gifts(1),
+        company: Company {
+            saved: 9,
+            friends: 0b101,
+        },
     };
     host.change(LobbyChange::Commander {
         slot: 0,

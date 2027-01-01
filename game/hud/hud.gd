@@ -572,9 +572,9 @@ func show_names(names: Array, camera: Camera3D) -> void:
 		var label := _names[i]
 		label.visible = i < names.size() and not camera.is_position_behind(names[i].position)
 		if label.visible:
-			label.text = "%s  %d" % [names[i].name, names[i].level] if _has_works else names[i].name
-			label.modulate = WorldView.TEAM_COLORS[names[i].side].lightened(0.45)
-			var top: Vector3 = names[i].position + Vector3(0, 8.4, 0)
+			label.text = "%s  %d" % [names[i].name, names[i].level] if _has_works and names[i].has("level") else names[i].name
+			label.modulate = names[i].get("color", WorldView.TEAM_COLORS[names[i].side].lightened(0.45))
+			var top: Vector3 = names[i].position + Vector3(0, names[i].get("height", 8.4), 0)
 			label.position = camera.unproject_position(top) - Vector2(80, 18)
 
 
@@ -604,7 +604,8 @@ func report_kill(sim: GameSim, kill: Dictionary) -> void:
 ## A line of the player's own commander. In the campaign, the story has its own lines for
 ## the great moments.
 func speak(sim: GameSim, moment: String, delay := 0.0) -> void:
-	if _director and moment not in SaintVoice.POLITE:
+	# In the campaign, nobody shouts into a conversation.
+	if is_instance_valid(_director) and (moment not in SaintVoice.POLITE or _director.is_talking()):
 		return
 	create_tween().tween_callback(_voice.say.bind(sim.commander_kind(), moment)).set_delay(delay)
 
@@ -1118,12 +1119,13 @@ func _show_result(sim: GameSim) -> void:
 func _show_mission_result(mission: int, has_won: bool) -> void:
 	_director.queue_free()
 	if has_won:
-		Campaign.win(mission)
+		Campaign.win(mission, _director.living())
 		Campaign.next = ["outro", mission]
-		_result = Overlay.create_mission_result(true, "The ember is yours", "Ten thousand engines feel the warmth.")
+		_result = Overlay.create_mission_result(true, "The ember is yours", tr("Lastlight burns for %d more nights.") % Campaign.nights())
 	else:
-		_result = Overlay.create_mission_result(false, "The ember is out", "Ten thousand engines stand still.")
-		Sounds.speak(Campaign.voice("lost"))
+		Campaign.lose()
+		_result = Overlay.create_mission_result(false, "The Core is broken", tr("This defeat cost one night. Nights left: %d") % Campaign.nights())
+		Sounds.speak(Campaign.voice("lost_1"))
 	_add_overlay(_result)
 	_result.retried.connect(func() -> void:
 		Campaign.next = ["retry", mission]

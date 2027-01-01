@@ -518,6 +518,7 @@ impl World {
     }
 
     fn index_targets(&mut self) {
+        let spared = self.spared_friends();
         let combat = &mut self.combat;
         combat.all.clear();
         for (i, body) in self.bodies.iter().enumerate() {
@@ -549,7 +550,9 @@ impl World {
                 .iter()
                 .zip(&combat.all)
                 .filter(|(known, target)| {
-                    target.team as usize != team && (known.seen | known.radar) & (1 << team) != 0
+                    target.team as usize != team
+                        && (known.seen | known.radar) & (1 << team) != 0
+                        && !spared.contains(&Some(self.ids[target.unit as usize]))
                 })
                 .map(|(_, target)| (target.unit, target.position))
                 .collect();
@@ -861,6 +864,7 @@ impl World {
             self.bodies[k].team != team
                 && (self.bodies[i].kind.hits_air() || !self.bodies[k].kind.flies())
                 && !self.is_untouchable(k)
+                && !self.is_spared(k)
                 && (known.seen & (1 << team) != 0
                     || (radar_is_enough && known.radar & (1 << team) != 0))
         })
@@ -1394,7 +1398,8 @@ impl World {
             let amount = amount
                 * self.team_factor(cause, victim)
                 * self.units[unit].status.damage_taken(self.tick)
-                * self.decay(unit);
+                * self.decay(unit)
+                * self.friend_damage(unit);
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;

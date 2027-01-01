@@ -453,7 +453,7 @@ func _prepare_quick_start(lobby: Dictionary) -> void:
 		sizes[slot.team] += 1
 	if _quick_start.has("mission"):
 		if lobby.mission != _quick_start.mission:
-			session.set_mission(_quick_start.mission, Campaign.gifts())
+			session.set_mission(_quick_start.mission, Campaign.gifts(), Campaign.company(), Campaign.living())
 		else:
 			session.start()
 	elif lobby.map != _quick_start.map:

@@ -8,6 +8,7 @@ const SWING := 16.0
 ## Where the last ember lies, a little to the side, so that Kiln does not hide it.
 const HEARTH := Vector3(6.5, 0, -376)
 const HALO := Vector3(0, 58, -440)
+const LEVER := Vector3(-6.0, 0, -333)
 const RED := Color("8a1c18")
 const COLUMNS := 116
 const ROWS := 88
@@ -36,9 +37,20 @@ var reach := 1000.0:
 	set(value):
 		reach = value
 		engines.set_shader_parameter("reach", reach)
+## 0 is open, 1 is shut.
+var door := 0.0:
+	set(value):
+		door = value
+		for side in 2:
+			_doors[side].position.x = lerpf(56.0, 17.0, door) * (-1.0 if side == 0 else 1.0)
+		_handle.rotation.z = lerpf(0.9, -0.9, minf(door * 4.0, 1.0))
+		_lamp.visible = _lamp.visible and door == 0.0
 var engines := ShaderMaterial.new()
 var halo: Node3D
 
+var _doors: Array[Node3D] = []
+var _handle := Node3D.new()
+var _lamp := OmniLight3D.new()
 var _random := RandomNumberGenerator.new()
 var _ground := ShaderMaterial.new()
 ## Materials that shine with the god, each with its full color.
@@ -83,12 +95,14 @@ func _init() -> void:
 
 	_build_sky()
 	_build_furnace()
+	_build_door()
 	_build_blades()
 	_build_bell()
 	_build_host()
 	fire = 1.0
 	reach = 1000.0
 	dawn = 0.0
+	door = 0.0
 	_fill.light_energy = 0.75
 
 
@@ -209,6 +223,41 @@ func _build_furnace() -> void:
 			var z := -384.0 + i * 6.0
 			melt.box(LowPoly.at(Vector3(road(z) + side * (26.0 + sin(i * 1.3) * 2.5), 0.05, z), Vector3(0, sin(i * 0.9) * 16, 0)), Vector3(3.6 * (1.0 - i / 28.0) + 0.8, 0.1, 7.4))
 	_mesh(melt.commit(), Transform3D.IDENTITY, _burn(Color(1.0, 0.44, 0.1)))
+
+
+## Two leaves of iron, as high as the sun behind them, and the lever that shuts them.
+func _build_door() -> void:
+	for side in 2:
+		var leaf := LowPoly.new()
+		leaf.box(LowPoly.at(Vector3(0, 31, 0)), Vector3(34, 64, 3.2))
+		for k in 5:
+			leaf.box(LowPoly.at(Vector3(0, 6 + k * 12.5, 2.0)), Vector3(34.6, 2.0, 1.6))
+		for k in 3:
+			leaf.box(LowPoly.at(Vector3(-11 + k * 11, 31, 2.0)), Vector3(1.8, 62, 1.4))
+		var node := Node3D.new()
+		node.position = Vector3(0, 0, -384)
+		add_child(node)
+		_mesh(leaf.commit(), Transform3D.IDENTITY, matte(Color(0.085, 0.07, 0.07)), node)
+		_doors.append(node)
+	var foot := LowPoly.new()
+	foot.prism(LowPoly.at(LEVER + Vector3(0, -0.5, -2.5)), 6, 2.2, 1.5, 2.6)
+	_mesh(foot.commit(), Transform3D.IDENTITY, matte(Color(0.12, 0.10, 0.10)))
+	var bar := LowPoly.new()
+	bar.beam(Vector3.ZERO, Vector3(0, 6.4, 0), Vector2(0.55, 0.55), Vector2(0.8, 0.8))
+	bar.prism(LowPoly.at(Vector3(0, 6.2, 0)), 6, 0.75, 0.75, 1.1)
+	_handle.position = LEVER + Vector3(0, 2.0, -2.5)
+	add_child(_handle)
+	_mesh(bar.commit(), Transform3D.IDENTITY, matte(Color(0.45, 0.30, 0.10)), _handle)
+	_lamp.position = LEVER + Vector3(0, 6, 1.5)
+	_lamp.light_color = Color(1.0, 0.75, 0.4)
+	_lamp.light_energy = 7.0
+	_lamp.omni_range = 13.0
+	_lamp.hide()
+	add_child(_lamp)
+
+
+func show_lever() -> void:
+	_lamp.show()
 
 
 ## A ring with long and short thorns, as in the emblem: broken at the upper right.

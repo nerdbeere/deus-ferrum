@@ -1,7 +1,8 @@
 class_name CampaignPage
 extends Control
 ## The campaign in the menu: all acts on the left, and the chosen mission on the right. It
-## tells the story around the missions, and lets the player choose the gifts.
+## tells the story around the missions, and lets the player choose the gifts. The map shows
+## the road, and below the list stands how long the ember lasts and who of the three lives.
 
 signal started(mission: int)
 signal walk_started
@@ -12,6 +13,11 @@ const WALK := -1
 var _mission := 0
 var _picture := TextureRect.new()
 var _walk: Button
+var _map := RoadMap.new()
+var _nights := Style.title("", 46, Style.EMBER)
+var _nights_text := Style.label("", 17, Style.DIM)
+var _children: Array[Label] = []
+var _company := Style.label("", 15, Color(Style.BONE, 0.6))
 var _entries: Array[Button] = []
 var _kind := Style.heading("")
 var _title := Style.title("", 58, Style.WHITE_HEAT)
@@ -43,6 +49,13 @@ func _ready() -> void:
 	_add_shade(Vector2(0, 1), [Color(Style.SOOT, 0.0), Color(Style.SOOT, 0.97)], [0.4, 0.78])
 	_build_list()
 	_build_mission()
+	add_child(_map)
+	_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_map.anchor_left = 0.36
+	_map.offset_right = -56
+	_map.offset_top = 34
+	_map.offset_bottom = 204
+	_map.chosen.connect(_choose)
 
 
 func _add_shade(to: Vector2, colors: PackedColorArray, offsets: PackedFloat32Array) -> void:
@@ -83,6 +96,25 @@ func _build_list() -> void:
 			column.add_child(Style.title(title, 24, Color(Style.BONE, 0.28)))
 	column.add_child(_gap(8))
 	column.add_child(Style.label("Acts two and three are not playable yet.", 15, Color(Style.BONE, 0.5)))
+	column.add_child(_gap(10))
+	column.add_child(Style.heading("The ember of Lastlight"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	column.add_child(row)
+	row.add_child(_nights)
+	_nights_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_nights_text.size_flags_vertical = Control.SIZE_FILL
+	row.add_child(_nights_text)
+	var names := HBoxContainer.new()
+	names.add_theme_constant_override("separation", 16)
+	column.add_child(names)
+	for child in Campaign.CHILDREN:
+		var label := Style.label(child.capitalize(), 21)
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		names.add_child(label)
+		_children.append(label)
+	column.add_child(_company)
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(space)
@@ -218,7 +250,15 @@ func _show() -> void:
 		_entries[i].add_theme_color_override("font_color", Style.EMBER if i == _mission else Style.BONE if Campaign.is_won(i) else Style.DIM)
 		_entries[i].add_theme_color_override("font_disabled_color", Color(Style.BONE, 0.28))
 	_picture.texture = Campaign.picture(mission.picture)
-	_kind.text = mission.kind
+	_map.mission = _mission
+	_nights.text = str(Campaign.nights())
+	_nights_text.text = tr_n("night left", "nights left", Campaign.nights())
+	for i in _children.size():
+		var is_alive := Campaign.living() >> i & 1 != 0
+		_children[i].modulate = Color.WHITE if is_alive else Color(1, 1, 1, 0.3)
+		_children[i].tooltip_text = "Marches with Kiln in every mission." if is_alive else "Died on the march."
+	_company.text = tr("%d others march with them.") % Campaign.company()
+	_kind.text = tr(Campaign.PLACES[mission.place]) + "   " + tr(mission.kind)
 	_title.text = mission.title
 	_crest.texture = Commanders.of(GameSim.KILN if is_walk else mission.enemy).crest
 	_enemy.text = tr(Commanders.of(GameSim.KILN).title) if is_walk else tr("Against %s") % tr(Commanders.of(mission.enemy).title)
@@ -229,7 +269,7 @@ func _show() -> void:
 	if is_walk:
 		if Campaign.has_walked():
 			var saved := Campaign.walk_saved()
-			_about.text = tr(mission.about) + "\n" + (tr_n("%d engine followed Kiln out of the furnace.", "%d engines followed Kiln out of the furnace.", saved) % saved)
+			_about.text = tr(mission.about) + "\n" + (tr_n("%d child followed Kiln out of the furnace.", "%d children followed Kiln out of the furnace.", saved) % saved)
 		_start.text = "Walk again" if Campaign.has_walked() else "Walk"
 		return
 	var chosen := Campaign.gift(_mission)

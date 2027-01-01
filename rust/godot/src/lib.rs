@@ -426,6 +426,20 @@ impl GameSim {
         }
     }
 
+    /// Where Oda, Bram and Ilse are in a mission; infinite for who is not there.
+    #[func]
+    fn friends(&self, alpha: f32) -> PackedVector3Array {
+        let friends = self.snapshot.mission.friends.iter();
+        let places = friends.map(|friend| {
+            friend
+                .and_then(|id| self.snapshot.unit(id))
+                .map_or(Vector3::INF, |unit| {
+                    unit.previous.lerp(unit.position, alpha)
+                })
+        });
+        places.collect()
+    }
+
     /// Number of the mission in the campaign, or -1 in an ordinary match.
     #[func]
     fn mission(&self) -> i64 {

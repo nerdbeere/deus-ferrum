@@ -12,9 +12,9 @@ Latin for "God, Iron": two nouns side by side, like a creed. The god burned out,
 
 ## World
 
-> God was a furnace. It went out. Everyone is fighting over what is still warm.
+> God was a furnace that ate machines to keep the world warm. Nine years ago it went out. Now everyone fights over the last embers.
 
-The machines were built to serve a burning god. Since it died, each of its saints claims to carry the last true flame, and leads a host of engines against the others. Nobody is right. Nobody remembers who built them. More about what happened, the places and the saints: [lore.md](lore.md).
+The god was a furnace, and the machines were its servants and its fuel. Since it died, each of its saints has an ember, and a people that would freeze without it. An ember only grows by another ember, so they march on each other. What happened, the places and the saints: [lore.md](lore.md).
 
 What the rules mean in this world:
 
@@ -37,13 +37,13 @@ These are the saints known so far. More can appear at any time, so the lore neve
 
 | Commander | Title | Belief |
 |---|---|---|
-| Kiln | The Walking Foundry | The god can be recast, if enough is melted down |
+| Kiln | The Walking Foundry | The god can be cast again, if enough is melted down. So he says |
 | Shrike | The Impaler | The god was murdered, and the guilty are still walking |
-| Paragon | The Standard Bearer | The god never died; doubting it is the crime |
-| Barrow | The Wreck Eater | The god is in every wreck, so every wreck must be eaten |
-| Tempest | The Caged Storm | There never was a god, only the storm it was built to hold |
+| Paragon | The Standard Bearer | The god only sleeps, and can be lit again |
+| Barrow | The Wreck Eater | A little of the god is in every wreck, so no wreck may be wasted |
+| Tempest | The Caged Storm | There was no god, only a machine that kept everyone in chains |
 | Toll | The Siege Bell | The god sleeps, and has to be woken, whatever breaks |
-| Brood | The Machine Mother | The god will be born again, and every drone may be the one |
+| Brood | The Machine Mother | The god took her children, and somebody shoveled them in |
 
 ## Tone
 

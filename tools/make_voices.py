@@ -201,6 +201,25 @@ def brood(voice):
     return room(mix(*parts, (band(hum, 200, 2600), 0, 0.22)), 0.7, 0.15, 5000)
 
 
+def child(voice, semitones, size):
+    """A small engine: a bright voice in a chest of thin sheet metal."""
+    small = even(shift(voice, semitones, 1.02))
+    tin = pipe(tremble(small, 64, 0.22), size, 0.38)
+    return room(mix((small, 0, 0.75), (even(tin), 0, 0.5)), 0.4, 0.1, 6500)
+
+
+def oda(voice):
+    return child(voice, 4, 1.1)
+
+
+def bram(voice):
+    return child(voice, 0, 3.4)
+
+
+def ilse(voice):
+    return child(voice, 3, 1.8)
+
+
 def narrator(voice):
     """No machine: the narrator stands outside the world."""
     return even(voice)
@@ -215,6 +234,10 @@ SAINTS = {
     "tempest": ("FGY2WhTYpPnrIDTdsKH5", "[frantic] [fast]", tempest),
     "toll": ("DCOSBwCoQcrLth8OVv5v", "[solemn] [slow]", toll),
     "brood": ("w2CTE3MYza6FgBnETYNT", "[motherly] [fierce]", brood),
+    # The children of the campaign.
+    "oda": ("cgSgspJ2msm6clMCkdW9", "[excited] [young]", oda),
+    "bram": ("TX3LPaxmHKxFdv7VOQHJ", "[serious] [young]", bram),
+    "ilse": ("EXAVITQu4vr4xnSDxMaL", "[worried] [young]", ilse),
     # The same as in the opening.
     "narrator": ("3YzGaTGef0x5PLEK9yGq", "[deep voice] [commanding]", narrator),
 }
@@ -232,9 +255,13 @@ def lines():
             for number, text in enumerate(json.loads(texts), 1):
                 yield f"{constant.lower()}_{moment}_{number}", constant.lower(), moment, text
     source = (ROOT / "game/campaign/campaign.gd").read_text(encoding="utf-8")
+    shared = re.findall(r'"(\w+)"', re.search(r"^const SHARED: .*? = \[\n(.*?)^\]", source, flags=re.M | re.S)[1])
     source = re.search(r"^const LINES := \{\n(.*?)^\}", source, flags=re.M | re.S)[1]
     for name, speaker, text in re.findall(r'^\t"(\w+)": \["(\w+)", "(.*)"\],', source, flags=re.M):
         yield name, speaker, "story", text
+        for other in ("oda", "bram", "ilse"):
+            if name in shared and other != speaker:
+                yield f"{name}_{other}", other, "story", text
 
 
 def spoken(saint, moment, text):

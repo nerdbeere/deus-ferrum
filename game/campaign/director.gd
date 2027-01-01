@@ -3,17 +3,24 @@ extends PanelContainer
 ## Leads through a mission of the campaign: says what to do next, and lets the saints speak
 ## when something happens. It only watches; the rules are in `rust/sim/src/mission.rs`.
 
-## Between two lines, in seconds.
+## Between two conversations and between two lines of one, in seconds.
 const PAUSE := 1.2
-## A line that had to wait this long is about something that is over.
-const STALE := 14.0
+const BREATH := 0.3
+## A conversation that had to wait this long is about something that is over.
+const STALE := 24.0
 
 var _sim: GameSim
 var _mission := 0
-## Lines that were said, or wait for their turn: each is only said once.
+## Conversations that were held, or wait for their turn.
 var _said := {}
-## Pairs of a line and the second at which it was asked for.
+## Pairs of the lines of a conversation and the second at which it was asked for.
 var _queue: Array[Array] = []
+## What is still to be said in this conversation.
+var _talk: Array[String] = []
+var _tween: Tween
+var _living := Campaign.living()
+## The children who were on the field at some time, one bit each.
+var _seen := 0
 var _wait := 0.0
 var _crest := TextureRect.new()
 var _name := Style.title("", 24, Style.EMBER)
@@ -86,10 +93,11 @@ func watch() -> void:
 	if _sim.result() != 0:
 		return
 	var seconds := _sim.seconds()
+	_watch_friends()
 	if seconds > 1.5:
 		_say(["ford_start", "night_start", "foundry_start"][_mission])
-	if seconds > 13.0:
-		_say(["ford_demand", "night_walls", "foundry_rest"][_mission])
+	if seconds > 18.0:
+		_say(["ford_demand", "night_walls", "foundry_name"][_mission])
 	var is_alive := _sim.commander() >= 0
 	if _was_alive and not is_alive:
 		_say("fallen")
@@ -107,6 +115,27 @@ func watch() -> void:
 			_watch_foundry(has_fallen)
 
 
+## Whether a conversation is held or waits.
+func is_talking() -> bool:
+	return _wait > 0.0 or not _talk.is_empty() or not _queue.is_empty()
+
+
+## One bit for each of the children who is alive.
+func living() -> int:
+	return _living
+
+
+func _watch_friends() -> void:
+	var places := _sim.friends(1.0)
+	for i in places.size():
+		var bit := 1 << i
+		if places[i].is_finite():
+			_seen |= bit
+		elif _seen & _living & bit:
+			_living &= ~bit
+			_say("dead_" + Campaign.CHILDREN[i], true)
+
+
 func _watch_ford(has_fallen: bool) -> void:
 	if _sim.is_reclaiming():
 		_say("ford_iron")
@@ -118,9 +147,8 @@ func _watch_ford(has_fallen: bool) -> void:
 		_say("ford_fall")
 	if _sim.bastions(1) == 0:
 		_say("ford_open")
-	if not _sim.is_core_guarded(1) and _sim.core_health(1) < 0.57:
+	if not _sim.is_core_guarded(1) and _sim.core_health(1) < 0.6:
 		_say("ford_mercy")
-		_say("ford_answer")
 
 
 func _watch_night() -> void:
@@ -128,63 +156,76 @@ func _watch_night() -> void:
 		1:
 			_say("night_wave")
 		3:
-			_say("night_fly")
+			_say("night_fly" if _living & 1 else "night_know")
+		4:
+			_say("night_spare")
 		5:
-			_say("night_hollow")
+			_say("night_burned")
 		6:
-			_say("night_eldest")
+			_say("night_answer")
 	if _sim.core_health(0) < 0.7:
 		_say("night_core")
 	if _sim.has_saint_come():
 		_say("night_come")
 		if _sim.saint_health() < 0.55:
-			_say("night_oda")
+			_say("night_nils")
 
 
 func _watch_foundry(has_fallen: bool) -> void:
-	if not _sim.factories().is_empty():
-		_say("foundry_names")
+	if not _sim.factories().is_empty() and _sim.seconds() > 9.0:
+		_say("foundry_cast")
 	if _sim.is_reclaiming():
-		_say("foundry_wrecks")
+		_say("foundry_warm")
 	if _sim.army_size() >= 60:
 		_say("foundry_army")
 	if has_fallen:
 		_say("foundry_fall")
-	if _sim.core_health(1) < 0.45:
-		_say("foundry_warm")
-	if _sim.core_health(1) < 0.15:
-		_say("foundry_carry")
+	if _sim.core_health(1) < 0.9:
+		_say("foundry_dead")
+	if _sim.core_health(1) < 0.65:
+		_say("foundry_nils")
 
 
-func _say(line: String) -> void:
-	if not _said.has(line):
-		_said[line] = true
-		_queue.append([line, _sim.seconds()])
+## Each conversation is held once. An urgent one goes before those that wait.
+func _say(talk: String, is_urgent := false) -> void:
+	if _said.has(talk):
+		return
+	_said[talk] = true
+	var entry := [Campaign.talk(talk), _sim.seconds()]
+	if is_urgent:
+		_queue.push_front(entry)
+	else:
+		_queue.append(entry)
 
 
 func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0 or _sim.result() != 0 or Sounds.is_speaking():
 		return
-	while not _queue.is_empty() and _sim.seconds() - _queue[0][1] > STALE:
-		_queue.pop_front()
-	if _queue.is_empty():
+	if _talk.is_empty():
+		while not _queue.is_empty() and _sim.seconds() - _queue[0][1] > STALE:
+			_queue.pop_front()
+		if _queue.is_empty():
+			return
+		_talk = _queue.pop_front()[0]
+	var line := Campaign.line(_talk.pop_front(), _living)
+	if line.is_empty():
 		return
-	var key: String = _queue.pop_front()[0]
-	var line: Array = Campaign.LINES[key]
-	var kind := Campaign.kind_of(line[0])
-	_crest.texture = preload("res://game/ui/emblem.svg") if kind == Campaign.NARRATOR else Commanders.of(kind).crest
-	_name.visible = kind != Campaign.NARRATOR
-	_name.text = "" if kind == Campaign.NARRATOR else Commanders.of(kind).name
-	_text.text = line[1]
+	_crest.texture = line.crest if line.crest else preload("res://game/ui/emblem.svg")
+	_name.visible = line.name != ""
+	_name.text = line.name
+	_text.text = line.text
 	reset_size()
-	var voice := Campaign.voice(key)
-	Sounds.speak(voice)
+	Sounds.speak(line.voice)
 	Sounds.duck(true)
-	var length := voice.get_length()
-	_wait = length + PAUSE
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 1.0, 0.2)
-	tween.tween_interval(length + 0.3)
-	tween.tween_callback(Sounds.duck.bind(false))
-	tween.tween_property(self, "modulate:a", 0.0, 0.4)
+	var length: float = line.voice.get_length()
+	var is_over := _talk.is_empty()
+	_wait = length + (PAUSE if is_over else BREATH)
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(self, "modulate:a", 1.0, 0.15)
+	_tween.tween_interval(length + 0.3)
+	if is_over:
+		_tween.tween_callback(Sounds.duck.bind(false))
+		_tween.tween_property(self, "modulate:a", 0.0, 0.4)

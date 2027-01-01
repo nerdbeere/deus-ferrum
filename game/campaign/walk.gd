@@ -1,25 +1,29 @@
 class_name Walk
 extends Node3D
-## The first level of the campaign: the night the fire died. Kiln walks into the furnace and
-## carries the ember out. Nobody fights here, so it needs no server.
+## The first level of the campaign: the night God died. Kiln walks past ten thousand children
+## who stand in line for the fire, shuts the door, and leads them out with the last ember.
+## Nobody fights here, so it needs no server.
 ##
-## On the way out, the ember is light, warmth and clock at once: engines wake where its light
+## On the way out, the ember is light, warmth and clock at once: children wake where its light
 ## falls and follow, and it burns down faster the more of them there are. Wrecks feed it. When
-## it is almost out, one of those who follow steps into it. Nobody can lose; what counts is
-## how many come out.
+## it is almost out, one of them steps into it; Nils is the first. Nobody can lose; what counts
+## is how many come out.
 
 signal ended(is_done: bool)
 
-enum Part { IN, DYING, SEEK, TAKE, OUT, END }
-enum Mind { COLD, WARM, BURNING, GONE }
+enum Part { IN, DOOR, DYING, SEEK, TAKE, OUT, END }
+## LINE: on the way into the furnace.
+enum Mind { COLD, LINE, WARM, BURNING, GONE }
 
-const SPEED := 8.6
+const SPEED := 7.4
 ## On the way in, there is time to listen.
-const CALM := 0.74
+const CALM := 0.8
+## While somebody speaks, Kiln slows down to listen.
+const LISTENING := 0.5
 const SIZE := 1.15
 const BOT_SIZE := 1.35
 ## Seconds until a full ember is out, for Kiln alone, and how much each follower adds.
-const EMBER_SECONDS := 18.0
+const EMBER_SECONDS := 21.0
 const EMBER_SHARE := 0.010
 ## What a wreck and a follower give, and when the next follower steps in.
 const WRECK := 0.45
@@ -30,19 +34,23 @@ const FEED_REACH := 6.5
 ## Followers outside of the light for this long go cold again.
 const COLD_SECONDS := 2.2
 const STEP := 2.6
-## A line about a place that is this far behind Kiln is not said any more.
-const STALE := 42.0
+## A conversation about a place that is this far behind Kiln is not held any more.
+const STALE := 55.0
 const NARROW := 7.5
 const WIDE := 25.0
 const YOUNG_Z := -100.0
 const GATE_Z := -158.0
 
-## Where each line of the way in and of the way out is said, from the first to the last.
-const WAY_IN := [[-4.0, "walk_day"], [-22.0, "walk_hungry"], [-44.0, "walk_bell"], [-86.0, "walk_young"], [-122.0, "walk_sinks"], [-146.0, "walk_sleep"], [-188.0, "walk_stop"], [-218.0, "walk_guard"], [-262.0, "walk_storm"]]
-const WAY_OUT := [[-224.0, "walk_shadow"], [-164.0, "walk_gate"], [-126.0, "walk_moulds"], [-44.0, "walk_plain"]]
-## How far the light of the god still reaches along the way in: place, and distance.
-const SINKING := [[-118.0, 300.0, 0.72], [-184.0, 170.0, 0.5], [-256.0, 60.0, 0.36]]
-
+## Where each conversation of the way in and of the way out begins.
+const WAY_IN := [[-3.0, "walk_day"], [-54.0, "walk_bell"], [-90.0, "walk_mother"], [-148.0, "walk_order"], [-188.0, "walk_line"], [-224.0, "walk_gate"], [-256.0, "walk_storm"]]
+const WAY_OUT := [[-226.0, "walk_shadow"], [-84.0, "walk_where"], [-36.0, "walk_plain"]]
+## These are held even if Kiln has walked on.
+const NEEDED: Array[String] = ["walk_oda_1", "walk_who_1", "walk_where_1", "walk_plain_1"]
+## The wind nearly puts the ember out here, and Nils steps in.
+const WIND_Z := -128.0
+const WIND_LEFT := 0.03
+## Those with a name wake from further away, and do not get lost.
+const NAMED_REACH := 14.0
 class Engine_:
 	var kind := GameSim.BOT
 	var at := Vector2.ZERO
@@ -55,6 +63,8 @@ class Engine_:
 	var height := 0.0
 	var burn := 0.0
 	var from := Vector3.ZERO
+	## Where somebody with a name walks, seen from Kiln: ahead, and to the side.
+	var seat := Vector2.ZERO
 
 
 class Wreck_:
@@ -89,6 +99,10 @@ var _kiln: MultiMeshInstance3D
 var _saints: Dictionary[int, MultiMeshInstance3D] = {}
 var _engines: Array[Engine_] = []
 var _oda: Engine_
+var _bram: Engine_
+var _ilse: Engine_
+var _nils: Engine_
+var _has_wind := false
 var _warm: Dictionary[int, MultiMeshInstance3D] = {}
 var _cold: Dictionary[int, MultiMeshInstance3D] = {}
 var _wrecks: Array[Wreck_] = []
@@ -104,10 +118,12 @@ var _text := Style.label("", 30)
 var _hint := Style.label("", 20, Color(Style.BONE, 0.7))
 var _title := Style.title("", 84, Style.WHITE_HEAT)
 var _menu: Overlay
-## Pairs of a line and the place on the road where it was asked for.
+## Pairs of the lines of a conversation and the place on the road where it was asked for.
 var _queue: Array[Array] = []
+var _lines: Array[String] = []
 var _said := {}
 var _pause := 1.5
+var _words: Tween
 var _heart := 0.0
 var _feeding := 0.0
 var _is_steering := false
@@ -205,12 +221,11 @@ func _place_engines() -> void:
 		for row in 5:
 			for column in 2:
 				_add_engine(GameSim.BOT, Vector2(WalkStage.road(GATE_Z) + side * (17.0 + column * 2.6), GATE_Z + 6 - row * 2.6), PI if side > 0.0 else 0.0)
-	# The young of Brood, fresh from the moulds.
-	for i in 11:
-		var angle := TAU * i / 11.0
-		var at := Vector2(WalkStage.road(YOUNG_Z) - 13.0, YOUNG_Z) + Vector2(cos(angle), sin(angle)) * 6.0
-		_add_engine(GameSim.BOT, at, PI - angle).size = 0.85
-	_oda = _add_engine(GameSim.WASP, Vector2(WalkStage.road(YOUNG_Z) - 6.0, YOUNG_Z - 4.0), 0.6)
+	# Those with a name. They stand closer to the road than the others.
+	_ilse = _add_named(GameSim.BOT, -212.0, 8.6, Vector2(-5.0, -4.5))
+	_bram = _add_named(GameSim.TANK, -182.0, -9.4, Vector2(6.0, 4.5))
+	_nils = _add_named(GameSim.BOT, -172.0, 8.6, Vector2(-5.0, 4.0))
+	_oda = _add_named(GameSim.WASP, -352.0, 8.0, Vector2(3.0, -5.0))
 	_oda.size = 1.25
 	for kind: int in [GameSim.BOT, GameSim.TANK, GameSim.WASP]:
 		var count := _engines.filter(func(engine: Engine_) -> bool: return engine.kind == kind).size()
@@ -223,6 +238,12 @@ func _place_engines() -> void:
 		add_child(_cold[kind])
 
 
+func _add_named(kind: int, z: float, side: float, seat: Vector2) -> Engine_:
+	var engine := _add_engine(kind, Vector2(WalkStage.road(z) + side, z), PI * 0.5)
+	engine.seat = seat
+	return engine
+
+
 func _add_engine(kind: int, at: Vector2, yaw: float) -> Engine_:
 	var engine := Engine_.new()
 	engine.kind = kind
@@ -233,7 +254,7 @@ func _add_engine(kind: int, at: Vector2, yaw: float) -> Engine_:
 	return engine
 
 
-## Whether a saint, the bell or the young stand here.
+## Whether a saint, the bell or the guard stand here.
 func _is_taken(at: Vector2) -> bool:
 	for node: MultiMeshInstance3D in _saints.values():
 		var saint := node.multimesh.get_instance_transform(0).origin
@@ -321,6 +342,9 @@ func _process(delta: float) -> void:
 	match part:
 		Part.IN:
 			_walk_in()
+		Part.DOOR:
+			if place.distance_to(Vector2(WalkStage.LEVER.x, WalkStage.LEVER.z)) < 5.5 and not _is_talking():
+				_shut()
 		Part.SEEK:
 			if place.distance_to(Vector2(WalkStage.HEARTH.x, WalkStage.HEARTH.z)) < 4.5:
 				_take()
@@ -333,8 +357,12 @@ func _process(delta: float) -> void:
 	_talk(delta)
 
 
+func _is_talking() -> bool:
+	return not _lines.is_empty() or not _queue.is_empty() or _pause > 0.0
+
+
 func _can_walk() -> bool:
-	return part in [Part.IN, Part.SEEK, Part.OUT]
+	return part in [Part.IN, Part.DOOR, Part.SEEK, Part.OUT]
 
 
 func _move(delta: float) -> void:
@@ -353,6 +381,8 @@ func _move(delta: float) -> void:
 				wish = way.limit_length(1.0) if way.length() > 0.6 else Vector2.ZERO
 	# Without fire, there is little strength.
 	var speed := SPEED * (lerpf(0.62, 1.0, smoothstep(0.0, 0.2, ember)) if part == Part.OUT else CALM)
+	if part == Part.IN and _is_talking():
+		speed *= LISTENING
 	_walk = lerpf(_walk, wish.length(), 1.0 - exp(-7.0 * delta))
 	if wish.length() > 0.05:
 		_yaw = lerp_angle(_yaw, -wish.angle(), 1.0 - exp(-7.0 * delta))
@@ -370,7 +400,7 @@ func _move(delta: float) -> void:
 
 
 func _inside(at: Vector2) -> Vector2:
-	at.y = clampf(at.y, WalkStage.HEARTH.z + 2.0 if part != Part.IN else -WalkStage.LENGTH, 0.0)
+	at.y = clampf(at.y, WalkStage.HEARTH.z + 2.0 if part not in [Part.IN, Part.DOOR] else -WalkStage.LENGTH, 0.0)
 	var middle := WalkStage.road(at.y)
 	var room := WIDE if part == Part.OUT and at.y > -330.0 else NARROW
 	at.x = clampf(at.x, middle - room, middle + room)
@@ -392,59 +422,68 @@ func _walk_in() -> void:
 	for line: Array in WAY_IN:
 		if place.y < line[0]:
 			_say(line[1])
-	for sinking: Array in SINKING:
-		if place.y < sinking[0] and not _said.has(sinking):
-			_said[sinking] = true
-			_sink(sinking[1], sinking[2])
-	if place.y < 24.0 - WalkStage.LENGTH:
-		_die()
+	if place.y < 26.0 - WalkStage.LENGTH:
+		part = Part.DOOR
+		_queue.clear()
+		_say("walk_door")
+		for engine in _engines:
+			if engine.at.y < -236.0 and engine.seat == Vector2.ZERO:
+				engine.mind = Mind.LINE
+		stage.show_lever()
+		_show_hint("Go to the lever and shut the door.", 12.0)
 
 
-## The light of the god gets weaker, with one deep blow.
-func _sink(reach: float, fire: float) -> void:
-	Sounds.play("fall")
-	_shake = 0.7
-	var tween := _tween().set_parallel()
-	tween.tween_property(stage, "fire", fire, 2.6).set_trans(Tween.TRANS_BOUNCE)
-	tween.tween_property(stage, "reach", reach, 3.0).from(minf(stage.reach, 420.0))
-
-
-## The god dies in front of Kiln.
-func _die() -> void:
+## Kiln shuts the door, and God starves behind it.
+func _shut() -> void:
 	part = Part.DYING
 	target = Vector2.INF
 	_queue.clear()
+	_lines.clear()
 	_marker.hide()
-	Sounds.music("")
-	await _wait(0.8)
-	Sounds.play("eruption")
-	_shake = 1.2
-	var tween := _tween()
-	tween.tween_property(stage, "fire", 1.25, 0.35)
-	tween.tween_property(stage, "fire", 0.12, 0.7)
-	tween.tween_property(stage, "fire", 0.5, 0.25)
-	tween.tween_property(stage, "fire", 0.0, 2.2)
-	_tween().tween_property(stage, "reach", -30.0, 2.6)
-	await _wait(1.5)
-	Sounds.play("explosion_big")
-	_shake = 1.6
-	var fall := _tween().set_parallel().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
-	fall.tween_property(stage.halo, "rotation", Vector3(-0.22, 0.2, -0.5), 3.4)
-	fall.tween_property(stage.halo, "position", WalkStage.HALO + Vector3(8, -30, 10), 3.4)
-	_tween().tween_property(_wind, "volume_linear", 0.9, 5.0)
-	await _wait(3.3)
+	_say("walk_no")
+	await _wait(2.6)
+	Sounds.play("place")
+	_shake = 0.4
+	await _wait(0.5)
 	Sounds.play("fall")
+	_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).tween_property(stage, "door", 1.0, 2.4)
+	await _wait(2.4)
+	Sounds.play("explosion_big")
+	_shake = 1.3
+	_say("walk_shut")
+	for engine in _engines:
+		if engine.mind == Mind.LINE:
+			engine.mind = Mind.COLD
+	Sounds.music("")
+	# It hammers against the door, and each time with less strength.
+	for strength: float in [0.72, 0.55, 0.38]:
+		await _wait(1.5)
+		Sounds.play("eruption" if strength > 0.7 else "fall")
+		_shake = strength * 1.6
+		var beat := _tween()
+		beat.tween_property(stage, "fire", strength + 0.3, 0.2)
+		beat.tween_property(stage, "fire", strength - 0.1, 1.1)
+	_tween().tween_property(stage, "reach", -30.0, 5.0).from(400.0)
+	await _wait(1.6)
+	Sounds.play("explosion_big")
 	_shake = 1.8
+	_tween().tween_property(stage, "fire", 0.0, 2.6)
+	var fall := _tween().set_parallel().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	fall.tween_property(stage.halo, "rotation", Vector3(-0.22, 0.2, -0.5), 3.2)
+	fall.tween_property(stage.halo, "position", WalkStage.HALO + Vector3(8, -30, 10), 3.2)
+	_tween().tween_property(_wind, "volume_linear", 0.9, 5.0)
+	_say("walk_dead")
 	for saint: int in _saints:
 		_saints[saint].visible = saint in [GameSim.SHRIKE, GameSim.BARROW]
-	for wreck in _wrecks:
-		wreck.node.show()
-	# For a moment there is nothing at all.
-	await _wait(2.4)
-	_say("walk_dead")
+	for wreck_ in _wrecks:
+		wreck_.node.show()
 	await _wait(3.2)
+	Sounds.play("fall")
+	_shake = 1.5
+	await _wait(8.6)
 	_crystal.show()
 	_fire.show()
+	Sounds.play("crash")
 	_say("walk_ember")
 	part = Part.SEEK
 	_show_hint("Go to the ember.", 6.0)
@@ -471,7 +510,7 @@ func _take() -> void:
 	_shake = 0.8
 	_say("walk_out")
 	part = Part.OUT
-	_show_hint("The light goes down. Wrecks feed it.", 9.0)
+	_show_hint("The ember burns down. Wrecks feed it.", 9.0)
 
 
 func _carry(delta: float) -> void:
@@ -479,20 +518,21 @@ func _carry(delta: float) -> void:
 		if place.y > line[0]:
 			_say(line[1])
 	var warm := followers()
-	ember -= delta / drain * (1.0 + warm * EMBER_SHARE)
-	if warm > 2:
-		_say("walk_wake")
-	if ember < 0.7:
-		_say("walk_iron")
+	if place.y < -12.0:
+		ember -= delta / drain * (1.0 + warm * EMBER_SHARE)
 	_feed(delta)
-	if ember < LAST:
+	if place.y > WIND_Z and not _has_wind:
+		_has_wind = true
+		_blow()
+	elif ember < LAST and _has_wind:
 		_give()
-	ember = clampf(ember, 0.02, 1.0)
+	# Before the wind, nobody has to step in.
+	ember = clampf(ember, WIND_LEFT if _has_wind else LAST * 1.5, 1.0)
 	_heart -= delta
 	if ember < 0.25 and _heart <= 0.0:
 		_heart = 1.1
 		Sounds.play("heartbeat")
-	if place.y > -1.5:
+	if place.y > -1.5 and not _is_talking():
 		_arrive()
 
 
@@ -522,25 +562,39 @@ func _feed(delta: float) -> void:
 		_sparks[i].position = from.lerp(_ember_place(), share) + side
 
 
-## The closest one steps into the ember by itself. Oda comes last.
+## The wind takes the flame, and Nils gives it back.
+func _blow() -> void:
+	_queue.clear()
+	_say("walk_wind", true)
+	_tween().tween_property(_wind, "volume_linear", 2.0, 0.6)
+	_shake = 0.5
+	_tween().set_trans(Tween.TRANS_QUAD).tween_property(self, "ember", WIND_LEFT, 1.6)
+	if _nils.mind != Mind.WARM:
+		# He was not far away.
+		_nils.mind = Mind.WARM
+		_nils.at = place + Vector2(-6, -7)
+	await _wait(3.0)
+	_say("walk_nils", true)
+	await _wait(1.0)
+	_step_in(_nils)
+	_tween().tween_property(_wind, "volume_linear", 0.9, 3.0)
+
+
+func _step_in(engine: Engine_) -> void:
+	engine.mind = Mind.BURNING
+	engine.from = Vector3(engine.at.x, engine.height, engine.at.y)
+
+
+## The closest one steps into the ember by itself.
 func _give() -> void:
 	var closest: Engine_
 	for engine in _engines:
 		if engine.mind == Mind.BURNING:
 			return
-		if engine.mind == Mind.WARM and engine != _oda and (not closest or engine.at.distance_to(place) < closest.at.distance_to(place)):
+		if engine.mind == Mind.WARM and engine.seat == Vector2.ZERO and (not closest or engine.at.distance_to(place) < closest.at.distance_to(place)):
 			closest = engine
-	if not closest and _oda.mind == Mind.WARM:
-		closest = _oda
-	if not closest:
-		return
-	closest.mind = Mind.BURNING
-	closest.from = Vector3(closest.at.x, closest.height, closest.at.y)
-	if closest == _oda:
-		_say("walk_oda_burns", true)
-	elif burned == 0:
-		_say("walk_first", true)
-	else:
+	if closest and burned > 0:
+		_step_in(closest)
 		_say("walk_fuel")
 
 
@@ -551,30 +605,38 @@ func followers() -> int:
 	return count
 
 
-func has_oda() -> bool:
-	return _oda.mind == Mind.WARM
-
-
 func _move_engines(delta: float) -> void:
 	var light := _light_radius()
 	var slot := 0
 	for engine in _engines:
 		match engine.mind:
 			Mind.COLD:
-				if part == Part.OUT and engine.at.distance_to(place) < light * 0.62:
+				engine.walk = 0.0
+				var is_named := engine.seat != Vector2.ZERO
+				if part == Part.OUT and engine.at.distance_to(place) < (NAMED_REACH if is_named else light * 0.62):
 					engine.mind = Mind.WARM
 					engine.lost = 0.0
-					if engine == _oda:
+					if engine == _ilse:
+						_say("walk_who")
+					elif engine == _bram:
+						_say("walk_bram")
+					elif engine == _oda:
 						_say("walk_oda")
+			Mind.LINE:
+				# One after the other, without a word.
+				engine.walk = 0.45
+				engine.at.y -= 2.4 * delta
+				engine.phase = fmod(engine.phase + 2.4 * delta * PI / 1.5, TAU)
+				engine.at.y = maxf(engine.at.y, -WalkStage.LENGTH - 26.0)
 			Mind.WARM:
-				slot += 1
+				var has_seat := engine.seat != Vector2.ZERO
+				slot += int(not has_seat)
 				# Around Kiln and a little behind, in a loose spiral like seeds in a flower.
 				var back := Vector2.from_angle(-_yaw)
-				var seat := Vector2.from_angle(slot * 2.4) * (1.15 * sqrt(slot + 4.0))
+				var seat := Vector2.from_angle(slot * 2.4) * (1.3 * sqrt(slot + 4.0))
 				var wish := place - back * (1.5 + 0.25 * sqrt(slot)) + seat * 1.35
-				if engine == _oda:
-					# Never far from the ember.
-					wish = place - back * 3.0 + back.orthogonal() * 4.0
+				if has_seat:
+					wish = place + back * engine.seat.x + back.orthogonal() * engine.seat.y
 				if part == Part.END:
 					wish = place + seat * 1.6
 				if wish.distance_to(place) < 4.6:
@@ -587,7 +649,7 @@ func _move_engines(delta: float) -> void:
 					engine.yaw = lerp_angle(engine.yaw, -way.angle(), 1.0 - exp(-8.0 * delta))
 					engine.phase = fmod(engine.phase + step * PI / 1.5, TAU)
 				engine.height = lerpf(engine.height, 5.2 + sin(Time.get_ticks_msec() * 0.002) * 0.5, 1.0 - exp(-1.5 * delta)) if engine == _oda else 0.0
-				engine.lost = engine.lost + delta if engine.at.distance_to(place) > light + 2.0 else 0.0
+				engine.lost = engine.lost + delta if engine.at.distance_to(place) > light + 2.0 and not has_seat else 0.0
 				if engine.lost > COLD_SECONDS and part == Part.OUT:
 					engine.mind = Mind.COLD
 					engine.height = 0.0
@@ -596,7 +658,7 @@ func _move_engines(delta: float) -> void:
 				if engine.burn >= 1.0:
 					engine.mind = Mind.GONE
 					burned += 1
-					ember += BODY
+					ember += 0.75 if engine == _nils else BODY
 					_shake = maxf(_shake, 0.25)
 					Sounds.play("stoke")
 	var used := {}
@@ -627,7 +689,7 @@ func _arrive() -> void:
 	for spark in _sparks:
 		spark.hide()
 	var saved := followers()
-	Campaign.finish_walk(saved, has_oda())
+	Campaign.finish_walk(saved)
 	_say("walk_rise", true)
 	_tween().tween_property(self, "ember", 1.0, 2.5)
 	_tween().set_trans(Tween.TRANS_SINE).tween_property(self, "_rise", 1.0, 9.0)
@@ -638,12 +700,12 @@ func _arrive() -> void:
 	_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).tween_property(stage, "reach", 330.0, 7.5).from(2.0)
 	_tween().tween_property(stage, "dawn", 1.0, 7.0)
 	await _wait(4.2)
-	_say("prologue_5", true)
+	_say("walk_end", true)
 	await _wait(6.5)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(_centered(Style.title("The Last Ember", 92, Style.WHITE_HEAT)))
-	column.add_child(_centered(Style.label(count_text(saved, burned, has_oda()), 26)))
+	column.add_child(_centered(Style.label(count_text(saved, burned), 26)))
 	column.theme = Style.theme()
 	column.modulate.a = 0.0
 	_front.add_child(column)
@@ -654,13 +716,9 @@ func _arrive() -> void:
 	ended.emit(true)
 
 
-func count_text(saved: int, given: int, is_oda_here: bool) -> String:
-	if saved == 0:
-		return tr("Kiln came out alone.")
-	var text := tr_n("%d engine followed Kiln out of the furnace.", "%d engines followed Kiln out of the furnace.", saved) % saved
-	if given > 0:
-		text += "\n" + tr_n("%d went into the ember.", "%d went into the ember.", given) % given
-	return text + "\n" + (tr("Oda flies.") if is_oda_here else tr("Oda does not fly."))
+func count_text(saved: int, given: int) -> String:
+	var text := tr_n("%d child followed Kiln out of the furnace.", "%d children followed Kiln out of the furnace.", saved) % saved
+	return text + "\n" + (tr("Nils gave himself to the ember.") if given < 2 else tr("Nils and %d others gave themselves to the ember.") % (given - 1))
 
 
 # ------------------------------------------------------------------------ pictures
@@ -706,7 +764,7 @@ func _update_view(delta: float) -> void:
 	var eye := Vector3(place.x + sin(_around) * far, height, place.y + cos(_around) * far)
 	var ahead := lerpf(16.0, 7.0, out) + _rise * 30.0
 	var look := Vector3(place.x - sin(_around) * ahead, lerpf(lerpf(8.0, 15.0, near), 3.2, out), place.y - cos(_around) * ahead)
-	_aside = lerpf(_aside, 8.0 if part in [Part.DYING, Part.SEEK] else 0.0, 1.0 - exp(-0.9 * delta))
+	_aside = lerpf(_aside, 8.0 if part == Part.SEEK else 0.0, 1.0 - exp(-0.9 * delta))
 	eye.x += _aside
 	look.x += _aside
 	eye += Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), 0) * _shake * 0.35
@@ -769,36 +827,44 @@ func _show_hint(text: String, seconds: float) -> void:
 	tween.tween_property(_hint, "modulate:a", 0.0, 1.0)
 
 
-## Each line is said once. An urgent one goes before those that wait.
-func _say(line: String, is_urgent := false) -> void:
-	if _said.has(line):
+## Each conversation is held once. An urgent one goes before those that wait, and ends the one
+## that is held.
+func _say(talk: String, is_urgent := false) -> void:
+	if _said.has(talk):
 		return
-	_said[line] = true
+	_said[talk] = true
 	if is_urgent:
-		_queue.push_front([line, place.y])
+		_lines.clear()
+		_queue.push_front([Campaign.talk(talk), place.y])
 	else:
-		_queue.append([line, place.y])
+		_queue.append([Campaign.talk(talk), place.y])
 
 
 func _talk(delta: float) -> void:
 	_pause -= delta
-	if _pause > 0.0 or _queue.is_empty() or Sounds.is_speaking():
+	if _pause > 0.0 or Sounds.is_speaking():
 		return
-	var next: Array = _queue.pop_front()
-	var key: String = next[0]
-	if part == Part.OUT and absf(place.y - next[1]) > STALE and key != "walk_iron":
-		return
-	var line: Array = Campaign.LINES[key]
-	var kind := Campaign.kind_of(line[0])
-	_speaker.text = "" if kind == Campaign.NARRATOR else Commanders.of(kind).name
-	_text.text = line[1]
-	var voice := Campaign.voice(key)
+	if _lines.is_empty():
+		if _queue.is_empty():
+			return
+		var next: Array = _queue.pop_front()
+		if part == Part.OUT and absf(place.y - next[1]) > STALE and next[0][0] not in NEEDED:
+			return
+		_lines = next[0]
+	# Here, everybody is still alive.
+	var line := Campaign.line(_lines.pop_front(), 7)
+	_speaker.text = line.name
+	_text.text = line.text
+	var voice: AudioStream = line.voice
 	Sounds.speak(voice)
 	Sounds.duck(true)
-	_pause = voice.get_length() + 0.7
-	var tween := _tween()
-	tween.tween_property(_text, "modulate:a", 1.0, 0.2)
-	tween.parallel().tween_property(_speaker, "modulate:a", 1.0, 0.2)
+	_pause = voice.get_length() + (0.8 if _lines.is_empty() else 0.25)
+	if _words:
+		_words.kill()
+	_words = _tween()
+	var tween := _words
+	tween.tween_property(_text, "modulate:a", 1.0, 0.15)
+	tween.parallel().tween_property(_speaker, "modulate:a", 1.0, 0.15)
 	tween.tween_interval(voice.get_length() + 0.1)
 	tween.tween_callback(Sounds.duck.bind(false))
 	tween.tween_property(_text, "modulate:a", 0.0, 0.3)

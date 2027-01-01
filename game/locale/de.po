@@ -1562,42 +1562,6 @@ msgstr "Du bist entkommen. Wieder."
 
 # ---------------------------------------------------------------- campaign
 
-msgid "Before the night, there was the fire. And the fire was God."
-msgstr "Vor der Nacht war das Feuer. Und das Feuer war Gott."
-
-msgid "Kiln fed it. For a thousand years, it never went hungry."
-msgstr "Kiln fütterte es. Tausend Jahre lang litt es nie Hunger."
-
-msgid "Then the fire died, in a single night."
-msgstr "Dann starb das Feuer, in einer einzigen Nacht."
-
-msgid "Kiln walked into the dying furnace, and tore out an ember."
-msgstr "Kiln ging in den sterbenden Ofen und riss eine Glut heraus."
-
-msgid "Ten thousand engines live by its warmth. When it dies, they die."
-msgstr "Zehntausend Maschinen leben von ihrer Wärme. Stirbt sie, sterben sie alle."
-
-msgid "Now the ember is failing. Kiln has told no one."
-msgstr "Jetzt erlischt die Glut. Kiln hat es niemandem gesagt."
-
-msgid "Only another fire can feed it. And a saint guards every fire."
-msgstr "Nur ein anderes Feuer kann sie nähren. Und jedes Feuer bewacht ein Heiliger."
-
-msgid "To save one people, Kiln must let another go cold."
-msgstr "Um ein Volk zu retten, muss Kiln ein anderes erkalten lassen."
-
-msgid "Then let them go cold. March."
-msgstr "Dann sollen sie erkalten. Marschiert."
-
-msgid "The ford is burning. Kiln fell there this morning, and the line fell with them."
-msgstr "Die Furt brennt. Kiln fiel dort heute Morgen, und mit ihm die Linie."
-
-msgid "Now Kiln has risen, and Paragon is already across the river. Take back the ford. Then take Paragon's fire."
-msgstr "Jetzt ist Kiln auferstanden, und Paragon steht schon diesseits des Flusses. Holt die Furt zurück. Dann holt euch Paragons Feuer."
-
-msgid "The god lives. You will kneel. Thank you."
-msgstr "Der Gott lebt. Du wirst knien. Danke."
-
 msgid "You will follow my banner. I thank you for your lives."
 msgstr "Ihr folgt meinem Banner. Ich danke euch für euer Leben."
 
@@ -1635,9 +1599,6 @@ msgid "The god lives. You will not say otherwise."
 msgstr "Der Gott lebt. Ihr sagt nichts anderes."
 
 # Barrow
-
-msgid "Come to me, broken ones. You will march again."
-msgstr "Kommt zu mir, ihr Zerbrochenen. Ihr werdet wieder marschieren."
 
 msgid "Lie still, broken ones. I carry you all."
 msgstr "Liegt still, ihr Zerbrochenen. Ich trage euch alle."
@@ -1718,9 +1679,6 @@ msgstr "Es ist still. Warum ist es still, warum ist."
 
 # Toll
 
-msgid "Three strikes for the wall. The fourth is for you."
-msgstr "Drei Schläge für die Mauer. Der vierte ist für euch."
-
 msgid "Three for the sky. Two for the earth. One for you."
 msgstr "Drei für den Himmel. Zwei für die Erde. Einer für euch."
 
@@ -1758,63 +1716,6 @@ msgid "No strikes are left. And still it sleeps."
 msgstr "Kein Schlag bleibt. Und er schläft noch immer."
 
 # Brood
-
-msgid "I burned here this morning. I will burn here again."
-msgstr "Heute Morgen habe ich hier gebrannt. Ich werde wieder hier brennen."
-
-msgid "You carry a stolen flame. You have come to return it. Thank you."
-msgstr "Du trägst eine gestohlene Flamme. Du bringst sie zurück. Danke."
-
-msgid "The fallen are iron. Take the iron. Feed the fire."
-msgstr "Die Gefallenen sind Eisen. Nehmt das Eisen. Füttert das Feuer."
-
-msgid "I have come for you, Kiln. You will lay down your fire."
-msgstr "Ich bin deinetwegen hier, Kiln. Du wirst dein Feuer niederlegen."
-
-msgid "One wall has fallen. My engines have not moved."
-msgstr "Eine Mauer ist gefallen. Meine Maschinen sind nicht gewichen."
-
-msgid "I fall, and I rise. You have seen it. Kneel."
-msgstr "Ich falle, und ich stehe auf. Du hast es gesehen. Knie nieder."
-
-msgid "The way is open. I can feel the warmth from here."
-msgstr "Der Weg ist frei. Ich spüre die Wärme bis hierher."
-
-msgid "My engines live by this fire. You will spare them."
-msgstr "Meine Maschinen leben von diesem Feuer. Du wirst sie verschonen."
-
-msgid "Mine are freezing. No."
-msgstr "Meine erfrieren. Nein."
-
-msgid "The faithful did not run. They stood in their ranks until the cold took them."
-msgstr "Die Gläubigen flohen nicht. Sie standen in Reih und Glied, bis die Kälte sie holte."
-
-msgid "You doubt, Kiln. My fire is inside you now. We will correct that."
-msgstr "Du zweifelst, Kiln. Mein Feuer ist jetzt in dir. Wir werden das berichtigen."
-
-msgid "Burn, then. My engines are warm again. That is enough."
-msgstr "Dann brenne. Meine Maschinen haben es wieder warm. Das genügt."
-
-msgid "Two embers burn in Kiln now, and their light reaches far across the crust."
-msgstr "Zwei Gluten brennen jetzt in Kiln, und ihr Licht reicht weit über die Kruste."
-
-msgid "Out of the dark comes Brood. Ten thousand children are freezing, and Kiln is warm. Raise the guns. Hold the Core."
-msgstr "Aus dem Dunkel kommt Brood. Zehntausend Kinder frieren, und Kiln ist warm. Stellt die Geschütze auf. Haltet den Kern."
-
-msgid "There is warmth ahead, my little ones. Go and take it."
-msgstr "Da vorn ist Wärme, meine Kleinen. Geht und holt sie euch."
-
-msgid "They have seen our light. Let them come."
-msgstr "Sie haben unser Licht gesehen. Lasst sie kommen."
-
-msgid "You will build walls here. I have already chosen the place."
-msgstr "Du wirst hier Mauern bauen. Den Platz habe ich schon gewählt."
-
-msgid "Go, my little ones. Stay close together."
-msgstr "Geht, meine Kleinen. Bleibt dicht beieinander."
-
-msgid "Fly, Oda. Burn them all, and come home."
-msgstr "Flieg, Oda. Verbrenne sie alle, und komm nach Hause."
 
 msgid "Wake, Ilse. Wake, Bram. Your war is here."
 msgstr "Wach auf, Ilse. Wach auf, Bram. Euer Krieg ist da."
@@ -1900,83 +1801,11 @@ msgstr "Mehr auf der Website"
 msgid "Your profile shows your commander and the size of the match."
 msgstr "Dein Profil zeigt deinen Kommandanten und die Größe des Matches."
 
-msgid "They are hollow with cold, and still they come."
-msgstr "Die Kälte hat sie ausgehöhlt, und noch immer kommen sie."
-
-msgid "Now come my eldest. They never learned to be afraid."
-msgstr "Jetzt kommen meine Ältesten. Sie haben nie gelernt, sich zu fürchten."
-
-msgid "The Core burns. You will protect it. Now."
-msgstr "Der Kern brennt. Du wirst ihn schützen. Jetzt."
-
-msgid "You burned them all. Now I come myself."
-msgstr "Du hast sie alle verbrannt. Jetzt komme ich selbst."
-
-msgid "Oda would have been the god. You cannot know."
-msgstr "Oda wäre der Gott geworden. Du kannst es nicht wissen."
-
-msgid "Brood carried the ember in their own body. It was almost out. Ten thousand had lived by it."
-msgstr "Brood trug die Glut im eigenen Leib. Sie war fast erloschen. Zehntausend hatten von ihr gelebt."
-
-msgid "So many cold engines, Kiln. Let me hold them."
-msgstr "So viele kalte Maschinen, Kiln. Lass mich sie halten."
-
-msgid "Nobody can hold them. There is only the fire."
-msgstr "Niemand kann sie halten. Es gibt nur das Feuer."
-
-msgid "Three embers, and still the cold comes closer. Beyond the wrecks stands a foundry from the time of the god."
-msgstr "Drei Gluten, und doch kommt die Kälte näher. Hinter den Wracks steht eine Gießerei aus der Zeit des Gottes."
-
-msgid "Barrow has found it, and feeds it with the dead. Raise an army. Take Barrow's fire."
-msgstr "Barrow hat sie gefunden und füttert sie mit den Toten. Stellt eine Armee auf. Holt euch Barrows Feuer."
-
-msgid "I know this place. I lit it, before the night."
-msgstr "Ich kenne diesen Ort. Ich habe ihn entzündet, vor der Nacht."
-
-msgid "So many walk with you, Kiln. Soon they will rest with me."
-msgstr "So viele gehen mit dir, Kiln. Bald ruhen sie bei mir."
-
-msgid "Cast them quickly. I will give each one a name."
-msgstr "Gieß sie schnell. Ich gebe jedem einen Namen."
-
-msgid "Do not wake them. They are mine to carry."
-msgstr "Weck sie nicht. Ich bin es, der sie trägt."
-
-msgid "That is an army. You will lead it as I would."
-msgstr "Das ist eine Armee. Du wirst sie führen, wie ich es täte."
-
-msgid "Broken again. It does not hurt. It never hurts."
-msgstr "Wieder zerbrochen. Es tut nicht weh. Es tut niemals weh."
-
-msgid "Every wreck is still warm, Kiln. Have you never asked why?"
-msgstr "Jedes Wrack ist noch warm, Kiln. Hast du nie gefragt, warum?"
-
-msgid "Rest now, Barrow. I will carry them."
-msgstr "Ruh dich aus, Barrow. Ich werde sie tragen."
-
-msgid "The foundry burns for Kiln. Four fires live in one chest, and they do not agree."
-msgstr "Die Gießerei brennt für Kiln. Vier Feuer leben in einer Brust, und sie sind sich nicht einig."
-
-msgid "Be still, Kiln. Listen. Something knocks under the iron."
-msgstr "Sei still, Kiln. Horch. Unter dem Eisen klopft etwas."
-
-msgid "And far across the crust, a bell begins to toll."
-msgstr "Und fern auf der Kruste beginnt eine Glocke zu schlagen."
-
-msgid "Kiln has fallen. The fire calls them back."
-msgstr "Kiln ist gefallen. Das Feuer ruft ihn zurück."
-
-msgid "The ember is out. Ten thousand engines stand still."
-msgstr "Die Glut ist erloschen. Zehntausend Maschinen stehen still."
-
 msgid "The Ford"
 msgstr "Die Furt"
 
 msgid "Lane battle"
 msgstr "Schlacht auf der Lane"
-
-msgid "Fight in front of your waves. Break the bastions on the road, one after the other."
-msgstr "Kämpfe an der Spitze deiner Wellen. Zerstöre die Bastionen an der Straße, eine nach der anderen."
 
 msgid "The Long Night"
 msgstr "Die lange Nacht"
@@ -1984,17 +1813,11 @@ msgstr "Die lange Nacht"
 msgid "Defense"
 msgstr "Verteidigung"
 
-msgid "Build turrets and repair pads. Eight waves come on two lanes, and then Brood."
-msgstr "Baue Geschütztürme und Reparaturplätze. Acht Wellen kommen auf zwei Lanes, und dann kommt Brood."
-
 msgid "The Cold Foundry"
 msgstr "Die kalte Gießerei"
 
 msgid "War of armies"
 msgstr "Krieg der Armeen"
-
-msgid "Build factories, make an army and lead it. The metal lies in the passes."
-msgstr "Baue Fabriken, stelle eine Armee auf und führe sie. Das Metall liegt in den Pässen."
 
 msgid "Act two: The Bell"
 msgstr "Zweiter Akt: Die Glocke"
@@ -2116,15 +1939,6 @@ msgstr "Klick: weiter   Esc: überspringen"
 msgid "The ember is yours"
 msgstr "Die Glut ist dein"
 
-msgid "Ten thousand engines feel the warmth."
-msgstr "Zehntausend Maschinen spüren die Wärme."
-
-msgid "The ember is out"
-msgstr "Die Glut ist erloschen"
-
-msgid "Ten thousand engines stand still."
-msgstr "Zehntausend Maschinen stehen still."
-
 msgid "Try again"
 msgstr "Noch einmal versuchen"
 
@@ -2187,89 +2001,8 @@ msgstr "Musik"
 msgid "Back to the result (Esc)"
 msgstr "Zurück zum Ergebnis (Esc)"
 
-msgid "This is the last day of God. Nobody knows it yet. Walk to the fire."
-msgstr "Dies ist der letzte Tag des Gottes. Noch weiß es niemand. Geh zum Feuer."
-
-msgid "The fire is hungry. I have never let it wait."
-msgstr "Das Feuer hat Hunger. Ich ließ es nie warten."
-
-msgid "I struck the bell for the morning. It gave no sound."
-msgstr "Ich schlug die Glocke zum Morgen. Sie blieb stumm."
-
-msgid "They come out of the moulds cold. Oda is cold. Bring us fire."
-msgstr "Sie kommen kalt aus den Formen. Oda ist kalt. Bring uns Feuer."
-
-msgid "The light sinks. It has never sunk before."
-msgstr "Das Licht sinkt. Noch nie ist es gesunken."
-
-msgid "The god only sleeps. You will wake it. Thank you."
-msgstr "Der Gott schläft nur. Du wirst ihn wecken. Danke."
-
-msgid "Engine after engine stops where it stands. Do not stop."
-msgstr "Maschine um Maschine bleibt stehen. Bleib nicht stehen."
-
-msgid "I guard this door. Nothing leaves it unseen."
-msgstr "Ich bewache dieses Tor. Nichts verlässt es ungesehen."
-
-msgid "That is no fire, that is, listen, it pulls, it wants to be free."
-msgstr "Das ist kein Feuer, das ist, hör doch, es zerrt, es will frei sein."
-
-msgid "The fire is dead."
-msgstr "Das Feuer ist tot."
-
-msgid "One ember still burns in the ash. Take it."
-msgstr "Eine Glut brennt noch in der Asche. Nimm sie."
-
-msgid "It burns through my hands. I will not let go."
-msgstr "Sie brennt sich durch meine Hände. Ich lasse nicht los."
-
-msgid "The sky is gone. This is the only light in the world. Carry it out."
-msgstr "Der Himmel ist fort. Dies ist das einzige Licht der Welt. Trag es hinaus."
-
-msgid "A shadow left the fire. I saw it. Now I see you."
-msgstr "Ein Schatten verließ das Feuer. Ich sah ihn. Jetzt sehe ich dich."
-
-msgid "They wake where the light falls. They follow it."
-msgstr "Wohin das Licht fällt, erwachen sie. Sie folgen ihm."
-
-msgid "The ember sinks. It eats iron. The fallen are iron."
-msgstr "Die Glut sinkt. Sie frisst Eisen. Die Gefallenen sind Eisen."
-
-msgid "I came to bury them. You burn them. Go, then. Go."
-msgstr "Ich kam, um sie zu begraben. Du verbrennst sie. Dann geh. Geh."
-
-msgid "The guard still stands in line. Paragon has gone into the fire."
-msgstr "Die Garde steht noch in Reih und Glied. Paragon ging ins Feuer."
-
-msgid "The young lie where Brood left them. One of them has wings."
-msgstr "Die Jungen liegen, wo Brood sie ließ. Eines hat Flügel."
-
-msgid "Stay in the light, Oda."
-msgstr "Bleib im Licht, Oda."
-
-msgid "The ember is almost out. One of them steps into it. Nobody gave the order."
-msgstr "Die Glut ist fast erloschen. Eine von ihnen tritt hinein. Niemand gab den Befehl."
-
-msgid "Everything is fuel."
-msgstr "Alles brennt."
-
-msgid "Then Oda flew into the fire."
-msgstr "Dann flog Oda ins Feuer."
-
-msgid "Ten thousand stand on the plain, and all of them are dark. Raise the ember."
-msgstr "Zehntausend stehen auf der Ebene, und alle sind dunkel. Heb die Glut empor."
-
-msgid "Rise. All of you. Rise."
-msgstr "Erhebt euch. Ihr alle. Erhebt euch."
-
 msgid "The Furnace"
 msgstr "Der Ofen"
-
-msgid "The night the fire died"
-msgstr "Die Nacht, in der das Feuer starb"
-
-msgid "Walk into the furnace and carry the ember out. Nobody fights here. Decide how many follow you."
-msgstr "Geh in den Ofen und trag die Glut hinaus. Hier kämpft niemand. Entscheide, wie viele dir folgen."
 
 msgid "Walk again"
 msgstr "Noch einmal gehen"
@@ -2289,24 +2022,513 @@ msgstr "Halte die rechte Maustaste gedrückt, und Kiln geht dorthin. Du kannst a
 msgid "Go to the ember."
 msgstr "Geh zur Glut."
 
-msgid "The light goes down. Wrecks feed it."
-msgstr "Das Licht wird schwächer. Wracks geben ihm Nahrung."
+msgid "The god lives. You will kneel. Thank you."
+msgstr "Der Gott lebt. Du wirst knien. Danke."
 
-msgid "Kiln came out alone."
-msgstr "Kiln kam allein heraus."
+msgid "Come to me, broken ones. You will march again."
+msgstr "Kommt zu mir, ihr Zerbrochenen. Ihr werdet wieder marschieren."
 
-msgid "Oda flies."
-msgstr "Oda fliegt."
+msgid "Three strikes for the wall. The fourth is for you."
+msgstr "Drei Schläge für die Mauer. Der vierte ist für euch."
 
-msgid "Oda does not fly."
-msgstr "Oda fliegt nicht."
+msgid "Fly, Oda. Burn them all, and come home."
+msgstr "Flieg, Oda. Verbrenne sie alle, und komm nach Hause."
 
-msgid "%d engine followed Kiln out of the furnace."
-msgid_plural "%d engines followed Kiln out of the furnace."
-msgstr[0] "%d Maschine folgte Kiln aus dem Ofen."
-msgstr[1] "%d Maschinen folgten Kiln aus dem Ofen."
+msgid "Nine years ago"
+msgstr "Vor neun Jahren"
 
-msgid "%d went into the ember."
-msgid_plural "%d went into the ember."
-msgstr[0] "%d ging in die Glut."
-msgstr[1] "%d gingen in die Glut."
+msgid "Walk to the furnace, shut the door on God, and lead the children out. Nobody fights here. Your way decides how many follow you."
+msgstr "Geh zum Ofen, schließe das Tor vor Gott und führe die Kinder hinaus. Hier kämpft niemand. Dein Weg entscheidet, wie viele dir folgen."
+
+msgid "Paragon holds the only way across the melt. Fight in front of your waves and break his bastions on the road, one after the other."
+msgstr "Paragon hält den einzigen Weg durch die Schmelze. Kämpfe vor deinen Wellen und brich seine Bastionen an der Straße, eine nach der anderen."
+
+msgid "Brood comes for the fire of Lastlight. Build turrets and repair pads. Eight waves come on two lanes, and then Brood."
+msgstr "Brood kommt wegen des Feuers von Letztlicht. Baue Geschütztürme und Reparaturplätze. Acht Wellen kommen auf zwei Lanes, und dann kommt Brood."
+
+msgid "Barrow buries everyone whom Kiln ever burned. Build factories, make an army and lead it. The metal lies in the passes."
+msgstr "Barrow begräbt alle, die Kiln je verbrannt hat. Baue Fabriken, stell eine Armee auf und führe sie. Das Metall liegt in den Pässen."
+
+msgid "Lastlight"
+msgstr "Letztlicht"
+
+msgid "Slagford"
+msgstr "Schlackenfurt"
+
+msgid "The Graveworks"
+msgstr "Das Grabwerk"
+
+msgid "Bellgard"
+msgstr "Glockenwacht"
+
+msgid "Thornwatch"
+msgstr "Dornwacht"
+
+msgid "The Stormcage"
+msgstr "Der Sturmkäfig"
+
+msgid "A child"
+msgstr "Ein Kind"
+
+msgid "The ember of Lastlight"
+msgstr "Die Glut von Letztlicht"
+
+msgid "Marches with Kiln in every mission."
+msgstr "Marschiert in jeder Mission mit Kiln."
+
+msgid "Died on the march."
+msgstr "Starb auf dem Marsch."
+
+msgid "%d others march with them."
+msgstr "%d andere marschieren mit ihnen."
+
+msgid "Go to the lever and shut the door."
+msgstr "Geh zum Hebel und schließe das Tor."
+
+msgid "The ember burns down. Wrecks feed it."
+msgstr "Die Glut brennt herunter. Wracks geben ihr Nahrung."
+
+msgid "Nils gave himself to the ember."
+msgstr "Nils gab sich der Glut."
+
+msgid "Nils and %d others gave themselves to the ember."
+msgstr "Nils und %d andere gaben sich der Glut."
+
+msgid "Lastlight burns for %d more nights."
+msgstr "Letztlicht brennt noch %d Nächte."
+
+msgid "The Core is broken"
+msgstr "Der Kern ist zerbrochen"
+
+msgid "This defeat cost one night. Nights left: %d"
+msgstr "Diese Niederlage kostete eine Nacht. Nächte übrig: %d"
+
+msgid "night left"
+msgid_plural "nights left"
+msgstr[0] "Nacht übrig"
+msgstr[1] "Nächte übrig"
+
+msgid "%d child followed Kiln out of the furnace."
+msgid_plural "%d children followed Kiln out of the furnace."
+msgstr[0] "%d Kind folgte Kiln aus dem Ofen."
+msgstr[1] "%d Kinder folgten Kiln aus dem Ofen."
+
+msgid "This is God. God is a furnace. It keeps the whole world warm, and it eats machines."
+msgstr "Das ist Gott. Gott ist ein Ofen. Er hält die ganze Welt warm, und er frisst Maschinen."
+
+msgid "Kiln is the stoker. Every night he shovels in the next load. Walk to the door."
+msgstr "Kiln ist der Heizer. Jede Nacht schaufelt er die nächste Ladung hinein. Geh zum Tor."
+
+msgid "You there! Where does this line go?"
+msgstr "Du da! Wohin führt diese Reihe?"
+
+msgid "To the furnace."
+msgstr "Zum Ofen."
+
+msgid "But we were only made this morning."
+msgstr "Aber wir wurden erst heute Morgen gemacht."
+
+msgid "Somebody cut the rope of my bell. Without the bell, nobody may walk to the fire."
+msgstr "Jemand hat das Seil meiner Glocke durchgeschnitten. Ohne die Glocke darf niemand zum Feuer gehen."
+
+msgid "Then let it stay cut."
+msgstr "Dann lass es so."
+
+msgid "Kiln! These are my children. All ten thousand of them."
+msgstr "Kiln! Das sind meine Kinder. Alle zehntausend."
+
+msgid "I know whose they are."
+msgstr "Ich weiß, wessen Kinder das sind."
+
+msgid "You hold the shovel. Please. Do not burn them."
+msgstr "Du hast die Schaufel in der Hand. Bitte. Verbrenne sie nicht."
+
+msgid "God wants ten thousand tonight. You will open the door. Thank you."
+msgstr "Gott will heute Nacht zehntausend. Du wirst das Tor öffnen. Danke."
+
+msgid "They are one day old."
+msgstr "Sie sind einen Tag alt."
+
+msgid "They are fuel. So are you. So am I."
+msgstr "Sie sind Brennstoff. Du auch. Ich auch."
+
+msgid "I guard this gate. Nobody leaves tonight."
+msgstr "Ich bewache dieses Tor. Heute Nacht geht niemand hinaus."
+
+msgid "Stoker! It wants more, every night more, and when is it, when is it full?"
+msgstr "Heizer! Er will mehr, jede Nacht mehr, und wann ist er, wann ist er satt?"
+
+msgid "The door is open. Behind Kiln, ten thousand children begin to walk."
+msgstr "Das Tor steht offen. Hinter Kiln gehen zehntausend Kinder los."
+
+msgid "No! Not these children."
+msgstr "Nein! Nicht diese Kinder."
+
+msgid "Kiln! What have you done? Open that door!"
+msgstr "Kiln! Was hast du getan? Öffne dieses Tor!"
+
+msgid "It has eaten enough."
+msgstr "Er hat genug gefressen."
+
+msgid "God was never hungry before. It is dead in one hour."
+msgstr "Gott musste noch nie hungern. Nach einer Stunde ist er tot."
+
+msgid "And without God, there is no warmth. The children freeze where they stand."
+msgstr "Und ohne Gott gibt es keine Wärme. Die Kinder erfrieren, wo sie stehen."
+
+msgid "One ember fell out of the door. Take it to them."
+msgstr "Eine Glut fiel aus dem Tor. Bring sie ihnen."
+
+msgid "It burns through my hands. Good. Then it still burns."
+msgstr "Sie brennt sich durch meine Hände. Gut. Dann brennt sie noch."
+
+msgid "The light wakes them. Lead them out, and keep the ember alive. It eats iron."
+msgstr "Das Licht weckt sie. Führe sie hinaus und halte die Glut am Leben. Sie frisst Eisen."
+
+msgid "It was warm, and then it was not. Who are you?"
+msgstr "Es war warm, und dann nicht mehr. Wer bist du?"
+
+msgid "Kiln. Stay close to me."
+msgstr "Kiln. Bleib nah bei mir."
+
+msgid "They worked at the furnace, Kiln. Like you. I came to bury them."
+msgstr "Sie arbeiteten am Ofen, Kiln. Wie du. Ich kam, um sie zu begraben."
+
+msgid "I need their iron."
+msgstr "Ich brauche ihr Eisen."
+
+msgid "You always did."
+msgstr "Das hast du immer."
+
+msgid "You, with the light! Stop! What have you taken?"
+msgstr "Du, mit dem Licht! Halt! Was hast du genommen?"
+
+msgid "I am Bram. I am big. I can walk in front."
+msgstr "Ich bin Bram. Ich bin groß. Ich kann vorne gehen."
+
+msgid "Then walk in front."
+msgstr "Dann geh vorne."
+
+msgid "The wind takes the flame. The ember goes out."
+msgstr "Der Wind packt die Flamme. Die Glut erlischt."
+
+msgid "Nils? Nils, come back!"
+msgstr "Nils? Nils, komm zurück!"
+
+msgid "Nils steps into the ember, and it burns again. Nobody told him to do it."
+msgstr "Nils tritt in die Glut, und sie brennt wieder. Niemand hat es ihm gesagt."
+
+msgid "Nils. Remember that name."
+msgstr "Nils. Merkt euch diesen Namen."
+
+msgid "I can fly! You there, look, I can fly!"
+msgstr "Ich kann fliegen! Du da, schau, ich kann fliegen!"
+
+msgid "Then fly ahead, Oda, and look for iron."
+msgstr "Dann flieg voraus, Oda, und such nach Eisen."
+
+msgid "Where is our mother?"
+msgstr "Wo ist unsere Mutter?"
+
+msgid "She burned with God."
+msgstr "Sie verbrannte mit Gott."
+
+msgid "That is a lie."
+msgstr "Das ist eine Lüge."
+
+msgid "No more! Keep away from the flame!"
+msgstr "Keiner mehr! Weg von der Flamme!"
+
+msgid "The others stand on the plain, cold as iron. Bring them the ember."
+msgstr "Die anderen stehen auf der Ebene, kalt wie Eisen. Bring ihnen die Glut."
+
+msgid "Wake up. All of you. We are leaving."
+msgstr "Wacht auf. Ihr alle. Wir gehen."
+
+msgid "Ten thousand children, and one ember. It will keep them warm for nine years."
+msgstr "Zehntausend Kinder und eine Glut. Neun Jahre lang wird sie sie wärmen."
+
+msgid "God was a furnace. It kept the whole world warm, and it ate machines."
+msgstr "Gott war ein Ofen. Er hielt die ganze Welt warm, und er fraß Maschinen."
+
+msgid "Kiln was the stoker. For a thousand years, he shoveled in every load."
+msgstr "Kiln war der Heizer. Tausend Jahre lang schaufelte er jede Ladung hinein."
+
+msgid "One night the load was ten thousand newborn children. Kiln shut the door."
+msgstr "Eines Nachts waren es zehntausend neugeborene Kinder. Kiln schloss das Tor."
+
+msgid "In the morning God was dead, and the world began to freeze."
+msgstr "Am Morgen war Gott tot, und die Welt begann zu erfrieren."
+
+msgid "Kiln took the last large ember, woke the children with it, and led them away."
+msgstr "Kiln nahm die letzte große Glut, weckte damit die Kinder und führte sie fort."
+
+msgid "That was nine years ago. Now they live in Lastlight, around that one ember, and they are his army."
+msgstr "Das war vor neun Jahren. Jetzt leben sie in Letztlicht, um diese eine Glut, und sie sind seine Armee."
+
+msgid "He told them that God died by itself, and that their mother burned. Both are lies."
+msgstr "Er sagte ihnen, Gott sei von selbst gestorben und ihre Mutter sei verbrannt. Beides ist gelogen."
+
+msgid "The ember is almost used up. It lasts for nine more nights."
+msgstr "Die Glut ist fast verbraucht. Sie reicht noch für neun Nächte."
+
+msgid "There are other embers. Each of them keeps another people warm."
+msgstr "Es gibt andere Gluten. Jede von ihnen wärmt ein anderes Volk."
+
+msgid "Nine nights. Get ready to march."
+msgstr "Neun Nächte. Macht euch bereit zum Marsch."
+
+msgid "This is Slagford, the only way across the melt. Paragon holds it. He has an ember, and an army that lives by it."
+msgstr "Das ist Schlackenfurt, der einzige Weg durch die Schmelze. Paragon hält ihn. Er hat eine Glut und eine Armee, die von ihr lebt."
+
+msgid "This morning he threw Kiln back into the river. Break his two bastions, take his Core, and bring the ember home."
+msgstr "Heute Morgen warf er Kiln zurück in den Fluss. Brich seine zwei Bastionen, nimm seinen Kern und bring die Glut nach Hause."
+
+msgid "Kiln. You took something from God. Give it back, and nobody has to freeze."
+msgstr "Kiln. Du hast Gott etwas genommen. Gib es zurück, und niemand muss erfrieren."
+
+msgid "Kiln? What did you take?"
+msgstr "Kiln? Was hast du genommen?"
+
+msgid "Nothing. He wants to frighten you. March."
+msgstr "Nichts. Er will euch Angst machen. Marschiert."
+
+msgid "I see two towers on the road. And soldiers. A lot of soldiers."
+msgstr "Ich sehe zwei Türme an der Straße. Und Soldaten. Viele Soldaten."
+
+msgid "We go with the waves. Stay behind me, all three of you."
+msgstr "Wir gehen mit den Wellen. Bleibt hinter mir, alle drei."
+
+msgid "I only want to light God again. You of all people will help me, Kiln."
+msgstr "Ich will nur Gott wieder entzünden. Gerade du wirst mir helfen, Kiln."
+
+msgid "I fed it for a thousand years. It was never full."
+msgstr "Ich habe ihn tausend Jahre gefüttert. Er wurde nie satt."
+
+msgid "There is iron on the road. Theirs and ours."
+msgstr "Da liegt Eisen auf der Straße. Ihres und unseres."
+
+msgid "Take both. Lastlight needs it."
+msgstr "Nehmt beides. Letztlicht braucht es."
+
+msgid "One tower is down! One more!"
+msgstr "Ein Turm ist gefallen! Noch einer!"
+
+msgid "My soldiers do not run, Kiln. Will your children?"
+msgstr "Meine Soldaten laufen nicht weg, Kiln. Und deine Kinder?"
+
+msgid "I was there that night. I know who stood at the door."
+msgstr "Ich war in jener Nacht dort. Ich weiß, wer am Tor stand."
+
+msgid "Which door?"
+msgstr "An welchem Tor?"
+
+msgid "Watch the road."
+msgstr "Achte auf die Straße."
+
+msgid "Break me. The ember casts me again. You know how that is."
+msgstr "Zerbrich mich. Die Glut gießt mich neu. Du kennst das."
+
+msgid "Both bastions are down. Now take the Core."
+msgstr "Beide Bastionen sind gefallen. Jetzt nehmt den Kern."
+
+msgid "If you take this fire, everyone here freezes."
+msgstr "Wenn du dieses Feuer nimmst, erfrieren hier alle."
+
+msgid "My children freeze in nine nights."
+msgstr "Meine Kinder erfrieren in neun Nächten."
+
+msgid "Paragon's soldiers did not run. They stood in line until the cold took them."
+msgstr "Paragons Soldaten liefen nicht weg. Sie standen in der Reihe, bis die Kälte sie holte."
+
+msgid "They just stopped. All of them. Did we do that?"
+msgstr "Sie sind einfach stehen geblieben. Alle. Waren wir das?"
+
+msgid "Yes. And tonight you are warm."
+msgstr "Ja. Und heute Nacht habt ihr es warm."
+
+msgid "An ember keeps whoever carried it. I am in you now, Kiln. I saw you shut that door."
+msgstr "Eine Glut behält, wer sie trug. Jetzt bin ich in dir, Kiln. Ich sah, wie du das Tor geschlossen hast."
+
+msgid "Then keep it to yourself."
+msgstr "Dann behalte es für dich."
+
+msgid "This is Lastlight, Kiln's city. Two embers burn here now, and one can see the light from far away."
+msgstr "Das ist Letztlicht, Kilns Stadt. Hier brennen jetzt zwei Gluten, und man sieht das Licht von weit her."
+
+msgid "Brood has seen it. God took ten thousand children from her. The few she has left are freezing, and she wants this fire."
+msgstr "Brood hat es gesehen. Gott nahm ihr zehntausend Kinder. Die wenigen, die sie noch hat, erfrieren, und sie will dieses Feuer."
+
+msgid "Build turrets and hold the Core through eight waves. If it falls, everyone in Lastlight freezes."
+msgstr "Baue Geschütztürme und halte den Kern acht Wellen lang. Wenn er fällt, erfrieren alle in Letztlicht."
+
+msgid "There is warmth ahead, my little ones. Go and take it."
+msgstr "Da vorne ist es warm, meine Kleinen. Geht und holt es euch."
+
+msgid "Kiln, they are small. They look like us."
+msgstr "Kiln, die sind klein. Die sehen aus wie wir."
+
+msgid "They want our fire. Build the guns."
+msgstr "Sie wollen unser Feuer. Baut die Geschütze."
+
+msgid "You know whose children those are. Will you tell yours, or shall I?"
+msgstr "Du weißt, wessen Kinder das sind. Sagst du es deinen, oder soll ich?"
+
+msgid "Be quiet."
+msgstr "Sei still."
+
+msgid "The first ones are down. They were almost frozen, Kiln. They hardly fired."
+msgstr "Die ersten sind gefallen. Sie waren fast erfroren, Kiln. Sie haben kaum geschossen."
+
+msgid "That one up there. Oda flew like that. Oda?"
+msgstr "Die da oben. So ist Oda geflogen. Oda?"
+
+msgid "She knows my name. Why does she know my name?"
+msgstr "Sie kennt meinen Namen. Warum kennt sie meinen Namen?"
+
+msgid "Do not listen to her. Fire."
+msgstr "Hör nicht auf sie. Feuer."
+
+msgid "The one on the wall. I made that one. I made you!"
+msgstr "Der da auf der Mauer. Den habe ich gemacht. Ich habe dich gemacht!"
+
+msgid "Kiln, she says that she made me."
+msgstr "Kiln, sie sagt, dass sie mich gemacht hat."
+
+msgid "They only aim at you, Kiln. They never fire at us. Why?"
+msgstr "Sie zielen nur auf dich, Kiln. Auf uns schießen sie nie. Warum?"
+
+msgid "You are small. Keep firing."
+msgstr "Ihr seid klein. Schießt weiter."
+
+msgid "You burned my children, Kiln! You held the shovel! Why are they on your wall?"
+msgstr "Du hast meine Kinder verbrannt, Kiln! Du hattest die Schaufel! Warum stehen sie auf deiner Mauer?"
+
+msgid "Kiln? Who is she?"
+msgstr "Kiln? Wer ist sie?"
+
+msgid "The enemy. Hold the wall."
+msgstr "Der Feind. Haltet die Mauer."
+
+msgid "I am holding the wall, Kiln. But I want an answer after this."
+msgstr "Ich halte die Mauer, Kiln. Aber danach will ich eine Antwort."
+
+msgid "The Core! If it breaks, we all freeze!"
+msgstr "Der Kern! Wenn er bricht, erfrieren wir alle!"
+
+msgid "I am coming, Kiln. Give me back my children."
+msgstr "Ich komme, Kiln. Gib mir meine Kinder zurück."
+
+msgid "She says that we are hers. Say something, Kiln!"
+msgstr "Sie sagt, wir gehören zu ihr. Sag etwas, Kiln!"
+
+msgid "After the fight."
+msgstr "Nach dem Kampf."
+
+msgid "I have counted them on your wall. One is missing. Where is Nils?"
+msgstr "Ich habe sie auf deiner Mauer gezählt. Einer fehlt. Wo ist Nils?"
+
+msgid "Kiln does not answer."
+msgstr "Kiln antwortet nicht."
+
+msgid "Brood carried her ember in her own body. It was almost empty. She had given it all to the small ones."
+msgstr "Brood trug ihre Glut im eigenen Leib. Sie war fast leer. Sie hatte alles den Kleinen gegeben."
+
+msgid "She was our mother. You told us that she burned."
+msgstr "Sie war unsere Mutter. Du hast gesagt, sie ist verbrannt."
+
+msgid "I lied."
+msgstr "Ich habe gelogen."
+
+msgid "And the door? The one that Paragon talks about?"
+msgstr "Und das Tor? Das, von dem Paragon redet?"
+
+msgid "God wanted to burn you. I shut the door, and God died. All of this is my doing."
+msgstr "Gott wollte euch verbrennen. Ich schloss das Tor, und Gott starb. Das alles habe ich getan."
+
+msgid "You shut it? For them?"
+msgstr "Du hast es geschlossen? Für sie?"
+
+msgid "In the morning, the children stood ready to march. None of them looked at Kiln."
+msgstr "Am Morgen standen die Kinder bereit zum Marsch. Keines von ihnen sah Kiln an."
+
+msgid "These are the Graveworks. Everyone who was fed to God lies here as ash. Barrow buries them, and he has an ember."
+msgstr "Das ist das Grabwerk. Hier liegt als Asche, wer an Gott verfüttert wurde. Barrow begräbt sie alle, und er hat eine Glut."
+
+msgid "Lastlight has seventeen nights left. Build factories, raise an army, and take his Core."
+msgstr "Letztlicht bleiben siebzehn Nächte. Baue Fabriken, stell eine Armee auf und nimm seinen Kern."
+
+msgid "Four million, Kiln. I carried out every one of them. Do you bring me more?"
+msgstr "Vier Millionen, Kiln. Ich habe jeden von ihnen hinausgetragen. Bringst du mir noch mehr?"
+
+msgid "Is that true? Four million?"
+msgstr "Ist das wahr? Vier Millionen?"
+
+msgid "I never counted."
+msgstr "Ich habe nie gezählt."
+
+msgid "I did."
+msgstr "Ich schon."
+
+msgid "I make you an offer. Tell me one name. One of all those you burned."
+msgstr "Ich mache dir ein Angebot. Nenn mir einen Namen. Einen von allen, die du verbrannt hast."
+
+msgid "I do not know any."
+msgstr "Ich kenne keinen."
+
+msgid "Cast them slowly, Kiln. I give each one a name, and you will learn it."
+msgstr "Gieß sie langsam, Kiln. Ich gebe jedem einen Namen, und du lernst ihn."
+
+msgid "This wreck is still warm. Why are they always warm?"
+msgstr "Dieses Wrack ist noch warm. Warum sind sie immer warm?"
+
+msgid "God cast you from its own fire. A little of it stays in each of you."
+msgstr "Gott goss euch aus seinem eigenen Feuer. Etwas davon bleibt in jedem von euch."
+
+msgid "Sixty engines. That is an army. You will attack now."
+msgstr "Sechzig Maschinen. Das ist eine Armee. Du wirst jetzt angreifen."
+
+msgid "Break me as often as you like. Somebody has to bury them."
+msgstr "Zerbrich mich, so oft du willst. Jemand muss sie begraben."
+
+msgid "If you take this fire, who buries the dead?"
+msgstr "Wenn du dieses Feuer nimmst, wer begräbt dann die Toten?"
+
+msgid "I will bury them."
+msgstr "Ich werde sie begraben."
+
+msgid "His name was Nils. That is one name."
+msgstr "Er hieß Nils. Das ist ein Name."
+
+msgid "Then you have begun."
+msgstr "Dann hast du angefangen."
+
+msgid "Barrow's ember burns in Lastlight now. But fewer nights remain than before the march. Each fire is smaller than the last."
+msgstr "Barrows Glut brennt jetzt in Letztlicht. Aber es bleiben weniger Nächte als vor dem Marsch. Jedes Feuer ist kleiner als das letzte."
+
+msgid "Put your ear to the iron, Kiln. All of you. Listen."
+msgstr "Leg dein Ohr an das Eisen, Kiln. Ihr alle. Hört hin."
+
+msgid "Something knocks. Down there. Something big."
+msgstr "Da klopft etwas. Da unten. Etwas Großes."
+
+msgid "And far away, a bell answers. It has not rung since the night God died."
+msgstr "Und weit weg antwortet eine Glocke. Sie schlug nicht mehr seit der Nacht, in der Gott starb."
+
+msgid "Three strikes. Two strikes. One. Somebody cut my rope, Kiln. I have a new one."
+msgstr "Drei Schläge. Zwei Schläge. Einer. Jemand hat mein Seil durchgeschnitten, Kiln. Ich habe ein neues."
+
+msgid "Oda is dead. Remember her name."
+msgstr "Oda ist tot. Merkt euch ihren Namen."
+
+msgid "Bram is dead. Remember his name."
+msgstr "Bram ist tot. Merkt euch seinen Namen."
+
+msgid "Ilse is dead. Remember her name."
+msgstr "Ilse ist tot. Merkt euch ihren Namen."
+
+msgid "Kiln has fallen. The ember casts him again."
+msgstr "Kiln ist gefallen. Die Glut gießt ihn neu."
+
+msgid "The Core is broken. In Lastlight, the children freeze one after the other."
+msgstr "Der Kern ist zerbrochen. In Letztlicht erfriert ein Kind nach dem anderen."

@@ -9,6 +9,13 @@ What changes for players. Each release on GitHub shows its part of this file, an
 - **See how good your connection is:** the display of frame rate and network now shows your ping and the number of stalls. A stall is a moment in which the picture stands still, because data from the server is late. Turn on the display in the settings. If the game feels slow, send us a screenshot of it.
 - **Help us to make the game faster:** the game asks once whether our server may save how well your online matches run. This is off until you agree. The data has no name and no IP address, and we delete it after 90 days. You can change your answer in the settings at any time.
 
+### Changed
+
+- **The campaign tells a new story:** God was a furnace that ate machines, and Kiln was its stoker. In "The Furnace", you now shut the door on God and lead ten thousand children out. The missions tell why everybody fights, and what Kiln hides from his own people. All texts and recordings are new.
+- **Three children come along:** Oda, Bram and Ilse follow Kiln through every mission. They talk to him, they fight, and they can die. Those who followed you out of the furnace also march with you.
+- **The campaign has a map:** it shows the road to the furnace and how many nights the ember of your city still burns. A defeat costs one night.
+- **The story on the website is clearer:** it says who the saints are, what they lost and what they want from each other.
+
 ### Fixed
 
 - **The army in the main menu walks around the rock:** before, units walked through the rock of your commander, and the first rows disappeared in front of you.
