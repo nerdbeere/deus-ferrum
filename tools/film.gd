@@ -144,6 +144,10 @@ class Stage extends Node:
 			if slots[i].commander != wanted:
 				session.set_commander(i, wanted)
 				return
+		_start_match()
+
+	## The match waits for `step`, so that a slow picture does not make it jump.
+	func _start_match() -> void:
 		session.start_stepped()
 
 

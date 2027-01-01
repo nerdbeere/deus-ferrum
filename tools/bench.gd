@@ -65,7 +65,7 @@ class Bench extends "res://tools/film.gd".Stage:
 	var _view := -1
 	var _time := 0.0
 	var _began := 0
-	var _tick := 0
+	var _shown_tick := 0
 	var _numbers: Dictionary[String, PackedFloat32Array] = {}
 	var _last: Last
 
@@ -75,6 +75,10 @@ class Bench extends "res://tools/film.gd".Stage:
 		_last = Last.new()
 		_last.done = _after_scripts
 		add_child(_last)
+
+	## The match follows the clock, as it does for a player.
+	func _start_match() -> void:
+		session.start_now()
 
 	func _process(delta: float) -> void:
 		var had_game := game != null
@@ -132,9 +136,9 @@ class Bench extends "res://tools/film.gd".Stage:
 		var spent := (Time.get_ticks_usec() - _began) / 1000.0
 		_add("script", spent)
 		var tick := roundi(sim.seconds() * 30.0)
-		if tick != _tick:
+		if tick != _shown_tick:
 			_add("tick", spent)
-		_tick = tick
+		_shown_tick = tick
 
 	func _add(name: String, value: float) -> void:
 		if name not in _numbers:
