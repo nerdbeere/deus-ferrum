@@ -168,7 +168,7 @@ The app icon shows the head larger, so that it stays clear at 32 px.
 | `icon.svg` | App icon, same as `icon.svg` in the project root |
 | `crests/` | One crest per commander |
 | `pitch/` | Pitch deck: open `index.html`, or `deus-ferrum-pitch.pdf` |
-| `key-art.png` | Title picture, made from the game's own models |
+| `key-art.png` | Title picture with Kiln in the middle. `tools/make_title_pictures.gd` makes it from the game's own models, and also `site/images/share.jpg` |
 
 - The name is in iron, with cracks in which embers glow. Teko is only for the name, never for other text.
 - `tools/make_logo.py` makes all files except `emblem-mono.svg` from `emblem.svg` and the font. Do not edit the other files.
