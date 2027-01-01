@@ -4,6 +4,14 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **See at once what your wave costs:** a bar shows your metal and the cost of your squads, for example "142 / 180". Each part of the bar is one squad. Bright squads are paid, and pale squads are paid before the wave comes. Red squads stay at home.
+
+### Fixed
+
+- **The cards for a specialization do not cover the army panel any more:** they are a little narrower.
+
 ## 0.17.0 (1 January 2027)
 
 ### New

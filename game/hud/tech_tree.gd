@@ -7,7 +7,8 @@ extends Control
 signal picked(specialization: int)
 signal chosen(fork: int, option: int)
 
-const CARD := Vector2(330, 126)
+## Three of them fit next to the command panel.
+const CARD := Vector2(312, 126)
 
 var _saint := 0
 var _offer: VBoxContainer

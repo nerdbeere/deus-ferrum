@@ -2905,11 +2905,20 @@ msgstr "Ein Hüter mit jeder %d. Welle, kostenlos"
 msgid "A Colossus with one of %d waves, for nothing"
 msgstr "Ein Koloss mit jeder %d. Welle, kostenlos"
 
-msgid "Army: %d metal per wave"
-msgstr "Armee: %d Metall pro Welle"
+msgid "Your metal, and what your squads cost with each wave\nEach part is one squad. Bright: paid. Pale: paid before the wave comes.\nRed: stays at home."
+msgstr "Dein Metall, und was deine Trupps mit jeder Welle kosten\nJeder Teil ist ein Trupp. Hell: bezahlt. Blass: bezahlt, bevor die Welle kommt.\nRot: bleibt daheim."
 
-msgid "Army: %d metal per wave. Too much: a part stays at home."
-msgstr "Armee: %d Metall pro Welle. Zu viel: Ein Teil bleibt daheim."
+msgid "Paid. %d metal left"
+msgstr "Bezahlt. %d Metall übrig"
+
+msgid "Paid in %d s"
+msgstr "Bezahlt in %d s"
+
+msgid "%d of %d squads stay at home"
+msgstr "%d von %d Trupps bleiben daheim"
+
+msgid "No squads to pay for"
+msgstr "Keine Trupps zu bezahlen"
 
 msgid "%s\n\n%d in a squad, %d metal per wave.\nClick: one squad more. Right-click: one less."
 msgstr "%s\n\n%d pro Trupp, %d Metall pro Welle.\nKlick: ein Trupp mehr. Rechtsklick: einer weniger."

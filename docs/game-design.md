@@ -42,7 +42,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 
 - **Map:** only Ironway can be chosen for now. The campaign keeps the others.
 - **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Nobody learns an ability by hand: Q, W and E are there from the start, R comes at level 6, and the ranks follow the level.
-- **Army:** a basic wave comes for nothing. On top of it, each player orders squads of bots, anti-armor, tanks, artillery, wasps or giants. The order stays until the player changes it, and the player pays for it again with each wave. A squad that the player cannot pay for stays at home.
+- **Army:** a basic wave comes for nothing. On top of it, each player orders squads of bots, anti-armor, tanks, artillery, wasps or giants. The order stays until the player changes it, and the player pays for it again with each wave. A squad that the player cannot pay for stays at home. A bar shows the metal against the cost of the next wave, with one part for each squad.
 - **Specializations:** see [below](#specializations). They replace the upgrades of the works.
 - **Works:** scenery in the base that grows with the level of the team. Players can do nothing with them, and nobody can hurt them.
 - **Metal:** the metal of wrecks goes to everyone in the team in equal parts, whoever collects it. There is no team bank.
