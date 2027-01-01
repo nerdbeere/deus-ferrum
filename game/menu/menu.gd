@@ -532,7 +532,7 @@ func _build_licenses() -> Control:
 	text.selection_enabled = true
 	var parts: PackedStringArray = [FileAccess.get_file_as_string("res://game/ui/licenses.txt")]
 	parts.append("Godot Engine\n\n" + Engine.get_license_text())
-	for font: String in ["PirataOne", "BarlowCondensed"]:
+	for font: String in ["Teko", "BarlowCondensed"]:
 		parts.append(FileAccess.get_file_as_string("res://game/ui/%s-OFL.txt" % font))
 	text.text = "\n\n----------\n\n".join(parts)
 	return text

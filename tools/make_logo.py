@@ -177,8 +177,8 @@ class Outlines(SVGPathPen):
         pass
 
 
-def cracks(shape, seed=4, width=1.6, between=85):
-    """Cracks from the upper and the lower edge of the letters, which branch and get thinner."""
+def cracks(shape, seed=15, width=1.9, between=96):
+    """A few long cracks from the edges of the letters, like those in the crust of the map."""
     own = np.random.default_rng(seed)
     image = Image.new("L", (shape[1], shape[0]))
     draw = ImageDraw.Draw(image)
@@ -186,20 +186,20 @@ def cracks(shape, seed=4, width=1.6, between=85):
     def run(x, y, angle, width, count):
         for step in range(count):
             turned = angle + (1 if step % 2 else -1) * own.uniform(0.35, 0.95)
-            length = own.uniform(6, 12) * DETAIL
+            length = own.uniform(9, 16) * DETAIL
             way, side = np.array([np.cos(turned), np.sin(turned)]), np.array([-np.sin(turned), np.cos(turned)])
             a, b = np.array([x, y]), np.array([x, y]) + way * length
             wide, thin = side * width * (1 - step / count) * DETAIL, side * width * (1 - (step + 1) / count) * DETAIL
             draw.polygon([tuple(point) for point in (a + wide, b + thin, b - thin, a - wide)], fill=255)
-            if width > 0.8 and own.random() < 0.5:
-                run(*b, angle + own.choice([-1, 1]) * own.uniform(0.7, 1.2), width * 0.5, 4)
+            if width > 1.2 and own.random() < 0.3:
+                run(*b, angle + own.choice([-1, 1]) * own.uniform(0.7, 1.2), width * 0.6, 3)
             x, y = b
 
     x = (MARGIN + 20) * DETAIL
     while x < shape[1] - MARGIN * DETAIL:
         is_above = own.random() < 0.5
         y = (MARGIN - 2 if is_above else MARGIN + 102) * DETAIL
-        run(x, y, (1.57 if is_above else -1.57) + own.uniform(-0.5, 0.5), width * own.uniform(0.8, 1.2), 8)
+        run(x, y, (1.57 if is_above else -1.57) + own.uniform(-0.5, 0.5), width * own.uniform(0.9, 1.2), 6)
         x += between * DETAIL * own.uniform(0.75, 1.25)
     return np.asarray(image, float) / 255
 
@@ -210,19 +210,19 @@ def iron_letters(name, text, width):
     inside = ndimage.distance_transform_edt(solid > 0.5)
     plate = np.clip((inside - bevel * 0.8) / (bevel * 0.4), 0, 1)
     height = blur(np.minimum(inside, bevel) * 1.05, 1.2)
-    height += 0.55 * plate * (noise(shape, 9) * 2.2 + noise(shape, 3.5) * 0.5) + noise(shape, 1.3) * 0.14
+    # Forged by hand, but only a little.
+    height += 0.36 * plate * noise(shape, 11)
     hot = blur(cracks(shape), 0.9) * solid
-    height -= blur(hot, 3) * 12
+    height -= blur(hot, 2) * 4
     light = directed(height)
     key = light(-0.45, -0.8, 0.55)
     down = (np.mgrid[0 : shape[0], 0 : shape[1]][0] / DETAIL - MARGIN) / 100
 
-    rust = np.clip(noise(shape, 14) * 0.5 + noise(shape, 3) * 0.4 - 0.35, 0, 1) * 0.5
-    metal = tinted(1 - rust, "#5d5c66") + tinted(rust, "#6b3a1e")
-    metal *= 1 - ((noise(shape, 1.8) > 1.9) * plate * 0.45)[..., None]
+    # Smooth plates, as on the map: only the tone changes a little.
+    metal = tinted(1 + 0.05 * noise(shape, 40), "#5f5b66")
     iron = metal * ((0.16 + 1.3 * key) * (1.08 - 0.38 * np.clip(down, 0, 1)))[..., None]
     iron += tinted(light(-0.3, -0.55, 0.95) ** 18 * 0.34, "#cfd3e0")
-    worn = np.exp(-(((inside - bevel) / (0.55 * DETAIL)) ** 2)) * np.clip(noise(shape, 5) * 0.5 + 0.5, 0, 1)
+    worn = np.exp(-(((inside - bevel) / (0.45 * DETAIL)) ** 2)) * 0.55
     iron += tinted(worn * (0.2 + 0.5 * key), "#e8dfd0")
     fall, right = np.gradient(blur(solid, 3))
     rim = np.exp(-(((inside - 0.8 * DETAIL) / (0.6 * DETAIL)) ** 2)) * np.clip((right * 0.5 + fall * 0.87) / 0.12, 0, 1)
@@ -284,19 +284,16 @@ def iron_head(name, size):
     part, facet, bevel = to_border(kinds), to_border(numbers), 6.5 * unit
     inner = np.clip((part - bevel * 0.7) / (bevel * 0.5), 0, 1)
     height = blur(np.minimum(part, bevel) * 0.8 + np.minimum(facet, 3 * unit) * 0.3, 1.1)
-    height += 0.33 * inner * (noise(shape, 7 * unit) * 2 + noise(shape, 3 * unit) * 0.5) + noise(shape, 1.3) * 0.09
-    height -= blur(hot, 3) * 5
+    height += 0.24 * inner * noise(shape, 9 * unit)
+    height -= blur(hot, 3) * 3
     light = directed(height)
     key = light(-0.45, -0.8, 0.55) / 0.513
     bright = flat.mean(-1)
 
-    metal = np.where((kinds == 1)[..., None], flat * [0.72, 0.66, 0.66], flat * 1.02 + 0.008)
-    rust = np.clip(noise(shape, 14 * unit) * 0.5 + noise(shape, 3 * unit) * 0.4 - 0.4, 0, 1) * 0.55
-    metal = metal * (1 - rust)[..., None] + tinted(rust * (0.25 + bright), "#6b3a1e")
-    metal *= 1 - ((noise(shape, 1.8) > 2.1) * inner * 0.35)[..., None]
-    metal *= 1 - (np.clip(1 - part / (20 * unit), 0, 1) * 0.3 * np.clip(noise(shape, 8 * unit) * 0.5 + 0.6, 0, 1))[..., None]
+    metal = np.where((kinds == 1)[..., None], flat * [0.92, 0.82, 0.74], flat * [1.02, 0.98, 1.03] + 0.008)
+    metal *= (1 + 0.05 * noise(shape, 45 * unit))[..., None]
     iron = metal * (0.3 + 0.8 * key)[..., None] + tinted(light(-0.3, -0.55, 0.95) ** 18 * 0.2 * (0.4 + bright), "#cfd3e0")
-    worn = np.exp(-(((facet - 1.2) / (1.5 * unit)) ** 2)) * np.clip(noise(shape, 6 * unit) * 0.5 + 0.45, 0, 1)
+    worn = np.exp(-(((facet - 1.2) / (1.3 * unit)) ** 2)) * 0.5
     iron += tinted(worn * (0.25 + 0.25 * key) * 0.85 * (0.3 + bright), "#dfe2ea")
     iron = np.where(is_metal[..., None], iron, np.where((hot > 0)[..., None], rgb("#1c0b06"), rgb(SOOT)))
 
@@ -358,7 +355,7 @@ def flat_files():
 
 
 if __name__ == "__main__":
-    LETTERS = Letters(BRAND / "letters/Teko-Bold.ttf")
+    LETTERS = Letters(BRAND / "fonts/Teko-Bold.ttf")
     flat_files()
     iron_letters("wordmark", NAME, 1600)
     iron_head("emblem", 1024)

@@ -227,7 +227,7 @@ class Pages:
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a0c">
 <link rel="icon" href="{up}images/icon.svg" type="image/svg+xml">
-<link rel="preload" href="{up}fonts/PirataOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="{up}fonts/Teko-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="{up}fonts/BarlowCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{up}{self.changed('style.css')}">
 </head>

@@ -10,7 +10,8 @@ const WHITE_HEAT := Color("ffc46b")
 const DRIED_BLOOD := Color("6e1414")
 const DIM := Color("a3937a")
 
-const TITLE_FONT: Font = preload("res://game/ui/PirataOne-Regular.ttf")
+## Teko sits high in its line, so the resource moves it down a little.
+const TITLE_FONT: Font = preload("res://game/ui/title_font.tres")
 const TEXT_FONT: Font = preload("res://game/ui/BarlowCondensed-Medium.ttf")
 const BOLD_FONT: Font = preload("res://game/ui/BarlowCondensed-SemiBold.ttf")
 

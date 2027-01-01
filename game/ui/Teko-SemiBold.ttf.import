@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cnc5d3rhdj37e"
-path="res://.godot/imported/PirataOne-Regular.ttf-7ebd5460a3e72d1d48de56d55302318b.fontdata"
+uid="uid://bqc4jtgt54dsf"
+path="res://.godot/imported/Teko-SemiBold.ttf-2dbbaa04b0e747b4bbe3541f912b6f67.fontdata"
 
 [deps]
 
-source_file="res://game/ui/PirataOne-Regular.ttf"
-dest_files=["res://.godot/imported/PirataOne-Regular.ttf-7ebd5460a3e72d1d48de56d55302318b.fontdata"]
+source_file="res://game/ui/Teko-SemiBold.ttf"
+dest_files=["res://.godot/imported/Teko-SemiBold.ttf-2dbbaa04b0e747b4bbe3541f912b6f67.fontdata"]
 
 [params]
 

@@ -132,13 +132,14 @@ A player must understand it at first sight. That is more important than how it l
 - A button that can be used now has a bright frame. Everything else is gray. A lock means "comes at a later level".
 - Every button shows its name. The tooltip only adds details.
 - One line at the top says what to do now.
-- Pirata One only for the name of the commander and for announcements.
+- Teko only for titles, the name of the commander and announcements.
 
 ## Type
 
 | Font | Use |
 |---|---|
-| Pirata One | Titles, commander names, "Victory" and "Defeat". Never below about 28 px and never for whole sentences |
+| Teko SemiBold | Titles, main menus, commander names, "Victory" and "Defeat". Never below about 24 px and never for long texts |
+| Teko Bold | Only the name of the game in the logo |
 | Barlow Condensed | Everything else: interface, numbers, text |
 
 Both are under the SIL Open Font License and are in `brand/fonts` with their licenses.
@@ -165,14 +166,14 @@ The app icon shows the head larger, so that it stays clear at 32 px.
 | `wordmark.webp`, `emblem.webp` | The parts in cold iron |
 | `wordmark_embers.webp`, `emblem_embers.webp` | The embers in the parts. They lie on top, and they can flicker |
 | `logo.svg`, `logo-wide.svg`, `wordmark.svg`, `emblem.svg` | The same in flat areas: below about 200 px, and for print |
-| `letters/` | Teko Bold, the font of the name, with its license |
 | `emblem-mono.svg` | One color, and very small sizes |
 | `icon.svg` | App icon, same as `icon.svg` in the project root |
 | `crests/` | One crest per commander |
 | `pitch/` | Pitch deck: open `index.html`, or `deus-ferrum-pitch.pdf` |
 | `key-art.png` | Title picture with Kiln in the middle. `tools/make_title_pictures.gd` makes it from the game's own models, and also `site/images/share.jpg` |
 
-- The name is in iron, with cracks in which embers glow. Teko is only for the name, never for other text.
+- The name is in iron, with a few cracks in which embers glow.
+- The iron looks like the map: smooth dark plates, clear edges and bold cracks. It has no rust, pits or scratches.
 - `tools/make_logo.py` makes all files except `emblem-mono.svg` from `emblem.svg` and the font. Do not edit the other files.
 - Always on a dark background, with free space of at least one long halo spike around it.
 - Do not close the halo, turn the emblem or change the color of the fire.

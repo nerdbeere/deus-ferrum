@@ -19,7 +19,7 @@ NOT_TEXTS = {
     "English", "Deutsch", "Cmd", "ABCDE", "VSync", "Godot Engine\n\n",
     # For the engine and the system.
     "World", "Interface", "Voices", "macOS", "Windows",
-    "PirataOne", "BarlowCondensed", "Bypass", "Hidden",
+    "Teko", "BarlowCondensed", "Bypass", "Hidden",
 }
 # Files whose literals are never shown.
 SILENT = ["audio/sounds.gd", "ui/style.gd", "units/commander_preview.gd"]
