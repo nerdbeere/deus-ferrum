@@ -225,6 +225,9 @@ msgstr "Öffne die Einstellungen des Spiels und schalte „Leistungsdaten teilen
 msgid "We cannot find or delete older data of one player, because we do not know whose it is."
 msgstr "Ältere Daten eines einzelnen Spielers können wir weder finden noch löschen, weil wir nicht wissen, wem sie gehören."
 
+msgid "Who is responsible"
+msgstr "Wer verantwortlich ist"
+
 msgid "Questions"
 msgstr "Fragen"
 
