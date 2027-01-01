@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.16.0 (1. Januar 2027)
+
 ### Geändert
 
 - **Einfache Einheiten und der Koloss haben neue Modelle:** Bots tragen tiefe Kapuzen und Klingen unter ihren Waffen. Die Raketen der Panzerabwehr stehen in einem kleinen Schrein. Panzer haben einen Pflug mit Zähnen und einen gehörnten Helm, und die Artillerie hat die Front einer Kapelle. Auch Wespen, Drohnen und der Koloss haben viel mehr Details. Zoome heran, um sie zu sehen. Wenn du herauszoomst, zeigt das Spiel einfachere Modelle, damit große Schlachten schnell bleiben.

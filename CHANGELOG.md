@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.16.0 (1 January 2027)
+
 ### Changed
 
 - **Common units and the Colossus have new models:** bots wear deep hoods and carry blades below their guns. The rockets of anti-armor units stand in a small shrine. Tanks have a toothed plough and a horned helmet, and artillery has the front of a chapel. Wasps, drones and the Colossus also have much more detail. Zoom in to see it. If you zoom out, the game shows simpler models, so that large battles stay fast.
