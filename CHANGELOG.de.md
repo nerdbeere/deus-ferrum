@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.19.0 (1. Januar 2027)
+
 ### Neu
 
 - **Runden, eine langsamere Art zu spielen:** Wähle neben der Karte das Tempo eines Matches. Bei „Runden“ kommt eine neue Welle erst nach dem Kampf der letzten. Die Wellen sind größer, und du hast ein paar Sekunden zum Durchatmen. Bei „Nonstop“ kommt wie bisher alle 20 Sekunden eine Welle.

@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.19.0 (1 January 2027)
+
 ### New
 
 - **Rounds, a slower way to play:** choose the pace of a match next to the map. In "Rounds", a new wave comes only after the fight of the last one. The waves are larger, and you have some seconds to breathe. In "Nonstop", a wave comes every 20 seconds, as before.
