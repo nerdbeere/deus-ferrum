@@ -157,7 +157,7 @@ pub enum ClientMessage {
 
 /// Nothing in here says who the player is. If you add something, also add it to the question
 /// in `game/menu/share_prompt.gd` and to `site/privacy.html`.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub struct Performance {
     /// Seconds with the game in front.
     pub seconds: f32,

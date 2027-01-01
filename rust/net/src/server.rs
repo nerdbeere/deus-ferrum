@@ -224,6 +224,8 @@ struct Game {
     step_sum: f32,
     slowest_step: f32,
     most_units: usize,
+    /// The players only look at the result now, which says nothing about the match.
+    is_recorded: bool,
     pause: Option<(u8, Option<Instant>)>,
     /// How many pauses each player has had.
     pauses: Vec<u8>,
@@ -428,7 +430,9 @@ impl Hall {
     /// Writes down how the match was for a player, without the name. Only on an internet
     /// server.
     fn record(&self, client: &Client) {
-        let Some(game) = &self.game else { return };
+        let Some(game) = self.game.as_ref().filter(|game| !game.is_recorded) else {
+            return;
+        };
         let player = game.clients.iter().position(|&id| id == Some(client.id));
         let (Some(player), Some(info)) = (player, &self.info) else {
             return;
@@ -1057,6 +1061,7 @@ impl Hall {
             step_sum: 0.0,
             slowest_step: 0.0,
             most_units: 0,
+            is_recorded: false,
         });
     }
 
@@ -1174,6 +1179,13 @@ impl Hall {
                 client.send(&update);
             }
         }
+        // The last summaries of the players came while the Core burst.
+        if game.running.is_over() {
+            self.record_match();
+            if let Some(game) = &mut self.game {
+                game.is_recorded = true;
+            }
+        }
         self.work += now.elapsed().as_secs_f32();
     }
 
@@ -1202,5 +1214,109 @@ impl Hall {
         if changed {
             self.publish_lobby();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::client::connect;
+    use hb_sim::{Company, Gifts, Mission, MissionId};
+
+    #[test]
+    fn a_match_is_saved_once_when_it_is_over_and_not_when_the_players_leave() {
+        let folder = std::env::temp_dir().join(format!("hb-over-{}", std::process::id()));
+        let (newcomers, arrivals) = mpsc::channel();
+        let mut hall = Hall::new(Mode::Lanes, arrivals, None);
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        let limits = Limits {
+            total: 1,
+            per_address: 1,
+        };
+        let is_inside = Arc::new(AtomicBool::new(false));
+        let door = std::thread::spawn({
+            let is_inside = is_inside.clone();
+            move || {
+                let door = Door::new(VERSION, limits, None, move |newcomer, _| {
+                    newcomers.send((newcomer, None)).unwrap();
+                });
+                let door = Arc::new(door);
+                door.keep(&listener, || is_inside.load(Ordering::Relaxed))
+            }
+        });
+        let _connection = connect(address, "Anna", Room::Any).unwrap();
+        while hall.clients.is_empty() {
+            hall.welcome();
+            std::thread::yield_now();
+        }
+        is_inside.store(true, Ordering::Relaxed);
+        door.join().unwrap().unwrap();
+
+        // Nobody defends the Core, so this is over soon.
+        let anna = hall.clients[0].id;
+        let mission = Mission {
+            id: MissionId::Night,
+            gifts: Gifts::default(),
+            company: Company::default(),
+        };
+        let say = |hall: &mut Hall, message| hall.handle(anna, Event::Message(message));
+        let change = |hall: &mut Hall, change| say(hall, ClientMessage::Lobby(change));
+        change(&mut hall, LobbyChange::Mission(mission));
+        change(&mut hall, LobbyChange::StartNow);
+        // What a room on the internet has.
+        hall.info = Some(Arc::new(Mutex::new(RoomInfo {
+            code: "ABCDE".into(),
+            host: String::new(),
+            people: 1,
+            bots: 1,
+            map: MapId::OneLane,
+            is_open: false,
+            is_playing: true,
+            seconds: 0,
+        })));
+        hall.archive = Some(Arc::new(Archive::open(folder.clone()).unwrap()));
+        let saved = || -> Vec<String> {
+            let files = std::fs::read_dir(&folder).unwrap();
+            let texts = files.map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap());
+            texts
+                .flat_map(|text| text.lines().map(String::from).collect::<Vec<_>>())
+                .collect()
+        };
+        let share = |seconds| {
+            ClientMessage::Performance(Some(Box::new(Performance {
+                seconds,
+                ..Performance::default()
+            })))
+        };
+        say(&mut hall, share(30.0));
+        say(&mut hall, ClientMessage::Stalled(70));
+        let mut has_ended = false;
+        while !hall.game.as_ref().unwrap().running.is_over() {
+            hall.game.as_mut().unwrap().due = Instant::now();
+            hall.play();
+            let game = hall.game.as_ref().unwrap();
+            assert!(game.running.world.tick() < 600 * 30, "nobody has won");
+            if game.won_at.is_some() && !has_ended {
+                has_ended = true;
+                assert!(saved().is_empty(), "too early for the last summary");
+                say(&mut hall, share(222.0));
+            }
+        }
+        let lines = saved();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        for part in ["\"seconds\":222.0", "\"stalls\":1,\"longest_stall\":70"] {
+            assert!(lines[0].contains(part), "{part} is not in {lines:?}");
+        }
+
+        // The result is still on the screen.
+        say(&mut hall, ClientMessage::Stalled(5000));
+        hall.game.as_mut().unwrap().due = Instant::now();
+        hall.play();
+        change(&mut hall, LobbyChange::BackToLobby);
+        hall.clients[0].is_lost = true;
+        hall.drop_lost();
+        assert_eq!(saved(), lines);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }
