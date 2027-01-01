@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.14.0 (1. Januar 2027)
+
 ### Neu
 
 - **Sieh, wie gut deine Verbindung ist:** Die Anzeige für Bildrate und Netzwerk zeigt jetzt deinen Ping und die Zahl der Aussetzer. Bei einem Aussetzer steht das Bild still, weil Daten vom Server zu spät kommen. Schalte die Anzeige in den Einstellungen ein. Wenn sich das Spiel träge anfühlt, schick uns einen Screenshot davon.

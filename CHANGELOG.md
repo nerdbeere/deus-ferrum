@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.14.0 (1 January 2027)
+
 ### New
 
 - **See how good your connection is:** the display of frame rate and network now shows your ping and the number of stalls. A stall is a moment in which the picture stands still, because data from the server is late. Turn on the display in the settings. If the game feels slow, send us a screenshot of it.
