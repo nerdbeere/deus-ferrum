@@ -250,7 +250,7 @@ What 10% more of something changes, in wins out of 100 matches (error 1):
 | 3v3 | 3.3 | 2.6 | 2.9 | 0.7 | 0.4 | 0.7 | 3.4 | 4.3 |
 
 - **Income balances 1v1:** nothing changes the result as much as metal, and the reach for wrecks changes metal.
-- **Toll is too strong in 3v3**, and we do not know why yet. These changes did not help: 20% less damage to buildings, 21% less attack with 20% more health, and a third less damage of Knell to waves. Its long range in siege mode is not tested yet.
+- **Toll is too strong in 3v3**, and we do not know why yet. These changes did not help: 20% less damage to buildings, 21% less attack with 20% more health, and a third less damage of Knell to waves. A siege range of 32 m, not 38 m, helps in 3v3 (65%, not 71%), but costs more in 1v1, where Toll is weak already: 35%, not 48%, in the same 588 duels.
 - **Brood, Toll and Kiln depend on the map.** Reach cannot change that.
 - **Both sides of the maps are fair:** the west wins 48% of all duels.
 - **Bots play Barrow, Paragon and Kiln with a plan of their own.** Against the usual plan, it wins 71%, 61% and 56%.
