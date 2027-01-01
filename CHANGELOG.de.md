@@ -6,6 +6,7 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ### Geändert
 
+- **Team-Matches haben ihre eigene Balance:** Bei mehr als zwei Spielern macht Toll 25 % weniger Schaden. Shrike macht 15 % mehr und erleidet 10 % weniger. Brood macht 25 % mehr und erleidet 25 % weniger. Du siehst das, wenn du einen Kommandanten wählst. 1 gegen 1 bleibt, wie es ist. In 840 Team-Matches zwischen Bots gewann jeder Kommandant zwischen 45 % und 59 %. Vorher gewann Toll etwa 70 %.
 - **Die Wahl der Kommandanten hat eine Bühne:** Jeder Kommandant steht in einer dunklen Halle, im Licht seiner eigenen Farbe. Wenn du auf eine Fähigkeit zeigst, führt er sie vor. Wenn du dich festlegst, fängt der Heiligenschein Feuer.
 - **Sieg und Niederlage haben mehr Gewicht:** Du siehst den Kern fallen, dann schlägt der Titel ein. Deine eigenen Zahlen zählen hoch. Ein Klick oder eine Taste zeigt alles sofort. Vom Schlachtfeld kommst du zum Ergebnis zurück.
 - **Du kannst die Tabelle der Statistik lesen:** Stufe, Kills, Einheiten, Metall und Schaden sind groß und stehen vorn. Der beste Wert jeder Spalte ist markiert.

@@ -6,6 +6,7 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ### Changed
 
+- **Team matches have a balance of their own:** with more than two players, Toll does 25% less damage. Shrike does 15% more and takes 10% less. Brood does 25% more and takes 25% less. You see this when you choose a commander. 1v1 stays as it is. In 840 team matches between bots, each commander won between 45% and 59%. Before, Toll won about 70%.
 - **The choice of commanders has a stage:** each commander stands in a dark hall, in the light of its own color. If you point at an ability, the commander shows it. When you lock in, the halo catches fire.
 - **Victory and defeat have more weight:** you see the Core fall, then the title strikes. Your own numbers count up. A click or a key shows everything at once. From the battlefield, you can go back to the result.
 - **You can read the table of statistics:** level, kills, units, metal and damage are large and come first. The best value of each column has a mark.

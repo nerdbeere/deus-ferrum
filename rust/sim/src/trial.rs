@@ -18,6 +18,9 @@ pub struct Strength {
     pub reach: f32,
     /// Metal from wrecks.
     pub metal: f32,
+    /// The same as in `TeamRule`, and on top of it.
+    pub dealt: f32,
+    pub taken: f32,
 }
 
 impl Default for Strength {
@@ -28,6 +31,8 @@ impl Default for Strength {
             abilities: [1.0; 4],
             reach: 1.0,
             metal: 1.0,
+            dealt: 1.0,
+            taken: 1.0,
         }
     }
 }

@@ -15,7 +15,8 @@ use hb_sim::maps::{SANCTUARY_FLOOR, SANCTUARY_RADIUS};
 use hb_sim::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, BURNOUT_MINUTE, CANCEL_SECONDS, Command, DT,
     EffectKind, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, RECALL_SECONDS,
-    REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, UnitId, VISION_CELL, Victim, building_distance,
+    REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, TeamRule, UnitId, VISION_CELL, Victim,
+    building_distance,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState};
@@ -1258,7 +1259,13 @@ impl GameSim {
         unit.map_or(-1, |unit| unit.kind as i64)
     }
 
-    /// Is the own commander collecting metal right now?
+    /// Factors on the damage that a commander of this kind does and takes in team matches.
+    #[func]
+    fn team_rule(kind: i64) -> Vector2 {
+        let rule = TeamRule::of(Kind::ALL[kind as usize]);
+        Vector2::new(rule.dealt, rule.taken)
+    }
+
     /// How far a commander of this kind reclaims wrecks.
     #[func]
     fn reclaim_radius(kind: i64) -> f32 {

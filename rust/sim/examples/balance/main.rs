@@ -6,6 +6,8 @@
 //! - `levers`: duels in which health, attack, each ability, the reach for wrecks and metal of both sides are a bit
 //!   stronger or weaker by chance. What does a change of a number do?
 //! - `team-levers`: the same three against three. What decides there?
+//! - `rules`: three against three in which each commander does and takes more or less damage by
+//!   chance. How has `TeamRule::of` to change?
 //! - `plans`: duels in which the bots play in different ways by chance. Is a commander weak,
 //!   or does its bot not know how to play it?
 //! - `tuned`: the same commander on both sides, one with the plan of its bot, the other with
@@ -31,10 +33,11 @@ use std::path::Path;
 /// How much stronger or weaker a lever makes something.
 const NUDGE: f32 = 0.25;
 
-const NAMES: [&str; 9] = [
+const NAMES: [&str; 10] = [
     "duels",
     "levers",
     "team-levers",
+    "rules",
     "plans",
     "tuned",
     "teams",
@@ -56,7 +59,7 @@ fn main() {
         // Each match has its own dice, so more matches do not change the first ones.
         let mut dice = Dice::new(seed << 32 | k as u64);
         let players = players(name, k, &mut dice);
-        let map = if name.starts_with("team") {
+        let map = if name.starts_with("team") || name == "rules" {
             MapId::TwoLanes
         } else {
             MapId::ALL[k / 2 % 3]
@@ -72,7 +75,7 @@ fn main() {
     report::facts(&outcomes);
     match name {
         "duels" => report::duels(&outcomes),
-        "levers" | "team-levers" => report::levers(&outcomes),
+        "levers" | "team-levers" | "rules" => report::levers(&outcomes),
         "plans" => report::plans(&outcomes),
         "tuned" => report::tuned(&outcomes),
         "teams" | "pairs" => report::teams(&outcomes),
@@ -83,7 +86,7 @@ fn main() {
 
 fn players(name: &str, k: usize, dice: &mut Dice) -> Vec<Player> {
     let kinds = Kind::COMMANDERS;
-    if ["teams", "team-levers", "pairs"].contains(&name) {
+    if ["teams", "team-levers", "rules", "pairs"].contains(&name) {
         // All different; the rest sits out.
         let mut kinds = kinds.to_vec();
         dice.shuffle(&mut kinds);
@@ -92,6 +95,12 @@ fn players(name: &str, k: usize, dice: &mut Dice) -> Vec<Player> {
         if name == "team-levers" {
             for player in &mut players {
                 player.strength = some_strength(dice);
+            }
+        }
+        if name == "rules" {
+            for player in &mut players {
+                player.strength.dealt = nudge(dice);
+                player.strength.taken = nudge(dice);
             }
         }
         return players;
@@ -127,14 +136,19 @@ fn players(name: &str, k: usize, dice: &mut Dice) -> Vec<Player> {
     players.to_vec()
 }
 
+fn nudge(dice: &mut Dice) -> f32 {
+    dice.pick(&[1.0 + NUDGE, 1.0 / (1.0 + NUDGE)])
+}
+
 fn some_strength(dice: &mut Dice) -> Strength {
-    let mut nudge = || dice.pick(&[1.0 + NUDGE, 1.0 / (1.0 + NUDGE)]);
+    let mut nudge = || nudge(dice);
     Strength {
         health: nudge(),
         attack: nudge(),
         abilities: [nudge(), nudge(), nudge(), nudge()],
         reach: nudge(),
         metal: nudge(),
+        ..Strength::default()
     }
 }
 

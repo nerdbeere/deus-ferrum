@@ -1202,6 +1202,24 @@ msgstr "Metall aus Wracks"
 msgid "within %d m"
 msgstr "im Umkreis von %d m"
 
+msgid "In team matches"
+msgstr "In Team-Matches"
+
+msgid "no difference"
+msgstr "kein Unterschied"
+
+msgid "deals %d%% more damage"
+msgstr "%d%% mehr Schaden"
+
+msgid "deals %d%% less damage"
+msgstr "%d%% weniger Schaden"
+
+msgid "takes %d%% more damage"
+msgstr "erleidet %d%% mehr Schaden"
+
+msgid "takes %d%% less damage"
+msgstr "erleidet %d%% weniger Schaden"
+
 msgid "For the team"
 msgstr "Für das Team"
 

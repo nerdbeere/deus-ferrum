@@ -6,6 +6,7 @@ use crate::kinds::Kind;
 use crate::mission::{self, Gift, Gifts};
 use crate::progress::Progress;
 use crate::stats::{Cause, Tally};
+use crate::team_rule::TeamRule;
 use crate::trial::{Plan, Strength};
 use crate::world::{DT, UnitId, World};
 use glam::Vec2;
@@ -61,6 +62,7 @@ pub(crate) struct Player {
     pub reclaimed: f32,
     pub max_units: usize,
     pub strength: Strength,
+    pub rule: TeamRule,
     /// Of bots.
     pub plan: Plan,
 }
@@ -81,6 +83,7 @@ impl Player {
             reclaimed: 0.0,
             max_units: 1000,
             strength: Strength::default(),
+            rule: TeamRule::NONE,
             plan: Plan::default(),
         }
     }

@@ -3,8 +3,8 @@
 
 use hb_sim::catalog::{Fact, commander_facts, effect_radius, unit_facts};
 use hb_sim::{
-    Ability, Aim, Flight, Kind, MAX_LEVEL, MAX_RANKS, Progress, WORKS, Weapon, crew, max_tier,
-    upgrade_price, withstands_abilities,
+    Ability, Aim, Flight, Kind, MAX_LEVEL, MAX_RANKS, Progress, TeamRule, WORKS, Weapon, crew,
+    max_tier, upgrade_price, withstands_abilities,
 };
 use serde_json::{Value, json};
 
@@ -115,6 +115,10 @@ fn unit(kind: Kind) -> Value {
         "facts": facts(unit_facts(kind)),
         "works": works(kind),
         "reclaim": kind.is_commander().then(|| number(hb_sim::reclaim_radius(kind))),
+        "team_rule": kind.is_commander().then(|| {
+            let rule = TeamRule::of(kind);
+            [number(rule.dealt), number(rule.taken)]
+        }),
         "commander": abilities(kind),
     })
 }

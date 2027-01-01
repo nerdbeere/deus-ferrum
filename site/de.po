@@ -786,6 +786,12 @@ msgstr "Dazu vom schon verlorenen Leben"
 msgid "Reclaims within"
 msgstr "Sammelt im Umkreis"
 
+msgid "Damage in team matches"
+msgstr "Schaden in Team-Matches"
+
+msgid "Damage taken in team matches"
+msgstr "Erlittener Schaden in Team-Matches"
+
 msgid "Repair"
 msgstr "Reparatur"
 

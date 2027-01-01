@@ -5,6 +5,7 @@
 use crate::bot::Habits;
 use crate::hero::{Ability, Aim, ZoneKind};
 use crate::kinds::Kind;
+use crate::stats::{ATTACK, Cause};
 use crate::world::{DT, TICK_RATE, UnitId, World};
 use glam::Vec2;
 
@@ -131,10 +132,14 @@ impl World {
             let ready = ready
                 .filter(|&(&left, rank)| left <= 0.5 && rank > 0)
                 .count() as f32;
-            let mine = attack(kind) * hero.power().max(1.0) * self.attack_power(player);
-            to_kill = foe.health / (mine * (1.0 + READY * ready));
             let owner = self.owner(foe.id) as usize;
-            let theirs = attack(self.kind(foe.id)) * self.attack_power(owner);
+            let duel = |by: usize, victim: usize| {
+                let cause = Cause::ability(by as u8, ATTACK);
+                self.attack_power(by) * self.team_factor(cause, Some(victim))
+            };
+            let mine = attack(kind) * hero.power().max(1.0) * duel(player, owner);
+            to_kill = foe.health / (mine * (1.0 + READY * ready));
+            let theirs = attack(self.kind(foe.id)) * duel(owner, player);
             // Nobody knows what the other one has ready.
             let mut danger = theirs * (1.0 + READY * 2.0);
             for (k, body) in self.bodies.iter().enumerate() {

@@ -5,6 +5,7 @@ extends Control
 ## begins when everybody has locked in, or when the time is over.
 
 const DIFFICULTIES := ["", "Easy to play", "Needs some practice", "Hard to play"]
+const BETTER := Color(0.45, 0.80, 0.52)
 ## In the last seconds, each one is felt.
 const LATE := 10
 ## The page needs this room. With a larger interface it gets smaller, so that nothing is cut off.
@@ -34,6 +35,10 @@ var _summary := Style.label("", 19)
 var _strengths: Dictionary[String, StrengthBar] = {}
 var _reach := StrengthBar.new()
 var _reach_note := Style.label("", 15, Style.DIM)
+## How the commander differs in team matches, only there.
+var _team_rule := HBoxContainer.new()
+var _dealt := Style.label("", 17)
+var _taken := Style.label("", 17)
 ## The passive ability is the first one.
 var _abilities: Array[AbilityRow] = []
 var _details := VBoxContainer.new()
@@ -222,6 +227,12 @@ func _build_details() -> void:
 	grid.add_child(Style.label("Metal from wrecks", 17))
 	grid.add_child(_reach)
 	grid.add_child(_reach_note)
+	_through(_team_rule)
+	_team_rule.add_theme_constant_override("separation", 16)
+	_team_rule.add_child(Style.label("In team matches", 17))
+	_team_rule.add_child(_dealt)
+	_team_rule.add_child(_taken)
+	_details.add_child(_team_rule)
 	_details.add_child(Style.heading("Abilities"))
 	for slot in range(CommanderStage.PASSIVE, 4):
 		var row := AbilityRow.create("" if slot == CommanderStage.PASSIVE else "ability_%d" % (slot + 1))
@@ -247,6 +258,7 @@ func follow(lobby: Dictionary) -> void:
 		_open()
 		if mine.commander != Commanders.preferred():
 			session.set_commander(_place, Commanders.preferred())
+	_team_rule.visible = lobby.has_team_rule
 	_show_teams(lobby)
 	var people: Array = lobby.slots.filter(func(slot: Dictionary) -> bool: return not slot.is_bot)
 	var left := people.filter(func(slot: Dictionary) -> bool: return not slot.is_locked).size()
@@ -438,6 +450,7 @@ func _show(kind: int) -> void:
 	var reach := roundi(GameSim.reclaim_radius(kind))
 	_reach.display(clampi(roundi((reach - 7) / 2.5), 1, 5), is_first)
 	_reach_note.text = tr("within %d m") % reach
+	_show_team_rule(GameSim.team_rule(kind))
 	_abilities[0].display(commander.passive, [])
 	for i in 4:
 		var marks: Array[String] = []
@@ -447,6 +460,19 @@ func _show(kind: int) -> void:
 		_abilities[i + 1].display(commander.abilities[i], marks)
 	_arrive([_name, _role, _summary], Motion.FROM_BELOW)
 	_arrive(_abilities, Motion.FROM_RIGHT)
+
+
+func _show_team_rule(rule: Vector2) -> void:
+	var dealt := roundi(rule.x * 100.0) - 100
+	var taken := roundi(rule.y * 100.0) - 100
+	_dealt.visible = dealt != 0 or taken == 0
+	_taken.visible = taken != 0
+	_dealt.text = "no difference"
+	if dealt != 0:
+		_dealt.text = (tr("deals %d%% more damage") if dealt > 0 else tr("deals %d%% less damage")) % absi(dealt)
+	_taken.text = (tr("takes %d%% more damage") if taken > 0 else tr("takes %d%% less damage")) % absi(taken)
+	_dealt.add_theme_color_override("font_color", Style.DIM if dealt == 0 else BETTER if dealt > 0 else Style.EMBER)
+	_taken.add_theme_color_override("font_color", Style.EMBER if taken > 0 else BETTER)
 
 
 ## One after another, but all of them can be read at once.

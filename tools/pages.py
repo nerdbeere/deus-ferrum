@@ -406,6 +406,13 @@ class Pages:
 	<dl>{rows(pairs)}</dl>
 </article>"""
 
+    def team_rows(self, dealt, taken):
+        """How much more or less damage a commander does and takes in team matches."""
+        t = self.t
+        rows = [(t("Damage in team matches"), dealt), (t("Damage taken in team matches"), taken)]
+        signed = lambda factor: f"{round(factor * 100) - 100:+d}%".replace("-", "−")
+        return [(name, signed(factor)) for name, factor in rows if factor != 1]
+
     def commander_numbers(self, unit, weapon):
         t, number = self.t, self.number
         levels = self.catalog["levels"]
@@ -420,6 +427,7 @@ class Pages:
             (t("Speed"), f"{number(unit['speed'])} m/s"),
             (t("Sight"), f"{number(unit['sight'])} m"),
             (t("Reclaims within"), f"{number(unit['reclaim'])} m"),
+            *self.team_rows(*unit["team_rule"]),
             (t("Radar"), f"{number(unit['radar'])} m"),
             (t("Metal in its wreck"), number(unit["wreck"])),
         ]

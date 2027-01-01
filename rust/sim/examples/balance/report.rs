@@ -262,15 +262,25 @@ fn players(outcomes: &[Outcome]) {
     }
 }
 
-const LEVERS: [&str; 8] = ["health", "attack", "Q", "W", "E", "R", "reach", "metal"];
+const LEVERS: [&str; 10] = [
+    "health", "attack", "Q", "W", "E", "R", "reach", "metal", "dealt", "taken",
+];
 
 fn levers_of(player: &Player) -> [f64; LEVERS.len()] {
     let s = player.strength;
     let [q, w, e, r] = s.abilities;
-    [s.health, s.attack, q, w, e, r, s.reach, s.metal].map(|factor| (factor as f64).ln())
+    let factors = [
+        s.health, s.attack, q, w, e, r, s.reach, s.metal, s.dealt, s.taken,
+    ];
+    factors.map(|factor| (factor as f64).ln())
 }
 
 pub fn levers(outcomes: &[Outcome]) {
+    // Not every experiment moves all of them.
+    let players = || outcomes.iter().flat_map(|outcome| &outcome.job.players);
+    let used: Vec<usize> = (0..LEVERS.len())
+        .filter(|&k| players().any(|player| levers_of(player)[k] != 0.0))
+        .collect();
     // First with the same effects for everyone, which many matches know well.
     let all = |player: &Player| levers_of(player).into_iter().enumerate().collect();
     let common = Model::fit(
@@ -284,10 +294,13 @@ pub fn levers(outcomes: &[Outcome]) {
         model.combine(&factors)
     };
     println!("percent points of wins for 10% more, * if surely not 0");
-    println!("{:9}{}", "", LEVERS.map(|l| format!("{l:>12}")).join(""));
+    let titles = used.iter().map(|&k| format!("{:>12}", LEVERS[k]));
+    println!("{:9}{}", "", titles.collect::<String>());
     let cells = |model: &Model, from: usize| {
-        let cells = (0..LEVERS.len()).map(|k| format!("{:>12}", points(effect(model, from + k))));
-        cells.collect::<Vec<_>>().join("")
+        let cells = used
+            .iter()
+            .map(|k| format!("{:>12}", points(effect(model, from + k))));
+        cells.collect::<String>()
     };
     println!("{:9}{}", "all", cells(&common, 0));
 
@@ -302,13 +315,17 @@ pub fn levers(outcomes: &[Outcome]) {
         println!("{:9}{}", name(*kind), cells(&model, k * LEVERS.len()));
     }
 
-    println!("\nchance against the average of the others, and how much more metal makes it even");
-    let metal = common.weights[FIRST + LEVERS.len() - 1];
+    let what = if used.contains(&7) { 7 } else { 8 };
+    println!(
+        "\nchance against the average of the others, and how much more {} makes it even",
+        LEVERS[what]
+    );
+    let weight = common.weights[FIRST + what];
     let mut order: Vec<usize> = (0..KINDS.len()).collect();
     order.sort_by(|&a, &b| model.weights[1 + b].total_cmp(&model.weights[1 + a]));
     for kind in order {
         let (value, error) = rating(&common, kind);
-        let change = |x: f64| ((-x / metal).exp() - 1.0) * 100.0;
+        let change = |x: f64| ((-x / weight).exp() - 1.0) * 100.0;
         println!(
             "{:9} {}  {:+4.0}% ({:+.0} to {:+.0})",
             name(KINDS[kind]),

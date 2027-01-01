@@ -12,7 +12,7 @@ use hb_net::{
     Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, Gifts, Kind, Map, MapId, Mission, MissionId, Mode, Skill};
+use hb_sim::{Command, Gifts, Kind, Map, MapId, Mission, MissionId, Mode, Skill, TeamRule};
 use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -351,6 +351,11 @@ impl Session {
             "code": state.code.as_str(),
             "is_alone": self.is_alone,
             "mission": lobby.mission.map_or(-1, |mission| mission.id as i64),
+            "has_team_rule": TeamRule::counts_in(
+                lobby.mode,
+                lobby.slots.len(),
+                lobby.mission.is_some(),
+            ),
             "is_open": lobby.is_open,
             "is_choosing": lobby.is_choosing,
             "can_start": has(0) && has(1),

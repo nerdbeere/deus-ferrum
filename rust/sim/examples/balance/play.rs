@@ -75,6 +75,8 @@ impl Outcome {
                     "abilities": strength.abilities,
                     "reach": strength.reach,
                     "metal": strength.metal,
+                    "dealt": strength.dealt,
+                    "taken": strength.taken,
                 },
                 "plan": {
                     "first": plan.first,

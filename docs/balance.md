@@ -213,6 +213,18 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | Skitter | 10 s | 15 m, 205 damage within 3.5 m |
 | Hive | 50 s | 28 m, 9 s, a drone every 0.6 s |
 
+## Team matches
+
+A commander that is fair in 1v1 can be too strong or too weak in a team. So in Lanes matches with more than two players, commanders do and take more or less damage (`TeamRule` in `rust/sim/src/team_rule.rs`). 1v1, the campaign and the other modes do not have this rule. The choice of commanders shows it in team matches.
+
+| Commander | Damage | Damage taken |
+|---|---:|---:|
+| Toll | −25% | |
+| Shrike | +15% | −10% |
+| Brood | +25% | −25% |
+
+Damage is what attacks, abilities and drones do. The waves of the player do not change.
+
 ## Bots against each other
 
 `cargo run --release -p hb-sim --example balance -- <experiment> <matches> [seed]` lets bots play against each other. Each match has its own seed, so no match is there two times. Without that, many matches were copies, and results looked more exact than they were. Use another seed at the end to see if a result was only luck. With `RAYON_NUM_THREADS=4`, it leaves the other cores to other programs.
@@ -222,6 +234,7 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 | `duels` | 588 | Who is too strong, against whom, and on which map? |
 | `levers` | 1,470 | What does 10% more health, attack, metal or power of one ability change? |
 | `team-levers` | 600 | The same three against three |
+| `rules` | 600 | How has the rule for team matches to change? |
 | `plans` | 1,176 | Is a commander weak, or does its bot play it badly? |
 | `tuned` | 700 | Are the plans of the bots in `Plan::of` better than the usual one? |
 | `teams`, `pairs` | 420 | Who helps a team of three or two, and who fits together? |
@@ -230,17 +243,17 @@ Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 `levers` and `plans` change many things at the same time and by chance. A model then tells the effects apart, so each match answers all questions.
 
-Chance against the average of the other commanders. "Before" is 1,764 duels with levers after the attacks got their rhythm and Toll its siege mode, when all but Barrow (15 m) reclaimed within 14 m and Devour took up to 100 metal. "Now" is 1,176 duels and 360 matches of three against three with the numbers of this document. In 19 of 20 cases, the real value is not more than 6 points away in 1v1; for one map it is up to 10, and in 3v3 up to 15.
+Chance against the average of the other commanders. "Before" is 1,764 duels with levers after the attacks got their rhythm and Toll its siege mode, when all but Barrow (15 m) reclaimed within 14 m and Devour took up to 100 metal. "Now" is 1,176 duels with the numbers of this document. "3v3 without the rule" is 360 matches before commanders had the rule for team matches. "3v3" and "2v2" are 420 matches each with it. In 19 of 20 cases, the real value is not more than 6 points away in 1v1; for one map it is up to 10, up to 15 in 3v3 without the rule, and up to 6 in the last two columns.
 
-| Commander | Before | Now | Ironway | Twin Rivers | Twin Chokes | 3v3 |
-|---|---:|---:|---:|---:|---:|---:|
-| Paragon | 28% | 54% | 51% | 56% | 56% | 50% |
-| Barrow | 64% | 52% | 46% | 62% | 48% | 54% |
-| Shrike | 72% | 52% | 40% | 58% | 57% | 36% |
-| Brood | 29% | 52% | 19% | 81% | 57% | 40% |
-| Tempest | 52% | 51% | 62% | 33% | 57% | 52% |
-| Kiln | 44% | 46% | 65% | 38% | 36% | 47% |
-| Toll | 61% | 43% | 68% | 22% | 40% | 70% |
+| Commander | Before | Now | Ironway | Twin Rivers | Twin Chokes | 3v3 without the rule | 3v3 | 2v2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Paragon | 28% | 54% | 51% | 56% | 56% | 50% | 53% | 51% |
+| Barrow | 64% | 52% | 46% | 62% | 48% | 54% | 46% | 46% |
+| Shrike | 72% | 52% | 40% | 58% | 57% | 36% | 47% | 55% |
+| Brood | 29% | 52% | 19% | 81% | 57% | 40% | 50% | 45% |
+| Tempest | 52% | 51% | 62% | 33% | 57% | 52% | 45% | 48% |
+| Kiln | 44% | 46% | 65% | 38% | 36% | 47% | 59% | 56% |
+| Toll | 61% | 43% | 68% | 22% | 40% | 70% | 49% | 49% |
 
 What 10% more of something changes, in wins out of 100 matches (error 1):
 
@@ -250,7 +263,8 @@ What 10% more of something changes, in wins out of 100 matches (error 1):
 | 3v3 | 3.3 | 2.6 | 2.9 | 0.7 | 0.4 | 0.7 | 3.4 | 4.3 |
 
 - **Income balances 1v1:** nothing changes the result as much as metal, and the reach for wrecks changes metal.
-- **Toll is too strong in 3v3**, and we do not know why yet. These changes did not help: 20% less damage to buildings, 21% less attack with 20% more health, and a third less damage of Knell to waves. A siege range of 32 m, not 38 m, helps in 3v3 (65%, not 71%), but costs more in 1v1, where Toll is weak already: 35%, not 48%, in the same 588 duels.
+- **Teams need a rule of their own.** Toll won 71% in 3v3, and no single number could correct that without a loss in 1v1, where it is weak. These changes did not help: 20% less damage to buildings, 21% less attack with 20% more health, and a third less damage of Knell to waves. A siege range of 32 m, not 38 m, gave 65% in 3v3, but only 35% in 1v1, not 48%.
+- **All of its damage is what makes Toll strong in teams:** 10% less costs it 9 of 100 matches in 3v3, other commanders 1 to 6. 10% less damage taken wins 3 on average.
 - **Brood, Toll and Kiln depend on the map.** Reach cannot change that.
 - **Both sides of the maps are fair:** the west wins 48% of all duels.
 - **Bots play Barrow, Paragon and Kiln with a plan of their own.** Against the usual plan, it wins 71%, 61% and 56%.

@@ -1388,8 +1388,13 @@ impl World {
             } else {
                 amount
             };
-            let amount =
-                amount * self.units[unit].status.damage_taken(self.tick) * self.decay(unit);
+            let victim = kind
+                .is_commander()
+                .then(|| self.bodies[unit].owner as usize);
+            let amount = amount
+                * self.team_factor(cause, victim)
+                * self.units[unit].status.damage_taken(self.tick)
+                * self.decay(unit);
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;
