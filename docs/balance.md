@@ -340,7 +340,7 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 - The basic wave is 90% larger than the same wave without rounds.
 - The Cores burn out from minute 30 on, not from minute 20 on.
 
-In matches between bots, a match with rounds takes about 17 minutes, 2 minutes longer than one without rounds. Barrow wins only 11% and Paragon 26% in this mode, and Tempest, Toll and Shrike win more than 70%. Measure it with `--example balance -- rounds`.
+In matches between bots, a match with rounds takes about 17.5 minutes, 2 minutes longer than one without rounds. Barrow wins only 12% and Paragon 23% in this mode. Tempest wins 82%, Toll 75% and Shrike 62%. Measure it with `--example balance -- rounds`.
 
 ### Metal in the waves
 
