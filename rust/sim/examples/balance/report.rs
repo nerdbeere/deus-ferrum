@@ -2,7 +2,7 @@
 
 use crate::play::{MINUTES, Outcome, Player};
 use crate::stats::{Model, SURE, logistic, median, share};
-use hb_sim::{Kind, MapId, Plan, Skill};
+use hb_sim::{Kind, MapId, Plan, Skill, specializations};
 use std::collections::BTreeSet;
 
 const KINDS: [Kind; 7] = Kind::COMMANDERS;
@@ -119,6 +119,63 @@ pub fn facts(outcomes: &[Outcome]) {
         println!("ahead in {name} and wins, {}", cells.join(", "));
     }
     println!();
+}
+
+/// Specializations of each commander, and choices at each fork.
+const PATHS: usize = 3;
+const FORKS: usize = 4;
+
+/// Bots take a specialization, and choose at each fork, by chance. So this is a fair experiment.
+pub fn paths(outcomes: &[Outcome]) {
+    let first_fork = KINDS.len() * PATHS;
+    let mut data = rows(outcomes, first_fork * (1 + FORKS), |_| vec![]);
+    let decided = outcomes.iter().filter(|o| o.winner.is_some());
+    for ((x, _), outcome) in data.iter_mut().zip(decided) {
+        for (i, (player, (path, choices))) in
+            outcome.job.players.iter().zip(&outcome.paths).enumerate()
+        {
+            let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
+            let Some(path) = path.checked_sub(1) else {
+                continue;
+            };
+            let here = place(player.kind) * PATHS + path as usize;
+            x[FIRST + here] += sign;
+            for (fork, &choice) in choices.iter().enumerate() {
+                if choice > 0 {
+                    let side = if choice == 2 { 0.5 } else { -0.5 };
+                    x[FIRST + first_fork + here * FORKS + fork] += sign * side;
+                }
+            }
+        }
+    }
+    let mut held = vec![4.0; first_fork];
+    held.extend(vec![2.5; first_fork * FORKS]);
+    let model = Model::fit(&data, &ridge(&held));
+    println!("\nspecializations: chance against the other two of the same commander");
+    println!(
+        "forks: percent points of wins of the second choice against the first, * if surely not 0"
+    );
+    for (k, kind) in KINDS.iter().enumerate() {
+        for (path, one) in specializations(*kind).iter().enumerate() {
+            let mut factors = vec![0.0; model.weights.len()];
+            let own = FIRST + k * PATHS;
+            factors[own..own + PATHS].fill(-1.0 / (PATHS as f64 - 1.0));
+            factors[own + path] = 1.0;
+            let forks = (0..FORKS).map(|fork| {
+                let mut factors = vec![0.0; model.weights.len()];
+                factors[FIRST + first_fork + (k * PATHS + path) * FORKS + fork] = 1.0;
+                format!("{:>12}", points(model.combine(&factors)))
+            });
+            let forks: Vec<String> = forks.collect();
+            println!(
+                "{:8} {:12} {}  {}",
+                name(*kind),
+                format!("{:?}", one.unit),
+                percent(model.combine(&factors)),
+                forks.join("")
+            );
+        }
+    }
 }
 
 pub fn duels(outcomes: &[Outcome]) {
