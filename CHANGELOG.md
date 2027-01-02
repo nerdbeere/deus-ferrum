@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.21.0 (2 January 2027)
+
 ### Changed
 
 - **The units of your specialization are easy to see:** they are larger and stand on a ring in the color of their saint. Each one always shows its health bar.

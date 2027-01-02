@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.21.0 (2. Januar 2027)
+
 ### Geändert
 
 - **Die Einheiten deiner Spezialisierung fallen auf:** Sie sind größer und stehen auf einem Ring in der Farbe ihres Heiligen. Jede zeigt immer ihren Lebensbalken.
