@@ -194,14 +194,21 @@ const GIANT_WAVE: u32 = 15;
 const BROKEN_WAVE: f32 = 0.5;
 /// What a wave consists of for nothing, repeated until its metal is used up. Everything else
 /// comes from the specializations and the metal of the players.
-const WAVE_MIX: [Kind; 7] = [
+const WAVE_MIX: [Kind; 14] = [
     Kind::Bot,
     Kind::Bot,
     Kind::Bot,
     Kind::Bot,
     Kind::Bot,
     Kind::Bot,
-    Kind::AntiArmor,
+    Kind::Tank,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Bot,
+    Kind::Artillery,
 ];
 /// A guard of a Core stands again this long after its fall, until its team has lost all
 /// bastions on a lane. All other bastions are lost for good.

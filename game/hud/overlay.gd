@@ -34,6 +34,8 @@ const TITLE_SIZE := 92
 const COLD := Color(0.3, 0.27, 0.29)
 
 var _is_host := false
+## Takes everybody back to the lobby. Only the host sees it.
+var _end: Button
 ## Everything except the settings.
 var _front: Container
 var _column := VBoxContainer.new()
@@ -72,7 +74,7 @@ static func create_menu(is_host: bool) -> Overlay:
 	overlay._add_entry("Settings", overlay._toggle_settings)
 	overlay._add_entry("Keybindings", overlay.show_keybindings)
 	overlay._entries.add_child(Rule.create(240))
-	overlay._add_exits()
+	overlay._add_exits("End the match for all")
 	return overlay
 
 
@@ -82,7 +84,7 @@ static func create_pause() -> Overlay:
 	overlay._build_menu("Halt", "The fire waits for you.")
 	overlay._add_entry("Walk on", overlay.closed.emit)
 	overlay._add_entry("Settings", overlay._toggle_settings)
-	overlay._add_exits()
+	overlay._add_entry("Leave", overlay.left.emit)
 	return overlay
 
 
@@ -96,7 +98,7 @@ static func create_result(is_host: bool, has_won: bool, facts: Array, table: Sta
 		overlay._build_stage(false, "Defeat", "Nothing is forgiven.")
 	overlay._add_numbers(facts, table)
 	overlay._add_entry("Look at the battlefield", overlay.closed.emit)
-	overlay._add_exits()
+	overlay._add_exits("Back to the lobby")
 	return overlay
 
 
@@ -144,15 +146,21 @@ func _build_menu(title: String, text: String) -> void:
 	)
 
 
-func _add_entry(text: String, action: Callable) -> void:
+func set_host(is_host: bool) -> void:
+	_is_host = is_host
+	_end.visible = is_host
+
+
+func _add_entry(text: String, action: Callable) -> Button:
 	var entry := Style.entry(text, 34, action)
 	entry.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_entries.add_child(entry)
+	return entry
 
 
-func _add_exits() -> void:
-	if _is_host:
-		_add_entry("End the match for all", ended.emit)
+func _add_exits(end: String) -> void:
+	_end = _add_entry(end, ended.emit)
+	_end.visible = _is_host
 	_add_entry("Leave", left.emit)
 
 

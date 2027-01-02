@@ -162,7 +162,7 @@ static STATS: [Stats; 47] = [
     Stats {
         radius: 1.4,
         height: 4.2,
-        health: 14400.0,
+        health: 14000.0,
         speed: 7.8,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -398,7 +398,7 @@ static STATS: [Stats; 47] = [
     Stats {
         radius: 1.5,
         height: 3.6,
-        health: 8900.0,
+        health: 9500.0,
         speed: 7.2,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -444,7 +444,7 @@ static STATS: [Stats; 47] = [
     Stats {
         radius: 1.4,
         height: 4.3,
-        health: 9300.0,
+        health: 8400.0,
         speed: 7.6,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -456,7 +456,7 @@ static STATS: [Stats; 47] = [
             range: 20.0,
             min_range: 0.0,
             reload: 0.88,
-            damage: 240.0,
+            damage: 218.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(88.0),
@@ -467,7 +467,7 @@ static STATS: [Stats; 47] = [
     Stats {
         radius: 1.3,
         height: 4.2,
-        health: 15200.0,
+        health: 14600.0,
         speed: 8.2,
         acceleration: 180.0,
         turn_rate: 24.0,
@@ -490,7 +490,7 @@ static STATS: [Stats; 47] = [
     Stats {
         radius: 1.7,
         height: 4.6,
-        health: 11300.0,
+        health: 13500.0,
         speed: 6.2,
         acceleration: 140.0,
         turn_rate: 18.0,
@@ -502,7 +502,7 @@ static STATS: [Stats; 47] = [
             range: 20.0,
             min_range: 0.0,
             reload: 1.78,
-            damage: 312.0,
+            damage: 345.0,
             against_light: 1.0,
             splash: 0.0,
             flight: Flight::Homing(72.0),
@@ -513,7 +513,7 @@ static STATS: [Stats; 47] = [
     Stats {
         radius: 1.5,
         height: 3.4,
-        health: 8200.0,
+        health: 9900.0,
         speed: 7.4,
         acceleration: 160.0,
         turn_rate: 22.0,
@@ -1248,6 +1248,20 @@ impl Kind {
     /// There are only a few of them, and whoever hunts large prey hunts them.
     pub fn is_giant(self) -> bool {
         Self::EXPERIMENTALS.contains(&self)
+    }
+
+    /// The commander whose specialization brings this unit, if it is such a unit.
+    pub fn saint(self) -> Option<Kind> {
+        Some(match self {
+            Kind::Stoker | Kind::Crucible | Kind::Smith => Kind::Kiln,
+            Kind::Ghoul | Kind::Gravedigger | Kind::Grapnel => Kind::Barrow,
+            Kind::Stalker | Kind::Falcon | Kind::Sower => Kind::Shrike,
+            Kind::Cherub | Kind::Templar | Kind::Seraph => Kind::Paragon,
+            Kind::Coil | Kind::Thunderhead | Kind::Zephyr => Kind::Tempest,
+            Kind::Bombard | Kind::Sapper | Kind::Rampart => Kind::Toll,
+            Kind::Hatchery | Kind::Weaver | Kind::Leech => Kind::Brood,
+            _ => return None,
+        })
     }
 
     /// Marches in waves, instead of following someone.

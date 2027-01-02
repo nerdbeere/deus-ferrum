@@ -291,6 +291,14 @@ impl Session {
         }
     }
 
+    /// This can change during a match: if the host leaves, another person is the host.
+    #[func]
+    fn is_host(&self) -> bool {
+        let state = lock(&self.link.state);
+        let lobby = state.lobby.as_ref();
+        lobby.is_some_and(|(lobby, _)| lobby.host == state.me)
+    }
+
     /// Whether the connection was lost during a match and is being made again.
     #[func]
     fn is_returning(&self) -> bool {

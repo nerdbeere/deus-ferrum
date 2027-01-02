@@ -119,7 +119,7 @@ static func _line(effect: Dictionary) -> String:
 		root.tr("%s%% of their hits jump to two more enemies"),
 		root.tr("%s%% more damage with the first shot"),
 		root.tr("They slow down their victims for %s s"),
-		root.tr("A wasp comes out of %s%% of the fallen"),
+		root.tr("Two bots come out of %s%% of the fallen"),
 		root.tr("%s%% more damage to enemies who are\nslow, rooted, stunned or marked"),
 		root.tr("%s%% more damage close to a commander"),
 		"",
@@ -128,7 +128,7 @@ static func _line(effect: Dictionary) -> String:
 	var units := {
 		GameSim.BOT: root.tr("+%s bots in each wave, for nothing"),
 		GameSim.ARTILLERY: root.tr("+%s artillery in each wave, for nothing"),
-		GameSim.WASP: root.tr("+%s wasps in each wave, for nothing"),
+		GameSim.TANK: root.tr("+%s tanks in each wave, for nothing"),
 	}
 	if effect.kind >= 0:
 		if effect.amount < 1.0:

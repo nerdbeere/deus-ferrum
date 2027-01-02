@@ -117,7 +117,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.TRAP,
-				"tip": "Thorn Trap\nA hidden trap. The first commander or giant who steps on it is\nrooted. Up to three of them wait at the same time.",
+				"tip": "Thorn Trap\nA trap that everyone can see. The first commander or giant who steps\non it is rooted. Up to three of them wait at the same time.",
 				"accent": BLOOD,
 			},
 			{

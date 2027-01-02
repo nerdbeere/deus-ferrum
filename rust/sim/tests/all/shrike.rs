@@ -1,7 +1,8 @@
 use hb_sim::glam::{Vec2, vec2};
+use hb_sim::view::Observer;
 use hb_sim::{
-    Ability, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, Status, TICK_RATE, UnitId, World,
-    ZoneKind,
+    Ability, Command, Kind, Map, MapId, Match, Mode, Seat, Setup, Skill, Status, TICK_RATE, UnitId,
+    World, ZoneKind,
 };
 
 fn open_field() -> World {
@@ -117,6 +118,42 @@ fn a_trap_waits_for_commanders_and_giants() {
     assert!(w.tally(0).damage[1] > 300.0);
     run(&mut w, 1.0);
     assert!(w.position(prey).x < place.x - 2.0);
+}
+
+#[test]
+fn the_enemy_sees_a_trap_in_its_sight() {
+    let seats = [Kind::Shrike, Kind::Kiln].iter().enumerate();
+    let seats = seats.map(|(team, &commander)| Seat {
+        team: team as u8,
+        commander,
+        bot: None,
+    });
+    let mut game = Match::new(Setup {
+        mode: Mode::Lanes,
+        map: MapId::OneLane,
+        fog: true,
+        rules: Default::default(),
+        mission: None,
+        seats: seats.collect(),
+    });
+    game.apply(0, Command::Learn(1));
+    let shrike = game.world.commander(0).unwrap();
+    let at = game.world.position(shrike);
+    game.world.cast(shrike, Ability::Trap, at);
+    let sees = |game: &Match| {
+        let update = Observer::new(1).observe(game, 0.0);
+        update.zones.iter().any(|zone| zone.kind == ZoneKind::Trap)
+    };
+    game.step();
+    assert_eq!(game.world.zones().len(), 1);
+    assert!(!sees(&game), "nobody is near");
+    game.world
+        .spawn(Kind::Tank, 1, at + vec2(8.0, 0.0))
+        .unwrap();
+    for _ in 0..TICK_RATE / 2 {
+        game.step();
+    }
+    assert!(sees(&game));
 }
 
 #[test]

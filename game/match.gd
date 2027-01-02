@@ -132,7 +132,7 @@ func _ready() -> void:
 	_hud.factory_clicked.connect(func(id: int) -> void: selection = [id])
 	_hud.leave_clicked.connect(session.leave)
 	_hud.end_clicked.connect(session.back_to_lobby)
-	_hud.build(sim, session.lobby().get("is_host", false))
+	_hud.build(sim, session.is_host())
 	var recorder := PerformanceRecorder.new()
 	recorder.sim = sim
 	recorder.is_ours = session.internet_server() == OnlinePage.SERVER
@@ -249,6 +249,7 @@ func _after_tick() -> void:
 	_listen_to_body()
 	_report_changes()
 	_hud.watch()
+	_hud.set_host(session.is_host())
 	if sim.result() != 0 and not _has_ended:
 		_has_ended = true
 		_show_fallen_core()

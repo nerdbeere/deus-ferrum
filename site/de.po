@@ -1333,8 +1333,8 @@ msgstr "Nutze {E} gegen Einheiten, die bald fallen. Aus jeder kommt eine Drohne.
 msgid "In every wave, and more for metal"
 msgstr "In jeder Welle, mehr davon für Metall"
 
-msgid "For metal, and later in every wave"
-msgstr "Für Metall, später in jeder Welle"
+msgid "In the campaign"
+msgstr "In der Kampagne"
 
 msgid "For metal, with every wave"
 msgstr "Für Metall, mit jeder Welle"

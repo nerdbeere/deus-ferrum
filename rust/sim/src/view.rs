@@ -712,7 +712,7 @@ impl Observer {
         let zones = world.zones().iter();
         update.zones = zones
             .filter(|zone| {
-                let is_hidden = matches!(zone.kind, ZoneKind::Trap | ZoneKind::Mine);
+                let is_hidden = zone.kind == ZoneKind::Mine;
                 zone.team as usize == team || !is_hidden && sees(zone.position)
             })
             .map(|zone| ZoneView {

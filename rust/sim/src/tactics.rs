@@ -440,7 +440,7 @@ impl World {
                     None => {}
                 }
                 let (at, count) = self.best_miracle(id);
-                if count >= 8 {
+                if count >= 6 {
                     self.cast(id, Ability::Miracle, at);
                 }
             }

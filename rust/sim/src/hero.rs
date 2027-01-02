@@ -526,7 +526,7 @@ pub enum ZoneKind {
     Ball,
     /// Kiln's hammer is about to come down.
     Hammer,
-    /// Shrike's trap. Only its own team sees it.
+    /// Shrike's trap.
     Trap,
     LightWall,
     Banner,

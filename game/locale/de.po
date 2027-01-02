@@ -495,6 +495,9 @@ msgstr "Nichts wird vergeben."
 msgid "Look at the battlefield"
 msgstr "Schlachtfeld ansehen"
 
+msgid "Back to the lobby"
+msgstr "Zurück zur Lobby"
+
 msgid "End the match for all"
 msgstr "Match für alle beenden"
 
@@ -2623,8 +2626,8 @@ msgstr "Du verlierst jeden Ausbau des alten Baums. %d Sekunden lang hast du kein
 msgid "Lance\nShrike stands still and aims for half a second. Then a wide lance goes\nthrough a whole wave. Hurts giants and commanders most."
 msgstr "Lanze\nShrike steht still und zielt eine halbe Sekunde lang. Dann geht eine breite\nLanze durch eine ganze Welle. Trifft Giganten und Kommandanten am härtesten."
 
-msgid "Thorn Trap\nA hidden trap. The first commander or giant who steps on it is\nrooted. Up to three of them wait at the same time."
-msgstr "Dornenfalle\nEine versteckte Falle. Sie hält den ersten Kommandanten oder Giganten\nfest, der auf sie tritt. Bis zu drei Fallen warten zugleich."
+msgid "Thorn Trap\nA trap that everyone can see. The first commander or giant who steps\non it is rooted. Up to three of them wait at the same time."
+msgstr "Dornenfalle\nEine Falle, die alle sehen. Sie hält den ersten Kommandanten oder Giganten\nfest, der auf sie tritt. Bis zu drei Fallen warten zugleich."
 
 msgid "Pounce\nLeaps to a place, also over cliffs, and hurts everyone where it\nlands. Ready again at once after it kills a commander or a giant."
 msgstr "Sprung\nSpringt an einen Ort, auch über Klippen, und verletzt dort alle Feinde.\nTötet der Sprung einen Kommandanten oder Giganten, ist er sofort wieder bereit."
@@ -2935,8 +2938,8 @@ msgstr "%s %% mehr Schaden beim ersten Schuss"
 msgid "They slow down their victims for %s s"
 msgstr "Sie bremsen ihre Opfer für %s s"
 
-msgid "A wasp comes out of %s%% of the fallen"
-msgstr "Aus %s %% der Gefallenen steigt eine Wespe"
+msgid "Two bots come out of %s%% of the fallen"
+msgstr "Aus %s %% der Gefallenen kommen zwei Bots"
 
 msgid "%s%% more damage to enemies who are\nslow, rooted, stunned or marked"
 msgstr "%s %% mehr Schaden an verlangsamten,\nfestgehaltenen, betäubten und\nmarkierten Feinden"
@@ -2950,8 +2953,8 @@ msgstr "+%s Bots in jeder Welle, kostenlos"
 msgid "+%s artillery in each wave, for nothing"
 msgstr "+%s Artillerie in jeder Welle, kostenlos"
 
-msgid "+%s wasps in each wave, for nothing"
-msgstr "+%s Wespen in jeder Welle, kostenlos"
+msgid "+%s tanks in each wave, for nothing"
+msgstr "+%s Panzer in jeder Welle, kostenlos"
 
 msgid "A Warden with one of %d waves, for nothing"
 msgstr "Ein Hüter mit jeder %d. Welle, kostenlos"

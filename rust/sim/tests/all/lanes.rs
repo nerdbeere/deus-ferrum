@@ -574,15 +574,15 @@ fn metal_turns_into_squads_by_itself() {
         run(game, left - 0.1);
         game.world.set_metal(0, metal);
     };
-    // The strongest first: wasps, tanks, artillery.
-    metal(&mut game, 211.0);
-    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 2);
-    assert_eq!(units(&game.world, Kind::Wasp, 0).len(), 3);
+    // The strongest first: tanks, artillery, bots.
+    metal(&mut game, 136.0);
+    // One of the tanks is part of each wave.
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 3);
     assert_eq!(units(&game.world, Kind::Artillery, 0).len(), 1);
     assert!(game.world.metal(0) < 2.0);
     // What is not enough for anything stays.
     metal(&mut game, 20.0);
-    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 0);
+    assert_eq!(next_wave(&mut game, Kind::Tank, 0), 1);
     assert!(game.world.metal(0) >= 20.0);
 }
 

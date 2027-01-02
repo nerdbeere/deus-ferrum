@@ -4,6 +4,19 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **The units of your specialization are easy to see:** they are larger and stand on a ring in the color of their saint. Each one always shows its health bar.
+- **Waves are simpler:** they consist of bots, tanks and artillery. Anti-armor and Wasps do not come any more, and your metal does not buy them. Breaker, Warden and Colossus still come later in the match.
+- **Everyone can see the traps of Shrike:** an enemy sees a trap when its place is in sight.
+- **Brood brings tanks and bots:** the choices that brought Wasps now bring five tanks, or two bots from a fallen unit.
+- **New balance for the new waves:** Barrow, Toll and Brood have more health, and Toll does more damage. Kiln, Paragon and Tempest have less health, and the attacks of Paragon do less damage.
+
+### Fixed
+
+- **The host can start the next match again:** if the connection of the host was lost during a match, nobody could start the next one from the lobby. The host now stays the host.
+- **A new host can end the match:** if the host leaves, another person gets the button to return to the lobby.
+
 ## 0.20.0 (2 January 2027)
 
 ### New

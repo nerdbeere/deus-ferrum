@@ -89,18 +89,18 @@
 			"source": "In every wave, and more for metal"
 		},
 		"AntiArmor": {
-			"source": "In every wave, and more for metal"
+			"source": "In the campaign"
 		},
 		"Tank": {
-			"source": "For metal, and later in every wave"
+			"source": "In every wave, and more for metal"
 		},
 		"Artillery": {
-			"source": "For metal, with every wave"
+			"source": "In every wave, and more for metal"
 		},
 		"Wasp": {
 			"name": "Wasp",
 			"text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
-			"source": "For metal, with every wave"
+			"source": "In the campaign"
 		},
 		"Drone": {
 			"name": "Drone",

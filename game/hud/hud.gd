@@ -1230,6 +1230,17 @@ func _show_mission_result(mission: int, has_won: bool) -> void:
 	Sounds.music("hymn")
 
 
+## The host can leave during the match. Then another person can end it for all.
+func set_host(is_host: bool) -> void:
+	if is_host == _is_host:
+		return
+	_is_host = is_host
+	if not _director:
+		_menu.set_host(is_host)
+		if _result:
+			_result.set_host(is_host)
+
+
 ## Call this after every tick.
 func watch() -> void:
 	if is_instance_valid(_director):

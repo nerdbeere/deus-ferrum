@@ -338,7 +338,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Hatchery), EXTRA)])],
                     [team(&[(Extra(Kind::Bot), 5.0)]), team(&[(Hatch, 0.3)])],
                     [own(&[(Armor, 0.35)]), own(&[(Might, 1.0)])],
-                    [team(&[(Extra(Kind::Wasp), 6.0)]), team(&[(Hatch, 0.7)])],
+                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.7)])],
                 ],
             ),
             spec(
@@ -347,7 +347,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Weaver), EXTRA)])],
                     [team(&[(Prey, 0.5)]), team(&[(Armor, 0.15)])],
                     [own(&[(Range, 0.3)]), own(&[(Might, 0.8)])],
-                    [team(&[(Extra(Kind::Wasp), 6.0)]), team(&[(Hatch, 0.7)])],
+                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.7)])],
                 ],
             ),
             spec(
@@ -356,7 +356,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Leech), EXTRA)])],
                     [team(&[(Mend, 0.04)]), team(&[(Haste, 0.18)])],
                     [own(&[(Might, 0.5)]), own(&[(Haste, 0.3)])],
-                    [team(&[(Extra(Kind::Wasp), 6.0)]), team(&[(Hatch, 0.7)])],
+                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.7)])],
                 ],
             ),
         ],
@@ -428,6 +428,7 @@ const SPARK_DAMAGE: f32 = 0.6;
 const MEND_TICKS: u32 = 3 * TICK_RATE;
 
 /// A unit that comes back where another one fell.
+#[derive(Clone, Copy)]
 pub(crate) struct Rising {
     pub kind: Kind,
     pub owner: u8,
@@ -805,14 +806,16 @@ impl World {
             self.ember_blasts.push((p, ember, cause));
         }
         let hatch = self.boon(i, Boon::Hatch);
-        if body.kind != Kind::Wasp && hatch > 0.0 && self.is_lucky(hatch) {
-            self.risings.push(Rising {
-                kind: Kind::Wasp,
+        // Whoever came out of a fallen unit leaves nobody behind.
+        if !self.units[i].is_risen && hatch > 0.0 && self.is_lucky(hatch) {
+            let bot = Rising {
+                kind: Kind::Bot,
                 owner: body.owner,
                 at: p,
                 health: 1.0,
                 patron: self.units[i].patron,
-            });
+            };
+            self.risings.extend([bot; 2]);
         }
         let rise = self.boon(i, Boon::Rise);
         let rises = !self.units[i].is_risen && rise > 0.0 && self.is_lucky(rise);

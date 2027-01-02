@@ -4,6 +4,19 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Geändert
+
+- **Die Einheiten deiner Spezialisierung fallen auf:** Sie sind größer und stehen auf einem Ring in der Farbe ihres Heiligen. Jede zeigt immer ihren Lebensbalken.
+- **Die Wellen sind einfacher:** Sie bestehen aus Bots, Panzern und Artillerie. Panzerabwehr und Wespen kommen nicht mehr, auch nicht für Metall. Brecher, Hüter und Koloss kommen weiterhin später im Match.
+- **Alle sehen die Fallen von Shrike:** Ein Gegner sieht eine Falle, wenn ihr Ort in Sicht ist.
+- **Brood bringt Panzer und Bots:** Statt Wespen bekommst du jetzt fünf Panzer oder zwei Bots aus einer gefallenen Einheit.
+- **Neue Balance für die neuen Wellen:** Barrow, Toll und Brood haben mehr Leben, und Toll macht mehr Schaden. Kiln, Paragon und Tempest haben weniger Leben, und die Angriffe von Paragon machen weniger Schaden.
+
+### Behoben
+
+- **Der Host kann das nächste Match wieder starten:** Wenn der Host im Match die Verbindung verloren hatte, konnte niemand aus der Lobby das nächste Match starten. Der Host bleibt jetzt der Host.
+- **Ein neuer Host kann das Match beenden:** Wenn der Host geht, bekommt eine andere Person den Knopf für die Rückkehr zur Lobby.
+
 ## 0.20.0 (2. Januar 2027)
 
 ### Neu

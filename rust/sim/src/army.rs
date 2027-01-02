@@ -37,12 +37,10 @@ const fn own(kind: Kind, count: u8, metal: f32) -> Squad {
     }
 }
 
-pub const SQUADS: [Squad; 29] = [
+pub const SQUADS: [Squad; 27] = [
     squad(Kind::Bot, 6, 30.0, 1),
-    squad(Kind::AntiArmor, 2, 45.0, 1),
     squad(Kind::Tank, 2, 70.0, 1),
     squad(Kind::Artillery, 1, 65.0, 1),
-    squad(Kind::Wasp, 3, 75.0, 1),
     squad(Kind::Breaker, 1, 160.0, 3),
     squad(Kind::Warden, 1, 300.0, 5),
     squad(Kind::Colossus, 1, 850.0, 8),

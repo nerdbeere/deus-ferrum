@@ -6,6 +6,7 @@ render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabl
 // - 21: the Sleeper
 // - 22: the range of a commander in siege mode
 // - 23 to 26: the signs below someone who is stunned, rooted, slow or weakened
+// - 27: the seal below the own units of a saint
 // - 31: the light of a ball in flight
 // - from 32: the waves of abilities, 16 times the `Motion` plus the commander
 // - from 256: the marks of abilities, plus the commander
@@ -220,9 +221,12 @@ vec4 trap(vec2 p, float edge, float is_enemy) {
 	// Thorns that point to the center.
 	float angle = atan(p.y, p.x);
 	float thorn = step(0.35 + 0.6 * teeth(angle, 8.0), edge) * step(edge, 0.95);
-	vec4 color = vec4(vec3(0.05, 0.0, 0.005), 0.4);
-	color = over(color, GLOW[SHRIKE], thorn * (0.55 + 0.25 * sin(TIME * 3.0)));
-	return with_border(color, edge, is_enemy, 0.9);
+	float beat = 0.5 + 0.5 * sin(TIME * 3.0);
+	vec4 color = vec4(vec3(0.05, 0.0, 0.005), 0.55);
+	color = over(color, GLOW[SHRIKE], thorn * (0.7 + 0.25 * beat));
+	// The heart of the trap. One sees it from far away.
+	color = over(color, mix(GLOW[SHRIKE], FLASH[SHRIKE], beat * 0.6), 1.0 - smoothstep(0.16, 0.24, edge));
+	return with_border(color, edge, is_enemy, 1.0);
 }
 
 vec4 banner(vec2 p, float edge, float is_enemy) {
@@ -387,6 +391,17 @@ vec4 siege_reach(vec2 p, float edge) {
 	return vec4(GLOW[TOLL] * 1.1, max(ring * 0.75, hours * 0.6) * state.x);
 }
 
+// A ring in the color of the saint, with four points, and the color of the team around it.
+vec4 seal(int saint, vec2 p, float edge, float is_enemy) {
+	float rim = (1.0 - edge) * radius;
+	float point = teeth(atan(p.y, p.x) + TIME * 0.5, 4.0);
+	vec3 glow = mix(GLOW[saint], FLASH[saint], 0.25);
+	vec4 color = vec4(glow * 0.5, 0.25 * smoothstep(0.2, 1.0, edge));
+	color = over(color, glow * 0.8, step(0.72, point) * step(1.3 - 0.5 * point, edge) * 0.8);
+	color = over(color, glow * 0.8, line(rim - 0.34, 0.13) * 0.9);
+	return over(color, side_color(is_enemy) * 0.7, line(rim - 0.13, 0.15));
+}
+
 // What holds a commander or a giant. Each one has its own color and its own movement.
 vec4 sign_of(int which, vec2 p, float edge) {
 	float angle = atan(p.y, p.x);
@@ -474,6 +489,8 @@ void fragment() {
 		color = siege_reach(p, edge);
 	} else if (which >= 23 && which <= 26) {
 		color = sign_of(which, p, edge);
+	} else if (which == 27) {
+		color = seal(int(state.x + 0.5), p, edge, state.y);
 	} else {
 		color = sleeper(p, edge);
 	}

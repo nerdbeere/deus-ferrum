@@ -235,8 +235,9 @@ fn only_the_metal_of_kiln_brings_squads_at_the_ford() {
         game.world.set_metal(player, 155.0);
     }
     run(&mut game, 11.0);
-    // One for nothing and one for metal, and then the metal is enough for wasps.
+    // One for nothing and one for metal, and then the metal is enough for tanks.
     assert_eq!(find(&game, 0, Kind::Crucible).len(), 2);
-    assert_eq!(find(&game, 0, Kind::Wasp).len(), 3);
-    assert!(find(&game, 1, Kind::Wasp).is_empty());
+    // One more tank is part of each full wave.
+    assert_eq!(find(&game, 0, Kind::Tank).len(), 3);
+    assert!(find(&game, 1, Kind::Tank).is_empty());
 }

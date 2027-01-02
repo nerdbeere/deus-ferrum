@@ -40,7 +40,7 @@ MEASURES = [
     ("metal", "Metal", ""),
 ]
 # Against whom the unit pages say how a fight on paper ends.
-TARGETS = ["Bot", "AntiArmor", "Tank", "Artillery", "Wasp", "Breaker", "Warden", "Colossus", "Bastion"]
+TARGETS = ["Bot", "Tank", "Artillery", "Breaker", "Warden", "Colossus", "Bastion"]
 
 
 def folder(language):

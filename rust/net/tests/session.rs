@@ -365,6 +365,43 @@ fn a_choice_ends_when_the_host_cancels_it_or_a_team_is_gone() {
 }
 
 #[test]
+fn the_host_is_the_host_again_after_a_lost_connection() {
+    let server = Server::start(false, Mode::Lanes).unwrap();
+    let (sender, receiver) = connect(server.address(), "Host", Room::Any).unwrap();
+    let player = |sender, receiver| Player {
+        sender,
+        receiver,
+        known: Known::default(),
+        me: PlayerView::default(),
+    };
+    let mut host = player(sender, receiver);
+    let (code, key) = loop {
+        if let ServerMessage::Welcome { code, key, .. } = host.receiver.receive().unwrap() {
+            break (code, key);
+        }
+    };
+    host.change(LobbyChange::AddBot {
+        team: 1,
+        skill: Skill::Easy,
+    });
+    let mut guest = Player::join(&server, "Guest");
+    host.lobby(|lobby| lobby.slots.len() == 3);
+    host.change(LobbyChange::StartNow);
+    guest.start();
+    host.sender.close();
+    guest.lobby(|lobby| lobby.slots.len() == 2);
+    let back = Room::Back { code, key };
+    let (sender, receiver) = connect(server.address(), "Host", back).unwrap();
+    let mut host = player(sender, receiver);
+    host.start();
+
+    host.change(LobbyChange::BackToLobby);
+    host.lobby(|lobby| !lobby.is_playing);
+    host.change(LobbyChange::Start);
+    guest.lobby(|lobby| lobby.is_choosing);
+}
+
+#[test]
 fn a_match_for_a_film_goes_on_only_when_it_is_told_to() {
     let server = Server::start(false, Mode::Lanes).unwrap();
     let mut host = Player::join(&server, "Film");

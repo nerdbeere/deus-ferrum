@@ -122,13 +122,13 @@ Buildings are immune. Nobody can throw giants. Code: `rust/sim/src/control.rs`.
 | E Hammer | 9 s | 8.5 m | 420 damage within 5 m, 0.8 s stun. With full heat: 0.6 s longer and 2.5 m larger |
 | R Eruption | 45 s | 38 m | 1,580 damage within 8 m after 0.9 s, 1 s in the air, then lava for 4 s; 50% of the damage to the units of a wave |
 
-Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
+Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Commander: Barrow
 
 | Value | Amount |
 |---|---:|
-| Health | 8,900 |
+| Health | 9,500 |
 | Speed | 7.2 m/s |
 | Attack | 212 damage, every 0.98 s, windup 0.13 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
@@ -155,7 +155,7 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 | Ability | Cooldown | Values |
 |---|---:|---|
 | Lance | 5 s | after 0.5 s in which Shrike stands; 32 m, 3.6 m wide, 520 damage, 40% more against giants and commanders; times patience |
-| Thorn Trap | 12 s | 20 m; ready after 0.8 s, waits for 60 s, 3 at most; 380 damage and 1.7 s root within 3 m |
+| Thorn Trap | 12 s | 20 m; visible to everyone in sight; ready after 0.8 s, waits for 60 s, 3 at most; 380 damage and 1.7 s root within 3 m |
 | Pounce | 13 s, or none after a kill | 20 m, 485 damage within 6 m, half of the patience back |
 | Verdict | 42 s | 32 m, on the closest commander or giant within 4 m of the cursor; after 1.6 s 1,200 damage plus 30% of the health already lost. Cover or 38 m distance save the victim |
 
@@ -163,9 +163,9 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 9,300 |
+| Health | 8,400 |
 | Speed | 7.6 m/s |
-| Attack | 240 damage, every 0.88 s, windup 0.12 s, 20 m |
+| Attack | 218 damage, every 0.88 s, windup 0.12 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
 | With full devotion | 50% more damage dealt, 22% less taken |
 | Allies within 16 m | 15% less damage taken |
@@ -181,7 +181,7 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 15,200 |
+| Health | 14,600 |
 | Speed | 8.2 m/s |
 | Attack | 470 damage, every 0.83 s, windup 0.1 s, 20 m |
 | Full charge | 30 m of movement; then jumps to 7 more enemies within 9 m, 13% weaker each time. Every jump that finds nobody adds 18% to the first hit |
@@ -197,13 +197,13 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 11,300 |
+| Health | 13,500 |
 | Speed | 6.2 m/s |
-| Attack | 312 damage, every 1.78 s, windup 0.2 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
+| Attack | 345 damage, every 1.78 s, windup 0.2 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Knell | 6 s | 44 m, radius 6 m, 620 damage after 1 s; 45% more in siege mode, and more with each rank of Siege |
+| Knell | 6 s | 44 m, radius 6 m, 680 damage after 1 s; 45% more in siege mode, and more with each rank of Siege |
 | Peal | 14 s | 280 damage from each ring. The first throws 5 m within 11 m. The second comes 0.9 s later and stuns for 1 s within 14 m |
 | Siege | 2.5 s | Starts or ends the siege mode. After 0.7 s: 38 m, 45% more damage (more with each rank), 20% less damage taken, attacks on its own, cannot move. After the end, it takes 0.4 s until Toll can walk. The start does 250 damage within 6 m |
 | Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 920 damage within 5.5 m |
@@ -212,7 +212,7 @@ Health 14,400, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 8,200 |
+| Health | 9,900 |
 | Speed | 7.4 m/s |
 | Attack | 175 damage, every 0.88 s, windup 0.12 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 95 health per second |
@@ -330,7 +330,7 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 | Barrow | 13 m |
 | Toll | 12 m, and 40% of the metal of victims further away, at once |
 
-**Waves:** one per lane every 20 s, the first after 30 s (10 s in the campaign). They consist of bots and anti-armor. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
+**Waves:** one per lane every 20 s, the first after 30 s (10 s in the campaign). They consist of bots, tanks and artillery: for 12 bots, one tank and one artillery. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
 **Rounds:** the host can choose this slower pace for a match. The numbers are in `rust/sim/src/game.rs`.
 
@@ -356,13 +356,13 @@ Nobody orders units. With each wave, the metal of a player turns into squads by 
 | Squad | Units | Metal per wave | From level |
 |---|---:|---:|---:|
 | Bots | 6 | 30 | 1 |
-| Anti-armor | 2 | 45 | 1 |
 | Tanks | 2 | 70 | 1 |
 | Artillery | 1 | 65 | 1 |
-| Wasps | 3 | 75 | 1 |
 | Breaker | 1 | 160 | 3 |
 | Warden | 1 | 300 | 5 |
 | Colossus | 1 | 850 | 8 |
+
+Anti-armor and Wasps come only in the campaign. Factories also build anti-armor.
 
 The units of the saints cost 50 to 110 metal per squad, with 1 to 4 units in it, see `SQUADS` in `rust/sim/src/army.rs`.
 

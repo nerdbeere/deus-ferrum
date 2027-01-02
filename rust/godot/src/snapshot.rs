@@ -397,29 +397,39 @@ pub struct SnapshotMaker {
     is_first: bool,
 }
 
+/// How much larger a unit looks than its model.
+fn enlarged(kind: Kind) -> f32 {
+    if kind.saint().is_some() {
+        UNIQUE_SIZE
+    } else {
+        1.0
+    }
+}
+
 /// Half a step in meters. The unit meshes use the same values.
 fn stride(kind: Kind) -> f32 {
-    match kind {
-        // As `gait` of their models.
-        Kind::Barrow | Kind::Brood => 0.62,
-        Kind::Toll => 0.66,
-        _ if kind.is_commander() => 1.1,
-        Kind::Bot => 0.3,
-        Kind::AntiArmor => 0.35,
-        Kind::Colossus => 1.2,
-        Kind::Warden => 0.9,
-        // As in saint_units_one.gd and saint_units_two.gd.
-        Kind::Stoker => 0.32,
-        Kind::Ghoul => 0.36,
-        Kind::Gravedigger => 0.5,
-        Kind::Stalker => 0.55,
-        Kind::Templar | Kind::Coil | Kind::Hatchery => 0.45,
-        Kind::Weaver => 0.3,
-        Kind::Smith => 0.55,
-        Kind::Sower => 0.42,
-        Kind::Leech => 0.22,
-        _ => 1.0,
-    }
+    enlarged(kind)
+        * match kind {
+            // As `gait` of their models.
+            Kind::Barrow | Kind::Brood => 0.62,
+            Kind::Toll => 0.66,
+            _ if kind.is_commander() => 1.1,
+            Kind::Bot => 0.3,
+            Kind::AntiArmor => 0.35,
+            Kind::Colossus => 1.2,
+            Kind::Warden => 0.9,
+            // As in saint_units_one.gd and saint_units_two.gd.
+            Kind::Stoker => 0.32,
+            Kind::Ghoul => 0.36,
+            Kind::Gravedigger => 0.5,
+            Kind::Stalker => 0.55,
+            Kind::Templar | Kind::Coil | Kind::Hatchery => 0.45,
+            Kind::Weaver => 0.3,
+            Kind::Smith => 0.55,
+            Kind::Sower => 0.42,
+            Kind::Leech => 0.22,
+            _ => 1.0,
+        }
 }
 
 fn icon_pixels(kind: Kind) -> f32 {
@@ -435,12 +445,13 @@ fn icon_pixels(kind: Kind) -> f32 {
         Kind::Breaker | Kind::Warden => 40.0,
         Kind::RadarTower | Kind::Turret | Kind::RepairPad => 26.0,
         Kind::Factory => 34.0,
-        Kind::Stoker | Kind::Ghoul | Kind::Stalker | Kind::Weaver | Kind::Leech => 19.0,
-        Kind::Cherub | Kind::Falcon | Kind::Sapper | Kind::Scrap => 22.0,
-        Kind::Crucible | Kind::Gravedigger | Kind::Templar | Kind::Coil => 25.0,
-        Kind::Sower | Kind::Zephyr | Kind::Grapnel => 23.0,
-        Kind::Smith | Kind::Rampart | Kind::Seraph => 28.0,
-        Kind::Thunderhead | Kind::Bombard | Kind::Hatchery => 28.0,
+        Kind::Stoker | Kind::Ghoul | Kind::Stalker | Kind::Weaver | Kind::Leech => 28.0,
+        Kind::Scrap => 22.0,
+        Kind::Cherub | Kind::Falcon | Kind::Sapper => 31.0,
+        Kind::Sower | Kind::Zephyr | Kind::Grapnel => 31.0,
+        Kind::Crucible | Kind::Gravedigger | Kind::Templar | Kind::Coil => 33.0,
+        Kind::Smith | Kind::Rampart | Kind::Seraph => 36.0,
+        Kind::Thunderhead | Kind::Bombard | Kind::Hatchery => 36.0,
         Kind::Bastion => 38.0,
         Kind::Core => 60.0,
         // Commanders.
@@ -486,6 +497,10 @@ const SIGN_STUNNED: f32 = 23.0;
 const SIGN_ROOTED: f32 = 24.0;
 const SIGN_SLOWED: f32 = 25.0;
 const SIGN_BRANDED: f32 = 26.0;
+/// The seal below the own units of a saint.
+const SEAL: f32 = 27.0;
+/// They look larger than they are, because they must stand out from the plain units.
+const UNIQUE_SIZE: f32 = 1.35;
 /// Height of a wall of light.
 const LIGHT_HEIGHT: f32 = 4.6;
 /// Height of a ball of lightning above the ground.
@@ -817,7 +832,7 @@ impl SnapshotMaker {
         if settings.models {
             let up = look.up;
             let z = Vec3::new(forward.x, 0.0, forward.y).cross(up).normalize();
-            let axes = [up.cross(z), up, z];
+            let axes = [up.cross(z), up, z].map(|axis| axis * enlarged(kind));
             let hero = known.hero(id);
             let heat = match hero {
                 Some(hero) if kind == Kind::Toll => {
@@ -931,14 +946,15 @@ impl SnapshotMaker {
             let important =
                 is_hero || kind.is_giant() || matches!(kind, Kind::Bastion | Kind::Core);
             let is_hurt = health < 1.0 && (selected || stats.radius >= 1.0);
-            if is_visible && (important || is_hurt) {
+            let is_unique = kind.saint().is_some();
+            if is_visible && (important || is_hurt || is_unique) {
                 let above = match kind {
                     _ if is_hero => 2.6,
                     // Not in front of its ember.
                     Kind::Core => 7.5,
                     _ => 0.5,
                 };
-                let top = position + Vec3::Y * (stats.height + above);
+                let top = position + Vec3::Y * (stats.height * enlarged(kind) + above);
                 let pixels = if important { 64.0 } else { 26.0 };
                 let shield = hero.map_or(0.0, |hero| hero.shield);
                 let color = [
@@ -949,6 +965,7 @@ impl SnapshotMaker {
                         _ if is_hero => 92.0,
                         Kind::Bastion => 80.0,
                         Kind::Core => 150.0,
+                        _ if is_unique => 40.0,
                         _ => pixels,
                     },
                     match kind {
@@ -956,6 +973,7 @@ impl SnapshotMaker {
                         Kind::Core => 11.0,
                         _ if kind.is_giant() => 7.0,
                         Kind::Bastion => 7.0,
+                        _ if is_unique => 6.0,
                         _ => 4.0,
                     },
                 ];
@@ -977,6 +995,11 @@ impl SnapshotMaker {
         if is_visible && settings.models {
             let is_enemy = (side == ENEMY) as u8 as f32;
             let size = stats.radius;
+            if let Some(saint) = kind.saint() {
+                let color = [SEAL, saint_index(saint), is_enemy, 1.0];
+                let (out, wide) = (&mut buffers[ZONES], size * UNIQUE_SIZE + 0.7);
+                push(out, flat(wide), position, color, back, 0.0);
+            }
             let tick = known.now.tick as f32;
             match unit.condition {
                 Condition::Stunned => {

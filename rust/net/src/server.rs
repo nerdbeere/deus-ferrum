@@ -218,6 +218,8 @@ struct Game {
     clients: Vec<Option<u32>>,
     /// The keys of players who may come back, with their names.
     away: Vec<Option<(u64, String)>>,
+    /// The player who was the host at the start, and is the host again after a lost connection.
+    host: Option<usize>,
     names: Vec<String>,
     due: Instant,
     /// Ticks that the host has asked for. `None` in an ordinary match, which follows the clock.
@@ -574,7 +576,7 @@ impl Hall {
             // Whoever is gone again already needs no answer.
             let _ = if let Some(player) = player {
                 self.take_back(newcomer, player)
-            } else if key.is_some() {
+            } else if key.is_some() && self.game.is_some() {
                 newcomer.refuse("This match is over.");
                 Ok(())
             } else if self.lobby.is_playing || self.lobby.is_choosing {
@@ -703,7 +705,9 @@ impl Hall {
             0.0
         };
         let id = self.add_client(newcomer, name.clone())?.id;
-        if self.lobby.host == u32::MAX && self.info.is_some() {
+        let was_host = self.game.as_ref().is_some_and(|g| g.host == Some(player));
+        // Without a host, nobody can end this match or start the next one.
+        if was_host || self.lobby.host == u32::MAX && self.info.is_some() {
             self.lobby.host = id;
         }
         self.lobby.slots.push(Slot {
@@ -1037,6 +1041,7 @@ impl Hall {
         };
         let names: Vec<String> = slots.iter().map(|slot| slot.name.clone()).collect();
         let clients: Vec<Option<u32>> = slots.iter().map(|slot| slot.client).collect();
+        let host = clients.iter().position(|&id| id == Some(self.lobby.host));
         let (Ok(west), Ok(east)) = (Stream::new(0), Stream::new(1)) else {
             return;
         };
@@ -1058,6 +1063,7 @@ impl Hall {
             running: Match::new(setup),
             streams: [west, east],
             away: vec![None; clients.len()],
+            host,
             pause: None,
             pauses: vec![0; clients.len()],
             names,

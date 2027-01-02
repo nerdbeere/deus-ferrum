@@ -118,7 +118,7 @@ A lean raptor with a rail lance and cloaking vanes on its back. It hunts single 
 |---|---|---|
 | Passive | Patience | The longer Shrike holds back, the harder its next attack or lance hits, and the faster it recovers. After 4 calm seconds it is hidden from sight and radar until it strikes, uses an ability or gets hurt |
 | Q | Lance | Shrike stands and aims for half a second, and everyone sees the line. Then a wide lance goes through a whole wave, and hurts giants and commanders most |
-| W | Thorn Trap | A hidden trap that roots the first commander or giant who steps on it. Three can wait at the same time |
+| W | Thorn Trap | A trap that everyone can see. It roots the first commander or giant who steps on it. Three can wait at the same time |
 | E | Pounce | Leaps to a place, also over cliffs, and hurts everyone where it lands. Ready again at once after it kills a commander or a giant |
 | R | Verdict | Marks the commander or giant that the player points at, and executes it after 1.6 s. The more health it has lost, the more this hurts. Cover or distance saves it, and everyone sees the line |
 
