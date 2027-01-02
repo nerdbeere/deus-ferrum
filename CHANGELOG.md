@@ -4,6 +4,8 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+## 0.22.0 (2 January 2027)
+
 ### New
 
 - **All seven commanders have new models:** they burnt with the god, and each one shows it in its own way. Each has its own shape, its own two colors and its own light.

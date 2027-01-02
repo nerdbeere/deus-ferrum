@@ -4,6 +4,8 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+## 0.22.0 (2. Januar 2027)
+
 ### Neu
 
 - **Alle sieben Kommandanten haben neue Modelle:** Sie sind mit dem Gott verbrannt, und jeder zeigt es auf seine Art. Jeder hat seine eigene Form, seine zwei eigenen Farben und sein eigenes Licht.
