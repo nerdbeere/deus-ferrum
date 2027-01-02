@@ -2,14 +2,14 @@ extends SceneTree
 ## Opens the screens of the real game one after another and saves a picture of each:
 ##   godot --path . --windowed --audio-driver Dummy --script tools/ui_tour.gd -- --windowed <folder> [screens] [language] [size]
 ##
-## `screens` is a list with commas from: home, campaign, solo, multiplayer, settings, licenses, name,
+## `screens` is a list with commas from: home, solo, multiplayer, settings, licenses, name,
 ## lobby, select, match, pause, table, victory, defeat. Without it, all screens are shown.
 ## `language` is `en` or `de`, `size` is like `1920x1080`.
 ##
 ## A name with `~`, for example `~solo`, saves the first second of the screen as a strip of
 ## pictures, from left to right and from top to bottom. It shows the animation.
 
-const ALL := "home,campaign,solo,multiplayer,settings,licenses,name,lobby,select,match,pause,table,victory,defeat"
+const ALL := "home,solo,multiplayer,settings,licenses,name,lobby,select,match,pause,table,victory,defeat"
 ## Times of the pictures of a strip in seconds.
 const STRIP: Array[float] = [0.0, 0.05, 0.1, 0.16, 0.23, 0.32, 0.45, 0.7, 1.0]
 
@@ -61,9 +61,6 @@ func _show(screen: String, is_strip: bool) -> void:
 		"home":
 			await _leave()
 			_menu._open("")
-		"campaign":
-			await _leave()
-			_menu._open_campaign()
 		"solo", "multiplayer", "settings", "licenses":
 			await _leave()
 			_menu._open("")
@@ -112,8 +109,6 @@ func _show(screen: String, is_strip: bool) -> void:
 	print("saved ", screen, " ", root.size)
 	if screen == "name":
 		_menu.get_child(-1).queue_free()
-	elif screen == "campaign":
-		_menu._campaign.hide()
 	elif screen == "pause":
 		_main._match._hud.toggle_menu()
 	elif screen == "table":
