@@ -4,6 +4,29 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **Healing fires:** a green fire burns behind your first bastion on each lane. Walk into it when you are hurt, and you get a quarter of your health back. It burns again after a minute. If the bastion falls, the fire is gone.
+- **The website explains all effects:** the new page "Effects" says what each effect does, and who causes it.
+
+### Changed
+
+- **Return is on B now:** a circle on the ground fills up, light winds around your commander, and a ray takes it home. In matches with factories, the build menu is on D.
+- **"Infested" is "Poisoned" now:** it is the same effect for everyone. The victim loses health for a time, and has its own sign on the ground.
+- **The arrows at your commander are smaller:** they still point at each attacker, but they hide less.
+- **Rounds are much slower:** after each fight, 30 seconds pass without a wave. Before, it was 12 seconds. The waves are larger.
+- **Commanders keep their English titles in German:** for example, "Kiln, the Walking Foundry".
+
+### Fixed
+
+- **Your attack is not lost if you move at once:** a click on the ground directly after an attack order canceled the attack. The commander now shoots first and then walks.
+- **A right click next to an enemy goes to the ground:** before, it was an attack order if an enemy was close to the mouse.
+- **The entries of the end screen show their last letter:** before, it disappeared below the mouse.
+
+### Removed
+
+- **The Sleeper is gone.**
+
 ## 0.22.0 (2 January 2027)
 
 ### New

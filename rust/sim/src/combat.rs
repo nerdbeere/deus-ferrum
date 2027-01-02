@@ -79,6 +79,9 @@ pub(crate) struct Gun {
     pub ground: Option<Vec2>,
     reload: f32,
     pub(crate) windup: f32,
+    /// Until this tick, a commander stands for an attack that the player ordered before the next
+    /// move. Without this, a quick click on the ground would cancel the attack.
+    pub(crate) promised: u32,
     /// It did not shoot for a while before this shot.
     pub is_rested: bool,
     /// A Stalker strikes out of hiding.
@@ -106,6 +109,7 @@ impl Gun {
             reload: (id % 16) as f32 * 0.05,
             ground: None,
             windup: 0.0,
+            promised: 0,
             is_rested: false,
             is_hidden: false,
             angry_until: 0,
@@ -288,6 +292,10 @@ pub enum EffectKind {
     Slam,
     // Tempest leaves a place, or arrives.
     Flicker,
+    /// A commander takes a healing fire.
+    Heal,
+    /// A commander leaves for the fountain, or appears there.
+    Home,
 }
 
 impl Look {
@@ -333,7 +341,8 @@ impl EffectKind {
             EffectKind::Muzzle => 0.1,
             EffectKind::Eruption => 1.4,
             EffectKind::Ember => 0.5,
-            EffectKind::Repair => 0.9,
+            EffectKind::Repair | EffectKind::Heal => 0.9,
+            EffectKind::Home => 1.1,
             EffectKind::Crash => 1.2,
             EffectKind::Spark => 0.2,
             EffectKind::Pierce => 0.4,
@@ -615,7 +624,8 @@ impl World {
             return;
         }
         // An attack that has started keeps its target.
-        let started = unit.gun.target.filter(|_| unit.gun.windup > 0.0);
+        let is_bound = unit.gun.windup > 0.0 || unit.gun.promised > self.tick;
+        let started = unit.gun.target.filter(|_| is_bound);
         if started.is_some_and(|id| self.can_target(i, weapon, id)) {
             return;
         }
@@ -718,16 +728,18 @@ impl World {
             return;
         }
         let mut target = self.units[i].gun.target.and_then(|id| self.find(id));
+        // An attack that has started goes on, whatever the player wants next.
+        let gun = &self.units[i].gun;
+        let has_started = gun.windup > 0.0 || gun.promised > self.tick;
         if kind.is_commander() && self.is_cloaked(self.ids[i]) {
             // Only a clear order gives it away.
             let stance = self.units[i].orders.front().map(|order| order.stance);
-            target = target.filter(|_| stance.is_some_and(|stance| stance != Stance::Pass));
+            let has_order = stance.is_some_and(|stance| stance != Stance::Pass);
+            target = target.filter(|_| has_order || has_started);
         }
         if kind.is_commander() {
             let hero = &self.players[owner].hero;
             let is_ready = hero.auto_attack || hero.is_engaged || hero.is_sieging;
-            // An attack that has started goes on, whatever the player wants next.
-            let has_started = self.units[i].gun.windup > 0.0;
             if hero.recall > 0.0 || hero.lance_aim.is_some() || !is_ready && !has_started {
                 target = None;
             }
@@ -773,6 +785,7 @@ impl World {
             }
             turn_gun(gun, (ahead - p).to_angle(), 100.0);
             if !in_range {
+                gun.promised = 0;
                 gun.cancel_windup();
                 return;
             }
@@ -780,6 +793,7 @@ impl World {
                 if gun.reload > 0.0 {
                     return;
                 }
+                gun.promised = 0;
                 // The time until the next attack counts from here.
                 gun.reload += weapon.reload;
             }
@@ -830,6 +844,38 @@ impl World {
         self.shoot(i, weapon, muzzle, goal);
         if kind.is_commander() && self.bodies[target].kind.is_commander() {
             self.call_wave(target, i);
+        }
+    }
+
+    /// The next order would end an attack that the player has just ordered. If the shot can leave
+    /// almost at once, the commander stands for it, and walks after that.
+    pub fn finish_attack_first(&mut self, commander: UnitId) {
+        /// Seconds of the reload that are short enough to wait for.
+        const PATIENCE: f32 = 0.12;
+        const MOST_TICKS: u32 = 6;
+        let i = self.slot(commander);
+        let unit = &self.units[i];
+        let target = match unit.orders.front().map(|order| order.stance) {
+            Some(Stance::Hunt(id)) => Some(id),
+            Some(Stance::Pass) | None => None,
+            _ => unit.gun.target,
+        };
+        let Some(weapon) = &self.bodies[i].kind.stats().weapon else {
+            return;
+        };
+        let Some(id) = target.filter(|&id| self.can_target(i, weapon, id)) else {
+            return;
+        };
+        let k = self.slot(id);
+        let edge = self.position[i].distance(self.position[k]) - self.bodies[k].radius;
+        if unit.gun.reload <= PATIENCE
+            && edge <= self.weapon_range(i, weapon)
+            && self.has_line(i, k)
+        {
+            let gun = &mut self.units[i].gun;
+            gun.target = Some(id);
+            gun.in_sight = true;
+            gun.promised = self.tick + MOST_TICKS;
         }
     }
 

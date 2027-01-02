@@ -97,12 +97,6 @@ msgstr "Eine Basis mit Kern und Werken, aus der eine Welle aufbricht"
 msgid "Feed the wave"
 msgstr "Nähre die Welle"
 
-msgid "Wake the Sleeper"
-msgstr "Wecke den Schläfer"
-
-msgid "A giant lies away from the lanes. Hold the place against enemy commanders for 8 seconds, and it marches for your team."
-msgstr "Abseits der Lanes liegt ein Gigant. Halte den Ort 8 Sekunden lang gegen feindliche Kommandanten. Dann zieht er für dein Team."
-
 msgid "The game is not registered with Apple or Microsoft yet, so both systems ask once before they start it."
 msgstr "Das Spiel ist noch nicht bei Apple oder Microsoft registriert. Darum fragen beide Systeme beim ersten Start nach."
 
@@ -147,6 +141,15 @@ msgstr "Quellcode"
 
 msgid "Report a problem"
 msgstr "Problem melden"
+
+msgid "Heal at the fire"
+msgstr "Heile dich am Feuer"
+
+msgid "A green fire burns behind your first bastion. It gives a hurt commander a quarter of the health back, once a minute. If the bastion falls, the fire is gone."
+msgstr "Hinter deiner ersten Bastion brennt ein grünes Feuer. Es gibt einem verletzten Kommandanten ein Viertel seines Lebens zurück, einmal pro Minute. Wenn die Bastion fällt, ist das Feuer weg."
+
+msgid "All effects"
+msgstr "Alle Effekte"
 
 # ------------------------------------------------------------------- performance data
 
@@ -531,8 +534,8 @@ msgstr "Von Brood gebaut"
 msgid "Walking siege machine. Its beams hit at once, but not aircraft."
 msgstr "Laufende Belagerungsmaschine. Ihre Strahlen treffen sofort, aber keine Flugzeuge."
 
-msgid "For metal, now and then in a wave, with every wave once the enemy line is broken, and as the Sleeper"
-msgstr "Für Metall, ab und zu in einer Welle, in jeder Welle nach dem Bruch der feindlichen Linie und als Schläfer"
+msgid "For metal, now and then in a wave, and with every wave once the enemy line is broken"
+msgstr "Für Metall, ab und zu in einer Welle und in jeder Welle nach dem Bruch der feindlichen Linie"
 
 msgid "Bastion"
 msgstr "Bastion"
@@ -858,9 +861,6 @@ msgstr "Sie kommen, um dein Feuer zu holen"
 msgid "Close"
 msgstr "Schließen"
 
-msgid "A giant from the time of the furnace sleeps between blades of slag glass"
-msgstr "Ein Gigant aus der Zeit des Ofens schläft zwischen Klingen aus Schlackenglas"
-
 msgid "The sky is black. The cities are drowned in iron. A few embers still burn, and every one of them has an army. Ten thousand machines march on yours. Hold your fire. Take theirs."
 msgstr "Der Himmel ist schwarz. Die Städte sind in Eisen ertrunken. Noch brennt letzte Glut, und um jede steht eine Armee. Zehntausend Maschinen marschieren auf deine zu. Hüte dein Feuer. Nimm dir ihres."
 
@@ -1003,12 +1003,6 @@ msgstr "Das Heiligtum"
 
 msgid "A hearth of iron. A fallen saint is cast again there. Enemies burn on it."
 msgstr "Eine Feuerstelle aus Eisen. Dort wird ein gefallener Heiliger neu gegossen. Feinde verbrennen darauf."
-
-msgid "The Sleeper"
-msgstr "Der Schläfer"
-
-msgid "A giant that carried loads to the furnace. It stopped on the night the fire died. Whoever wakes it commands it."
-msgstr "Ein Gigant, der die Ladungen zum Ofen trug. Er blieb in der Nacht stehen, in der das Feuer starb. Wer ihn weckt, befiehlt ihm."
 
 msgid "Across the ash, they are coming for what is left."
 msgstr "Über die Asche kommen sie, um den Rest zu holen."
@@ -1232,6 +1226,71 @@ msgstr "Wird zerstört in"
 
 msgid "Destroys this unit in"
 msgstr "Zerstört diese Einheit in"
+
+# ------------------------------------------------------------------- effects
+
+msgid "Effects: what stops and weakens a machine | Deus Ferrum"
+msgstr "Effekte: was eine Maschine aufhält und schwächt | Deus Ferrum"
+
+msgid "Stunned, rooted, slowed, poisoned and weakened: what each effect does, and who causes it."
+msgstr "Betäubt, festgehalten, verlangsamt, vergiftet und geschwächt: was jeder Effekt macht und wer ihn auslöst."
+
+msgid "Effects"
+msgstr "Effekte"
+
+msgid "What stops a machine"
+msgstr "Was eine Maschine aufhält"
+
+msgid "In a match, the name of an effect stands above each commander who has it. A bar shows how long an effect on you lasts."
+msgstr "Im Match steht der Name eines Effekts über jedem Kommandanten, der ihn hat. Ein Balken zeigt, wie lange ein Effekt auf dir dauert."
+
+msgid "These effects last half as long on giants. Buildings are immune."
+msgstr "Auf Giganten wirken diese Effekte halb so lange. Gebäude sind immun."
+
+msgid "Stunned"
+msgstr "Betäubt"
+
+msgid "The victim can do nothing. Stars circle above it."
+msgstr "Das Opfer kann nichts tun. Sterne kreisen über ihm."
+
+msgid "Hammer of Kiln, Hook and Maw of Barrow, Banner of Paragon, Ball Lightning of Tempest, Peal of Toll"
+msgstr "Hammer von Kiln, Haken und Schlund von Barrow, Banner von Paragon, Kugelblitz von Tempest, Geläut von Toll"
+
+msgid "Rooted"
+msgstr "Festgehalten"
+
+msgid "The victim cannot move or leap. It can still attack and use its other abilities."
+msgstr "Das Opfer kann nicht gehen oder springen. Es kann aber angreifen und seine anderen Fähigkeiten benutzen."
+
+msgid "Thorn Trap of Shrike, Chain of Tempest, Web of Brood, and the silk of Weavers"
+msgstr "Dornenfalle von Shrike, Kette von Tempest, Netz von Brood und die Seide der Weber"
+
+msgid "Slowed"
+msgstr "Verlangsamt"
+
+msgid "The victim moves at half speed."
+msgstr "Das Opfer bewegt sich mit halbem Tempo."
+
+msgid "Furnace Breath of Kiln, Chain and Storm of Tempest, Web of Brood"
+msgstr "Ofenatem von Kiln, Kette und Sturm von Tempest, Netz von Brood"
+
+msgid "Poisoned"
+msgstr "Vergiftet"
+
+msgid "The victim loses health all the time. Each second, a unit loses 7% of its full health, and a commander loses 1.2%."
+msgstr "Das Opfer verliert ständig Leben. Pro Sekunde verliert eine Einheit 7 % ihres vollen Lebens, ein Kommandant 1,2 %."
+
+msgid "Infest of Brood, for 8 seconds"
+msgstr "Befall von Brood, 8 Sekunden lang"
+
+msgid "Weakened"
+msgstr "Geschwächt"
+
+msgid "The victim takes 35% more damage from everything."
+msgstr "Das Opfer erleidet 35 % mehr Schaden von allem."
+
+msgid "Decree of Paragon"
+msgstr "Erlass von Paragon"
 
 # --------------------------------------------- voices and stories: texts.json
 

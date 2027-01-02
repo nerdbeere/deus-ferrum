@@ -8,7 +8,8 @@ var _fogged: Array[ShaderMaterial] = []
 var _ground: ShaderMaterial
 var _melt := ShaderMaterial.new()
 var _cores: Array[MultiMeshInstance3D] = []
-var _sleeper: Node3D
+## By place: the bowl, and the flames in it.
+var _healing_fires := {}
 
 
 func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
@@ -123,11 +124,6 @@ func draw_as_relief(sim: GameSim) -> void:
 		core.scale = Vector3.ONE * 1.5
 	land.lamps.update(sim)
 	update_cores(sim)
-	update_sleeper(sim)
-	if _sleeper:
-		_sleeper.scale = Vector3.ONE * 2.2
-		# It has not come yet.
-		_sleeper.position.y = sim.ground_height(Vector2(_sleeper.position.x, _sleeper.position.z))
 
 
 ## Whether the sun casts shadows at the moment. If not, the ground draws those of the rocks.
@@ -591,93 +587,46 @@ func _always_lit() -> ShaderMaterial:
 	return material
 
 
-## A Colossus that kneels half in the ground: its steep roof split open, one spire broken, both arms
-## propped on the crust, and chains over its back. It is mostly seen from above.
-static func _sleeping_giant() -> ArrayMesh:
+## A cracked bowl on three feet. `is_fire` is what burns in it.
+static func _healing_bowl(is_fire: bool) -> ArrayMesh:
 	var mesh := Salvage.new()
-	mesh.metal(Salvage.CHAR)
-	mesh.prism(LowPoly.at(Vector3(-0.6, -0.6, 0)), 8, 3.1, 2.6, 2.6)
-	var back := LowPoly.at(Vector3(-0.5, 2.0, 0), Vector3(0, 0, -14))
-	mesh.metal(Salvage.IRON)
-	mesh.box(back * LowPoly.at(Vector3(0, 0.45, 0)), Vector3(4.6, 1.1, 4.0), Vector2(0.96, 0.96))
-	mesh.metal(Salvage.COPPER)
-	mesh.box(back * LowPoly.at(Vector3(0, 1.08, 0)), Vector3(4.9, 0.20, 4.3))
-	# The roof: plates on both sides, and the fire between them where it split.
-	mesh.metal(Salvage.CHAR)
-	mesh.box(back * LowPoly.at(Vector3(0, 1.95, 0)), Vector3(4.3, 1.6, 3.5), Vector2(0.95, 0.10))
-	mesh.fire(0.75)
-	mesh.box(back * LowPoly.at(Vector3(-0.2, 2.45, 0)), Vector3(3.3, 0.75, 0.8), Vector2(0.9, 0.3))
-	for side: float in [-1.0, 1.0]:
+	if is_fire:
+		mesh.fire()
 		for i in 5:
-			if side > 0.0 and i == 3:
-				continue
-			# One of them was replaced.
-			mesh.enamel(Salvage.CLAY if side < 0.0 and i == 1 else Salvage.IVORY.darkened(0.10 * (i % 3)))
-			var x := -1.85 + i * 0.90
-			var low := back * Vector3(x, 1.15, side * 2.10)
-			var high := back * Vector3(x + 0.04, 2.95 - 0.16 * float(i % 3), side * (0.34 + 0.10 * float(i % 2)))
-			# Flat on the slope of the roof.
-			var up := (high - low).normalized()
-			var along := back.basis.x
-			mesh.box(Transform3D(Basis(along, up, along.cross(up)), (low + high) * 0.5), Vector3(0.84, low.distance_to(high), 0.15), Vector2(0.92, 1))
-		mesh.metal(Salvage.CHAR)
-		for i in 3:
-			mesh.beam(back * Vector3(-1.4 + i * 1.35, 3.0, side * 0.3), back * Vector3(-1.45 + i * 1.35, 3.62 - 0.2 * i, side * 0.5), Vector2(0.14, 0.14), Vector2(0.2, 0.2))
-	# Clamps across the split, as if somebody had tried to close it.
-	mesh.clamp_at(back * LowPoly.at(Vector3(-1.0, 2.86, 0), Vector3(0, 90, 0)), 1.7, 0.26)
-	mesh.clamp_at(back * LowPoly.at(Vector3(0.9, 2.80, 0), Vector3(0, 84, 0)), 1.6, 0.26)
-	for side: float in [-1.0, 1.0]:
-		# Shoulders with a spire each, upper arms, forearms and fists.
-		mesh.enamel(Salvage.CLAY)
-		mesh.box(LowPoly.at(Vector3(0.5, 2.7, side * 3.2), Vector3(side * 16, 0, -12)), Vector3(2.5, 1.9, 1.9), Vector2(0.7, 0.65))
-		var spire := LowPoly.at(Vector3(0.2, 3.5, side * 3.45), Vector3(side * 20, 0, 12))
-		mesh.metal(Salvage.IRON)
-		mesh.prism(spire, 6, 0.62, 0.48, 0.9)
-		if side > 0.0:
-			mesh.torn(spire * LowPoly.at(Vector3(0, 0.9, 0)), 0.46, 0.8, 6, 3, true)
-		else:
-			mesh.metal(Salvage.COPPER)
-			mesh.prism(spire * LowPoly.at(Vector3(0, 0.9, 0)), 6, 0.58, 0.0, 2.1)
-		mesh.metal(Salvage.CHAR)
-		mesh.beam(Vector3(1.2, 2.9, side * 3.5), Vector3(3.6, 1.5, side * 3.9), Vector2(1.0, 1.0), Vector2(0.9, 0.9))
-		mesh.metal(Salvage.IRON)
-		mesh.beam(Vector3(3.2, 1.7, side * 3.9), Vector3(5.2, 0.5, side * 2.5), Vector2(1.25, 1.25), Vector2(1.05, 1.05))
-		mesh.metal(Salvage.COPPER)
-		mesh.beam(Vector3(4.2, 1.1, side * 3.2), Vector3(4.6, 0.86, side * 2.92), Vector2(1.4, 1.4))
-		mesh.metal(Salvage.CHAR)
-		mesh.box(LowPoly.at(Vector3(5.5, -0.1, side * 2.2), Vector3(0, side * 30, 0)), Vector3(1.5, 1.1, 1.3), Vector2(0.8, 0.8))
-		# A chain from the crust over its back, which did not hold it the last time either.
-		mesh.metal(Salvage.IRON)
-		mesh.chain(back * Vector3(side * 1.55, 2.7, 0.3), Vector3(side * 2.2 - 1.1, -0.1, side * 5.4), 0.62, 0.15)
-	# The head under its hood: a gate with a slit, in which the light is almost out.
-	mesh.metal(Salvage.CHAR)
-	mesh.beam(Vector3(1.2, 3.2, 0), Vector3(2.4, 2.9, 0), Vector2(1.4, 1.5), Vector2(1.2, 1.3))
-	var head := LowPoly.at(Vector3(3.0, 2.5, 0), Vector3(0, 0, -34))
+			var way := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5.0) * (0.0 if i == 0 else 0.42)
+			mesh.prism(LowPoly.at(Vector3(way.x, 1.25, way.z), Vector3(way.z * 20.0, i * 40.0, -way.x * 20.0)), 5, 0.34, 0.0, 1.9 if i == 0 else 1.0 + 0.12 * i)
+		return mesh.commit()
 	mesh.metal(Salvage.IRON)
-	mesh.box(head, Vector3(1.8, 1.7, 1.9), Vector2(0.8, 0.5))
-	mesh.enamel(Salvage.IVORY)
-	for side: float in [-1.0, 1.0]:
-		mesh.box(head * LowPoly.at(Vector3(0.05, 0.55, side * 0.66), Vector3(side * 38, 0, 0)), Vector3(2.0, 0.14, 1.25), Vector2(0.95, 0.9))
-		mesh.box(head * LowPoly.at(Vector3(0.93, -0.12, side * 0.55), Vector3(0, side * 8, -4)), Vector3(0.14, 1.35, 0.72), Vector2(1, 0.7))
+	mesh.prism(LowPoly.at(Vector3(0, 0.75, 0)), 8, 0.55, 1.15, 0.55)
 	mesh.metal(Salvage.COPPER)
-	mesh.beam(head * Vector3(-0.95, 1.02, 0), head * Vector3(1.35, 1.10, 0), Vector2(0.22, 0.26), Vector2(0.5, 0.5))
-	mesh.fire()
-	mesh.box(head * LowPoly.at(Vector3(0.98, 0.0, 0)), Vector3(0.10, 1.0, 0.14))
+	mesh.prism(LowPoly.at(Vector3(0, 1.28, 0)), 8, 1.22, 1.22, 0.16)
+	mesh.metal(Salvage.CHAR)
+	for i in 3:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + 0.5) * TAU / 3.0)
+		mesh.beam(way * 1.25, way * 0.45 + Vector3(0, 0.95, 0), Vector2(0.24, 0.24), Vector2(0.18, 0.18))
 	return mesh.commit()
 
 
-## It lies somewhere else after each time, and is gone while the next one is far off.
-func update_sleeper(sim: GameSim) -> void:
-	var sleeper := sim.sleeper()
-	if sleeper.is_empty():
-		return
-	if not _sleeper:
-		_sleeper = _add_mesh(_sleeping_giant(), _fogged[1])
-	var at: Vector2 = sleeper.place
-	_sleeper.position = Vector3(at.x, sim.ground_height(at), at.y)
-	# It looks south, where the camera is.
-	_sleeper.rotation.y = -PI * 0.5
-	_sleeper.position.y -= clampf(sleeper.wait - 15.0, 0.0, 10.0) * 0.55
+## The fire goes out when a commander takes it, and the bowl is gone with its bastion.
+func update_healing_fires(sim: GameSim) -> void:
+	var still := {}
+	for fire: Dictionary in sim.healing_fires():
+		var at: Vector2 = fire.place
+		if not _healing_fires.has(at):
+			var flames := StandardMaterial3D.new()
+			flames.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flames.albedo_color = Color(0.35, 1.9, 0.7)
+			var parts: Array[MeshInstance3D] = [_add_mesh(_healing_bowl(false), _fogged[1]), _add_mesh(_healing_bowl(true), flames)]
+			for part in parts:
+				part.position = Vector3(at.x, sim.ground_height(at), at.y)
+			_healing_fires[at] = parts
+		still[at] = true
+		_healing_fires[at][1].visible = fire.wait <= 0.0
+	for at: Vector2 in _healing_fires.keys():
+		if not still.has(at):
+			for part: MeshInstance3D in _healing_fires[at]:
+				part.queue_free()
+			_healing_fires.erase(at)
 
 
 ## Its claws break off as it takes damage, and once destroyed it is gone.

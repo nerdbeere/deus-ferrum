@@ -5,8 +5,9 @@ use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{Condition, EffectView, Known, NO_PATRON, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, Ground, Kill, Kind, Look, MAX_TIER, MAX_WARMTH, MissionView, SIEGE_RANGE,
-    SLEEPER_RADIUS, Setup, SleeperView, UnitId, VISION_CELL, ZoneKind, climb,
+    DT, EffectKind, Ground, HEALING_FIRE_RADIUS, HEALING_FIRE_SECONDS, HealingFireView, Kill, Kind,
+    Look, MAX_TIER, MAX_WARMTH, MissionView, RECALL_SECONDS, SIEGE_RANGE, Setup, UnitId,
+    VISION_CELL, ZoneKind, climb,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -89,7 +90,7 @@ const MAX_MARKS: usize = 60;
 const MARK_SECONDS: f32 = 7.0;
 /// Kinds of areas on the ground, after the kinds of `ZoneKind`. See `zone.gdshader`.
 const REACH: f32 = 20.0;
-const SLEEPER: f32 = 21.0;
+const HEALING_FIRE: f32 = 21.0;
 const SIEGE: f32 = 22.0;
 const BALL_LIGHT: f32 = 31.0;
 const WAVES: f32 = 32.0;
@@ -182,7 +183,7 @@ pub struct Snapshot {
     pub hunters: u8,
     pub stats: Vec<StatsView>,
     pub kills: Arc<Vec<Kill>>,
-    pub sleeper: Option<SleeperView>,
+    pub healing_fires: Vec<HealingFireView>,
     pub mission: MissionView,
     pub dread: f32,
     /// Radar contacts.
@@ -519,6 +520,9 @@ fn icon_pixels(kind: Kind) -> f32 {
     }
 }
 
+/// The light of a healing fire.
+const HEALING: Vec3 = Vec3::new(0.25, 1.5, 0.5);
+
 fn emission(is_friendly: bool) -> Vec3 {
     if is_friendly {
         Vec3::new(0.12, 0.6, 1.5)
@@ -559,6 +563,9 @@ const SIGN_SLOWED: f32 = 25.0;
 const SIGN_BRANDED: f32 = 26.0;
 /// The seal below the own units of a saint.
 const SEAL: f32 = 27.0;
+const SIGN_POISONED: f32 = 28.0;
+/// The circle of a commander who returns to the fountain.
+const RETURN: f32 = 29.0;
 /// They look larger than they are, because they must stand out from the plain units.
 const UNIQUE_SIZE: f32 = 1.35;
 /// Height of a wall of light.
@@ -743,7 +750,7 @@ impl SnapshotMaker {
         self.zones(known, &mut buffers);
         self.reaches(known, me, &mut buffers[ZONES]);
         self.locks(known, &mut buffers[SHOTS]);
-        self.recalls(known, &mut buffers[SHOTS]);
+        self.recalls(known, &mut buffers);
         self.husks(known, &mut buffers);
         self.wrecks(known, &mut buffers);
 
@@ -780,7 +787,7 @@ impl SnapshotMaker {
             is_broken: swap(known.now.is_broken, team == 1),
             stats: known.stats.clone(),
             kills: known.kills.clone(),
-            sleeper: known.now.sleeper,
+            healing_fires: known.now.healing_fires.clone(),
             mission: known.now.mission.unwrap_or_default(),
             hunters: known
                 .now
@@ -1084,6 +1091,7 @@ impl SnapshotMaker {
                 Condition::Rooted => Some(SIGN_ROOTED),
                 Condition::Slowed => Some(SIGN_SLOWED),
                 Condition::Branded => Some(SIGN_BRANDED),
+                Condition::Poisoned => Some(SIGN_POISONED),
                 _ => None,
             };
             if let Some(sign) = sign.filter(|_| kind.is_commander() || kind.is_giant()) {
@@ -1356,6 +1364,25 @@ impl SnapshotMaker {
                 streak(out, position, top, 0.2 * (1.0 - t), color, Vec3::ZERO);
                 continue;
             }
+            if matches!(effect.kind, EffectKind::Heal | EffectKind::Home) {
+                let t = age / duration;
+                let (light, high) = match effect.kind {
+                    EffectKind::Heal => (HEALING, 4.5),
+                    _ => (emission(effect.team == self.team), 15.0),
+                };
+                rise(&mut buffers[SHOTS], position, size, high, t, light, seed);
+                if effect.kind == EffectKind::Home {
+                    // The commander leaves in one ray of light.
+                    let top = position + Vec3::Y * 26.0 * (t * 5.0).min(1.0);
+                    let width = 1.3 * (1.0 - t).powi(2);
+                    let out = &mut buffers[SHOTS];
+                    streak(out, position, top, width, light * 0.9, Vec3::ZERO);
+                }
+                let ring = [light.x, light.y, light.z, 1.0 - t];
+                let axes = uniform(size * (0.4 + 1.2 * t.sqrt()));
+                push(&mut buffers[RINGS], axes, position, ring, Vec3::ZERO, 0.0);
+                continue;
+            }
             // See `Attacks`.
             if attacks::striker(effect.kind).is_some() {
                 continue;
@@ -1593,22 +1620,17 @@ impl SnapshotMaker {
 
     fn zones(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
         let out = &mut buffers[ZONES];
-        if let Some(sleeper) = known.now.sleeper {
-            let p = sleeper.position;
+        for fire in &known.now.healing_fires {
+            let p = fire.position;
             let place = Vec3::new(p.x, self.ground.height(p), p.y);
-            let axes = [Vec3::X * SLEEPER_RADIUS, Vec3::Y, Vec3::Z * SLEEPER_RADIUS];
-            let is_enemy = (sleeper.team != self.team) as u8 as f32;
-            // Asleep, its ring is dim.
-            let claim = if sleeper.wait > 0.0 {
-                -1.0
-            } else {
-                sleeper.claim
-            };
+            let is_enemy = (fire.team != self.team) as u8 as f32;
+            let full = 1.0 - fire.wait / HEALING_FIRE_SECONDS as f32;
+            let color = [HEALING_FIRE, full, is_enemy, 1.0];
             push(
                 out,
-                axes,
+                flat(HEALING_FIRE_RADIUS),
                 place,
-                [SLEEPER, claim, is_enemy, 1.0],
+                color,
                 Vec3::ZERO,
                 0.0,
             );
@@ -1921,23 +1943,60 @@ impl SnapshotMaker {
     }
 
     /// Light around commanders on their way home, which rises until they are gone.
-    fn recalls(&self, known: &Known, out: &mut Vec<f32>) {
+    /// A circle on the ground fills up, and light winds up around the commander, faster and faster.
+    fn recalls(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
+        const RIBBONS: u32 = 3;
+        const PIECES: u32 = 11;
         for hero in &known.now.heroes {
             let Some(unit) = known.unit(hero.unit).filter(|_| hero.recall > 0.0) else {
                 continue;
             };
             let p = unit.position.get();
             let place = Vec3::new(p.x, self.ground.height(p), p.y);
-            let color = emission(unit.team == self.team) * (0.5 + 1.2 * hero.recall);
-            let time = known.now.tick as f32 * DT;
-            for k in 0..6 {
-                let angle = k as f32 / 6.0 * TAU + time * (1.0 + 3.0 * hero.recall);
-                let height = 1.0 + 7.0 * hero.recall;
-                let side = Vec3::new(angle.cos(), 0.0, angle.sin()) * 2.6;
-                let axes = along(Vec3::Y, height * 0.5, 0.09);
-                let color = [color.x, color.y, color.z, 0.0];
-                let middle = place + side + Vec3::Y * height * 0.5;
-                push(out, axes, middle, color, Vec3::ZERO, 0.0);
+            let is_enemy = (unit.team != self.team) as u8 as f32;
+            let share = hero.recall;
+            let circle = [RETURN, share, is_enemy, 1.0];
+            push(
+                &mut buffers[ZONES],
+                flat(4.2),
+                place,
+                circle,
+                Vec3::ZERO,
+                0.0,
+            );
+
+            let light = emission(unit.team == self.team);
+            let spent = share * RECALL_SECONDS;
+            // The angle grows with the square of the time, so nothing jumps.
+            let turn = spent * 1.2 + spent * spent * 0.55;
+            let high = 1.5 + 6.5 * share;
+            let out = &mut buffers[SHOTS];
+            for ribbon in 0..RIBBONS {
+                let point = |k: u32| {
+                    let t = k as f32 / PIECES as f32;
+                    let angle = ribbon as f32 / RIBBONS as f32 * TAU + turn + t * 3.4;
+                    let wide = 4.0 - 0.9 * t - 0.4 * share;
+                    place + Vec3::new(angle.cos() * wide, 0.15 + high * t, angle.sin() * wide)
+                };
+                for k in 0..PIECES {
+                    let fade = 1.0 - k as f32 / PIECES as f32;
+                    let color = light * (1.3 + 1.2 * share) * (0.4 + 0.6 * fade);
+                    let width = (0.16 + 0.12 * share) * (0.35 + 0.65 * fade);
+                    streak(out, point(k), point(k + 1), width, color, Vec3::ZERO);
+                }
+            }
+            if share > 0.75 {
+                // Shortly before the end, a ray comes down.
+                let near = (share - 0.75) * 4.0;
+                let top = place + Vec3::Y * 26.0;
+                streak(
+                    out,
+                    place,
+                    top,
+                    0.35 * near * near,
+                    light * near,
+                    Vec3::ZERO,
+                );
             }
         }
     }
@@ -2098,6 +2157,28 @@ pub(crate) fn streak(
     let axes = along(way, way.length() * 0.5, width);
     let color = [color.x, color.y, color.z, 0.0];
     push(out, axes, from + way * 0.5, color, back, 0.0);
+}
+
+/// Sparks that rise in a circle and go out.
+fn rise(out: &mut Vec<f32>, at: Vec3, wide: f32, high: f32, t: f32, color: Vec3, seed: f32) {
+    const COUNT: u32 = 14;
+    for k in 0..COUNT {
+        let own = jitter((seed * 977.0) as u32 ^ (k * 31)) * 0.5 + 0.5;
+        let t = (t * (1.0 + own) - 0.25 * own).clamp(0.0, 1.0);
+        let angle = k as f32 / COUNT as f32 * TAU + t * 1.6;
+        let side = Vec3::new(angle.cos(), 0.0, angle.sin()) * wide * (0.35 + 0.5 * own);
+        let from = at + side + Vec3::Y * high * t;
+        let length = (0.3 + 0.9 * own) * (1.0 - t);
+        let color = color * (1.3 - t);
+        streak(
+            out,
+            from,
+            from + Vec3::Y * length,
+            0.09 * (1.0 - t),
+            color,
+            Vec3::ZERO,
+        );
+    }
 }
 
 /// Lightning: a line with corners and one short branch.

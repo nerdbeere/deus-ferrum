@@ -23,8 +23,8 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
     let reach = MARGIN as f32 * 0.5;
     let columns = ((layout.size.x + 2.0 * reach) / STEP) as usize;
     let rows = ((layout.size.y + 2.0 * reach) / STEP) as usize;
-    // Nothing in front of the Sleeper.
-    let sleepers = layout.side_gaps();
+    // Nothing hides a healing fire.
+    let fires: Vec<Vec2> = (0..2).flat_map(|team| layout.healing_fires(team)).collect();
     for y in 0..rows {
         for x in 0..columns {
             let cell = Vec2::new(x as f32, y as f32) * STEP - reach;
@@ -35,7 +35,7 @@ pub fn place(layout: &Layout, ground: &Ground) -> [Vec<f32>; KINDS] {
             let land = layout.landscape(p);
             if height < WATER_LEVEL + 0.35
                 || melt(&land, p) > -0.8
-                || sleepers.iter().any(|at| p.distance(*at) < 12.0)
+                || fires.iter().any(|at| p.distance(*at) < 6.0)
             {
                 continue;
             }

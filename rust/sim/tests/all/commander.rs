@@ -492,3 +492,31 @@ fn a_move_does_not_cancel_an_attack_that_has_started() {
     assert!(w.health(enemy) < 1.0, "the shot never left");
     assert!(w.position(c).x < 39.0, "it did not walk on");
 }
+
+#[test]
+fn a_quick_move_after_an_attack_order_does_not_cancel_the_attack() {
+    // So many ticks are between the two clicks.
+    for ticks in 0..4 {
+        let mut w = open_field();
+        let c = spawn(&mut w, Kind::Kiln, 0, 40.0, 40.0);
+        let enemy = spawn(&mut w, Kind::RepairPad, 1, 52.0, 40.0);
+        w.order_move(&[c], vec2(20.0, 40.0), false);
+        run(&mut w, 0.5);
+        w.order_attack(&[c], enemy);
+        for _ in 0..ticks {
+            w.step();
+        }
+        for _ in 0..8 {
+            // The player holds the button, so the order comes again and again.
+            w.finish_attack_first(c);
+            w.order_move(&[c], vec2(20.0, 40.0), false);
+            w.step();
+        }
+        run(&mut w, 0.5);
+        assert!(w.health(enemy) < 1.0, "canceled after {ticks} ticks");
+        assert!(w.position(c).x < 37.0, "it did not walk on");
+        let health = w.health(enemy);
+        run(&mut w, 1.0);
+        assert!(w.health(enemy) >= health, "only one attack");
+    }
+}

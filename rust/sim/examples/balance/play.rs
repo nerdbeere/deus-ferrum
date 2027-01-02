@@ -94,7 +94,6 @@ impl Outcome {
                 "to_commanders": tally.to_commanders,
                 "to_buildings": tally.to_buildings,
                 "taken": tally.taken,
-                "sleepers": tally.sleepers,
                 "absent": self.absent[i],
                 "specialization": self.paths[i].0,
                 "choices": self.paths[i].1,

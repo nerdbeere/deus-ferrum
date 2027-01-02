@@ -3,15 +3,17 @@ render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never, cull_disabl
 // All areas on the ground. The kinds are:
 // - 0 to 16: the zones, in the order of `ZoneKind`
 // - 20: the range of a bastion
-// - 21: the Sleeper
+// - 21: a healing fire
 // - 22: the range of a commander in siege mode
 // - 23 to 26: the signs below someone who is stunned, rooted, slow or weakened
 // - 27: the seal below the own units of a saint
+// - 28: the sign below someone who is poisoned
+// - 29: the circle of a commander who returns to the fountain
 // - 31: the light of a ball in flight
 // - from 32: the waves of abilities, 16 times the `Motion` plus the commander
 // - from 512: the marks of abilities, plus the commander, plus 16 for heavy ones
 //
-// COLOR:           kind; commander (0 to 8), strength (20), claimed part or -1 when it sleeps (21),
+// COLOR:           kind; commander (0 to 8), strength (20), how full it is (21, 29),
 //                  or seed (waves and marks); 1 for an enemy, or 1 when it hunts the player (20);
 //                  duration
 // INSTANCE_CUSTOM: way back to the previous tick, age in w
@@ -65,15 +67,35 @@ vec4 bastion_reach(vec2 p, float edge) {
 	return vec4(mix(vec3(0.9, 0.09, 0.04), vec3(2.6, 0.2, 0.08), state.y), strength);
 }
 
-vec4 sleeper(vec2 p, float edge) {
+// The ring closes while the fire recovers. When it burns, a cross in the middle pulses.
+vec4 healing_fire(vec2 p, float edge) {
 	float turn = fract(atan(p.x, -p.y) / TAU + 1.0);
-	float ring = smoothstep(0.93, 0.95, edge);
-	float mark = step(0.80, edge) * step(edge, 0.9) * step(0.5, fract(turn * 24.0));
-	float claimed = step(turn, state.x) * step(0.66, edge) * step(edge, 0.9);
-	vec3 team = state.y > 0.5 ? vec3(2.2, 0.3, 0.15) : vec3(0.3, 1.0, 2.2);
-	float is_awake = step(0.0, state.x);
-	float beat = mix(0.35, 0.8 + 0.2 * sin(TIME * 3.0), is_awake);
-	return vec4(mix(vec3(1.5, 0.75, 0.25) * beat, team, claimed * is_awake), max(max(ring, mark * 0.6) * beat, claimed * is_awake * 0.85));
+	float rim = (1.0 - edge) * radius;
+	float burns = step(0.999, state.x);
+	vec3 team = side_color(state.y);
+	float beat = 0.75 + 0.25 * sin(TIME * 2.5);
+	vec3 heal = vec3(0.25, 1.5, 0.5);
+	vec4 color = vec4(SOOT, 0.45 * step(edge, 1.0));
+	color = over(color, heal * 0.5, burns * 0.45 * (1.0 - edge) * beat);
+	color = over(color, heal * mix(0.35, 1.0, burns), line(rim - 0.5, 0.2) * step(turn, state.x) * mix(0.7, beat, burns));
+	return over(color, team * 0.6, line(rim - 0.14, 0.13));
+}
+
+// A dial that fills up, with an inner ring of teeth that turns faster and faster.
+vec4 return_circle(vec2 p, float edge) {
+	float share = state.x;
+	float rim = (1.0 - edge) * radius;
+	float angle = atan(p.y, p.x);
+	float turn = fract(atan(p.x, -p.y) / TAU + 1.0);
+	vec3 team = side_color(state.y);
+	float spin = share * share * 14.0;
+	float tooth = step(0.55, teeth(angle + spin, 16.0)) * step(0.66, edge) * step(edge, 0.76);
+	float front = exp(-24.0 * fract(share - turn)) * step(turn, share);
+	vec4 color = vec4(SOOT, 0.40 * step(edge, 1.0));
+	color = over(color, team * 0.6, share * 0.55 * (1.0 - edge));
+	color = over(color, team * 0.7, tooth * (0.25 + 0.6 * share));
+	color = over(color, team * 0.35, line(rim - 0.35, 0.26));
+	return over(color, mix(team, vec3(1.8), front * 0.7), line(rim - 0.35, 0.30) * step(turn, share));
 }
 
 vec4 siege_reach(vec2 p, float edge) {
@@ -127,6 +149,18 @@ vec4 sign_of(int which, vec2 p, float edge) {
 		float arrows = smoothstep(0.62, 0.72, waves) * smoothstep(1.0, 0.9, waves) * step(0.34, teeth(angle + waves * 0.16, 10.0));
 		float ring = line(rim - 0.2, 0.2);
 		return vec4(vec3(0.3, 0.95, 2.4), max(arrows * smoothstep(0.2, 0.55, edge) * 0.8, ring * 0.7));
+	}
+	if (which == 28) {
+		// Poisoned: bubbles that swell and burst in a pool.
+		vec2 cell = floor(p * 1.3);
+		vec2 in_cell = fract(p * 1.3) - 0.5;
+		float own = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
+		float swell = fract(TIME * (0.6 + 0.5 * own) + own);
+		float size = 0.42 * swell;
+		float bubble = line(length(in_cell) - size, 0.13) * (1.0 - swell) * step(edge, 0.9);
+		float pool = 0.16 * smoothstep(0.1, 0.9, edge);
+		float wobble = sin(angle * 7.0 + TIME * 2.0) * 0.12;
+		return vec4(vec3(0.58, 0.95, 0.05), max(max(bubble * 0.9, pool), line(rim - 0.3 + wobble, 0.2) * 0.85));
 	}
 	// Weakened: a cross-hair that closes in.
 	float beat = fract(TIME * 1.2);
@@ -212,10 +246,12 @@ void fragment() {
 	} else if (which == 20) {
 		color = bastion_reach(p, edge);
 	} else if (which == 21) {
-		color = sleeper(p, edge);
+		color = healing_fire(p, edge);
 	} else if (which == 22) {
 		color = siege_reach(p, edge);
-	} else if (which >= 23 && which <= 26) {
+	} else if (which == 29) {
+		color = return_circle(p, edge);
+	} else if (which >= 23 && which <= 26 || which == 28) {
 		color = sign_of(which, p, edge);
 	} else if (which == 27) {
 		color = seal(int(state.x + 0.5), p, edge, state.y);

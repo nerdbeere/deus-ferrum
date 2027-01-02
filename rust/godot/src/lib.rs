@@ -18,8 +18,8 @@ use hb_sim::view::Condition;
 use hb_sim::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, Boon, CANCEL_SECONDS, Choice, Command, DT, EffectKind,
     FORKS, FOUNTAIN_RADIUS, Kind, MARGIN, MAX_LEVEL, MAX_RANKS, Mode, Progress, RECALL_SECONDS,
-    RELIGHT_SECONDS, REPAIR_RADIUS, SLEEPER_RADIUS, Slayer, Specialization, TeamRule, UnitId,
-    VISION_CELL, Victim, building_distance, level_for, specializations,
+    RELIGHT_SECONDS, REPAIR_RADIUS, Slayer, Specialization, TeamRule, UnitId, VISION_CELL, Victim,
+    building_distance, level_for, specializations,
 };
 use session::Running;
 use snapshot::{ALLY, ENEMY, INSTANCE_FLOATS, OWN, Snapshot, UnitState, shade};
@@ -971,24 +971,20 @@ impl GameSim {
         own.next().map_or(-1, |unit| unit.id as i64)
     }
 
-    /// The giant that commanders can wake: where, seconds until that is possible, how far
-    /// someone is (0 to 1), and which side. Empty if there is none.
+    /// Where commanders can heal: the place, the side, and the seconds until the fire burns
+    /// again, or 0.
     #[func]
-    fn sleeper(&self) -> VarDictionary {
-        let Some(sleeper) = self.snapshot.sleeper else {
-            return VarDictionary::new();
-        };
-        vdict! {
-            "place": to_godot(sleeper.position),
-            "wait": sleeper.wait,
-            "claim": sleeper.claim,
-            "side": (sleeper.team != self.team()) as i64,
-        }
-    }
-
-    #[func]
-    fn sleeper_radius(&self) -> f32 {
-        SLEEPER_RADIUS
+    fn healing_fires(&self) -> VarArray {
+        let fires = self.snapshot.healing_fires.iter();
+        let fires = fires.map(|fire| {
+            vdict! {
+                "place": to_godot(fire.position),
+                "wait": fire.wait,
+                "side": (fire.team != self.team()) as i64,
+            }
+            .to_variant()
+        });
+        fires.collect()
     }
 
     #[func]
@@ -1257,7 +1253,6 @@ impl GameSim {
                 "assists": tally.assists as i64,
                 "units": tally.units as i64,
                 "bastions": tally.bastions as i64,
-                "sleepers": tally.sleepers as i64,
                 "casts": PackedInt32Array::from(tally.casts.map(i32::from)).to_variant(),
                 "damage": PackedFloat32Array::from(tally.damage).to_variant(),
                 "to_commanders": tally.to_commanders,

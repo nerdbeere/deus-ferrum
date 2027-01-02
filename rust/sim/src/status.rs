@@ -19,8 +19,8 @@ pub enum Status {
     Stunned,
     /// Cannot move.
     Rooted,
-    /// Brood's children eat it from inside.
-    Infested,
+    /// Loses health all the time.
+    Poisoned,
 }
 
 /// Factors for all damage that a unit takes.

@@ -288,7 +288,7 @@ const LIST := {
 			},
 			{
 				"symbol": SkillButton.Symbol.INFEST,
-				"tip": "Infest\nPuts drones into up to six enemies. They eat them from inside.\nWhoever falls meanwhile bursts, and a drone comes out.",
+				"tip": "Infest\nPoisons up to six enemies. They lose health for 8 seconds.\nIf a poisoned enemy falls, it bursts and one of your drones comes out.",
 				"accent": AMBER,
 			},
 			{

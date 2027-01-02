@@ -9,6 +9,7 @@ use crate::formation::{self, Member, Spot};
 use crate::fountain::FOUNTAIN_RADIUS;
 use crate::game::Rules;
 use crate::grid::Grid;
+use crate::healing_fire::HealingFire;
 use crate::hero::{Slag, Zone};
 use crate::kills::Kill;
 use crate::kinds::Kind;
@@ -16,7 +17,6 @@ use crate::map::{Map, size_class};
 use crate::movement::{Contact, Decision, Room, path_margin};
 use crate::paragon::Fallen;
 use crate::shrike::Lance;
-use crate::sleeper::Sleeper;
 use crate::stats::Cause;
 use crate::status::{Status, Statuses};
 use crate::tempest::Orb;
@@ -211,7 +211,7 @@ pub struct World {
     pub(crate) rules: Rules,
     /// Whether commanders gain levels, and works add to the waves.
     pub(crate) is_lanes: bool,
-    pub(crate) sleeper: Option<Sleeper>,
+    pub(crate) healing_fires: Vec<HealingFire>,
     pub(crate) winner: Option<u8>,
     /// In the campaign: those who stay with Kiln.
     pub(crate) friends: [Option<UnitId>; 3],
@@ -303,7 +303,7 @@ impl World {
             has_factories: true,
             rules: Rules::default(),
             is_lanes: false,
-            sleeper: None,
+            healing_fires: Vec::new(),
             winner: None,
             friends: [None; 3],
             spares_friends: false,
@@ -703,6 +703,7 @@ impl World {
             .collect::<Vec<_>>()
         {
             self.units[i].orders.clear();
+            self.units[i].gun.promised = 0;
             self.units[i].settle(self.position[i], self.heading[i]);
         }
     }

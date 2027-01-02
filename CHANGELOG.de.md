@@ -4,6 +4,29 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Heilfeuer:** Hinter deiner ersten Bastion auf jeder Lane brennt ein grünes Feuer. Wenn du verletzt bist, geh hinein. Du bekommst ein Viertel deines Lebens zurück. Nach einer Minute brennt es wieder. Wenn die Bastion fällt, ist das Feuer weg.
+- **Die Website erklärt alle Effekte:** Die neue Seite „Effekte“ sagt, was jeder Effekt macht und wer ihn auslöst.
+
+### Geändert
+
+- **Die Rückkehr liegt jetzt auf B:** Ein Kreis am Boden füllt sich, Licht windet sich um deinen Kommandanten, und ein Strahl bringt ihn heim. In Matches mit Fabriken liegt das Baumenü auf D.
+- **„Befallen“ heißt jetzt „Vergiftet“:** Der Effekt ist für alle gleich. Das Opfer verliert eine Zeit lang Leben und hat ein eigenes Zeichen am Boden.
+- **Die Pfeile an deinem Kommandanten sind kleiner:** Sie zeigen weiter auf jeden Angreifer, verdecken aber weniger.
+- **Runden sind viel langsamer:** Nach jedem Kampf vergehen 30 Sekunden ohne Welle. Bisher waren es 12 Sekunden. Die Wellen sind größer.
+- **Kommandanten behalten ihre englischen Titel:** zum Beispiel „Kiln, the Walking Foundry“.
+
+### Behoben
+
+- **Dein Angriff geht nicht verloren, wenn du sofort weitergehst:** Ein Klick auf den Boden direkt nach einem Angriffsbefehl hat den Angriff abgebrochen. Der Kommandant schießt jetzt zuerst und geht dann.
+- **Ein Rechtsklick neben einen Gegner geht auf den Boden:** Bisher war er ein Angriffsbefehl, wenn ein Gegner nah an der Maus war.
+- **Die Einträge im Endbildschirm zeigen ihren letzten Buchstaben:** Bisher verschwand er unter der Maus.
+
+### Entfernt
+
+- **Der Schläfer ist weg.**
+
 ## 0.22.0 (2. Januar 2027)
 
 ### Neu

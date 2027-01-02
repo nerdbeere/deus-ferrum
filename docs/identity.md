@@ -140,7 +140,7 @@ Whatever dies leaves its husk: its own model in pieces, flat and black, so that 
 
 Dead foundries, pipes and relics have the metals of the saints: clay, ivory and verdigris as enamel, copper and brass as bare metal. They have the same wounds: torn rims, clamps, and cracks with fire behind them. Their colors are duller than those of units.
 
-The Sleeper is a Colossus that kneels: its roof is split open, clamps hold it, and chains lie over its back.
+A healing fire burns green in a cracked bowl on three feet. The bowl stays dark until the fire burns again.
 
 Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
 

@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --path . --script tools/film.gd -- cards <folder>
 ##   godot --path . --write-movie x.avi --script tools/film.gd -- battle x.json
 ##   godot --path . --write-movie x.avi --script tools/film.gd -- core x.json
-##   godot --path . --write-movie x.avi --script tools/film.gd -- sleeper x.json
+##   godot --path . --write-movie x.avi --script tools/film.gd -- core x.json
 ## `tools/cinema.gd` films the staged scenes.
 ##
 ## In a film, the match does not follow the clock: each tick lasts for two pictures, however long
@@ -33,7 +33,7 @@ func _initialize() -> void:
 			root.add_child(Studio.new(words[1]))
 		"cards":
 			root.add_child(Cards.new(words[1]))
-		"core", "sleeper", "base", "bastion":
+		"core", "base", "bastion":
 			root.add_child(PlaceFilm.new(words[0], words[1]))
 		"battle":
 			root.add_child(BattleFilm.new(words[1]))
@@ -270,7 +270,7 @@ class BattleFilm extends Film:
 		return sim.map_size() * 0.5 + Vector2(0, -58)
 
 
-## The camera goes around a place in a Lanes match: "core", "sleeper", "base" from above, or
+## The camera goes around a place in a Lanes match: "core", "base" from above, or
 ## "bastion", where a commander comes alone and is shot at.
 class PlaceFilm extends Film:
 	const LENGTH := 10.0
@@ -296,7 +296,7 @@ class PlaceFilm extends Film:
 		map = 0
 		per_team = 1
 		own = GameSim.TEMPEST if name == "bastion" else GameSim.PARAGON
-		# A bot would win before the giant comes to rest.
+		# A bot would attack during the film.
 		guest = Session.new()
 		if name == "bastion":
 			# It has to live long enough.
@@ -305,15 +305,14 @@ class PlaceFilm extends Film:
 	func hurries() -> bool:
 		if not sim or place == "bastion":
 			return false
-		return sim.seconds() < 46.0 if place != "sleeper" else sim.seconds() < 5.0 or sim.sleeper().wait > 2.0
+		return sim.seconds() < 46.0
 
 	func play(_delta: float) -> void:
 		if place == "bastion":
 			_approach()
 			return
-		# The third wave leaves the base, or the giant has come to rest. That takes 3 minutes.
-		var is_ready: bool = sim.seconds() > 48.0 if place != "sleeper" else sim.seconds() > 5.0 and sim.sleeper().wait <= 0.0
-		if first < 0 and is_ready:
+		# The third wave leaves the base.
+		if first < 0 and sim.seconds() > 48.0:
 			hide_marks()
 			begin()
 		if seconds() > LENGTH:
@@ -332,10 +331,8 @@ class PlaceFilm extends Film:
 			look(_middle.lerp(_bastion, 0.35), 35.0 + swing, deg_to_rad(-43), deg_to_rad(-10.0 - 4.0 * swing))
 		elif place == "base":
 			look(sim.core(0).lerp(sim.fountain(0), 0.3) + Vector2(4, 0), 62.0, deg_to_rad(-57))
-		elif place == "core":
-			look(sim.core(0) + Vector2(0, -3), 47.0 + 1.5 * swing, deg_to_rad(-24), deg_to_rad(-23.0 - 5.0 * swing))
 		else:
-			look(sim.sleeper().place, 23.0 + swing, deg_to_rad(-50), deg_to_rad(-11.0 - 6.0 * swing))
+			look(sim.core(0) + Vector2(0, -3), 47.0 + 1.5 * swing, deg_to_rad(-24), deg_to_rad(-23.0 - 5.0 * swing))
 
 	## To the first bastion of the enemy, and round and round under its fire. The goal is always a
 	## little ahead on an oval, so the commander never stops and never turns at once. The
