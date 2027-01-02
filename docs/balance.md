@@ -122,15 +122,15 @@ Buildings are immune. Nobody can throw giants. Code: `rust/sim/src/control.rs`.
 | E Hammer | 9 s | 8.5 m | 420 damage within 5 m, 0.8 s stun. With full heat: 0.6 s longer and 2.5 m larger |
 | R Eruption | 45 s | 38 m | 1,580 damage within 8 m after 0.9 s, 1 s in the air, then lava for 4 s; 50% of the damage to the units of a wave |
 
-Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
+Health 14,700, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks are twice as fast and explode.
 
 ## Commander: Barrow
 
 | Value | Amount |
 |---|---:|
-| Health | 9,500 |
+| Health | 10,500 |
 | Speed | 7.2 m/s |
-| Attack | 212 damage, every 0.98 s, windup 0.13 s, 17 m; half of it to enemies within 2.8 m of the target |
+| Attack | 228 damage, every 0.98 s, windup 0.13 s, 17 m; half of it to enemies within 2.8 m of the target |
 | Full hopper | about 140 reclaimed metal |
 | With a full hopper | 20% less damage taken, attacks 60% stronger |
 | Each eaten metal | repairs 17 health |
@@ -146,9 +146,9 @@ Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 11,300 |
+| Health | 11,600 |
 | Speed | 8.6 m/s |
-| Attack | 450 damage, every 1.33 s, windup 0.17 s, 25 m |
+| Attack | 464 damage, every 1.33 s, windup 0.17 s, 25 m |
 | Patience | full after 5 s without an attack, or 2.5 s cloaked; then three times the damage and 175 health per second |
 | Cloak | after 4 calm seconds; 15% faster; enemies within 12 m see it |
 
@@ -163,12 +163,12 @@ Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 8,400 |
+| Health | 7,600 |
 | Speed | 7.6 m/s |
-| Attack | 218 damage, every 0.88 s, windup 0.12 s, 20 m |
+| Attack | 200 damage, every 0.88 s, windup 0.12 s, 20 m |
 | Full devotion | 18 allies within 16 m; a tank or artillery counts for 2, a Colossus for 6 |
-| With full devotion | 50% more damage dealt, 22% less taken |
-| Allies within 16 m | 15% less damage taken |
+| With full devotion | 35% more damage dealt, 12% less taken |
+| Allies within 16 m | 10% less damage taken |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
@@ -197,13 +197,13 @@ Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 13,500 |
+| Health | 14,000 |
 | Speed | 6.2 m/s |
-| Attack | 345 damage, every 1.78 s, windup 0.2 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
+| Attack | 358 damage, every 1.78 s, windup 0.2 s, 20 m; 60% of it within 3.6 m of the target; two and a half times as much against buildings |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Knell | 6 s | 44 m, radius 6 m, 680 damage after 1 s; 45% more in siege mode, and more with each rank of Siege |
+| Knell | 6 s | 44 m, radius 6 m, 695 damage after 1 s; 45% more in siege mode, and more with each rank of Siege |
 | Peal | 14 s | 280 damage from each ring. The first throws 5 m within 11 m. The second comes 0.9 s later and stuns for 1 s within 14 m |
 | Siege | 2.5 s | Starts or ends the siege mode. After 0.7 s: 38 m, 45% more damage (more with each rank), 20% less damage taken, attacks on its own, cannot move. After the end, it takes 0.4 s until Toll can walk. The start does 250 damage within 6 m |
 | Last Hour | 55 s | 75 m, radius 13 m, 5 s; a shell every 0.4 s, 920 damage within 5.5 m |
@@ -212,15 +212,15 @@ Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 | Value | Amount |
 |---|---:|
-| Health | 9,900 |
+| Health | 10,600 |
 | Speed | 7.4 m/s |
-| Attack | 175 damage, every 0.88 s, windup 0.12 s, 18 m |
+| Attack | 200 damage, every 0.88 s, windup 0.12 s, 18 m |
 | Drones | one every 3.5 s up to 8, at most 14; beyond that they lose 12% health per second. With 14, they repair Brood by 95 health per second |
 | A drone | 400 health, 11 m/s, 24 damage every 0.35 s, 12 m |
 
 | Ability | Cooldown | Values |
 |---|---:|---|
-| Swarm | 6 s | 40 m; 140 damage within 6 m after 0.8 s; drones 60% faster for 3 s, back after 7 s |
+| Swarm | 6 s | 40 m; 175 damage within 6 m after 0.8 s; drones 60% faster for 3 s, back after 7 s |
 | Web | 13 s | 30 m, radius 7 m, 3.5 s; half speed. Closes after 1.3 s: 260 damage, 1.4 s root |
 | Infest | 10 s | 28 m, radius 6 m, 6 enemies at most; 7% of the health per second for 8 s, commanders 1.2%. Who falls meanwhile bursts with 150 damage |
 | Hive | 50 s | 28 m, 9 s, a drone every 0.6 s |
@@ -232,11 +232,11 @@ A commander that is fair in 1v1 can be too strong or too weak in a team. So in L
 | Commander | Damage | Damage taken |
 |---|---:|---:|
 | Kiln | +20% | −28% |
-| Barrow | −25% | +20% |
-| Shrike | +15% | −10% |
-| Paragon | −28% | +35% |
+| Barrow | −5% | −2% |
+| Shrike | +18% | −13% |
+| Paragon | −35% | +48% |
 | Tempest | +15% | −10% |
-| Toll | −8% | −8% |
+| Toll | 0% | −14% |
 | Brood | +25% | −25% |
 
 Damage is what attacks, abilities and drones do. The waves of the player do not change.
@@ -247,7 +247,7 @@ Damage is what attacks, abilities and drones do. The waves of the player do not 
 
 | Experiment | Matches | Question |
 |---|---:|---|
-| `duels` | 588 | Who is too strong, and against whom? |
+| `duels` | 588 | Who is too strong, and against whom? Which specializations and choices? This needs about 6,000 matches |
 | `levers` | 1,470 | What does 10% more health, attack, metal or power of one ability change? |
 | `team-levers` | 600 | The same three against three |
 | `rules` | 600 | How has the rule for team matches to change? |
@@ -259,26 +259,65 @@ Damage is what attacks, abilities and drones do. The waves of the player do not 
 
 `levers` and `plans` change many things at the same time and by chance. A model then tells the effects apart, so each match answers all questions.
 
-### Results of version 0.17.0
+### Results after version 0.21.0
 
-From 1 January 2027, on Ironway, with seed 7. The bots pick specializations and upgrades at random. The percentage is how many of its matches a commander wins.
+From 2 January 2027, on Ironway. The matches of this table have seeds that no change was made with (801 to 804, rounds 903). The bots pick specializations and upgrades at random. The percentage is the chance to win against an average opponent, and version 0.21.0 is in brackets.
 
-| Commander | 1v1 | 3v3 |
-|---|---:|---:|
-| Toll | 57% | 53% |
-| Kiln | 55% | 50% |
-| Barrow | 52% | 59% |
-| Tempest | 50% | 45% |
-| Brood | 48% | 46% |
-| Shrike | 44% | 41% |
-| Paragon | 44% | 56% |
+| Commander | 1v1 | 3v3 | Rounds, 1v1 |
+|---|---:|---:|---:|
+| Paragon | 56% (61%) | 55% (66%) | 45% (29%) |
+| Tempest | 52% (52%) | 49% (50%) | 48% (66%) |
+| Shrike | 51% (45%) | 51% (48%) | 49% (72%) |
+| Kiln | 49% (55%) | 50% (53%) | 51% (46%) |
+| Barrow | 48% (45%) | 48% (40%) | 56% (15%) |
+| Brood | 48% (45%) | 50% (48%) | 48% (57%) |
+| Toll | 46% (47%) | 47% (45%) | 52% (71%) |
 
-| | 1v1 | 3v3 |
-|---|---:|---:|
-| Matches | 600 | 400 |
-| Standard error of a percentage, in points | 3.8 | 2.7 |
-| Median length | 13.7 min | 12.5 min |
-| Length of the middle 80% | 9.8 to 18.6 min | 8.9 to 16.5 min |
+| | 1v1 | 3v3 | Rounds, 1v1 |
+|---|---:|---:|---:|
+| Matches | 5,880 | 4,200 | 1,470 |
+| Standard error, in points | 1.3 | 0.8 | 2.6 |
+| Median length | 14.7 min | 14.2 min | 14.9 min |
+| Length of the middle 80% | 10.5 to 19.7 min | 10.0 to 19.1 min | 11.4 to 18.6 min |
+
+Specializations, each against the other two of the same commander (error 2):
+
+| Commander | Unit | 1v1 | 3v3 |
+|---|---|---:|---:|
+| Paragon | Cherub | 68% (88%) | 48% (81%) |
+|  | Templar | 40% (34%) | 53% (41%) |
+|  | Seraph | 41% (21%) | 48% (25%) |
+| Tempest | Coil | 50% (50%) | 49% (48%) |
+|  | Thunderhead | 48% (49%) | 49% (50%) |
+|  | Zephyr | 52% (51%) | 51% (52%) |
+| Shrike | Stalker | 53% (43%) | 43% (41%) |
+|  | Falcon | 55% (65%) | 59% (59%) |
+|  | Sower | 42% (41%) | 48% (50%) |
+| Kiln | Stoker | 48% (47%) | 47% (48%) |
+|  | Crucible | 47% (46%) | 46% (43%) |
+|  | Smith | 54% (57%) | 57% (59%) |
+| Barrow | Ghoul | 60% (69%) | 51% (65%) |
+|  | Gravedigger | 45% (49%) | 52% (52%) |
+|  | Grapnel | 45% (32%) | 47% (33%) |
+| Brood | Hatchery | 54% (50%) | 48% (50%) |
+|  | Weaver | 52% (52%) | 56% (55%) |
+|  | Leech | 44% (48%) | 46% (45%) |
+| Toll | Bombard | 54% (49%) | 46% (48%) |
+|  | Sapper | 51% (51%) | 51% (46%) |
+|  | Rampart | 44% (50%) | 53% (57%) |
+
+What stays open:
+
+- **Some pairs are one-sided in 1v1.** Toll wins 79% against Paragon, Tempest 76% against Toll, and Paragon 73% against Kiln. On average, a pair is 13 points away from even. Before, it was 11.
+- **The Cherub is still the best choice in 1v1** (68%), but not in teams (48%).
+- **Easy bots cannot play Shrike:** they win 15% with this commander.
+- **Rounds with more than two players** have the rule for teams. Nobody has measured them.
+
+What 10% more of something changed in 1v1 in version 0.21.0, in wins out of 100 matches:
+
+| Health | Attack | Q | W | E | R | Reach for wrecks | Metal |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3.2 | 3.3 | 2.3 | 0.5 | 0.4 | 1.2 | 2.7 | 3.6 |
 
 ### Results from before version 0.17.0
 
@@ -325,9 +364,9 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 | Brood | 20 m |
 | Kiln | 19 m |
 | Tempest | 18 m |
-| Paragon | 17 m |
+| Paragon | 15 m |
 | Shrike | 14 m |
-| Barrow | 13 m |
+| Barrow | 14 m |
 | Toll | 12 m, and 40% of the metal of victims further away, at once |
 
 **Waves:** one per lane every 20 s, the first after 30 s (10 s in the campaign). They consist of bots, tanks and artillery: for 12 bots, one tank and one artillery. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
@@ -340,7 +379,17 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 - The basic wave is 60% larger than the same wave without rounds.
 - The Cores burn out from minute 30 on, not from minute 20 on.
 
-In matches between bots, a wave comes every 37 to 65 s. A match takes about 13 minutes, as long as one without rounds. Barrow and Paragon win much less in this mode (about 25%), and Tempest and Shrike win more (about 70%). Measure it with `--example balance -- rounds`.
+In matches between bots, a wave comes every 37 to 65 s. A match takes about 13 minutes, as long as one without rounds. Without a correction, Barrow and Paragon win much less in this mode (19% and 8%), and Toll and Shrike win more (76%). So duels with rounds have a rule of their own, `TeamRule::in_rounds`. Measure it with `--example balance -- rounds`.
+
+| Commander | Damage | Damage taken |
+|---|---:|---:|
+| Kiln | −4% | +4% |
+| Barrow | +17% | −14% |
+| Shrike | −12% | +14% |
+| Paragon | +48% | −32% |
+| Tempest | −12% | +14% |
+| Toll | −12% | +14% |
+| Brood | −15% | +17% |
 
 ### Metal in the waves
 
@@ -378,8 +427,8 @@ The units of the saints cost 50 to 110 metal per squad, with 1 to 4 units in it,
 - Forks are at levels 2, 4, 7 and 10. At level 2, the own unit gets better at what only it can do, or 50% more of them come for nothing.
 - Choices for the whole team add up. The sum is divided by the square root of the number of players in the team.
 - A change costs all choices and 60 s without own units.
-- A Cherub flies behind the heaviest unit near it. It does not fly ahead of the wave.
-- A Grapnel aims for 1 s and pulls every 9 s. Who was pulled is safe from all Grapnels for 12 s. It pulls commanders only with the choice "Big Game" from level 7.
+- A Cherub flies behind the heaviest unit near it. It does not fly ahead of the wave. It repairs whoever lost the most health, 70 per second. A commander gets only 30% of that, because otherwise nearly all of it goes to Paragon.
+- A Grapnel aims for 1 s and pulls every 7 s. Who was pulled is safe from all Grapnels for 12 s. It pulls commanders only with the choice "Big Game" from level 7.
 - All numbers of the trees are in `specializations` in `rust/sim/src/tree.rs`, and those of the units in `saint_units.rs` and `kinds.rs`. The website shows them on the page of each saint.
 
 ### Strength of the waves

@@ -4,6 +4,17 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Geändert
+
+- **Jede Spezialisierung ist jetzt eine echte Wahl:** Bots haben mehr als 60.000 Matches gegeneinander gespielt. Die beste Spezialisierung gewann 88 % ihrer Duelle, die schlechteste 21 %. Die schwachen sind jetzt stärker und die starken schwächer.
+- **Cherubim reparieren Paragon weniger:** Jeder Trupp hat einen Cherub, und ein Kommandant bekommt nur 30 % seiner Reparatur. Templer und Seraphim sind stärker.
+- **Paragon ist schwächer:** Er hat weniger Leben, Schaden und Reichweite für Wracks. Volle Hingabe gibt 35 % mehr Schaden und 12 % Schutz.
+- **Barrow, Brood, Toll und Shrike sind stärker:** Alle vier haben mehr Leben und Schaden. Auch Schwarm und Totenglocke machen mehr Schaden. Kiln hat mehr Leben.
+- **Die Regel für Team-Matches ist neu:** Barrow macht dort fast vollen Schaden. Paragon macht weniger und steckt mehr ein.
+- **Ghule und Falken sind schwächer, Greifer, Pirscher und Minen sind stärker:** Ein Ghul frisst langsamer, und ein Greifer zieht alle 7 Sekunden.
+- **Duelle mit Runden sind fair:** Dort haben die Kommandanten eine eigene Regel, und die Kommandanten-Wahl zeigt sie. Vorher gewann Barrow nur 15 % und Shrike 72 %.
+- **Die Ausbauten liegen näher beieinander:** 28 Ausbauten haben neue Werte, und die Karten zeigen sie.
+
 ## 0.22.0 (2. Januar 2027)
 
 ### Neu

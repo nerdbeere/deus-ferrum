@@ -4,6 +4,17 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### Changed
+
+- **Each specialization is a real choice now:** bots played more than 60,000 matches against each other. The best specialization won 88% of its duels, and the worst one won 21%. The weak ones are stronger now, and the strong ones are weaker.
+- **Cherubs repair Paragon less:** each squad has one Cherub, and it gives a commander only 30% of its repair. Templars and Seraphs are stronger.
+- **Paragon is weaker:** Paragon has less health, damage and reach for wrecks. Full devotion gives 35% more damage and 12% protection.
+- **Barrow, Brood, Toll and Shrike are stronger:** all four have more health and damage. Swarm and Knell do more damage. Kiln has more health.
+- **The rule for team matches is new:** Barrow does nearly full damage there. Paragon does less and takes more.
+- **Ghouls and Falcons are weaker, and Grapnels, Stalkers and mines are stronger:** a Ghoul eats more slowly, and a Grapnel pulls every 7 seconds.
+- **Duels with rounds are fair:** the commanders have a rule of their own there, and the choice of commanders shows it. Before, Barrow won only 15% and Shrike won 72%.
+- **The upgrades are closer to each other:** 28 upgrades have new values, and the cards show them.
+
 ## 0.22.0 (2 January 2027)
 
 ### New
