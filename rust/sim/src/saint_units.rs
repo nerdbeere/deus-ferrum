@@ -14,24 +14,26 @@ use glam::{Vec2, Vec3};
 /// Rounds per second.
 const ROUNDS: u32 = 2;
 const MEAL_REACH: f32 = 6.0;
-const MEAL: f32 = 1.5;
+const MEAL: f32 = 0.85;
 const MEAL_REPAIR: f32 = 8.0;
 const GRAVE_REACH: f32 = 15.0;
 const GRAVE_SECONDS: u32 = 6;
 const CARE_REACH: f32 = 15.0;
-const CARE: f32 = 100.0;
+const CARE: f32 = 70.0;
+/// Part of it for a commander. All of it made Paragon win 88% of the duels with this unit.
+const CARE_COMMANDER: f32 = 0.3;
 const ORDER_REACH: f32 = 7.0;
 const NEST_SECONDS: u32 = 7;
 const NEST_MOST: usize = 4;
 const MINE_SECONDS: u32 = 3;
 const MINE_LASTS: f32 = 40.0;
 const MINE_RADIUS: f32 = 3.0;
-const MINE_DAMAGE: f32 = 420.0;
+const MINE_DAMAGE: f32 = 570.0;
 /// Of a team at the same time.
 const MINES: usize = 24;
 const DRINK: f32 = 60.0;
 const DRINK_REACH: f32 = 7.0;
-const GRAB_SECONDS: u32 = 9;
+const GRAB_SECONDS: u32 = 7;
 /// The chain aims for so long. Who gets out of its reach or behind something is not pulled.
 const GRAB_WARNING: u32 = 1;
 const GRAB_REACH: f32 = 20.0;
@@ -75,7 +77,10 @@ pub(crate) fn facts(kind: Kind) -> &'static [Fact] {
             &F
         }
         Kind::Cherub => {
-            const F: [Fact; 1] = [Fact::new("Repair per second", CARE, "")];
+            const F: [Fact; 2] = [
+                Fact::new("Repair per second", CARE, ""),
+                Fact::new("For commanders", CARE * CARE_COMMANDER, ""),
+            ];
             &F
         }
         Kind::Hatchery => {
@@ -240,7 +245,9 @@ impl World {
         hurt.sort_by(|a, b| b.0.total_cmp(&a.0));
         let patients = if self.is_skilled(i) { 3 } else { 1 };
         for &(_, k) in hurt.iter().take(patients) {
-            self.heal(k, CARE / ROUNDS as f32);
+            let is_commander = self.bodies[k].kind.is_commander();
+            let share = if is_commander { CARE_COMMANDER } else { 1.0 };
+            self.heal(k, CARE * share / ROUNDS as f32);
             self.tether(i, k, Look::Verse, 0.14);
         }
     }
@@ -410,7 +417,7 @@ impl World {
 
     /// Where the shell of a Crucible lands, the ground burns.
     pub(crate) fn pour(&mut self, at: Vec2, team: u8, cause: Cause) {
-        let more = if self.is_trained(cause) { 1.6 } else { 1.0 };
+        let more = if self.is_trained(cause) { 1.4 } else { 1.0 };
         self.zones.push(Zone {
             slot: 1,
             ..Zone::new(

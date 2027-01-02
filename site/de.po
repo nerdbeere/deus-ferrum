@@ -1498,6 +1498,9 @@ msgstr "Erster Treffer: mehr Schaden"
 msgid "Repair per second"
 msgstr "Reparatur pro Sekunde"
 
+msgid "For commanders"
+msgstr "Für Kommandanten"
+
 msgid "A new bot every"
 msgstr "Ein neuer Bot alle"
 

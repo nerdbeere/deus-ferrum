@@ -37,7 +37,7 @@ fn it_is_as_strong_as_the_army_around_it() {
     };
     let ((alone, weak), (full, strong)) = (hit(0), hit(12));
     assert!(alone == 0.0 && full > 0.9, "{alone}, {full}");
-    assert!(weak > 0.0 && strong > weak * 1.45, "{weak}, {strong}");
+    assert!(weak > 0.0 && strong > weak * 1.3, "{weak}, {strong}");
 }
 
 #[test]

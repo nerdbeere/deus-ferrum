@@ -1649,10 +1649,16 @@ impl GameSim {
         unit.map_or(-1, |unit| unit.kind as i64)
     }
 
-    /// Factors on the damage that a commander of this kind does and takes in team matches.
+    /// Factors on the damage that a commander of this kind does and takes in team matches, or in
+    /// duels with rounds.
     #[func]
-    fn team_rule(kind: i64) -> Vector2 {
-        let rule = TeamRule::of(Kind::ALL[kind as usize]);
+    fn team_rule(kind: i64, in_rounds: bool) -> Vector2 {
+        let kind = Kind::ALL[kind as usize];
+        let rule = if in_rounds {
+            TeamRule::in_rounds(kind)
+        } else {
+            TeamRule::of(kind)
+        };
         Vector2::new(rule.dealt, rule.taken)
     }
 

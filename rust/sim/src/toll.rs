@@ -20,7 +20,7 @@ const SIEGE_ARMOR: f32 = 0.2;
 pub(crate) const AGAINST_BUILDINGS: f32 = 2.5;
 
 pub(crate) const KNELL_DELAY: f32 = 1.0;
-pub(crate) const KNELL_DAMAGE: f32 = 680.0;
+pub(crate) const KNELL_DAMAGE: f32 = 695.0;
 const PEAL_DAMAGE: f32 = 280.0;
 /// How far the first ring throws, in meters, and the second ring.
 const PEAL_WAY: f32 = 5.0;

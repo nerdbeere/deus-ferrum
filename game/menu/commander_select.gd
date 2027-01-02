@@ -35,8 +35,9 @@ var _summary := Style.label("", 19)
 var _strengths: Dictionary[String, StrengthBar] = {}
 var _reach := StrengthBar.new()
 var _reach_note := Style.label("", 15, Style.DIM)
-## How the commander differs in team matches, only there.
+## How the commander differs in team matches and in duels with rounds, only there.
 var _team_rule := HBoxContainer.new()
+var _rule_name := Style.label("", 17)
 var _dealt := Style.label("", 17)
 var _taken := Style.label("", 17)
 ## The passive ability is the first one.
@@ -230,7 +231,7 @@ func _build_details() -> void:
 	grid.add_child(_reach_note)
 	_through(_team_rule)
 	_team_rule.add_theme_constant_override("separation", 16)
-	_team_rule.add_child(Style.label("In team matches", 17))
+	_team_rule.add_child(_rule_name)
 	_team_rule.add_child(_dealt)
 	_team_rule.add_child(_taken)
 	_details.add_child(_team_rule)
@@ -259,7 +260,8 @@ func follow(lobby: Dictionary) -> void:
 		_open()
 		if mine.commander != Commanders.preferred():
 			session.set_commander(_place, Commanders.preferred())
-	_team_rule.visible = lobby.has_team_rule
+	_team_rule.visible = lobby.has_team_rule or lobby.has_round_rule
+	_rule_name.text = "In rounds" if lobby.has_round_rule else "In team matches"
 	_show_teams(lobby)
 	var people: Array = lobby.slots.filter(func(slot: Dictionary) -> bool: return not slot.is_bot)
 	var left := people.filter(func(slot: Dictionary) -> bool: return not slot.is_locked).size()
@@ -452,7 +454,7 @@ func _show(kind: int) -> void:
 	var reach := roundi(GameSim.reclaim_radius(kind))
 	_reach.display(clampi(roundi((reach - 7) / 2.5), 1, 5), is_first)
 	_reach_note.text = tr("within %d m") % reach
-	_show_team_rule(GameSim.team_rule(kind))
+	_show_team_rule(GameSim.team_rule(kind, _shown.has_round_rule))
 	_abilities[0].display(commander.passive, [])
 	for i in 4:
 		var marks: Array[String] = []

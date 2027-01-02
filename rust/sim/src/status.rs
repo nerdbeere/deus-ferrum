@@ -25,7 +25,7 @@ pub enum Status {
 
 /// Factors for all damage that a unit takes.
 pub(crate) const PLATED: f32 = 0.7;
-pub(crate) const GUARDED: f32 = 0.85;
+pub(crate) const GUARDED: f32 = 0.9;
 pub(crate) const BRANDED: f32 = 1.35;
 /// Factors for its speed.
 pub(crate) const STOKED_SPEED: f32 = 1.25;

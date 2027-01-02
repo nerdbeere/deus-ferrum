@@ -1292,6 +1292,9 @@ msgstr "im Umkreis von %d m"
 msgid "In team matches"
 msgstr "In Team-Matches"
 
+msgid "In rounds"
+msgstr "In Runden"
+
 msgid "no difference"
 msgstr "kein Unterschied"
 
@@ -3270,6 +3273,9 @@ msgstr "Reparatur für jedes gefressene Metall"
 
 msgid "Repair per second"
 msgstr "Reparatur pro Sekunde"
+
+msgid "For commanders"
+msgstr "Für Kommandanten"
 
 msgid "Repair radius"
 msgstr "Reparaturradius"

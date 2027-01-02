@@ -2,7 +2,7 @@
 //! cargo run --release -p hb-sim --example balance -- <experiment> <matches> [seed]
 //!
 //! - `duels`: every commander against every other, on all maps. Who is too strong, and
-//!   against whom? How do matches go?
+//!   against whom? How do matches go? Which specializations and choices are too strong?
 //! - `rounds`: duels in the slower mode, in which a wave waits for the end of the fight.
 //! - `levers`: duels in which health, attack, each ability, the reach for wrecks and metal of both sides are a bit
 //!   stronger or weaker by chance. What does a change of a number do?
@@ -85,6 +85,9 @@ fn main() {
         "teams" | "pairs" => report::teams(&outcomes),
         "levels" => report::levels(&outcomes),
         _ => report::skills(&outcomes),
+    }
+    if ["duels", "rounds", "teams", "pairs"].contains(&name) {
+        report::paths(&outcomes);
     }
 }
 

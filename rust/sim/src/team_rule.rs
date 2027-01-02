@@ -1,12 +1,13 @@
-//! A commander that is fair alone against one enemy can be too strong or too weak in a team.
-//! In team matches, each one therefore does, and takes, a bit more or less damage.
+//! A commander that is fair alone against one enemy can be too strong or too weak in a team, or
+//! if waves wait for the end of a fight. There, each one therefore does, and takes, more or less
+//! damage.
 
 use crate::game::Mode;
 use crate::kinds::Kind;
 use crate::stats::Cause;
 use crate::world::World;
 
-/// Factors on damage in team matches.
+/// Factors on damage in team matches, and in duels with rounds.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct TeamRule {
     /// What the commander does with attacks and abilities, and what its drones do.
@@ -28,14 +29,57 @@ impl TeamRule {
         mode == Mode::Lanes && players > 2 && !is_mission
     }
 
+    /// Whether a duel has the rule for rounds.
+    pub fn counts_in_rounds(
+        mode: Mode,
+        players: usize,
+        is_mission: bool,
+        has_rounds: bool,
+    ) -> bool {
+        has_rounds && mode == Mode::Lanes && players == 2 && !is_mission
+    }
+
+    /// What a commander has in a match with so many players.
+    pub fn for_match(
+        kind: Kind,
+        mode: Mode,
+        players: usize,
+        is_mission: bool,
+        has_rounds: bool,
+    ) -> Self {
+        if Self::counts_in(mode, players, is_mission) {
+            Self::of(kind)
+        } else if Self::counts_in_rounds(mode, players, is_mission, has_rounds) {
+            Self::in_rounds(kind)
+        } else {
+            Self::NONE
+        }
+    }
+
+    /// In rounds, whoever lives from a steady stream of units has little, and whoever fights
+    /// alone has much time. Measured with `--example balance -- rounds`, so only for duels.
+    pub fn in_rounds(kind: Kind) -> Self {
+        let (dealt, taken) = match kind {
+            Kind::Kiln => (0.96, 1.04),
+            Kind::Barrow => (1.17, 0.86),
+            Kind::Paragon => (1.48, 0.68),
+            Kind::Toll => (0.88, 1.14),
+            Kind::Shrike => (0.88, 1.14),
+            Kind::Tempest => (0.88, 1.14),
+            Kind::Brood => (0.85, 1.17),
+            _ => (1.0, 1.0),
+        };
+        Self { dealt, taken }
+    }
+
     /// Measured with `--example balance -- rules` and `teams`.
     pub fn of(kind: Kind) -> Self {
         let (dealt, taken) = match kind {
             Kind::Kiln => (1.2, 0.72),
-            Kind::Barrow => (0.75, 1.2),
-            Kind::Paragon => (0.72, 1.35),
-            Kind::Toll => (0.92, 0.92),
-            Kind::Shrike => (1.15, 0.9),
+            Kind::Barrow => (0.95, 0.98),
+            Kind::Paragon => (0.65, 1.48),
+            Kind::Toll => (1.0, 0.86),
+            Kind::Shrike => (1.18, 0.87),
             Kind::Tempest => (1.15, 0.9),
             Kind::Brood => (1.25, 0.75),
             _ => (1.0, 1.0),
@@ -62,11 +106,15 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{Match, Mode, Seat, Setup};
+    use crate::game::{Match, Mode, Rules, Seat, Setup};
     use crate::maps::MapId;
     use crate::stats::{ARMY, ATTACK};
 
     fn rules(mode: Mode, players: usize) -> Vec<TeamRule> {
+        rules_with(mode, players, false)
+    }
+
+    fn rules_with(mode: Mode, players: usize, has_rounds: bool) -> Vec<TeamRule> {
         let seats = (0..players).map(|i| Seat {
             team: i as u8 % 2,
             commander: Kind::Toll,
@@ -76,7 +124,10 @@ mod tests {
             mode,
             map: MapId::TwoLanes,
             fog: true,
-            rules: Default::default(),
+            rules: Rules {
+                has_rounds,
+                ..Rules::default()
+            },
             seats: seats.collect(),
             mission: None,
         });
@@ -91,6 +142,14 @@ mod tests {
         assert!(rules[..4].iter().all(|r| *r == TeamRule::of(Kind::Toll)));
         // Those who own the waves and bastions.
         assert!(rules[4..].iter().all(|r| *r == TeamRule::NONE));
+    }
+
+    #[test]
+    fn rounds_have_a_rule_of_their_own_but_only_in_duels() {
+        let duel = rules_with(Mode::Lanes, 2, true);
+        assert_eq!(duel[0], TeamRule::in_rounds(Kind::Toll));
+        let teams = rules_with(Mode::Lanes, 4, true);
+        assert_eq!(teams[0], TeamRule::of(Kind::Toll));
     }
 
     #[test]

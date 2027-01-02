@@ -158,9 +158,9 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 Kind::Ghoul,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Ghoul), EXTRA)])],
-                    [team(&[(Bounty, 0.35)]), team(&[(Armor, 0.18)])],
+                    [team(&[(Bounty, 0.2)]), team(&[(Armor, 0.18)])],
                     [own(&[(Might, 0.6)]), own(&[(Armor, 0.3)])],
-                    [team(&[(Rise, 0.45)]), team(&[(Armor, 0.25), (Bounty, 0.4)])],
+                    [team(&[(Rise, 0.7)]), team(&[(Armor, 0.12), (Bounty, 0.15)])],
                 ],
             ),
             spec(
@@ -171,8 +171,8 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                         own(&[(Extra(Kind::Gravedigger), EXTRA)]),
                     ],
                     [team(&[(Rise, 0.25)]), team(&[(Resist, 0.3)])],
-                    [own(&[(Armor, 0.35)]), own(&[(Haste, 0.25)])],
-                    [team(&[(Rise, 0.45)]), team(&[(Armor, 0.25), (Bounty, 0.4)])],
+                    [own(&[(Armor, 0.3)]), own(&[(Haste, 0.35)])],
+                    [team(&[(Rise, 0.7)]), team(&[(Armor, 0.12), (Bounty, 0.15)])],
                 ],
             ),
             spec(
@@ -181,7 +181,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Grapnel), EXTRA)])],
                     [team(&[(Prey, 0.5)]), team(&[(Mend, 0.04)])],
                     [own(&[(Armor, 0.35)]), own(&[(Poach, 1.0)])],
-                    [team(&[(Rise, 0.45)]), team(&[(Armor, 0.25), (Bounty, 0.4)])],
+                    [team(&[(Rise, 0.7)]), team(&[(Armor, 0.12), (Bounty, 0.15)])],
                 ],
             ),
         ],
@@ -193,7 +193,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [team(&[(Opening, 1.0)]), team(&[(Haste, 0.2)])],
                     [own(&[(Trophy, 0.8)]), own(&[(Siege, 1.0)])],
                     [
-                        team(&[(Opening, 1.5), (Might, 0.15)]),
+                        team(&[(Opening, 1.5), (Might, 0.35)]),
                         team(&[(Range, 0.25), (Trophy, 0.5)]),
                     ],
                 ],
@@ -201,11 +201,11 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
             spec(
                 Kind::Falcon,
                 [
-                    [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Falcon), EXTRA)])],
+                    [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Falcon), 1.0)])],
                     [team(&[(Trophy, 0.5)]), team(&[(Range, 0.15)])],
                     [own(&[(Trophy, 0.6)]), own(&[(Armor, 0.35)])],
                     [
-                        team(&[(Opening, 1.5), (Might, 0.15)]),
+                        team(&[(Opening, 1.5), (Might, 0.35)]),
                         team(&[(Range, 0.25), (Trophy, 0.5)]),
                     ],
                 ],
@@ -217,7 +217,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [team(&[(Prey, 0.6)]), team(&[(Slow, 0.6)])],
                     [own(&[(Might, 0.5)]), own(&[(Haste, 0.25)])],
                     [
-                        team(&[(Opening, 1.5), (Might, 0.15)]),
+                        team(&[(Opening, 1.5), (Might, 0.35)]),
                         team(&[(Range, 0.25), (Trophy, 0.5)]),
                     ],
                 ],
@@ -229,7 +229,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Cherub), EXTRA)])],
                     [team(&[(Mend, 0.04)]), team(&[(Resist, 0.3)])],
-                    [own(&[(Armor, 0.4)]), own(&[(Haste, 0.3)])],
+                    [own(&[(Armor, 0.3)]), own(&[(Haste, 0.3)])],
                     [
                         team(&[(Extra(Kind::Warden), 0.5)]),
                         team(&[(Armor, 0.25), (Rise, 0.2)]),
@@ -240,7 +240,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 Kind::Templar,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Templar), EXTRA)])],
-                    [team(&[(Zeal, 0.35)]), team(&[(Bulwark, 0.35)])],
+                    [team(&[(Zeal, 0.3)]), team(&[(Bulwark, 0.45)])],
                     [own(&[(Might, 0.6)]), own(&[(Mend, 0.06)])],
                     [
                         team(&[(Extra(Kind::Warden), 0.5)]),
@@ -252,7 +252,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 Kind::Seraph,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Seraph), EXTRA)])],
-                    [team(&[(Prey, 0.5)]), team(&[(Haste, 0.18)])],
+                    [team(&[(Prey, 0.5)]), team(&[(Haste, 0.3)])],
                     [own(&[(Siege, 0.8)]), own(&[(Armor, 0.35)])],
                     [
                         team(&[(Extra(Kind::Warden), 0.5)]),
@@ -279,7 +279,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                         own(&[(Extra(Kind::Thunderhead), EXTRA)]),
                     ],
                     [team(&[(Slow, 0.6)]), team(&[(Haste, 0.2)])],
-                    [own(&[(Armor, 0.35)]), own(&[(Haste, 0.35)])],
+                    [own(&[(Armor, 0.28)]), own(&[(Haste, 0.5)])],
                     [team(&[(Spark, 0.5)]), team(&[(Haste, 0.2), (Might, 0.25)])],
                 ],
             ),
@@ -298,7 +298,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 Kind::Bombard,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Bombard), EXTRA)])],
-                    [team(&[(Range, 0.18)]), team(&[(Siege, 0.5)])],
+                    [team(&[(Range, 0.12)]), team(&[(Siege, 0.7)])],
                     [own(&[(Range, 0.25)]), own(&[(Might, 0.35)])],
                     [
                         team(&[(Extra(Kind::Artillery), 3.0)]),
@@ -311,7 +311,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Sapper), EXTRA)])],
                     [team(&[(Siege, 0.6)]), team(&[(Bulwark, 0.35)])],
-                    [own(&[(Haste, 0.3)]), own(&[(Armor, 0.35)])],
+                    [own(&[(Haste, 0.4)]), own(&[(Armor, 0.27)])],
                     [
                         team(&[(Extra(Kind::Artillery), 3.0)]),
                         team(&[(Ember, 130.0), (Slow, 0.8)]),
@@ -322,8 +322,8 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 Kind::Rampart,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Rampart), EXTRA)])],
-                    [team(&[(Armor, 0.18)]), team(&[(Slow, 0.6)])],
-                    [own(&[(Armor, 0.35)]), own(&[(Haste, 0.3)])],
+                    [team(&[(Armor, 0.10)]), team(&[(Slow, 0.9)])],
+                    [own(&[(Armor, 0.22)]), own(&[(Haste, 0.45)])],
                     [
                         team(&[(Extra(Kind::Artillery), 3.0)]),
                         team(&[(Ember, 130.0), (Slow, 0.8)]),
@@ -338,16 +338,16 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Hatchery), EXTRA)])],
                     [team(&[(Extra(Kind::Bot), 5.0)]), team(&[(Hatch, 0.3)])],
                     [own(&[(Armor, 0.35)]), own(&[(Might, 1.0)])],
-                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.7)])],
+                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.4)])],
                 ],
             ),
             spec(
                 Kind::Weaver,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Weaver), EXTRA)])],
-                    [team(&[(Prey, 0.5)]), team(&[(Armor, 0.15)])],
+                    [team(&[(Prey, 0.5)]), team(&[(Armor, 0.12)])],
                     [own(&[(Range, 0.3)]), own(&[(Might, 0.8)])],
-                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.7)])],
+                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.4)])],
                 ],
             ),
             spec(
@@ -356,7 +356,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Leech), EXTRA)])],
                     [team(&[(Mend, 0.04)]), team(&[(Haste, 0.18)])],
                     [own(&[(Might, 0.5)]), own(&[(Haste, 0.3)])],
-                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.7)])],
+                    [team(&[(Extra(Kind::Tank), 5.0)]), team(&[(Hatch, 0.4)])],
                 ],
             ),
         ],
@@ -365,11 +365,11 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 Kind::Stoker,
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Stoker), EXTRA)])],
-                    [team(&[(Ember, 80.0)]), team(&[(Armor, 0.18)])],
+                    [team(&[(Ember, 160.0)]), team(&[(Armor, 0.10)])],
                     [own(&[(Might, 0.5)]), own(&[(Haste, 0.3)])],
                     [
                         team(&[(Might, 0.3), (Ember, 100.0)]),
-                        team(&[(Extra(Kind::Colossus), 0.34)]),
+                        team(&[(Extra(Kind::Colossus), 0.25)]),
                     ],
                 ],
             ),
@@ -381,7 +381,7 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                     [own(&[(Might, 0.4)]), own(&[(Range, 0.3)])],
                     [
                         team(&[(Might, 0.3), (Ember, 100.0)]),
-                        team(&[(Extra(Kind::Colossus), 0.34)]),
+                        team(&[(Extra(Kind::Colossus), 0.25)]),
                     ],
                 ],
             ),
@@ -390,10 +390,10 @@ pub fn specializations(saint: Kind) -> [Specialization; 3] {
                 [
                     [own(&[(Skill, 1.0)]), own(&[(Extra(Kind::Smith), EXTRA)])],
                     [team(&[(Prey, 0.5)]), team(&[(Zeal, 0.3)])],
-                    [own(&[(Armor, 0.3)]), own(&[(Might, 0.5)])],
+                    [own(&[(Armor, 0.25)]), own(&[(Might, 0.65)])],
                     [
                         team(&[(Might, 0.3), (Ember, 100.0)]),
-                        team(&[(Extra(Kind::Colossus), 0.34)]),
+                        team(&[(Extra(Kind::Colossus), 0.25)]),
                     ],
                 ],
             ),
