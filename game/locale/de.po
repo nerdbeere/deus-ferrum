@@ -1292,6 +1292,9 @@ msgstr "im Umkreis von %d m"
 msgid "In team matches"
 msgstr "In Team-Matches"
 
+msgid "In rounds"
+msgstr "In Runden"
+
 msgid "no difference"
 msgstr "kein Unterschied"
 

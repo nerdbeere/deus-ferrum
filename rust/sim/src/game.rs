@@ -315,7 +315,6 @@ impl Match {
             world.is_lanes = true;
         }
         world.has_fountains = setup.mode != Mode::Battle;
-        let has_team_rules = TeamRule::counts_in(setup.mode, players, setup.mission.is_some());
         for (player, seat) in setup.seats.iter().enumerate() {
             if seat.commander.is_commander() {
                 world.players[player].hero.kind = seat.commander;
@@ -324,9 +323,13 @@ impl Match {
             world.players[player].hero.auto_attack = seat.bot.is_some();
             world.players[player].hero.skill = seat.bot.unwrap_or_default();
             world.players[player].plan = Plan::of(seat.commander);
-            if has_team_rules {
-                world.players[player].rule = TeamRule::of(seat.commander);
-            }
+            world.players[player].rule = TeamRule::for_match(
+                seat.commander,
+                setup.mode,
+                players,
+                setup.mission.is_some(),
+                setup.rules.has_rounds,
+            );
             world.spawn_commander(player);
         }
         // In a defense, the script leads the enemy.

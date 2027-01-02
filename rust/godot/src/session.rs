@@ -418,6 +418,12 @@ impl Session {
                 lobby.slots.len(),
                 lobby.mission.is_some(),
             ),
+            "has_round_rule": TeamRule::counts_in_rounds(
+                lobby.mode,
+                lobby.slots.len(),
+                lobby.mission.is_some(),
+                lobby.rules.has_rounds,
+            ),
             "is_open": lobby.is_open,
             "is_choosing": lobby.is_choosing,
             "can_start": has(0) && has(1),
