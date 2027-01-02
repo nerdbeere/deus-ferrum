@@ -1,8 +1,8 @@
 # Lore
 
-What happened in this world, and who fights over what is left. [identity.md](identity.md) has the short version, the names and the look. [AGENTS.md](../AGENTS.md) has the style for every text that players see.
+What happened in this world, and who fights over what is left. [identity.md](identity.md) has the short version, the names and the look. [Writing lore and story](#writing-lore-and-story) has the style for every text set in the world.
 
-This is what everybody in the world knows, or believes. The truth behind it is a part of the campaign and is in [campaign.md](campaign.md), which warns its readers.
+Except for the section about the style, this is what everybody in the world knows, or believes. The truth behind it is a part of the campaign and is in [campaign.md](campaign.md), which warns its readers.
 
 ## What happened
 
@@ -109,3 +109,69 @@ The voice is English in every language. The subtitles are translated:
 The recording is `game/audio/intro.ogg`. It comes from ElevenLabs: model `eleven_v4`, voice "Atlas - Deep, Gravelly Narrator" (`3YzGaTGef0x5PLEK9yGq`), with `[deep voice] [commanding]` before the text and `[pause]` between the lines. It has no echo. The file contains long pauses, so that each line has its own bar of the music. If you make a new recording, change the times in `STORY` in `game/ui/splash.gd`.
 
 `tools/make_intro_pictures.gd` makes the pictures from the models of the game. The halo of thorns is in each of them: burning, fallen, around the last ember, behind the enemy and behind the one who rises.
+
+## Writing lore and story
+
+**This section contains secrets of the campaign.**
+
+For briefings, voice lines, announcements and every other text set in the world. World, saints and look: [identity.md](identity.md).
+
+The story is clear first and epic second. A player who hears a text once must be able to answer: who speaks, what happened, what do they want, and what is lost if they fail? If not, write it again.
+
+[campaign.md](campaign.md) has the truth about the world. Every text must fit to it. Only the campaign gives its secrets away.
+
+### Who speaks
+
+- **Briefings:** a narrator outside the world, always reliable, who speaks to the player. They say where we are, who is there, what these people want, and what is lost if the player fails. One briefing is at most 60 words, and ends with an order. Then the people who are there talk.
+- **Conversations:** two to four lines of at most 18 words. Somebody asks, somebody answers. An answer can be a lie, but it must be an answer.
+- **Voice lines in a match:** the saints, in the first person. One breath long, about 12 words at most.
+- **Announcements:** the narrator, at most 8 words.
+
+### How it sounds
+
+- Say what happens: "Kiln shut the door, and God died." Not: "The fire fell silent."
+- Use names, numbers and places: ten thousand children, nine nights, Slagford. Not: many, soon, somewhere.
+- Short, hard sentences with strong verbs: burn, break, march, freeze. Read them aloud.
+- Everybody wants something that a player understands at once: a child back, a warm city, revenge.
+- People talk like people. They ask, answer, interrupt and lie.
+- A large picture needs a small one next to it: ten thousand stand in the cold, and one of them is called Nils.
+- Deadly serious. No irony, no wordplay, no jokes.
+
+Reference briefing:
+
+> This is Slagford, the only way across the melt. Paragon holds it. He has an ember and an army that lives by it. This morning he threw Kiln back into the river. Break his two bastions, take his Core, and bring the ember home.
+
+> Das ist Schlackenfurt, der einzige Weg durch die Schmelze. Paragon hält ihn. Er hat eine Glut und eine Armee, die von ihr lebt. Heute Morgen warf er Kiln zurück in den Fluss. Brich seine zwei Bastionen, nimm seinen Kern und bring die Glut nach Hause.
+
+### Never
+
+- Prophecies and chosen ones.
+- A question that the story does not answer. The only one is who built the furnace.
+- Sayings that sound deep and mean nothing. If nobody can say what a line means, delete it.
+- Abstract words in the place of things: "the truth", "the darkness", "what remains".
+- Cute details. A child is brave or afraid, never sweet.
+
+### Saints and children
+
+It must be clear who speaks without a name.
+
+|Saint|German|English|Speaks|Example|
+|---|---|---|---|---|
+|Kiln|er|he|Short orders. Avoids every question about that night|"Nine nights. Get ready to march."|
+|Shrike|sie|she|Few words, always to the prey|"I saw you that night. Run."|
+|Paragon|er|he|Courteous; gives orders as if already obeyed|"They are fuel. So are you. So am I."|
+|Barrow|er|he|Gentle and terrible; counts the dead|"Four million, Kiln. I carried out every one of them."|
+|Tempest|sie|she|Quick; breaks off sentences|"There was no god. There was only the, do you hear it, it is here."|
+|Toll|sie|she|Slow; counts down to the blow|"Three strikes for the wall. The fourth is for you."|
+|Brood|sie|she|A mother at war; every child has a name|"Fly, Oda. Burn them all, and come home."|
+|Oda|sie|she|Fast and bright; says what she sees|"One tower is down! One more!"|
+|Bram|er|he|Few words, stubborn, loyal|"I am holding the wall. But I want an answer after this."|
+|Ilse|sie|she|Asks what nobody wants to hear|"Did we do that?"|
+
+- More saints will be added. Never give their total number or call the known ones all there are, and never build a plot that only works with exactly these.
+- A new saint needs a row here before its first line is written: a pronoun, a way of speaking that no other saint has, and an example. It also needs a row in "Who wants what" in [campaign.md](campaign.md).
+
+### English and German
+
+- Write both together. German is rewritten until it sounds native, never translated word for word. Facts, names and orders are the same in both.
+- Use the pronoun from the table in both languages. A commander that the player has chosen, in tooltips and announcements, stays "they".

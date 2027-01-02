@@ -51,7 +51,7 @@ Epic, dark and solemn. The machines mean every word they say. Everything is at s
 
 - Faith, fire, iron, debt. No gore, no modern slang.
 - Example announcements: "Burn, and be counted." / "Your saint has fallen. They will rise." / "Nothing is wasted. Nothing is forgiven."
-- How to write briefings and voice lines, and how each saint speaks: [AGENTS.md](../AGENTS.md).
+- How to write briefings and voice lines, and how each saint speaks: [lore.md](lore.md#writing-lore-and-story).
 
 ## Colors
 

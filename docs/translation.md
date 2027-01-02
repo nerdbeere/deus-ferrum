@@ -1,6 +1,6 @@
 # Translation
 
-The game and the website exist in English and German. The rules for the style are in [AGENTS.md](../AGENTS.md).
+The game and the website exist in English and German. [AGENTS.md](../AGENTS.md) has the style for technical text. [lore.md](lore.md#writing-lore-and-story) has the style for lore.
 
 ## How it works
 

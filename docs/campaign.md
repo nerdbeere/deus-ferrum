@@ -1,6 +1,6 @@
 # Campaign: The Last Ember
 
-The story for one player. **This document contains the whole story, its secrets and its end.** [lore.md](lore.md) has only what everybody in the world knows. [AGENTS.md](../AGENTS.md) has the style of all texts.
+The story for one player. **This document contains the whole story, its secrets and its end.** [lore.md](lore.md) has what everybody in the world knows, and [the style of all story texts](lore.md#writing-lore-and-story).
 
 The first act can be played as an experiment: switch on "Campaign" in the settings under "Experiments". Acts two and three are a plan.
 

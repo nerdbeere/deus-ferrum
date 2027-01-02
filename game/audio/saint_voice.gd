@@ -2,7 +2,7 @@ class_name SaintVoice
 extends Label
 ## Lets a saint speak, and shows the line for as long as one hears it. The voices are English
 ## in every language; the text is translated. `tools/make_voices.py` reads `LINES` and makes
-## the recordings, see `docs/soundtrack.md`. The style is in `AGENTS.md`.
+## the recordings, see `docs/soundtrack.md`. The style is in `docs/lore.md`.
 
 ## By commander, then by moment. The saints take the lines of a moment in turn.
 const LINES := {
