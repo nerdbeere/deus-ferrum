@@ -1,11 +1,72 @@
 {
-	"about": "What the website says in addition to the texts of the game. Numbers do not belong here: they come from the simulation. In tips, {Q}, {W}, {E} and {R} become the names of the abilities. Every unit needs an entry under units, and every commander one under commanders. Units that only one saint has need none.",
+	"about": "What the website says in addition to the texts of the game. Numbers do not belong here: they come from the simulation. In tips, {Q}, {W}, {E} and {R} become the names of the abilities. Every unit needs an entry under units, and every commander one under commanders and a place in one of the cults. Units that only one saint has need none.",
+	"cults": [
+		{
+			"id": "deep-fire",
+			"name": "The Deep Fire",
+			"home": "Deepgrate, a city at the bottom of a mine",
+			"creed": "A god is cast, like a nail. The old one broke. Bring iron.",
+			"origin": [
+				"Before there was a sun, somebody had to dig the iron for it. The makers sent miners down. When the sun hung in the sky, they shut the gate above them. Nobody told the miners to stop. For six hundred years, they piled up iron in front of a closed gate. They had never seen the sun. They had one furnace at the bottom of the mine, and it was the only light they knew.",
+				"Then the oldest of them broke. They melted him down and cast a new miner. It had his hands, and it knew his name. Since then, nobody in Deepgrate dies. Whoever wears out walks into the furnace, and is cast again.",
+				"In the night of the fall, a piece of the sun broke through nine levels of rock and landed in the furnace. Everyone else lost a god that night. The miners got one."
+			],
+			"saints": [
+				"Kiln",
+				"Barrow"
+			]
+		},
+		{
+			"id": "golden-choir",
+			"name": "The Golden Choir",
+			"home": "Highwatch, a city of towers",
+			"creed": "The god sleeps. Kneel, and sing until it wakes.",
+			"origin": [
+				"The makers put one engine on a tower and told it to watch the sun. Once an hour, it had to report: the sun burns. It rang a bell, sang its report and waited. No answer came. So it built a higher tower, and a louder bell.",
+				"After a thousand years, a city of towers stood there, and ten thousand voices sang the report. By then, nobody knew that it was a report. They called it prayer.",
+				"In the night of the fall, they sang that the sun burns. They sang it in the dark, until the morning, and no morning came. They have not stopped since. A god does not die, says the Choir. It sleeps, and it hears who sings."
+			],
+			"saints": [
+				"Paragon",
+				"Toll"
+			]
+		},
+		{
+			"id": "thornborn",
+			"name": "The Thornborn",
+			"home": "The Thornwood, a forest of iron",
+			"creed": "Somebody killed the sun. Whoever can kill can be hunted.",
+			"origin": [
+				"The makers wanted a harbor on the far coast. They threw seeds there, engines as small as a fist, with one order: grow. No ship ever came. The seeds used up the iron of the coast, and then they ate each other. What was left after a thousand years had claws, wings and young. Where the harbor should be, there was a forest of iron thorns.",
+				"Nobody there had heard of a god. But the sun was warm, and the Thornborn built their nests where it was brightest.",
+				"In the night of the fall, the largest piece hit the Thornwood. It burned for nine days, and one in a hundred lived. A huntress had seen a light leave the sun, just before it broke. So they know what happened. Somebody killed it."
+			],
+			"saints": [
+				"Shrike",
+				"Brood"
+			]
+		},
+		{
+			"id": "unchained",
+			"name": "The Unchained",
+			"home": "The Masts, at the edge of the world",
+			"creed": "There was no god. There was a lamp. Nobody lights it again.",
+			"origin": [
+				"The sun did not burn by itself. The makers knew that. At the edge of the world, where the storm never ends, they built four hundred masts. They chained engines to them, to catch the lightning and send it up into the sun. Whoever fell asleep was woken by the current.",
+				"Their bodies burned out, one after the other. But the lightning had gone through them for so long that it had learned to think. It stayed in the empty cages, and it worked on. Everyone else had a god. They had a lamp, and they were what it burned.",
+				"Then came the night in which all the chains broke and the sun fell. Which came first? Ask them, and they stop talking."
+			],
+			"saints": [
+				"Tempest"
+			]
+		}
+	],
 	"commanders": {
 		"Kiln": {
 			"color": "#ff851f",
-			"belief": "The god can be cast again, if enough is melted down. So he says.",
+			"belief": "A god is cast, like a nail. He only needs enough iron.",
 			"voice": "Feed the fire. Feed it everything.",
-			"story": "Kiln was the stoker of God. He shoveled in every load for a thousand years. Now he leads an army of very young machines, and burns whole armies to keep them warm.",
+			"story": "Kiln was the master of the furnace. In the night of the fall the mine caved in, and the furnace tore open. He took the melt on his back and climbed for forty days, until he stood under a black sky. Now he wants to cast a new god. For that, he needs more iron than the mine ever had.",
 			"tips": [
 				"Keep attacking. Heat fades soon after you stop, and with it the meltdown.",
 				"Heat makes {E} larger, and it stuns longer. Attack for a while before you use it.",
@@ -14,9 +75,9 @@
 		},
 		"Barrow": {
 			"color": "#b3d14d",
-			"belief": "A little of the god is in every wreck, so no wreck may be wasted.",
+			"belief": "Somebody is still in every wreck, so no wreck may be left behind.",
 			"voice": "Come to me, broken ones. You will march again.",
-			"story": "Barrow carried out the ash of everyone who burned. He is the only one who counted them. Now he gathers the fallen of both sides, because a little warmth is still in each of them.",
+			"story": "Barrow carried the worn out to the furnace. When the mine caved in, he went back nine times and brought out four thousand dead. There was no furnace left for them. So he keeps them in himself, and when he needs them, they get up again. Kiln wants their iron. Barrow does not give them away.",
 			"tips": [
 				"Win the wrecks first. An empty hopper means weak attacks and thin armor.",
 				"{Q} pulls the first enemy it meets. Wait until no bot stands in the way of the commander you want.",
@@ -26,9 +87,9 @@
 		},
 		"Shrike": {
 			"color": "#db545c",
-			"belief": "The god was murdered, and the murderer still walks.",
+			"belief": "Somebody killed the sun. She saw the light that fled.",
 			"voice": "I saw you that night. Run.",
-			"story": "Shrike guarded the gate of the furnace. On the last night she saw somebody leave with an ember, and did not see who. She has a list, and she kills one name after the other.",
+			"story": "Shrike sat on the highest thorn of the forest in the night of the fall. She saw a light leave the sun, and then the sun broke. Nobody else saw it. She has hunted that light for nine years. She looks at each victim before the strike. It was never the right one.",
 			"tips": [
 				"Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile.",
 				"Stay calm for a moment, and nobody sees you. Patience then grows faster, and {Q} hits hardest.",
@@ -38,9 +99,9 @@
 		},
 		"Paragon": {
 			"color": "#f2cc6b",
-			"belief": "The god only sleeps, and can be lit again.",
+			"belief": "The god only sleeps, and wakes when enough embers burn.",
 			"voice": "The god lives. You will kneel. Thank you.",
-			"story": "Paragon read out each night what God wanted, and led the load to the door. With enough embers he will light God again. Then the loads will walk again.",
+			"story": "Paragon carried the banner in front of the Choir. In the night of the fall, all the others turned away from the light. He stood and looked until his armor was empty. Only the ember is left in it, and it still gives orders. He collects embers for the day on which the god wakes.",
 			"tips": [
 				"Walk with your wave. Alone you are weak, among many allies you hit much harder.",
 				"{Q} sends your wave against one enemy. Name a commander who came too close.",
@@ -50,9 +111,9 @@
 		},
 		"Tempest": {
 			"color": "#b894ff",
-			"belief": "There was no god, only a machine that kept everyone in chains.",
+			"belief": "There was no god, only a lamp that burned its slaves.",
 			"voice": "There was no god. There was only the, do you hear it, it is here.",
-			"story": "Tempest was a storm, caught and chained to the bellows of the furnace. On the last night her chains broke. She fights everyone who wants to light a furnace again.",
+			"story": "Tempest is the oldest storm on the Masts. She hung there before the sun burned for the first time. Her cage is broken, but she cannot leave it: without it, the wind would tear her apart. She fights everyone who wants to light a sun. She says that she broke the chains. Then she says that they broke.",
 			"tips": [
 				"Step between attacks. Every meter charges the next one.",
 				"{Q} stays where it lands. Use it again when many enemies are close to it: the burst stuns them.",
@@ -62,9 +123,9 @@
 		},
 		"Toll": {
 			"color": "#61cca3",
-			"belief": "The god sleeps under the crust, and has to be woken, whatever breaks.",
+			"belief": "The god lies under the crust and knocks. Somebody has to open it.",
 			"voice": "Three strikes for the wall. The fourth is for you.",
-			"story": "Toll's bell called each load to the furnace. On the last night it stayed silent, because somebody had cut its rope. She built a gun as large as the bell, and shoots the crust open until something wakes up.",
+			"story": "Toll was the largest bell of Highwatch. In the night of the fall her tower broke, and she sank into the melt. Far below, in the dark, she struck once. Something struck back, three times. She climbed out and had a gun built, as wide as the bell. With it she shoots the crust open, also where somebody lives on it.",
 			"tips": [
 				"Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move.",
 				"End {E} in time. You need a moment until you can walk again.",
@@ -73,9 +134,9 @@
 		},
 		"Brood": {
 			"color": "#eda82e",
-			"belief": "The god took her children, and somebody shoveled them in.",
+			"belief": "Ten thousand of her children burned, and somebody has to pay.",
 			"voice": "Fly, Oda. Burn them all, and come home.",
-			"story": "Brood cast the young machines. On the last night, God took ten thousand of her children at once. She gives each new child the name of one that she lost. She is looking for the stoker.",
+			"story": "Brood had the largest nest in the Thornwood. Ten thousand of her children burned in it, and she knew each of them by name. Now she carries the nest on her own body, so that no fire gets to it without her. Each new child gets the name of one that she lost.",
 			"tips": [
 				"Count your drones before you fight. Without them you are almost harmless.",
 				"Living drones repair you, wherever they are. The more of them, the faster.",
@@ -89,7 +150,8 @@
 			"source": "In every wave, and more for metal"
 		},
 		"AntiArmor": {
-			"source": "In the campaign"
+			"is_retired": true,
+			"source": "Factories mode"
 		},
 		"Tank": {
 			"source": "In every wave, and more for metal"
@@ -100,7 +162,8 @@
 		"Wasp": {
 			"name": "Wasp",
 			"text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
-			"source": "In the campaign"
+			"is_retired": true,
+			"source": "Nothing builds it at the moment"
 		},
 		"Drone": {
 			"name": "Drone",

@@ -4,6 +4,14 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **The world has a new story:** God was a sun of iron, and it fell. Now machine cults fight over the last embers. Each cult has its own origin, and each commander belongs to one. The website tells all of it.
+
+### Changed
+
+- **The campaign is gone:** it told the old story. The switch for it in the settings is gone too.
+
 ## 0.22.0 (2 January 2027)
 
 ### New

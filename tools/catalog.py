@@ -172,4 +172,8 @@ def load(version, is_published):
         unit.update(extra)
         if not unit.get("name") or not unit.get("text"):
             raise SystemExit(f"{name} has no name or text, neither in the game nor in site/texts.json.")
+    catalog["cults"] = texts["cults"]
+    saints = [name for cult in texts["cults"] for name in cult["saints"]]
+    if sorted(saints) != sorted(unit["id"] for unit in catalog["units"] if unit["commander"]):
+        raise SystemExit("Every commander needs exactly one cult in site/texts.json.")
     return catalog

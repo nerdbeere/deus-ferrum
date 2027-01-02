@@ -1,6 +1,6 @@
 # Translation
 
-The game and the website exist in English and German. [AGENTS.md](../AGENTS.md) has the style for technical text. [lore.md](lore.md#writing-lore-and-story) has the style for lore.
+The game and the website exist in English and German. [AGENTS.md](../AGENTS.md) has the style for technical text. [lore.md](lore.md#writing-lore) has the style for lore.
 
 ## How it works
 
@@ -100,6 +100,21 @@ Use only these words. They are the same in the game, on the website and in the c
 | wreck | Wrack |
 
 Names of commanders and maps stay as they are. Their titles and the names of abilities are translated.
+
+### The world
+
+| English | German |
+|---|---|
+| sun of iron | Sonne aus Eisen |
+| the makers | die Erbauer |
+| the fall, in the night of the fall | der Sturz, in der Nacht des Sturzes |
+| ember | Glut |
+| saint | Heiliger, Heilige |
+| cult | Kult |
+| The Deep Fire, Deepgrate | Das Tiefe Feuer, Tiefenrost |
+| The Golden Choir, Highwatch | Der Goldene Chor, Hochwacht |
+| The Thornborn, the Thornwood | Die Dorngeborenen, der Dornwald |
+| The Unchained, the Masts | Die Entfesselten, die Masten |
 
 ### Units of the saints and giants
 
