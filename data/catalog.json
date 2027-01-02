@@ -12,13 +12,6 @@
    "count": 2,
    "is_own": false,
    "level": 1,
-   "metal": 45.0,
-   "unit": "AntiArmor"
-  },
-  {
-   "count": 2,
-   "is_own": false,
-   "level": 1,
    "metal": 70.0,
    "unit": "Tank"
   },
@@ -28,13 +21,6 @@
    "level": 1,
    "metal": 65.0,
    "unit": "Artillery"
-  },
-  {
-   "count": 3,
-   "is_own": false,
-   "level": 1,
-   "metal": 75.0,
-   "unit": "Wasp"
   },
   {
    "count": 1,
@@ -995,7 +981,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 14400.0,
+   "health": 14000.0,
    "height": 4.2,
    "hits_air": true,
    "id": "Kiln",
@@ -1111,7 +1097,7 @@
    "number": 2,
    "name": "Anti-armor",
    "text": "Rockets against tanks, giants and commanders. Weak against bots.",
-   "source": "In every wave, and more for metal"
+   "source": "In the campaign"
   },
   {
    "commander": null,
@@ -1148,7 +1134,7 @@
    "number": 3,
    "name": "Tank",
    "text": "Holds the front line. Good against bots and turrets.",
-   "source": "For metal, and later in every wave"
+   "source": "In every wave, and more for metal"
   },
   {
    "commander": null,
@@ -1185,7 +1171,7 @@
    "number": 4,
    "name": "Artillery",
    "text": "Fires rockets at targets far away, but not at close ones.",
-   "source": "For metal, with every wave"
+   "source": "In every wave, and more for metal"
   },
   {
    "commander": null,
@@ -2094,7 +2080,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 8900.0,
+   "health": 9500.0,
    "height": 3.6,
    "hits_air": true,
    "id": "Barrow",
@@ -2212,7 +2198,7 @@
       "radius": 3.0,
       "range": 20.0,
       "name": "Thorn Trap",
-      "text": "A hidden trap. The first commander or giant who steps on it is rooted. Up to three of them wait at the same time."
+      "text": "A trap that everyone can see. The first commander or giant who steps on it is rooted. Up to three of them wait at the same time."
      },
      {
       "aim": "leap",
@@ -3544,7 +3530,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 9300.0,
+   "health": 8400.0,
    "height": 4.3,
    "hits_air": true,
    "id": "Paragon",
@@ -3565,7 +3551,7 @@
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 240.0,
+    "damage": 218.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
@@ -4266,7 +4252,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 15200.0,
+   "health": 14600.0,
    "height": 4.2,
    "hits_air": true,
    "id": "Tempest",
@@ -4322,7 +4308,7 @@
         "grows": true,
         "name": "Damage",
         "unit": "",
-        "value": 620.0
+        "value": 680.0
        },
        {
         "grows": false,
@@ -4980,7 +4966,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 11300.0,
+   "health": 13500.0,
    "height": 4.6,
    "hits_air": true,
    "id": "Toll",
@@ -5001,7 +4987,7 @@
    ],
    "weapon": {
     "against_light": 1.0,
-    "damage": 312.0,
+    "damage": 345.0,
     "flight": "homing",
     "min_range": 0.0,
     "range": 20.0,
@@ -5286,7 +5272,7 @@
          "name": "Nest Hulls",
          "lines": [
           [
-           "A wasp comes out of %s%% of the fallen",
+           "Two bots come out of %s%% of the fallen",
            30
           ]
          ]
@@ -5332,18 +5318,18 @@
         {
          "boons": [
           {
-           "amount": 6.0,
+           "amount": 5.0,
            "boon": "Extra",
            "number": 20,
-           "unit": "Wasp"
+           "unit": "Tank"
           }
          ],
          "is_own": false,
          "name": "Reinforcements",
          "lines": [
           [
-           "+%s wasps in each wave, for nothing",
-           6.0
+           "+%s tanks in each wave, for nothing",
+           5.0
           ]
          ]
         },
@@ -5359,7 +5345,7 @@
          "name": "Nest Hulls",
          "lines": [
           [
-           "A wasp comes out of %s%% of the fallen",
+           "Two bots come out of %s%% of the fallen",
            70
           ]
          ]
@@ -5484,18 +5470,18 @@
         {
          "boons": [
           {
-           "amount": 6.0,
+           "amount": 5.0,
            "boon": "Extra",
            "number": 20,
-           "unit": "Wasp"
+           "unit": "Tank"
           }
          ],
          "is_own": false,
          "name": "Reinforcements",
          "lines": [
           [
-           "+%s wasps in each wave, for nothing",
-           6.0
+           "+%s tanks in each wave, for nothing",
+           5.0
           ]
          ]
         },
@@ -5511,7 +5497,7 @@
          "name": "Nest Hulls",
          "lines": [
           [
-           "A wasp comes out of %s%% of the fallen",
+           "Two bots come out of %s%% of the fallen",
            70
           ]
          ]
@@ -5636,18 +5622,18 @@
         {
          "boons": [
           {
-           "amount": 6.0,
+           "amount": 5.0,
            "boon": "Extra",
            "number": 20,
-           "unit": "Wasp"
+           "unit": "Tank"
           }
          ],
          "is_own": false,
          "name": "Reinforcements",
          "lines": [
           [
-           "+%s wasps in each wave, for nothing",
-           6.0
+           "+%s tanks in each wave, for nothing",
+           5.0
           ]
          ]
         },
@@ -5663,7 +5649,7 @@
          "name": "Nest Hulls",
          "lines": [
           [
-           "A wasp comes out of %s%% of the fallen",
+           "Two bots come out of %s%% of the fallen",
            70
           ]
          ]
@@ -5678,7 +5664,7 @@
    },
    "facts": [],
    "flies": false,
-   "health": 8200.0,
+   "health": 9900.0,
    "height": 3.4,
    "hits_air": true,
    "id": "Brood",
@@ -5795,7 +5781,7 @@
    "number": 19,
    "name": "Wasp",
    "text": "Flies over cliffs and everyone else. Tanks, artillery and giants cannot hit it.",
-   "source": "For metal, with every wave"
+   "source": "In the campaign"
   },
   {
    "commander": null,
@@ -6765,7 +6751,7 @@
    "text": "Drinks from its victims and feeds everyone around it."
   }
  ],
- "version": "0.20.0",
+ "version": "0.21.0",
  "translations": {
   "de": {
    "Runs hot. The longer it fights, the closer it gets to its meltdown.": "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze.",
@@ -6928,7 +6914,7 @@
    "More to giants and commanders": "Mehr gegen Giganten und Kommandanten",
    "Flies after": "Fliegt nach",
    "Thorn Trap": "Dornenfalle",
-   "A hidden trap. The first commander or giant who steps on it is rooted. Up to three of them wait at the same time.": "Eine versteckte Falle. Sie hält den ersten Kommandanten oder Giganten fest, der auf sie tritt. Bis zu drei Fallen warten zugleich.",
+   "A trap that everyone can see. The first commander or giant who steps on it is rooted. Up to three of them wait at the same time.": "Eine Falle, die alle sehen. Sie hält den ersten Kommandanten oder Giganten fest, der auf sie tritt. Bis zu drei Fallen warten zugleich.",
    "Roots for": "Hält fest für",
    "Ready after": "Bereit nach",
    "Waits for": "Wartet",
@@ -7062,8 +7048,8 @@
    "They build almost twice as fast": "Sie bauen fast doppelt so schnell",
    "+%s bots in each wave, for nothing": "+%s Bots in jeder Welle, kostenlos",
    "Nest Hulls": "Nesthüllen",
-   "A wasp comes out of %s%% of the fallen": "Aus %s %% der Gefallenen steigt eine Wespe",
-   "+%s wasps in each wave, for nothing": "+%s Wespen in jeder Welle, kostenlos",
+   "Two bots come out of %s%% of the fallen": "Aus %s %% der Gefallenen kommen zwei Bots",
+   "+%s tanks in each wave, for nothing": "+%s Panzer in jeder Welle, kostenlos",
    "The Web": "Das Netz",
    "Strong Silk": "Starke Seide",
    "They hold their victims twice as long": "Sie halten Opfer doppelt so lange fest",
