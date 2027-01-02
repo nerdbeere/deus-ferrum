@@ -52,8 +52,6 @@ const DEFAULTS := {
 	"controls/zoom_speed": 1.0,
 	"controls/hold_to_aim": true,
 	"controls/auto_attack": false,
-	## Parts of the game that are not finished. All of them are off at first.
-	"experiments/campaign": false,
 }
 ## Description and default key of everything that has a key, by its place on the keyboard.
 const KEYS := {

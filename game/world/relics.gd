@@ -1,5 +1,5 @@
 class_name Relics
-## What the furnace left behind. All of it lies in the melt or between the rocks, never on
+## What the sun and its workshops left behind. All of it lies in the melt or between the rocks, never on
 ## open ground, where players would take it for a wreck. Everything points down and to the
 ## middle of the map, and nothing says why.
 

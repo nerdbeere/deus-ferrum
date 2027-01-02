@@ -342,7 +342,6 @@ impl Hall {
                 is_choosing: false,
                 seconds_left: None,
                 is_open,
-                mission: None,
             },
             choice_ends: None,
             game: None,
@@ -882,30 +881,6 @@ impl Hall {
             LobbyChange::RepairPads(on) if is_host => self.lobby.rules.repair_pads = on,
             LobbyChange::StartLevel(level) if is_host => self.lobby.rules.start_level = level,
             LobbyChange::Rounds(on) if is_host => self.lobby.rules.has_rounds = on,
-            // Rooms on the internet are for people.
-            LobbyChange::Mission(mission)
-                if is_host && self.info.is_none() && self.clients.len() == 1 =>
-            {
-                let setup = mission.setup();
-                self.lobby.mode = setup.mode;
-                self.lobby.map = setup.map;
-                self.lobby.fog = setup.fog;
-                self.lobby.rules = setup.rules;
-                self.lobby.mission = setup.mission;
-                self.lobby.slots.retain(|slot| slot.client == Some(from));
-                for slot in &mut self.lobby.slots {
-                    slot.team = 0;
-                    slot.commander = Kind::Kiln;
-                }
-                self.lobby.slots.push(Slot {
-                    name: format!("{:?}", mission.id.enemy()),
-                    team: 1,
-                    commander: mission.id.enemy(),
-                    client: None,
-                    skill: Skill::default(),
-                    is_locked: false,
-                });
-            }
             LobbyChange::AddBot { team, skill } if is_host && has_room(team) => {
                 // Whichever is played least so far, for variety.
                 let slots = &self.lobby.slots;
@@ -952,14 +927,7 @@ impl Hall {
             {
                 self.start_match(0.0, true);
             }
-            LobbyChange::Start if is_host && left > 0 && right > 0 => {
-                // The campaign says who fights.
-                if self.lobby.mission.is_some() {
-                    self.start_match(COUNTDOWN, false);
-                } else {
-                    self.let_choose();
-                }
-            }
+            LobbyChange::Start if is_host && left > 0 && right > 0 => self.let_choose(),
             _ => {}
         }
         self.publish_lobby();
@@ -1029,7 +997,6 @@ impl Hall {
             map: self.lobby.map,
             fog: self.lobby.fog,
             rules: self.lobby.rules,
-            mission: self.lobby.mission,
             seats: slots
                 .iter()
                 .map(|slot| Seat {
@@ -1266,7 +1233,6 @@ impl Hall {
 mod tests {
     use super::*;
     use crate::client::connect;
-    use hb_sim::{Company, Gifts, Mission, MissionId};
 
     #[test]
     fn a_match_is_saved_once_when_it_is_over_and_not_when_the_players_leave() {
@@ -1298,16 +1264,12 @@ mod tests {
         is_inside.store(true, Ordering::Relaxed);
         door.join().unwrap().unwrap();
 
-        // Nobody defends the Core, so this is over soon.
+        // A new player who does nothing loses soon against a strong bot.
         let anna = hall.clients[0].id;
-        let mission = Mission {
-            id: MissionId::Night,
-            gifts: Gifts::default(),
-            company: Company::default(),
-        };
         let say = |hall: &mut Hall, message| hall.handle(anna, Event::Message(message));
         let change = |hall: &mut Hall, change| say(hall, ClientMessage::Lobby(change));
-        change(&mut hall, LobbyChange::Mission(mission));
+        let (team, skill) = (1, Skill::Hard);
+        change(&mut hall, LobbyChange::AddBot { team, skill });
         change(&mut hall, LobbyChange::StartNow);
         // What a room on the internet has.
         hall.info = Some(Arc::new(Mutex::new(RoomInfo {

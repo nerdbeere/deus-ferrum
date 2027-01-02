@@ -37,7 +37,7 @@ Each saint speaks in the commander selection, at the start and the end of a matc
 
 To add or change a line:
 
-1. Write the English line in `LINES` in `game/audio/saint_voice.gd`. The style is in [lore.md](lore.md#writing-lore-and-story).
+1. Write the English line in `LINES` in `game/audio/saint_voice.gd`. The style is in [lore.md](lore.md#writing-lore).
 2. Write the German line in `game/locale/de.po`.
 3. Set `ELEVENLABS_API_KEY`, and run `python3 tools/make_voices.py kiln_fall`. The name limits what the script makes.
 4. Open the project in Godot, so that it imports the recording.

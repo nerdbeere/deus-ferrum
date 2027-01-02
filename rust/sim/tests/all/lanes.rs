@@ -18,7 +18,6 @@ fn game(mode: Mode, is_bot: bool) -> Match {
         map: MapId::OneLane,
         fog: false,
         rules: Default::default(),
-        mission: None,
         seats: vec![seat(0), seat(1)],
     });
     game.apply(0, Command::AutoAttack(true));
@@ -176,7 +175,6 @@ fn everyone_starts_with_cold_works_and_nothing_can_be_built() {
             map,
             fog: false,
             rules: Default::default(),
-            mission: None,
             seats: (0..10).map(seat).collect(),
         });
         run(&mut game, 0.1);
@@ -472,7 +470,6 @@ fn teams(start_level: u8) -> Match {
             start_level,
             ..Rules::default()
         },
-        mission: None,
         seats: (0..4).map(seat).collect(),
     })
 }
@@ -545,7 +542,6 @@ fn with_rounds_a_wave_waits_for_the_end_of_the_fight() {
         map: MapId::OneLane,
         fog: false,
         rules,
-        mission: None,
         seats: vec![],
     });
     assert_eq!((game.round(), game.next_wave()), (Some(0), Some(30.0)));

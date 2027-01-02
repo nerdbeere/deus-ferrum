@@ -4,6 +4,14 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Die Welt hat eine neue Geschichte:** Gott war eine Sonne aus Eisen, und sie ist gestürzt. Jetzt kämpfen Maschinenkulte um die letzten Gluten. Jeder Kult hat einen eigenen Ursprung, und jeder Kommandant gehört zu einem. Die Website erzählt alles.
+
+### Geändert
+
+- **Die Kampagne gibt es nicht mehr:** Sie erzählte die alte Geschichte. Auch ihren Schalter in den Einstellungen gibt es nicht mehr.
+
 ## 0.22.0 (2. Januar 2027)
 
 ### Neu

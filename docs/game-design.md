@@ -40,7 +40,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 
 ### What Lanes adds
 
-- **Map:** only Ironway can be chosen for now. The campaign keeps the others.
+- **Map:** only Ironway can be chosen for now.
 - **Levels:** the whole team shares its experience and always has the same level. Each level makes commanders and waves stronger. Each level also gives each player one point to learn or improve an ability. R comes at level 6. Versions 0.16.0 to 0.19.0 did this without the player, and a playtest asked for the choice.
 - **Waves:** a basic wave comes for nothing. The metal of each player turns into more units by itself, so wrecks and kills make the next wave stronger. Players ordered and paid for each squad in versions 0.17.0 and 0.17.1. That was too complicated: the specialization is the only decision about the waves.
 - **Two paces:** in the normal one, a wave comes every 20 s. With rounds, a wave comes only after the fight of the last one. So two waves of a team are less often on a lane at the same time. This mode is an experiment after a playtest.

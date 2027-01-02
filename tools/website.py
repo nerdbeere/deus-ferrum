@@ -92,7 +92,7 @@ def written(pages, name, section="", scripts=()):
         "changelog": lambda: changelog(pages.language),
         "commanders": pages.commander_stage,
         "commander count": lambda: str(len(pages.commanders)),
-        "saints": pages.saint_rows,
+        "cults": pages.cult_rows,
         "units": pages.unit_strip,
     }
 

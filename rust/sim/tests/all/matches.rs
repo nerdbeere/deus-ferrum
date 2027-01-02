@@ -15,7 +15,6 @@ fn setup(mode: Mode, map: MapId, per_team: usize, is_bot: bool) -> Setup {
         map,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: seats.collect(),
     }
 }

@@ -133,7 +133,6 @@ fn the_enemy_sees_a_trap_in_its_sight() {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: seats.collect(),
     });
     game.apply(0, Command::Learn(1));
@@ -279,7 +278,6 @@ fn bots_play_it_and_use_everything() {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: seats.collect(),
     });
     let mut used = [false; 4];

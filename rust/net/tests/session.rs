@@ -1,7 +1,7 @@
 use hb_net::{Channel, ChatLine, MAX_CHAT, Pause, Playout, Room, Start, connect};
 use hb_net::{ClientMessage, Lobby, LobbyChange, Receiver, Search, Sender, Server, ServerMessage};
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{Command, Company, DT, Gifts, Kind, Mission, MissionId, Mode, Skill};
+use hb_sim::{Command, DT, Kind, Mode, Skill};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -170,32 +170,6 @@ fn the_first_wave_arrives_everywhere() {
         scope.spawn(|| guest.watch(has_wave));
         host.watch(has_wave);
     });
-}
-
-#[test]
-fn a_mission_starts_with_its_own_rules() {
-    let server = Server::start(false, Mode::Lanes).unwrap();
-    let mut host = Player::join(&server, "Host");
-    let mission = Mission {
-        id: MissionId::Night,
-        gifts: Gifts(1),
-        company: Company {
-            saved: 9,
-            friends: 0b101,
-        },
-    };
-    host.change(LobbyChange::Commander {
-        slot: 0,
-        commander: Kind::Toll,
-    });
-    host.change(LobbyChange::Mission(mission));
-    host.lobby(|lobby| lobby.mission == Some(mission));
-    host.change(LobbyChange::Start);
-    // The campaign says who fights, so nobody chooses.
-    let start = host.start();
-    assert_eq!(start.setup, mission.setup());
-    assert_eq!(start.names, ["Host", "Brood"]);
-    host.watch(|known, me| known.now.mission.is_some() && me.commander.is_some());
 }
 
 #[test]

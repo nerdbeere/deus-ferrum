@@ -2,7 +2,7 @@
 
 ## Writing technical text
 
-Use ASD-STE100 Simplified Technical English for all text that explains something: the changelog, docs, README, tooltips, error messages, commit messages and code comments. It does not apply to lore: for briefings, voice lines, announcements and story, obey [docs/lore.md](docs/lore.md#writing-lore-and-story). German technical text follows the same idea, see [German technical text](#german-technical-text).
+Use ASD-STE100 Simplified Technical English for all text that explains something: the changelog, docs, README, tooltips, error messages, commit messages and code comments. It does not apply to lore: for voice lines, announcements and stories of the world, obey [docs/lore.md](docs/lore.md#writing-lore). German technical text follows the same idea, see [German technical text](#german-technical-text).
 
 - Write one instruction in each sentence. Use the imperative: "Start the server."
 - Use a maximum of 20 words in an instruction and 25 words in a description.

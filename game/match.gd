@@ -155,9 +155,7 @@ func _ready() -> void:
 ## The countdown is over.
 func _begin() -> void:
 	_has_begun = true
-	if sim.mission() >= 0:
-		Sounds.play("horn")
-	elif sim.has_cores():
+	if sim.has_cores():
 		_hud.announce("Burn, and be counted", "Break the bastions, then the enemy Core." if _guarded[1] else "Destroy the enemy Core. Protect your own.", "horn")
 	# After the horn.
 	_speak("begin", 2.5)
@@ -198,7 +196,7 @@ func _process(delta: float) -> void:
 	_update_furnace_light(alpha)
 	_update_aim(alpha)
 	_hud.update(sim, selection, _ability if _mode == Mode.AIM else -1, _mode == Mode.ATTACK, _structure if _mode == Mode.BUILD else -1, delta)
-	_hud.show_names(sim.commander_names(alpha) + _friend_names(alpha), _camera)
+	_hud.show_names(sim.commander_names(alpha), _camera)
 	_hud.show_moment(sim, alpha, _camera, delta)
 	_hud.show_view(corners)
 	Sounds.listen_from(_camera)
@@ -208,17 +206,6 @@ func _process(delta: float) -> void:
 	if sim.is_reclaiming() and _clink <= 0.0:
 		_clink = RECLAIM_CLINK
 		Sounds.play_at("reclaim", sim.unit_position(sim.commander(), alpha), 0.5)
-
-
-## Oda, Bram and Ilse, in the campaign.
-func _friend_names(alpha: float) -> Array:
-	var names := []
-	if sim.mission() >= 0:
-		var places := sim.friends(alpha)
-		for i in places.size():
-			if places[i].is_finite():
-				names.append({ "position": places[i], "name": Campaign.CHILDREN[i].capitalize(), "side": 0, "color": Style.WHITE_HEAT, "height": 3.6 })
-	return names
 
 
 func _after_tick() -> void:
@@ -248,17 +235,16 @@ func _after_tick() -> void:
 		_hud.show_wounds(sim.wounds())
 	_listen_to_body()
 	_report_changes()
-	_hud.watch()
 	_hud.set_host(session.is_host())
 	if sim.result() != 0 and not _has_ended:
 		_has_ended = true
 		_show_fallen_core()
 
 
-## Everybody sees how the match ends. A mission can end in another way.
+## Everybody sees how the match ends.
 func _show_fallen_core() -> void:
 	_follow = false
-	if sim.has_cores() and sim.mission() < 0:
+	if sim.has_cores():
 		_camera.jump_to(sim.core(1 if sim.result() > 0 else 0))
 
 

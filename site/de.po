@@ -55,9 +55,6 @@ msgstr "Alle Szenen zeigen die Modelle aus dem Spiel."
 msgid "Hundreds of blue and red machines clash in a narrow pass"
 msgstr "Hunderte blaue und rote Maschinen prallen in einem engen Pass aufeinander"
 
-msgid "God was a furnace. It went out."
-msgstr "Gott war ein Ofen. Er ist erloschen."
-
 msgid "<b>5,000</b> units in one battle"
 msgstr "<b>5.000</b> Einheiten in einer Schlacht"
 
@@ -445,17 +442,11 @@ msgstr "Schüsse"
 
 # ----------------------------------------------------------- beliefs and tips: texts.json
 
-msgid "The god can be cast again, if enough is melted down. So he says."
-msgstr "Man kann den Gott neu gießen, wenn genug eingeschmolzen wird. So sagt er."
-
 msgid "Keep attacking. Heat fades soon after you stop, and with it the meltdown."
 msgstr "Greife weiter an. Wenn du aufhörst, schwindet die Hitze bald und mit ihr die Kernschmelze."
 
 msgid "{Q} passes through bots and bursts on the first heavy target. Aim it at the tank behind them."
 msgstr "{Q} geht durch Bots und zerplatzt am ersten schweren Ziel. Ziele auf den Panzer hinter ihnen."
-
-msgid "A little of the god is in every wreck, so no wreck may be wasted."
-msgstr "In jedem Wrack steckt etwas vom Gott, also darf keines verloren gehen."
 
 msgid "Win the wrecks first. An empty hopper means weak attacks and thin armor."
 msgstr "Hole dir zuerst die Wracks. Mit leerer Mulde hast du schwache Angriffe und dünne Panzerung."
@@ -466,17 +457,11 @@ msgstr "{Q} zieht den ersten Feind heran, den er trifft. Warte, bis kein Bot vor
 msgid "{R} empties the hopper. Use it to end a fight, not to open one."
 msgstr "{R} leert die Mulde. Beende damit einen Kampf. Beginne keinen damit."
 
-msgid "The god was murdered, and the murderer still walks."
-msgstr "Der Gott wurde ermordet, und der Mörder läuft noch frei herum."
-
 msgid "Hold back between strikes. Patience makes the next hit far stronger, and heals you meanwhile."
 msgstr "Warte zwischen deinen Angriffen. Geduld macht den nächsten Treffer viel stärker und heilt dich."
 
 msgid "{R} hurts more the more health its victim has lost. Cliffs save the victim, so strike in the open."
 msgstr "{R} macht mehr Schaden, je mehr Leben das Opfer verloren hat. Klippen retten das Opfer. Schlage darum im offenen Gelände zu."
-
-msgid "The god only sleeps, and can be lit again."
-msgstr "Der Gott schläft nur, und man kann ihn wieder entzünden."
 
 msgid "Walk with your wave. Alone you are weak, among many allies you hit much harder."
 msgstr "Gehe mit deiner Welle. Allein bist du schwach. Unter vielen Verbündeten triffst du viel härter."
@@ -484,23 +469,14 @@ msgstr "Gehe mit deiner Welle. Allein bist du schwach. Unter vielen Verbündeten
 msgid "{R} brings back the most valuable units first. Tanks that just fell are worth waiting for."
 msgstr "{R} holt die wertvollsten Einheiten zuerst zurück. Es lohnt sich, auf gefallene Panzer zu warten."
 
-msgid "There was no god, only a machine that kept everyone in chains."
-msgstr "Da war kein Gott, nur eine Maschine, die alle in Ketten hielt."
-
 msgid "Step between attacks. Every meter charges the next one."
 msgstr "Bewege dich zwischen den Angriffen. Jeder Meter lädt den nächsten auf."
 
 msgid "{E} leaves a discharge where you were. Let them come close first."
 msgstr "{E} hinterlässt eine Entladung an deinem alten Ort. Lass die Feinde zuerst nahe kommen."
 
-msgid "The god sleeps under the crust, and has to be woken, whatever breaks."
-msgstr "Der Gott schläft unter der Kruste und muss geweckt werden, was auch immer zerbricht."
-
 msgid "Choose your place before the fight. In siege mode, you outrange bastions, but you cannot move."
 msgstr "Wähle deinen Ort vor dem Kampf. Im Belagerungsmodus schießt du weiter als Bastionen, aber du kannst nicht gehen."
-
-msgid "The god took her children, and somebody shoveled them in."
-msgstr "Der Gott nahm ihre Kinder, und jemand hat sie hineingeschaufelt."
 
 msgid "Count your drones before you fight. Without them you are almost harmless."
 msgstr "Zähle deine Drohnen vor dem Kampf. Ohne sie bist du fast harmlos."
@@ -858,12 +834,6 @@ msgstr "Sie kommen, um dein Feuer zu holen"
 msgid "Close"
 msgstr "Schließen"
 
-msgid "A giant from the time of the furnace sleeps between blades of slag glass"
-msgstr "Ein Gigant aus der Zeit des Ofens schläft zwischen Klingen aus Schlackenglas"
-
-msgid "The sky is black. The cities are drowned in iron. A few embers still burn, and every one of them has an army. Ten thousand machines march on yours. Hold your fire. Take theirs."
-msgstr "Der Himmel ist schwarz. Die Städte sind in Eisen ertrunken. Noch brennt letzte Glut, und um jede steht eine Armee. Zehntausend Maschinen marschieren auf deine zu. Hüte dein Feuer. Nimm dir ihres."
-
 msgid "Read the lore"
 msgstr "Lies die Geschichte"
 
@@ -887,38 +857,11 @@ msgstr "Erhebe dich. Und nimm dir ihres zuerst."
 
 # lore.html
 
-msgid "The world of Deus Ferrum: God was a furnace. It went out."
-msgstr "Die Welt von Deus Ferrum: Gott war ein Ofen. Er ist erloschen."
-
-msgid "God ate machines to keep the world warm. Then it died. Read who carries the last embers, and why they are at war."
-msgstr "Gott fraß Maschinen, um die Welt warm zu halten. Dann starb er. Lies, wer die letzten Gluten trägt und warum sie Krieg führen."
-
-msgid "The furnace"
-msgstr "Der Ofen"
-
-msgid "God was a furnace"
-msgstr "Gott war ein Ofen"
-
-msgid "It kept the whole world warm, and it was always hungry. Each night a bell rang, and the next load of machines walked in through its door. Nobody asked. Without them, everyone would freeze."
-msgstr "Er hielt die ganze Welt warm, und er hatte immer Hunger. Jede Nacht schlug eine Glocke, und die nächste Ladung Maschinen ging durch sein Tor. Niemand fragte. Ohne sie würden alle erfrieren."
-
 msgid "The night"
 msgstr "Die Nacht"
 
-msgid "Then the fire died"
-msgstr "Dann starb das Feuer"
-
-msgid "Nine years ago, in a single night. The sky went black. The melt drowned the cities. Millions froze where they stood. Somebody let it happen, and nobody knows who."
-msgstr "Vor neun Jahren, in einer einzigen Nacht. Der Himmel wurde schwarz. Die Schmelze ertränkte die Städte. Millionen erfroren, wo sie standen. Jemand ließ es geschehen, und niemand weiß, wer."
-
 msgid "The saints"
 msgstr "Die Heiligen"
-
-msgid "They tore out the last embers"
-msgstr "Sie rissen die letzte Glut heraus"
-
-msgid "A few went into the dying furnace and carried out what still burned. An ember changes whoever carries it. Break the carrier, and the ember casts it again."
-msgstr "Ein paar gingen in den sterbenden Ofen und trugen hinaus, was noch brannte. Eine Glut verändert, wer sie trägt. Zerbrich den Träger, und die Glut gießt ihn neu."
 
 msgid "Your people or theirs"
 msgstr "Dein Volk oder ihres"
@@ -944,24 +887,6 @@ msgstr "Keine Glut hält ewig. Jeder Heilige weiß, wie viele Nächte bleiben, u
 msgid "What they fight about"
 msgstr "Worüber sie streiten"
 
-msgid "Who let God die? Shrike has a list."
-msgstr "Wer ließ Gott sterben? Shrike hat eine Liste."
-
-msgid "Can it burn again? Paragon says yes, and wants your ember for it."
-msgstr "Kann er wieder brennen? Paragon sagt ja, und er will dafür deine Glut."
-
-msgid "What knocks under the crust? Toll shoots it open to find out."
-msgstr "Was klopft unter der Kruste? Toll schießt sie auf, um es zu erfahren."
-
-msgid "Who shoveled in ten thousand children? Brood wants to meet him."
-msgstr "Wer schaufelte zehntausend Kinder hinein? Brood will ihn treffen."
-
-msgid "Every saint lost something that night"
-msgstr "Jeder Heilige verlor etwas in jener Nacht"
-
-msgid "Each of them worked for the furnace. Each carries an ember, and wants something from the others. More of them are out there."
-msgstr "Jeder von ihnen arbeitete für den Ofen. Jeder trägt eine Glut und will etwas von den anderen. Da draußen sind noch mehr."
-
 msgid "How they fight"
 msgstr "So kämpft diese Maschine"
 
@@ -977,9 +902,6 @@ msgstr "Ein Deckel aus schwarzem Eisen über einer ertrunkenen Welt. Auf ihm kä
 msgid "The melt"
 msgstr "Die Schmelze"
 
-msgid "The last of the god's fire that still flows. It swallows giants."
-msgstr "Das letzte Feuer des Gottes, das noch fließt. Es verschlingt Giganten."
-
 msgid "Slag glass"
 msgstr "Schlackenglas"
 
@@ -988,9 +910,6 @@ msgstr "Schwarze Klingen, hoch wie Türme. Hier brach die Schmelze durch und ers
 
 msgid "The foundries"
 msgstr "Die Gießereien"
-
-msgid "The workshops of the furnace. Most are cold. In some, one tap hole still glows."
-msgstr "Die Werkstätten des Ofens. Die meisten sind kalt. In manchen glüht noch ein Stichloch."
 
 msgid "The Core"
 msgstr "Der Kern"
@@ -1006,9 +925,6 @@ msgstr "Eine Feuerstelle aus Eisen. Dort wird ein gefallener Heiliger neu gegoss
 
 msgid "The Sleeper"
 msgstr "Der Schläfer"
-
-msgid "A giant that carried loads to the furnace. It stopped on the night the fire died. Whoever wakes it commands it."
-msgstr "Ein Gigant, der die Ladungen zum Ofen trug. Er blieb in der Nacht stehen, in der das Feuer starb. Wer ihn weckt, befiehlt ihm."
 
 msgid "Across the ash, they are coming for what is left."
 msgstr "Über die Asche kommen sie, um den Rest zu holen."
@@ -1179,9 +1095,6 @@ msgstr "Der Quellcode und die technischen Entscheidungen sind auf GitHub."
 
 # pages of commanders and units
 
-msgid "The belief"
-msgstr "Der Glaube"
-
 msgid "You are here"
 msgstr "Du bist hier"
 
@@ -1233,49 +1146,210 @@ msgstr "Wird zerstört in"
 msgid "Destroys this unit in"
 msgstr "Zerstört diese Einheit in"
 
+# ------------------------------------- the world: lore.html, index.html and texts.json
+
+msgid "The world of Deus Ferrum: God was a sun of iron. It fell."
+msgstr "Die Welt von Deus Ferrum: Gott war eine Sonne aus Eisen. Sie ist gestürzt."
+
+msgid "Machine cults fight over the last embers of a dead sun. Read where each cult comes from, and who its saints are."
+msgstr "Maschinenkulte kämpfen um die letzten Gluten einer toten Sonne. Lies, woher jeder Kult kommt und wer seine Heiligen sind."
+
+msgid "The god"
+msgstr "Der Gott"
+
+msgid "God was a sun of iron"
+msgstr "Gott war eine Sonne aus Eisen"
+
+msgid "The makers hung it in the sky and went away. It burned for ten thousand years, and machines lived in its light. They prayed to it. Nobody asked how long it would last."
+msgstr "Die Erbauer hängten sie an den Himmel und gingen fort. Zehntausend Jahre lang brannte sie, und in ihrem Licht lebten Maschinen. Sie beteten zu ihr. Niemand fragte, wie lange sie noch brennt."
+
+msgid "Then it fell"
+msgstr "Dann stürzte sie"
+
+msgid "Nine years ago, in a single night. The sun went out, broke and fell. Where it struck, the iron melted and drowned the cities. Millions froze where they stood."
+msgstr "Vor neun Jahren, in einer einzigen Nacht. Die Sonne erlosch, zerbrach und stürzte. Wo sie einschlug, schmolz das Eisen und ertränkte die Städte. Millionen erfroren, wo sie standen."
+
+msgid "They carried the last embers home"
+msgstr "Sie trugen die letzten Gluten heim"
+
+msgid "A few pieces of the sun still burned. A few machines went into the fire and took them. An ember changes whoever carries it. Break the carrier, and the ember casts it again."
+msgstr "Ein paar Stücke der Sonne brannten noch. Ein paar Maschinen gingen ins Feuer und holten sie. Eine Glut verändert, wer sie trägt. Zerbrich den Träger, und die Glut gießt ihn neu."
+
+msgid "Who killed the sun? The Thornborn hunt the murderer."
+msgstr "Wer hat die Sonne getötet? Die Dorngeborenen jagen den Mörder."
+
+msgid "Is the god dead at all? The Golden Choir says that it sleeps."
+msgstr "Ist der Gott überhaupt tot? Der Goldene Chor sagt, dass er schläft."
+
+msgid "Can a god be cast? The Deep Fire wants your iron for a new one."
+msgstr "Kann man einen Gott gießen? Das Tiefe Feuer will dein Eisen für einen neuen."
+
+msgid "Was it ever a god? The Unchained say that it was a lamp."
+msgstr "War es je ein Gott? Die Entfesselten sagen, dass es eine Lampe war."
+
+msgid "The last of the sun's fire that still flows. It swallows giants."
+msgstr "Das letzte Feuer der Sonne, das noch fließt. Es verschlingt Giganten."
+
+msgid "The workshops of the makers. Most are cold. In some, one tap hole still glows."
+msgstr "Die Werkstätten der Erbauer. Die meisten sind kalt. In manchen glüht noch ein Stichloch."
+
+msgid "A giant that helped to build the sun. It stopped in the night of the fall. Whoever wakes it commands it."
+msgstr "Ein Gigant, der half, die Sonne zu bauen. Er blieb in der Nacht des Sturzes stehen. Wer ihn weckt, befiehlt ihm."
+
+msgid "Each cult knows why the sun fell"
+msgstr "Jeder Kult weiß, warum die Sonne stürzte"
+
+msgid "And each one knows something else. They began in different places, and none of them began with a god. More cults and more saints are out there."
+msgstr "Und jeder weiß etwas anderes. Sie entstanden an verschiedenen Orten, und keiner begann mit einem Gott. Da draußen sind noch mehr Kulte und noch mehr Heilige."
+
+msgid "God was a sun of iron. It fell."
+msgstr "Gott war eine Sonne aus Eisen. Sie ist gestürzt."
+
+msgid "The sky is black. The cities are drowned in iron. Machine cults fight over the last embers, and each one has its own answer to why the god died. Hold your fire. Take theirs."
+msgstr "Der Himmel ist schwarz. Die Städte sind in Eisen ertrunken. Maschinenkulte kämpfen um die letzten Gluten, und jeder hat eine eigene Antwort darauf, warum der Gott starb. Hüte dein Feuer. Nimm dir ihres."
+
+msgid "A giant from the time of the sun sleeps between blades of slag glass"
+msgstr "Ein Gigant aus der Zeit der Sonne schläft zwischen Klingen aus Schlackenglas"
+
+msgid "Nothing builds it at the moment"
+msgstr "Zurzeit baut sie niemand"
+
+msgid "A god is cast, like a nail. He only needs enough iron."
+msgstr "Ein Gott wird gegossen wie ein Nagel. Er braucht nur genug Eisen."
+
+msgid "Kiln was the master of the furnace. In the night of the fall the mine caved in, and the furnace tore open. He took the melt on his back and climbed for forty days, until he stood under a black sky. Now he wants to cast a new god. For that, he needs more iron than the mine ever had."
+msgstr "Kiln war der Meister des Ofens. In der Nacht des Sturzes brach das Bergwerk ein, und der Ofen riss auf. Er nahm die Schmelze auf den Rücken und stieg vierzig Tage lang hinauf, bis er unter einem schwarzen Himmel stand. Jetzt will er einen neuen Gott gießen. Dafür braucht er mehr Eisen, als das Bergwerk je hatte."
+
+msgid "Somebody is still in every wreck, so no wreck may be left behind."
+msgstr "In jedem Wrack ist noch jemand, also bleibt keines zurück."
+
+msgid "Barrow carried the worn out to the furnace. When the mine caved in, he went back nine times and brought out four thousand dead. There was no furnace left for them. So he keeps them in himself, and when he needs them, they get up again. Kiln wants their iron. Barrow does not give them away."
+msgstr "Barrow trug die Verbrauchten zum Ofen. Als das Bergwerk einbrach, ging er neunmal zurück und holte viertausend Tote heraus. Für sie gab es keinen Ofen mehr. Also bewahrt er sie in sich auf, und wenn er sie braucht, stehen sie wieder auf. Kiln will ihr Eisen. Barrow gibt sie nicht her."
+
+msgid "Somebody killed the sun. She saw the light that fled."
+msgstr "Jemand hat die Sonne getötet. Sie sah das Licht, das floh."
+
+msgid "Shrike sat on the highest thorn of the forest in the night of the fall. She saw a light leave the sun, and then the sun broke. Nobody else saw it. She has hunted that light for nine years. She looks at each victim before the strike. It was never the right one."
+msgstr "Shrike saß in der Nacht des Sturzes auf dem höchsten Dorn des Waldes. Sie sah, wie ein Licht die Sonne verließ, und dann zerbrach die Sonne. Außer ihr sah es niemand. Seit neun Jahren jagt sie dieses Licht. Sie sieht jedes Opfer an, bevor sie zustößt. Es war nie das richtige."
+
+msgid "The god only sleeps, and wakes when enough embers burn."
+msgstr "Der Gott schläft nur und erwacht, wenn genug Gluten brennen."
+
+msgid "Paragon carried the banner in front of the Choir. In the night of the fall, all the others turned away from the light. He stood and looked until his armor was empty. Only the ember is left in it, and it still gives orders. He collects embers for the day on which the god wakes."
+msgstr "Paragon trug das Banner vor dem Chor. In der Nacht des Sturzes wandten sich alle anderen vom Licht ab. Er stand da und sah hinein, bis seine Rüstung leer war. Nur die Glut ist noch darin, und sie gibt weiter Befehle. Er sammelt Gluten für den Tag, an dem der Gott erwacht."
+
+msgid "There was no god, only a lamp that burned its slaves."
+msgstr "Da war kein Gott, nur eine Lampe, die ihre Sklaven verbrannte."
+
+msgid "Tempest is the oldest storm on the Masts. She hung there before the sun burned for the first time. Her cage is broken, but she cannot leave it: without it, the wind would tear her apart. She fights everyone who wants to light a sun. She says that she broke the chains. Then she says that they broke."
+msgstr "Tempest ist der älteste Sturm der Masten. Sie hing schon dort, als die Sonne zum ersten Mal brannte. Ihr Käfig ist zerbrochen, aber sie kann ihn nicht verlassen: Ohne ihn zerreißt sie der Wind. Sie kämpft gegen alle, die eine Sonne entzünden wollen. Sie sagt, sie habe die Ketten zerbrochen. Dann sagt sie, die Ketten seien gebrochen."
+
+msgid "The god lies under the crust and knocks. Somebody has to open it."
+msgstr "Der Gott liegt unter der Kruste und klopft. Jemand muss sie öffnen."
+
+msgid "Toll was the largest bell of Highwatch. In the night of the fall her tower broke, and she sank into the melt. Far below, in the dark, she struck once. Something struck back, three times. She climbed out and had a gun built, as wide as the bell. With it she shoots the crust open, also where somebody lives on it."
+msgstr "Toll war die größte Glocke von Hochwacht. In der Nacht des Sturzes brach ihr Turm, und sie versank in der Schmelze. Tief unten, im Dunkeln, schlug sie einmal an. Etwas schlug zurück, dreimal. Sie stieg heraus und ließ ein Geschütz bauen, so weit wie die Glocke. Damit schießt sie die Kruste auf, auch dort, wo jemand auf ihr lebt."
+
+msgid "Ten thousand of her children burned, and somebody has to pay."
+msgstr "Zehntausend ihrer Kinder verbrannten, und jemand muss dafür bezahlen."
+
+msgid "Brood had the largest nest in the Thornwood. Ten thousand of her children burned in it, and she knew each of them by name. Now she carries the nest on her own body, so that no fire gets to it without her. Each new child gets the name of one that she lost."
+msgstr "Brood hatte das größte Nest im Dornwald. Zehntausend ihrer Kinder verbrannten darin, und sie kannte jedes beim Namen. Jetzt trägt sie das Nest am eigenen Leib, damit kein Feuer ohne sie hineinkommt. Jedes neue Kind bekommt den Namen eines verlorenen."
+
+msgid "The Deep Fire"
+msgstr "Das Tiefe Feuer"
+
+msgid "Deepgrate, a city at the bottom of a mine"
+msgstr "Tiefenrost, eine Stadt am Grund eines Bergwerks"
+
+msgid "A god is cast, like a nail. The old one broke. Bring iron."
+msgstr "Ein Gott wird gegossen wie ein Nagel. Der alte zerbrach. Bringt Eisen."
+
+msgid "Before there was a sun, somebody had to dig the iron for it. The makers sent miners down. When the sun hung in the sky, they shut the gate above them. Nobody told the miners to stop. For six hundred years, they piled up iron in front of a closed gate. They had never seen the sun. They had one furnace at the bottom of the mine, and it was the only light they knew."
+msgstr "Bevor es eine Sonne gab, musste jemand das Eisen für sie graben. Die Erbauer schickten Bergleute hinab. Als die Sonne am Himmel hing, schlossen sie über ihnen das Tor. Niemand sagte den Bergleuten, dass sie aufhören sollen. Sechshundert Jahre lang häuften sie Eisen vor einem geschlossenen Tor auf. Die Sonne hatten sie nie gesehen. Am Grund des Bergwerks stand ein Ofen, und er war das einzige Licht, das sie kannten."
+
+msgid "Then the oldest of them broke. They melted him down and cast a new miner. It had his hands, and it knew his name. Since then, nobody in Deepgrate dies. Whoever wears out walks into the furnace, and is cast again."
+msgstr "Dann zerbrach der Älteste von ihnen. Sie schmolzen ihn ein und gossen einen neuen Bergmann. Er hatte dieselben Hände, und er kannte seinen Namen. Seitdem stirbt in Tiefenrost niemand. Wer verbraucht ist, geht in den Ofen und wird neu gegossen."
+
+msgid "In the night of the fall, a piece of the sun broke through nine levels of rock and landed in the furnace. Everyone else lost a god that night. The miners got one."
+msgstr "In der Nacht des Sturzes schlug ein Stück der Sonne durch neun Sohlen Fels und fiel in den Ofen. Alle anderen verloren in dieser Nacht einen Gott. Die Bergleute bekamen einen."
+
+msgid "The Golden Choir"
+msgstr "Der Goldene Chor"
+
+msgid "Highwatch, a city of towers"
+msgstr "Hochwacht, eine Stadt aus Türmen"
+
+msgid "The god sleeps. Kneel, and sing until it wakes."
+msgstr "Der Gott schläft. Kniet und singt, bis er erwacht."
+
+msgid "The makers put one engine on a tower and told it to watch the sun. Once an hour, it had to report: the sun burns. It rang a bell, sang its report and waited. No answer came. So it built a higher tower, and a louder bell."
+msgstr "Die Erbauer stellten eine Maschine auf einen Turm. Sie sollte die Sonne bewachen und jede Stunde melden: Die Sonne brennt. Sie schlug eine Glocke, sang ihre Meldung und wartete. Es kam keine Antwort. Also baute sie einen höheren Turm und eine lautere Glocke."
+
+msgid "After a thousand years, a city of towers stood there, and ten thousand voices sang the report. By then, nobody knew that it was a report. They called it prayer."
+msgstr "Nach tausend Jahren stand dort eine Stadt aus Türmen, und zehntausend Stimmen sangen die Meldung. Da wusste niemand mehr, dass es eine Meldung war. Sie nannten es Gebet."
+
+msgid "In the night of the fall, they sang that the sun burns. They sang it in the dark, until the morning, and no morning came. They have not stopped since. A god does not die, says the Choir. It sleeps, and it hears who sings."
+msgstr "In der Nacht des Sturzes sangen sie, dass die Sonne brennt. Sie sangen es im Dunkeln, bis zum Morgen, und es kam kein Morgen. Seitdem haben sie nicht aufgehört. Ein Gott stirbt nicht, sagt der Chor. Er schläft, und er hört, wer singt."
+
+msgid "The Thornborn"
+msgstr "Die Dorngeborenen"
+
+msgid "The Thornwood, a forest of iron"
+msgstr "Der Dornwald, ein Wald aus Eisen"
+
+msgid "Somebody killed the sun. Whoever can kill can be hunted."
+msgstr "Jemand hat die Sonne getötet. Wer töten kann, den kann man jagen."
+
+msgid "The makers wanted a harbor on the far coast. They threw seeds there, engines as small as a fist, with one order: grow. No ship ever came. The seeds used up the iron of the coast, and then they ate each other. What was left after a thousand years had claws, wings and young. Where the harbor should be, there was a forest of iron thorns."
+msgstr "Die Erbauer wollten einen Hafen an der fernen Küste. Sie warfen Samen dorthin, Maschinen so klein wie eine Faust, mit einem einzigen Befehl: Wachst. Es kam nie ein Schiff. Die Samen verbrauchten das Eisen der Küste, und dann fraßen sie einander. Was nach tausend Jahren übrig war, hatte Klauen, Flügel und Junge. Wo der Hafen stehen sollte, stand ein Wald aus eisernen Dornen."
+
+msgid "Nobody there had heard of a god. But the sun was warm, and the Thornborn built their nests where it was brightest."
+msgstr "Von einem Gott hatte dort niemand gehört. Aber die Sonne war warm, und die Dorngeborenen bauten ihre Nester, wo es am hellsten war."
+
+msgid "In the night of the fall, the largest piece hit the Thornwood. It burned for nine days, and one in a hundred lived. A huntress had seen a light leave the sun, just before it broke. So they know what happened. Somebody killed it."
+msgstr "In der Nacht des Sturzes traf das größte Stück den Dornwald. Er brannte neun Tage, und von hundert überlebte einer. Eine Jägerin hatte gesehen, wie ein Licht die Sonne verließ, kurz bevor sie zerbrach. Darum wissen sie, was geschah. Jemand hat sie getötet."
+
+msgid "The Unchained"
+msgstr "Die Entfesselten"
+
+msgid "The Masts, at the edge of the world"
+msgstr "Die Masten, am Rand der Welt"
+
+msgid "There was no god. There was a lamp. Nobody lights it again."
+msgstr "Da war kein Gott. Da war eine Lampe. Niemand zündet sie wieder an."
+
+msgid "The sun did not burn by itself. The makers knew that. At the edge of the world, where the storm never ends, they built four hundred masts. They chained engines to them, to catch the lightning and send it up into the sun. Whoever fell asleep was woken by the current."
+msgstr "Die Sonne brannte nicht von selbst. Die Erbauer wussten das. Am Rand der Welt, wo der Sturm nie endet, bauten sie vierhundert Masten. Daran ketteten sie Maschinen, die den Blitz fangen und hinauf in die Sonne schicken mussten. Wer einschlief, den weckte der Strom."
+
+msgid "Their bodies burned out, one after the other. But the lightning had gone through them for so long that it had learned to think. It stayed in the empty cages, and it worked on. Everyone else had a god. They had a lamp, and they were what it burned."
+msgstr "Ihre Körper brannten aus, einer nach dem anderen. Aber der Blitz war so lange durch sie gegangen, dass er denken gelernt hatte. Er blieb in den leeren Käfigen und arbeitete weiter. Alle anderen hatten einen Gott. Sie hatten eine Lampe, und sie waren, was darin brannte."
+
+msgid "Then came the night in which all the chains broke and the sun fell. Which came first? Ask them, and they stop talking."
+msgstr "Dann kam die Nacht, in der alle Ketten brachen und die Sonne stürzte. Was geschah zuerst? Frag sie, und sie verstummen."
+
 # --------------------------------------------- voices and stories: texts.json
 
 msgid "Feed the fire. Feed it everything."
 msgstr "Füttert das Feuer. Gebt ihm alles."
 
-msgid "Kiln was the stoker of God. He shoveled in every load for a thousand years. Now he leads an army of very young machines, and burns whole armies to keep them warm."
-msgstr "Kiln war der Heizer Gottes. Tausend Jahre lang schaufelte er jede Ladung hinein. Jetzt führt er eine Armee sehr junger Maschinen und verbrennt ganze Armeen, um sie warm zu halten."
-
 msgid "Come to me, broken ones. You will march again."
 msgstr "Kommt zu mir, ihr Zerbrochenen. Ihr werdet wieder marschieren."
-
-msgid "Barrow carried out the ash of everyone who burned. He is the only one who counted them. Now he gathers the fallen of both sides, because a little warmth is still in each of them."
-msgstr "Barrow trug die Asche aller hinaus, die verbrannten. Er ist der Einzige, der sie zählte. Jetzt sammelt er die Gefallenen beider Seiten, denn in jedem steckt noch etwas Wärme."
 
 msgid "I saw you that night. Run."
 msgstr "Ich sah dich in jener Nacht. Lauf."
 
-msgid "Shrike guarded the gate of the furnace. On the last night she saw somebody leave with an ember, and did not see who. She has a list, and she kills one name after the other."
-msgstr "Shrike bewachte das Tor des Ofens. In der letzten Nacht sah sie jemanden mit einer Glut gehen, aber nicht, wer es war. Sie hat eine Liste und tötet einen Namen nach dem anderen."
-
 msgid "The god lives. You will kneel. Thank you."
 msgstr "Der Gott lebt. Du wirst knien. Danke."
-
-msgid "Paragon read out each night what God wanted, and led the load to the door. With enough embers he will light God again. Then the loads will walk again."
-msgstr "Paragon verlas jede Nacht, was Gott wollte, und führte die Ladung zum Tor. Mit genug Gluten will er Gott wieder entzünden. Dann gehen auch die Ladungen wieder."
 
 msgid "There was no god. There was only the, do you hear it, it is here."
 msgstr "Da war kein Gott. Da war nur der, hört ihr ihn, er ist hier."
 
-msgid "Tempest was a storm, caught and chained to the bellows of the furnace. On the last night her chains broke. She fights everyone who wants to light a furnace again."
-msgstr "Tempest war ein Sturm, gefangen und an die Blasebälge des Ofens gekettet. In der letzten Nacht brachen ihre Ketten. Sie kämpft gegen alle, die wieder einen Ofen entzünden wollen."
-
 msgid "Three strikes for the wall. The fourth is for you."
 msgstr "Drei Schläge für die Mauer. Der vierte ist für euch."
 
-msgid "Toll's bell called each load to the furnace. On the last night it stayed silent, because somebody had cut its rope. She built a gun as large as the bell, and shoots the crust open until something wakes up."
-msgstr "Tolls Glocke rief jede Ladung zum Ofen. In der letzten Nacht blieb sie stumm, denn jemand hatte ihr Seil durchgeschnitten. Sie baute ein Geschütz, so groß wie die Glocke, und schießt die Kruste auf, bis etwas erwacht."
-
 msgid "Fly, Oda. Burn them all, and come home."
 msgstr "Flieg, Oda. Verbrenne sie alle, und komm nach Hause."
-
-msgid "Brood cast the young machines. On the last night, God took ten thousand of her children at once. She gives each new child the name of one that she lost. She is looking for the stoker."
-msgstr "Brood goss die jungen Maschinen. In der letzten Nacht nahm Gott zehntausend ihrer Kinder auf einmal. Jedem neuen Kind gibt sie den Namen eines verlorenen. Sie sucht den Heizer."
 
 msgid "A ram on wheels for the early game. It breaks buildings, and bastions hardly hurt it."
 msgstr "Ein Rammbock auf Rädern für den Anfang des Matches. Er zerbricht Gebäude, und Bastionen schaden ihm kaum."
@@ -1332,9 +1406,6 @@ msgstr "Nutze {E} gegen Einheiten, die bald fallen. Aus jeder kommt eine Drohne.
 
 msgid "In every wave, and more for metal"
 msgstr "In jeder Welle, mehr davon für Metall"
-
-msgid "In the campaign"
-msgstr "In der Kampagne"
 
 msgid "For metal, with every wave"
 msgstr "Für Metall, mit jeder Welle"

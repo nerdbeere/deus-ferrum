@@ -227,7 +227,7 @@ Health 14,000, speed 7.8 m/s. Full heat (100) starts a meltdown of 6 s: attacks 
 
 ## Team matches
 
-A commander that is fair in 1v1 can be too strong or too weak in a team. So in Lanes matches with more than two players, commanders do and take more or less damage (`TeamRule` in `rust/sim/src/team_rule.rs`). 1v1, the campaign and the other modes do not have this rule. The choice of commanders shows it in team matches.
+A commander that is fair in 1v1 can be too strong or too weak in a team. So in Lanes matches with more than two players, commanders do and take more or less damage (`TeamRule` in `rust/sim/src/team_rule.rs`). 1v1 and the other modes do not have this rule. The choice of commanders shows it in team matches.
 
 | Commander | Damage | Damage taken |
 |---|---:|---:|
@@ -330,7 +330,7 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 | Barrow | 13 m |
 | Toll | 12 m, and 40% of the metal of victims further away, at once |
 
-**Waves:** one per lane every 20 s, the first after 30 s (10 s in the campaign). They consist of bots, tanks and artillery: for 12 bots, one tank and one artillery. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
+**Waves:** one per lane every 20 s, the first after 30 s. They consist of bots, tanks and artillery: for 12 bots, one tank and one artillery. In a 1v1, wave number n is worth 70 + 2n + 0.08n² metal; more players per team and fewer lanes make it larger. Every 8 waves, one more tank comes with each of them. Every 15th wave brings a Colossus, and every one on a lane where the enemy has lost all bastions.
 
 **Rounds:** the host can choose this slower pace for a match. The numbers are in `rust/sim/src/game.rs`.
 
@@ -362,7 +362,7 @@ Nobody orders units. With each wave, the metal of a player turns into squads by 
 | Warden | 1 | 300 | 5 |
 | Colossus | 1 | 850 | 8 |
 
-Anti-armor and Wasps come only in the campaign. Factories also build anti-armor.
+Only factories build anti-armor. Nothing builds Wasps at the moment.
 
 The units of the saints cost 50 to 110 metal per squad, with 1 to 4 units in it, see `SQUADS` in `rust/sim/src/army.rs`.
 

@@ -527,13 +527,6 @@ impl World {
         is_in_fight
     }
 
-    /// Only the abilities, for whoever has another plan about where to go.
-    pub(crate) fn cast_well(&mut self, player: usize) {
-        if let Some(scene) = self.survey(player) {
-            self.use_abilities(&scene, false);
-        }
-    }
-
     fn decide_fight(&mut self, player: usize, is_leaving: bool) -> bool {
         let Some(scene) = self.survey(player) else {
             return false;

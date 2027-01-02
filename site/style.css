@@ -230,11 +230,11 @@ nav a { text-decoration: none; }
 .chapter .layers::after { height: 54%; background: linear-gradient(transparent, #0c0a0ac4 52%, var(--soot)); }
 .chapter .wide { scale: calc(1.04 + var(--p, .4) * .05); }
 .chapter .near { scale: calc(1.04 + var(--p, .4) * .16); }
-#furnace .words { opacity: calc(1.8 - var(--p, .4) * 1.3); }
-#furnace .layers { --y: .42; }
-#furnace .halo, #war .halo { width: calc(var(--w) * .46); }
-#furnace .sun { width: calc(var(--w) * .2); opacity: calc(1.35 - var(--p, .3) * .9); }
-#furnace .layers::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--soot); opacity: calc((var(--p, 0) - .62) * 2); }
+#god .words { opacity: calc(1.8 - var(--p, .4) * 1.3); }
+#god .layers { --y: .42; }
+#god .halo, #war .halo { width: calc(var(--w) * .46); }
+#god .sun { width: calc(var(--w) * .2); opacity: calc(1.35 - var(--p, .3) * .9); }
+#god .layers::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--soot); opacity: calc((var(--p, 0) - .62) * 2); }
 #night .falls { --fall: min(1, calc(var(--p, .7) * 1.7)); animation: none; rotate: calc(var(--fall) * var(--fall) * -28deg); top: calc(var(--top) + var(--h) * (.4 + .13 * var(--fall) * var(--fall))); left: calc(50% - 3% * var(--fall)); width: calc(var(--w) * .46); }
 #embers .small { width: calc(var(--w) * .4); }
 #embers .ember { left: 50%; top: calc(var(--top) + var(--h) * .47); width: calc(var(--w) * .05); translate: -50% -50%; filter: drop-shadow(0 0 calc(var(--w) * .02) #ff8a2a) drop-shadow(0 0 calc(var(--w) * .05) #ff5a10); }
@@ -383,6 +383,10 @@ dd i { color: var(--brass); font-style: normal; padding: 0 .3em; }
 .questions li { font: 600 clamp(28px, 3vw, 40px)/1.15 Teko, sans-serif; color: var(--dim); }
 .questions li::before { background: var(--iron); }
 section.saints { background: linear-gradient(transparent, #1a0c0a 12%, #120b0c 88%, transparent); }
+.cult { max-width: 760px; margin-inline: auto; --own: var(--brass); }
+.cult p + p { margin-top: 18px; }
+.cult h2 + p { margin-top: 20px; }
+.cult blockquote { margin-top: 30px; }
 .lore .saint { margin-top: 60px; }
 .lore .saint:nth-of-type(even) > div:first-child { order: 1; }
 .lore .saint h3 { display: flex; align-items: center; gap: 18px; font-size: clamp(54px, 6vw, 84px); margin-bottom: 14px; }

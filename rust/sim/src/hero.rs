@@ -13,7 +13,6 @@ use crate::combat::{
     ground_plane,
 };
 use crate::kinds::{Kind, Structure};
-use crate::mission::{self, Gift};
 use crate::paragon::MIRACLE_DELAY;
 use crate::shrike::{LANCE_WINDUP, Leap, PATIENT_RECOVERY};
 use crate::stats::Cause;
@@ -1061,10 +1060,7 @@ impl World {
         let mut hits = 0;
         for k in 0..self.units.len() {
             let offset = self.position[k] - at;
-            if self.bodies[k].team == team
-                || offset.length() - self.bodies[k].radius > radius
-                || self.is_spared(k)
-            {
+            if self.bodies[k].team == team || offset.length() - self.bodies[k].radius > radius {
                 continue;
             }
             hits += 1;
@@ -1234,12 +1230,10 @@ impl World {
                 continue;
             };
             let full = self.full_health(i);
-            let gifts = self.teams[self.bodies[i].team as usize].gifts;
-            let step = DT * gifts.factor(Gift::Haste, mission::SPEED);
             let unit = &mut self.units[i];
             if unit.build_left > 0.0 {
-                unit.build_left -= step;
-                unit.health = (unit.health + full * 0.9 * step / structure.seconds).min(full);
+                unit.build_left -= DT;
+                unit.health = (unit.health + full * 0.9 * DT / structure.seconds).min(full);
                 continue;
             }
             if kind != Kind::RepairPad {

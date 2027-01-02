@@ -5,8 +5,8 @@ use godot::prelude::Vector3;
 use hb_sim::glam::{Vec2, Vec3};
 use hb_sim::view::{Condition, EffectView, Known, NO_PATRON, PlayerView, StatsView, UnitView};
 use hb_sim::{
-    DT, EffectKind, Ground, Kill, Kind, Look, MAX_TIER, MAX_WARMTH, MissionView, SIEGE_RANGE,
-    SLEEPER_RADIUS, Setup, SleeperView, UnitId, VISION_CELL, ZoneKind, climb,
+    DT, EffectKind, Ground, Kill, Kind, Look, MAX_TIER, MAX_WARMTH, SIEGE_RANGE, SLEEPER_RADIUS,
+    Setup, SleeperView, UnitId, VISION_CELL, ZoneKind, climb,
 };
 use std::collections::{HashSet, VecDeque};
 use std::f32::consts::{PI, TAU};
@@ -183,7 +183,6 @@ pub struct Snapshot {
     pub stats: Vec<StatsView>,
     pub kills: Arc<Vec<Kill>>,
     pub sleeper: Option<SleeperView>,
-    pub mission: MissionView,
     pub dread: f32,
     /// Radar contacts.
     pub blips: Vec<Vec2>,
@@ -781,7 +780,6 @@ impl SnapshotMaker {
             stats: known.stats.clone(),
             kills: known.kills.clone(),
             sleeper: known.now.sleeper,
-            mission: known.now.mission.unwrap_or_default(),
             hunters: known
                 .now
                 .locks

@@ -12,9 +12,9 @@ Latin for "God, Iron": two nouns side by side, like a creed. The god burned out,
 
 ## World
 
-> God was a furnace that ate machines to keep the world warm. Nine years ago it went out. Now everyone fights over the last embers.
+> God was a sun of iron. Nine years ago it fell. Now machine cults fight over the last embers, and each one knows why it fell.
 
-The god was a furnace, and the machines were its servants and its fuel. Since it died, each of its saints has an ember, and a people that would freeze without it. An ember only grows by another ember, so they march on each other. What happened, the places and the saints: [lore.md](lore.md).
+The makers built the sun and went away. In its light, cults of machines grew, each in another place and for another reason. Since the fall, each saint has an ember, and a people that would freeze without it. An ember only grows by another ember, so they march on each other. The cults, their origins and the saints: [lore.md](lore.md).
 
 What the rules mean in this world:
 
@@ -35,15 +35,32 @@ Menus and tooltips keep the plain word where it explains a rule: "Metal", not "H
 
 These are the saints known so far. More can appear at any time, so the lore never gives their number.
 
-| Commander | Title | Belief |
-|---|---|---|
-| Kiln | The Walking Foundry | The god can be cast again, if enough is melted down. So he says |
-| Shrike | The Impaler | The god was murdered, and the guilty are still walking |
-| Paragon | The Standard Bearer | The god only sleeps, and can be lit again |
-| Barrow | The Wreck Eater | A little of the god is in every wreck, so no wreck may be wasted |
-| Tempest | The Caged Storm | There was no god, only a machine that kept everyone in chains |
-| Toll | The Siege Bell | The god sleeps, and has to be woken, whatever breaks |
-| Brood | The Machine Mother | The god took her children, and somebody shoveled them in |
+| Commander | Title | Cult | Belief |
+|---|---|---|---|
+| Kiln | The Walking Foundry | The Deep Fire | A god is cast, like a nail. With enough iron, he casts the next one |
+| Barrow | The Wreck Eater | The Deep Fire | Somebody is still in every wreck, so no wreck may be left behind |
+| Paragon | The Standard Bearer | The Golden Choir | The god only sleeps, and wakes when enough embers burn |
+| Toll | The Siege Bell | The Golden Choir | The god lies under the crust and knocks. She has to open it |
+| Shrike | The Impaler | The Thornborn | Somebody killed the sun, and she saw the light that fled |
+| Brood | The Machine Mother | The Thornborn | Somebody has to pay for ten thousand burned children |
+| Tempest | The Caged Storm | The Unchained | There was no god, only a lamp that burned its slaves |
+
+### Cults
+
+Each cult comes from another place, so its saints have another look. Two saints of one cult share the body, the surface, the light and the wounds of this table. They differ in their relic and in their own colors. Use this table for a new saint, and for each new model of a saint that exists.
+
+| | The Deep Fire | The Golden Choir | The Thornborn | The Unchained |
+|---|---|---|---|---|
+| Comes from | A foundry at the bottom of a mine | A city of towers | A forest of iron thorns | Masts in an endless storm |
+| Body | Low, broad and heavy; wider than high | Tall, upright and the same on both sides | Crouched, with many limbs; never the same on both sides | Open: a cage with something in it that floats |
+| Made by | Casting: thick walls, seams, hooks, hatches | Craft: plates, ribs, pipes, folds | Growth: thorns, shells, ribs. No rivets and no right angles | Wiring: rods, coils, cable, insulators of white ceramic |
+| Surface | Raw cast iron, clay, slag, soot | Enamel, gold, bronze | Lacquer, amber, bare blades | Burnt enamel, bare copper |
+| Light | From the inside: a belly, a crucible, a hopper | From behind: a halo, or a window | Through gaps between the shells | Jumps from part to part, and is never still |
+| Carries | What it will melt or keep | What it shows: a banner, a bell | What it hunted or bore | The chain that held it |
+| Wounds | Cracks with melt in them, and patches of other iron | The front is burnt black, and the gold has come off | Burns, with new thorns through them | Holes with molten edges |
+| Never | Gold, or anything slim | Dirt that nobody tried to clean, or a stoop | Wheels, or a flat plate | A closed body, or a banner |
+
+The common engines of the makers look the same in every cult.
 
 ## Tone
 
@@ -51,7 +68,7 @@ Epic, dark and solemn. The machines mean every word they say. Everything is at s
 
 - Faith, fire, iron, debt. No gore, no modern slang.
 - Example announcements: "Burn, and be counted." / "Your saint has fallen. They will rise." / "Nothing is wasted. Nothing is forgiven."
-- How to write briefings and voice lines, and how each saint speaks: [lore.md](lore.md#writing-lore-and-story).
+- How to write voice lines and stories, and how each saint speaks: [lore.md](lore.md#writing-lore).
 
 ## Colors
 
@@ -73,7 +90,7 @@ Mostly soot and iron, some bone and brass, very little ember. If everything glow
 
 ## In a match
 
-The map is what the fire left behind. Every part of it also tells the player something:
+The map is what the sun left behind. Every part of it also tells the player something:
 
 | Place | Look | Meaning |
 |---|---|---|
@@ -88,7 +105,7 @@ The map is what the fire left behind. Every part of it also tells the player som
 | Bastion | Horned mask of iron with one eye, on a pillar | The eye is brighter the more it has shot at a commander |
 | Works | Small foundries, open above, so that one sees what they cast | Scenery. They grow with the level of the team, and nobody can use or hurt them |
 
-Saints are martyrs: engines that burnt with the god and walked on. Each one comes from another trade of the foundry, and the furnace did something different to each. So no two share a shape, a color or a kind of decay. Their ember burns in one place, and its light has their own color.
+Saints are martyrs: engines that burnt with the god and walked on. Each one has another trade, and the fall did something different to each. So no two share a shape, a color or a kind of decay. What the saints of one cult have in common is in [Cults](#cults): the models come closer to it step by step. Their ember burns in one place, and its light has their own color.
 
 Saints do not wear the color of their team. They are known by their two own colors. Their health bar shows the team: green for friends, red for enemies.
 
@@ -142,7 +159,7 @@ Dead foundries, pipes and relics have the metals of the saints: clay, ivory and 
 
 The Sleeper is a Colossus that kneels: its roof is split open, clamps hold it, and chains lie over its back.
 
-Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
+Relics of the sun and its workshops lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
 
 ## Interface in a match
 

@@ -3,8 +3,6 @@ extends Control
 ## Title screen: play alone, host, find and join matches, settings. `LobbyPage` and
 ## `CommanderSelect` come after that.
 
-signal walk_started
-
 var session: Session
 var updater: Updater
 
@@ -40,7 +38,6 @@ var _update_now: Button
 var _online := OnlinePage.new()
 var _lan := LanPage.new()
 
-var _campaign := CampaignPage.new()
 var _lobby := LobbyPage.new()
 var _backdrop := Backdrop.new()
 ## What the last step of a quick start was made for.
@@ -72,10 +69,6 @@ func _ready() -> void:
 	move_child(_corner, _lobby.get_index() + 1)
 	_select.session = session
 	add_child(_select)
-	add_child(_campaign)
-	_campaign.hide()
-	_campaign.started.connect(_start_mission)
-	_campaign.walk_started.connect(walk_started.emit)
 	if Settings.read("player/name") == "":
 		_name_prompt = NamePrompt.new()
 		_name_prompt.finished.connect(func() -> void:
@@ -135,12 +128,6 @@ func _process(_delta: float) -> void:
 		return
 	if not is_visible_in_tree():
 		return
-	if phase == Session.OFFLINE and not Campaign.next.is_empty():
-		var next := Campaign.next
-		Campaign.next = []
-		_campaign.show()
-		_campaign.go_on(next[0], next[1])
-		return
 	var is_waiting := phase == Session.CONNECTING or not _quick_start.is_empty()
 	var lobby := session.lobby() if phase == Session.IN_LOBBY else {}
 	var is_choosing: bool = lobby.get("is_choosing", false)
@@ -153,9 +140,8 @@ func _process(_delta: float) -> void:
 	for entry in _entries.values():
 		entry.disabled = is_waiting
 	var is_blocked := updater.blocks_playing()
-	for name: String in ["campaign", "solo", "multiplayer"]:
+	for name: String in ["solo", "multiplayer"]:
 		_entries[name].disabled = is_waiting or is_blocked
-	_entries.campaign.visible = Settings.read("experiments/campaign")
 	if is_in_lobby != (_page == "lobby"):
 		_open("lobby" if is_in_lobby else "")
 	if is_blocked and _page in ["", "solo", "multiplayer"]:
@@ -192,7 +178,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if _select.visible or _campaign.visible or not is_visible_in_tree():
+	if _select.visible or not is_visible_in_tree():
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if event.is_action_pressed("ui_cancel") and _page not in ["", "lobby", "update"]:
@@ -286,12 +272,10 @@ func _build_home() -> void:
 	_logo.custom_minimum_size = Vector2(466, 92)
 	_home.add_child(_logo)
 	_home.add_child(_gap(34))
-	_add_entry("campaign", "Campaign", "Follow Kiln through the war for the last embers.", _open_campaign)
 	_add_entry("solo", "Go to war", "Fight against bots, alone or with bots at your side.", _open.bind("solo"))
 	_add_entry("multiplayer", "Multiplayer", "Play with other people, online or in your own network.", _open.bind("multiplayer"))
 	_add_entry("settings", "Settings", "Your name, display, sound and controls.", _open.bind("settings"))
 	_add_entry("quit", "Leave", "Close the game.", func() -> void: get_tree().quit())
-	_entries.campaign.visible = Settings.read("experiments/campaign")
 	_home.add_child(_gap(14))
 	_hint = Style.label("", 19, Color(Style.BONE, 0.85))
 	_hint.custom_minimum_size = Vector2(0, 26)
@@ -317,19 +301,6 @@ func _add_entry(name: String, text: String, hint: String, action: Callable) -> v
 		elif _hint.text == hint:
 			Motion.leave(_hint)
 	)
-
-
-# ---------------------------------------------------------------------- campaign
-
-
-func _open_campaign() -> void:
-	_open("")
-	_campaign.open()
-
-
-func _start_mission(mission: int) -> void:
-	_quick_start = { "mission": mission }
-	session.host(Settings.read("player/name"), false, Session.MODE_LANES)
 
 
 # ------------------------------------------------------------------ playing alone
@@ -454,12 +425,7 @@ func _prepare_quick_start(lobby: Dictionary) -> void:
 	var sizes := [0, 0]
 	for slot: Dictionary in lobby.slots:
 		sizes[slot.team] += 1
-	if _quick_start.has("mission"):
-		if lobby.mission != _quick_start.mission:
-			session.set_mission(_quick_start.mission, Campaign.gifts(), Campaign.company(), Campaign.living())
-		else:
-			session.start()
-	elif lobby.map != _quick_start.map:
+	if lobby.map != _quick_start.map:
 		session.set_map(_quick_start.map)
 	elif lobby.has_rounds != _quick_start.get("has_rounds", false):
 		session.set_rounds(_quick_start.has_rounds)

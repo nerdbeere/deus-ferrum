@@ -3,7 +3,6 @@
 use crate::hero::Hero;
 use crate::kills::Run;
 use crate::kinds::Kind;
-use crate::mission::{self, Gift, Gifts};
 use crate::progress::Progress;
 use crate::stats::{Cause, Tally};
 use crate::team_rule::TeamRule;
@@ -97,6 +96,9 @@ impl Player {
     }
 }
 
+/// Part of the reclaimed metal that goes to the team.
+const TEAM_SHARE: f32 = 0.25;
+
 /// What a team owns together.
 #[derive(Default)]
 pub(crate) struct Team {
@@ -105,8 +107,6 @@ pub(crate) struct Team {
     pub level: usize,
     /// Seconds until an upgrade is final.
     pub upgrade: Option<f32>,
-    /// From the campaign.
-    pub gifts: Gifts,
 }
 
 pub(crate) struct Factory {
@@ -231,10 +231,7 @@ impl World {
 
     pub(crate) fn reclaim_reach(&self, player: usize) -> f32 {
         let player = &self.players[player];
-        let gifts = self.teams[player.team as usize].gifts;
-        reclaim_radius(player.hero.kind)
-            * player.strength.reach
-            * gifts.factor(Gift::Maw, mission::REACH)
+        reclaim_radius(player.hero.kind) * player.strength.reach
     }
 
     /// Commanders take apart the closest wrecks around them, even while fighting.
@@ -265,10 +262,8 @@ impl World {
                 metal += part;
                 self.reclaiming.push((player as u8, wreck.position));
             }
-            let gifts = self.teams[self.players[player].team as usize].gifts;
-            let worth = gifts.factor(Gift::Thrift, mission::WORTH);
-            self.eat(player, metal * worth);
-            self.earn_reclaimed(player, metal * worth);
+            self.eat(player, metal);
+            self.earn_reclaimed(player, metal);
         }
         self.wrecks.retain(|w| w.metal > 0.0 && w.left > 0.0);
     }
@@ -285,8 +280,8 @@ impl World {
             self.share_metal(team, metal * LANES_WORTH);
             return;
         }
-        player.metal += metal * (1.0 - self.team_share);
-        self.teams[player.team as usize].bank += metal * self.team_share;
+        player.metal += metal * (1.0 - TEAM_SHARE);
+        self.teams[player.team as usize].bank += metal * TEAM_SHARE;
     }
 
     /// Everyone in the team gets the same.
@@ -327,9 +322,7 @@ impl World {
             let cost = kind.production().expect("only products are queued");
             let owner = factory.owner as usize;
             // Paid bit by bit; without enough metal it just takes longer.
-            let gifts = self.teams[self.players[owner].team as usize].gifts;
-            let speed = self.tier_bonus(i, crate::works::TIER_SPEED)
-                * gifts.factor(Gift::Haste, mission::SPEED);
+            let speed = self.tier_bonus(i, crate::works::TIER_SPEED);
             let step = (speed * DT / cost.seconds).min(1.0 - factory.progress);
             let paid = (step * cost.metal).min(self.players[owner].metal);
             self.players[owner].metal -= paid;

@@ -5,7 +5,6 @@
 mod barrow;
 mod bastions;
 mod brood;
-mod campaign;
 mod combat;
 mod commander;
 mod home;

@@ -27,7 +27,6 @@ fn start(mode: Mode, mine: Kind, other: Kind) -> Match {
         map: MapId::OneLane,
         fog: false,
         rules: Default::default(),
-        mission: None,
         seats: vec![seat(0, mine), seat(1, other)],
     });
     run(&mut game, 0.1);
@@ -308,7 +307,6 @@ fn the_sanctuary_is_large_and_cannot_be_left_into_the_sea() {
             map,
             fog: false,
             rules: Default::default(),
-            mission: None,
             seats: (0..10).map(seat).collect(),
         });
         run(&mut game, 0.1);

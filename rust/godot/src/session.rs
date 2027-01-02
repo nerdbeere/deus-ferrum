@@ -9,10 +9,7 @@ use hb_net::{
     Playout, Room, RoomList, Search, Sender, Server, ServerMessage, Start, connect, list_rooms,
 };
 use hb_sim::view::{Known, PlayerView};
-use hb_sim::{
-    Command, Company, Gifts, Kind, MOST_SAVED, Map, MapId, Mission, MissionId, Mode, Skill,
-    TeamRule,
-};
+use hb_sim::{Command, Kind, Map, MapId, Mode, Skill, TeamRule};
 use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -412,11 +409,9 @@ impl Session {
             "is_host": lobby.host == state.me,
             "code": state.code.as_str(),
             "is_alone": self.is_alone,
-            "mission": lobby.mission.map_or(-1, |mission| mission.id as i64),
             "has_team_rule": TeamRule::counts_in(
                 lobby.mode,
                 lobby.slots.len(),
-                lobby.mission.is_some(),
             ),
             "is_open": lobby.is_open,
             "is_choosing": lobby.is_choosing,
@@ -507,23 +502,6 @@ impl Session {
     #[func]
     fn set_repair_pads(&self, on: bool) {
         self.change(LobbyChange::RepairPads(on));
-    }
-
-    /// Prepare a mission of the campaign. `gifts` has one bit for each gift, `friends` one for
-    /// each of the three children who is alive. `saved` common engines come along.
-    #[func]
-    fn set_mission(&self, mission: i64, gifts: i64, saved: i64, friends: i64) {
-        let id = match mission {
-            0 => MissionId::Ford,
-            1 => MissionId::Night,
-            _ => MissionId::Foundry,
-        };
-        let gifts = Gifts(gifts as u8);
-        let company = Company {
-            saved: saved.clamp(0, MOST_SAVED as i64) as u8,
-            friends: friends as u8,
-        };
-        self.change(LobbyChange::Mission(Mission { id, gifts, company }));
     }
 
     #[func]

@@ -97,6 +97,7 @@ class Pages:
         for saint in self.commanders:
             for one in specializations(saint):
                 self.by_id[one["unit"]].update(saint=saint["id"], specialization=one["name"])
+        self.cult_of = {name: cult for cult in catalog["cults"] for name in cult["saints"]}
         self.squads = {squad["unit"]: squad for squad in catalog.get("army", [])}
 
     # ------------------------------------------------------------- numbers and names
@@ -262,8 +263,21 @@ class Pages:
         )
         return f'<div class="stage">{stage}</div>\n<div class="picker" aria-label="{t("Commanders")}">{crests}</div>'
 
-    def saint_rows(self):
-        """For the page of the lore: who they are, in the words of the world."""
+    def cult_rows(self):
+        """For the page of the lore: where each cult comes from, and then its saints."""
+        t = self.t
+        return "\n".join(f"""<section class="saints" id="{cult['id']}">
+	<div class="cult reveal">
+		<p class="role">{escape(t(cult['home']))}</p>
+		<h2>{escape(t(cult['name']))}</h2>
+		{"".join(f"<p>{escape(t(text))}</p>" for text in cult['origin'])}
+		<blockquote>{escape(t(cult['creed']))}</blockquote>
+	</div>
+{self.saint_rows([self.by_id[name] for name in cult['saints']])}
+</section>""" for cult in self.catalog["cults"])
+
+    def saint_rows(self, saints):
+        """Who they are, in the words of the world."""
         t, up = self.t, self.up("")
         return "\n".join(f"""<article class="saint reveal" id="{unit['id'].lower()}" style="--own: {unit['color']}">
 	<div>
@@ -274,7 +288,7 @@ class Pages:
 		<p><a href="{address(unit)}">{t("How they fight")}</a></p>
 	</div>
 	{self.figure(unit, up)}
-</article>""" for unit in self.commanders)
+</article>""" for unit in saints)
 
     def figure(self, unit, up):
         """The portrait in front of the halo."""
@@ -349,10 +363,10 @@ class Pages:
 	</section>
 
 	<section class="belief">
-		<p class="role">{t("The belief")}</p>
+		<p class="role">{escape(t(self.cult_of[unit['id']]['name']))}</p>
 		<p class="lead">{escape(t(unit['belief']))}</p>
 		<p>{escape(t(unit['story']))}</p>
-		<p><a href="../lore.html">{t("Read the lore")}</a></p>
+		<p><a href="../lore.html#{self.cult_of[unit['id']]['id']}">{t("Read the lore")}</a></p>
 	</section>
 
 	<section class="scene band clip">

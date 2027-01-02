@@ -40,7 +40,6 @@ fn play(k: usize, per_team: usize) -> Siege {
         map,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: seats.collect(),
     });
     game.step();

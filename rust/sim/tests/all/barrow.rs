@@ -261,7 +261,6 @@ fn bots_play_the_commander_of_their_seat() {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: seats.to_vec(),
     });
     let mut used = [false; 4];
