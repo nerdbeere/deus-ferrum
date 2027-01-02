@@ -219,7 +219,7 @@ def iron_letters(name, text, width):
     down = (np.mgrid[0 : shape[0], 0 : shape[1]][0] / DETAIL - MARGIN) / 100
 
     # Smooth plates, as on the map: only the tone changes a little.
-    metal = tinted(1 + 0.05 * noise(shape, 40), "#5f5b66")
+    metal = tinted(1 + 0.05 * noise(shape, 40), "#625b5c")
     iron = metal * ((0.16 + 1.3 * key) * (1.08 - 0.38 * np.clip(down, 0, 1)))[..., None]
     iron += tinted(light(-0.3, -0.55, 0.95) ** 18 * 0.34, "#cfd3e0")
     worn = np.exp(-(((inside - bevel) / (0.45 * DETAIL)) ** 2)) * 0.55
@@ -268,12 +268,23 @@ def iron_head(name, size):
     numbers = np.asarray(numbers)
     shape, unit = numbers.shape, side / 1400
     flat = np.array([rgb(color) for color in colors])
-    # What a part is made of: 0 nothing, 1 brass, 2 iron, 3 fire.
+    # What a part is made of: 0 nothing, 1 brass or copper, 2 iron, 3 fire, 4 clay.
     fire = {EMBER, WHITE_HEAT, "#8a2c08"}
-    kinds = np.array([0 if color == SOOT else 3 if color in fire else 1 if rgb(color)[0] > rgb(color)[2] * 1.5 else 2 for color in colors])[numbers]
+
+    def kind_of(color):
+        red, green, blue = rgb(color)
+        if color == SOOT:
+            return 0
+        if color in fire:
+            return 3
+        if red > green * 2:
+            return 4
+        return 1 if red > blue * 1.5 else 2
+
+    kinds = np.array([kind_of(color) for color in colors])[numbers]
     flat = flat[numbers]
     solid = (numbers > 0).astype(float)
-    is_metal, hot = (kinds == 1) | (kinds == 2), (kinds == 3).astype(float)
+    is_metal, hot = (kinds > 0) & (kinds != 3), (kinds == 3).astype(float)
 
     def to_border(field):
         border = np.zeros(shape, bool)
@@ -291,10 +302,13 @@ def iron_head(name, size):
     bright = flat.mean(-1)
 
     metal = np.where((kinds == 1)[..., None], flat * [0.92, 0.82, 0.74], flat * [1.02, 0.98, 1.03] + 0.008)
+    metal = np.where((kinds == 4)[..., None], flat * (1 + 0.05 * noise(shape, 14 * unit))[..., None], metal)
     metal *= (1 + 0.05 * noise(shape, 45 * unit))[..., None]
-    iron = metal * (0.3 + 0.8 * key)[..., None] + tinted(light(-0.3, -0.55, 0.95) ** 18 * 0.2 * (0.4 + bright), "#cfd3e0")
+    # Clay is matt.
+    shine = np.where(kinds == 4, 0.25, 1)
+    iron = metal * (0.3 + 0.8 * key)[..., None] + tinted(light(-0.3, -0.55, 0.95) ** 18 * 0.2 * (0.4 + bright) * shine, "#cfd3e0")
     worn = np.exp(-(((facet - 1.2) / (1.3 * unit)) ** 2)) * 0.5
-    iron += tinted(worn * (0.25 + 0.25 * key) * 0.85 * (0.3 + bright), "#dfe2ea")
+    iron += tinted(worn * (0.25 + 0.25 * key) * 0.85 * (0.3 + bright) * shine, "#dfe2ea")
     iron = np.where(is_metal[..., None], iron, np.where((hot > 0)[..., None], rgb("#1c0b06"), rgb(SOOT)))
 
     down = np.mgrid[0:side, 0:side][0] / side
@@ -319,8 +333,8 @@ def flat_files():
     drawing = re.search(r"<svg[^>]+>(.+)</svg>", emblem, re.S)[1]
     steel = (
         '<defs><linearGradient id="iron" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">'
-        '<stop offset="0" stop-color="#c3c6cf"/><stop offset=".54" stop-color="#9497a2"/><stop offset=".54" stop-color="#6d6f7a"/>'
-        '<stop offset=".93" stop-color="#4c4d57"/><stop offset=".93" stop-color="#ff6a1a"/></linearGradient></defs>'
+        '<stop offset="0" stop-color="#c9c4c1"/><stop offset=".54" stop-color="#9a9391"/><stop offset=".54" stop-color="#736b69"/>'
+        '<stop offset=".93" stop-color="#504947"/><stop offset=".93" stop-color="#ff6a1a"/></linearGradient></defs>'
     )
 
     def words(text, x, y, width):
