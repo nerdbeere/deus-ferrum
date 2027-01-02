@@ -209,7 +209,7 @@ fn nothing_that_brood_does_holds_or_hurts_her_own_children() {
         Status::Slowed,
         Status::Rooted,
         Status::Stunned,
-        Status::Infested,
+        Status::Poisoned,
     ];
     let mut suffered = [false; 4];
     for _ in 0..3 * TICK_RATE {

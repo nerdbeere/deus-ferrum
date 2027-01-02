@@ -423,6 +423,9 @@ section.saints { background: linear-gradient(transparent, #1a0c0a 12%, #120b0c 8
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 46px; margin-top: 40px; }
 .grid article { border-top: 1px solid #a9792f66; padding-top: 20px; }
 .grid h3 { font-size: 32px; }
+.effects section + section { padding-top: 0; }
+.effects .grid h2 { font-size: 42px; margin-bottom: 8px; }
+.effects .grid + p { margin-top: 50px; }
 .race > div { display: grid; grid-template-columns: 90px 1fr 110px; align-items: center; gap: 18px; margin-bottom: 12px; }
 .race i { height: 34px; background: var(--iron); }
 .race .now i { background: linear-gradient(90deg, #b93f08, var(--ember)); }

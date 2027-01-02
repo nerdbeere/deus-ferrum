@@ -428,24 +428,6 @@ msgstr "Die Feuer erlöschen"
 msgid "Both Cores burn down. Faster for whoever lost more bastions."
 msgstr "Beide Kerne brennen nieder. Schneller bei dem, der mehr Bastionen verlor."
 
-msgid "The Sleeper stirs"
-msgstr "Der Schläfer regt sich"
-
-msgid "Stand next to it for 8 seconds, and it marches for you."
-msgstr "Steh 8 Sekunden neben ihm, und er zieht für dich."
-
-msgid "The enemy wakes the Sleeper"
-msgstr "Der Feind weckt den Schläfer"
-
-msgid "Your commander has to stop them."
-msgstr "Dein Kommandant muss ihn aufhalten."
-
-msgid "The Sleeper marches for us"
-msgstr "Der Schläfer zieht für uns"
-
-msgid "The Sleeper marches against us"
-msgstr "Der Schläfer zieht gegen uns"
-
 # ---------------------------- opening: subtitles, the narrator always speaks English
 
 msgid "You were built to serve a burning god."
@@ -515,9 +497,6 @@ msgstr "Einh."
 
 msgid "Towers"
 msgstr "Türme"
-
-msgid "Sleeper"
-msgstr "Schläfer"
 
 msgid "Metal"
 msgstr "Metall"
@@ -658,8 +637,8 @@ msgstr "Alle 20 Sekunden eine neue Welle."
 msgid "Rounds"
 msgstr "Runden"
 
-msgid "Slower: a new wave only after the fight."
-msgstr "Langsamer: neue Welle erst nach dem Kampf."
+msgid "Slower: 30 seconds without a wave after each fight."
+msgstr "Langsamer: 30 Sekunden ohne Welle nach jedem Kampf."
 
 msgid "Endless battle"
 msgstr "Endlose Schlacht"
@@ -1319,7 +1298,7 @@ msgid "Fighter"
 msgstr "Kämpfer"
 
 msgid "Kiln, the Walking Foundry"
-msgstr "Kiln, die wandelnde Gießerei"
+msgstr "Kiln, the Walking Foundry"
 
 msgid "Runs hot. The longer it fights, the closer it gets to its meltdown."
 msgstr "Läuft heiß. Je länger er kämpft, desto näher kommt er der Kernschmelze."
@@ -1345,7 +1324,7 @@ msgstr "Fänger"
 # ---------------------------------------------------------------------- Barrow (er)
 
 msgid "Barrow, the Wreck Eater"
-msgstr "Barrow, der Wrackfresser"
+msgstr "Barrow, the Wreck Eater"
 
 msgid "Catches enemies and throws them around. Lives off wrecks."
 msgstr "Fängt Feinde und wirft sie umher. Er lebt von Wracks."
@@ -1371,7 +1350,7 @@ msgid "Hunter"
 msgstr "Jägerin"
 
 msgid "Shrike, the Impaler"
-msgstr "Shrike, die Pfählerin"
+msgstr "Shrike, the Impaler"
 
 msgid "Hides, sets traps and strikes once. Deadly to commanders, but fragile."
 msgstr "Versteckt sich, stellt Fallen und schlägt einmal zu. Tödlich für Kommandanten, aber zerbrechlich."
@@ -1385,7 +1364,7 @@ msgid "Guardian"
 msgstr "Wächter"
 
 msgid "Paragon, the Standard Bearer"
-msgstr "Paragon, der Bannerträger"
+msgstr "Paragon, the Standard Bearer"
 
 msgid "Commands the wave: whom it attacks, what it survives, and who comes back."
 msgstr "Befiehlt der Welle: wen sie angreift, was sie übersteht und wer zurückkommt."
@@ -1411,7 +1390,7 @@ msgid "Skirmisher"
 msgstr "Plänklerin"
 
 msgid "Tempest, the Caged Storm"
-msgstr "Tempest, der gefangene Sturm"
+msgstr "Tempest, the Caged Storm"
 
 msgid "Ties enemies down and bursts lightning among them. Never stands still."
 msgstr "Hält Feinde fest und lässt Blitze zwischen ihnen zerplatzen. Sie steht nie still."
@@ -1437,7 +1416,7 @@ msgid "Siege"
 msgstr "Belagerung"
 
 msgid "Toll, the Siege Bell"
-msgstr "Toll, die Belagerungsglocke"
+msgstr "Toll, the Siege Bell"
 
 msgid "In siege mode, it outranges everything. Slow, and helpless on the move."
 msgstr "Im Belagerungsmodus schießt sie weiter als alle anderen. Langsam, und unterwegs hilflos."
@@ -1460,7 +1439,7 @@ msgid "Summoner"
 msgstr "Beschwörerin"
 
 msgid "Brood, the Machine Mother"
-msgstr "Brood, die Maschinenmutter"
+msgstr "Brood, the Machine Mother"
 
 msgid "Never fights alone. Builds drones and sends them ahead."
 msgstr "Kämpft nie allein. Sie baut Drohnen und schickt sie voraus."
@@ -1474,8 +1453,8 @@ msgstr "Schwarm\nSchickt alle Drohnen an einen Ort. Sie stürzen sich dort zuers
 msgid "Web\nSpins a web that slows enemies. After a moment it closes and roots\neveryone who is still in it."
 msgstr "Netz\nSpinnt ein Netz, das Feinde verlangsamt. Nach einem Moment zieht es\nsich zu und hält alle fest, die noch darin sind."
 
-msgid "Infest\nPuts drones into up to six enemies. They eat them from inside.\nWhoever falls meanwhile bursts, and a drone comes out."
-msgstr "Befall\nSetzt Drohnen in bis zu sechs Feinde. Sie fressen die Feinde von innen auf.\nWer dabei fällt, zerplatzt, und eine Drohne kommt heraus."
+msgid "Infest\nPoisons up to six enemies. They lose health for 8 seconds.\nIf a poisoned enemy falls, it bursts and one of your drones comes out."
+msgstr "Befall\nVergiftet bis zu sechs Feinde. Sie verlieren 8 Sekunden lang Leben.\nWenn ein vergifteter Feind fällt, zerplatzt er, und eine deiner Drohnen kommt heraus."
 
 msgid "Hive (ultimate)\nFor 9 seconds a hive makes one drone after the other,\nbeyond the usual limit. Those too many soon fall apart."
 msgstr "Brutstock (ultimativ)\n9 Sekunden lang baut ein Brutstock eine Drohne nach der anderen, auch\nüber die Grenze hinaus. Überzählige Drohnen zerfallen bald."
@@ -3427,5 +3406,5 @@ msgstr "Festgehalten"
 msgid "Stunned"
 msgstr "Betäubt"
 
-msgid "Infested"
-msgstr "Befallen"
+msgid "Poisoned"
+msgstr "Vergiftet"

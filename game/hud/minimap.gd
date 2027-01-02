@@ -6,6 +6,7 @@ signal looked_at(place: Vector2)
 signal ordered(place: Vector2)
 
 const WIDTH := 300.0
+const HEAL := Color(0.35, 1.0, 0.5)
 const INTERVAL := 0.12
 ## The same as the own units have in the picture of the map.
 const OWN := Color8(45, 215, 195)
@@ -25,7 +26,7 @@ var _texture: ImageTexture
 var _image_size: Vector2i
 var _map_size: Vector2
 var _wait := 0.0
-var _sleeper := {}
+var _fires := []
 ## Where the own commander is, in pixels, or INF while it is dead.
 var _own := Vector2.INF
 ## Places that need attention: place, seconds since then, how long, and the color.
@@ -57,7 +58,7 @@ func update(sim: GameSim, delta: float) -> void:
 			_texture.update(image)
 		else:
 			_texture = ImageTexture.create_from_image(image)
-		_sleeper = sim.sleeper()
+		_fires = sim.healing_fires()
 		queue_redraw()
 
 
@@ -104,15 +105,13 @@ func _draw() -> void:
 	var scale_ := size / _map_size
 	if view.size() == 4:
 		_draw_view(scale_)
-	if not _sleeper.is_empty():
-		# A skull would be too small: a diamond, bright once it can be woken.
-		var at: Vector2 = _sleeper.place * scale_
-		var is_awake: bool = _sleeper.wait <= 0.0
-		var color := Style.WHITE_HEAT if is_awake else Color(Style.BONE, 0.45)
-		draw_colored_polygon([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0)], Style.SOOT)
-		draw_colored_polygon([at + Vector2(0, -4), at + Vector2(4, 0), at + Vector2(0, 4), at + Vector2(-4, 0)], color)
-		if _sleeper.claim > 0.0:
-			draw_arc(at, 9.0, -PI / 2.0, -PI / 2.0 + TAU * _sleeper.claim, 24, WorldView.TEAM_COLORS[_sleeper.side], 3.0)
+	for fire: Dictionary in _fires:
+		# A cross, dim while the fire recovers.
+		var at: Vector2 = fire.place * scale_
+		var color := HEAL if fire.wait <= 0.0 else Color(Style.BONE, 0.45)
+		for grow: Array in [[5.0, 2.5, Style.SOOT], [4.0, 1.4, color]]:
+			draw_rect(Rect2(at - Vector2(grow[0], grow[1]), Vector2(grow[0], grow[1]) * 2.0), grow[2])
+			draw_rect(Rect2(at - Vector2(grow[1], grow[0]), Vector2(grow[1], grow[0]) * 2.0), grow[2])
 	if _own != Vector2.INF:
 		draw_circle(_own, 8.0, Color(Style.SOOT, 0.85), true, -1.0, true)
 		draw_circle(_own, 6.5, Color.WHITE, true, -1.0, true)

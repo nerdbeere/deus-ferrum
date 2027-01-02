@@ -9,7 +9,7 @@ const SIGNS := {
 	4: ["Slowed", Color(0.45, 0.78, 1.0)],
 	5: ["Rooted", Color(0.45, 1.0, 0.55)],
 	6: ["Stunned", Color(1.0, 0.85, 0.30)],
-	7: ["Infested", Color(1.0, 0.66, 0.16)],
+	7: ["Poisoned", Color(0.80, 1.0, 0.18)],
 }
 const OUTLINE := Color(0.03, 0.02, 0.02, 0.95)
 const POP := 0.18

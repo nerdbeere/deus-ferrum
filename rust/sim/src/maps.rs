@@ -225,17 +225,6 @@ fn before_end(line: &[Vec2], mut way: f32) -> (Vec2, Vec2) {
 }
 
 impl Layout {
-    /// Openings in the ridge that no lane goes through.
-    pub fn side_gaps(&self) -> Vec<Vec2> {
-        let middle = self.size * 0.5;
-        let crossings = self.lanes.iter().filter_map(|lane| lane.last());
-        let crossings: Vec<f32> = crossings.map(|&(_, y)| y).collect();
-        let gaps = self.gaps.iter().map(|&(y, _)| y);
-        gaps.filter(|y| crossings.iter().all(|lane| (lane - y).abs() > 20.0))
-            .map(|y| middle + Vec2::new(0.0, y))
-            .collect()
-    }
-
     /// Distance to the island without the headlands; negative on it.
     fn beyond_island(&self, q: Vec2) -> f32 {
         let beyond = q.abs() - self.coast * 0.5;
@@ -341,6 +330,23 @@ impl Layout {
         }
         let side = if team == 0 { 1.0 } else { -1.0 };
         places.iter().map(|p| half + *p * side).collect()
+    }
+
+    /// Where the healing fire of each lane burns: behind the first bastion of the team, on the
+    /// side of the road that has more room.
+    pub fn healing_fires(&self, team: usize) -> Vec<Vec2> {
+        let half = self.size * 0.5;
+        let side = if team == 0 { 1.0 } else { -1.0 };
+        let places = self.lanes.iter().map(|lane| {
+            let line: Vec<Vec2> = lane.iter().map(|&p| Vec2::from(p)).collect();
+            let length: f32 = line.windows(2).map(|w| w[0].distance(w[1])).sum();
+            let (at, direction) = before_end(&line, length * 0.36 + 11.0);
+            let aside = direction.perp() * 6.0;
+            let [a, b] = [at + aside, at - aside];
+            let room = |p: Vec2| -self.landscape(half + p).obstacle();
+            half + if room(a) >= room(b) { a } else { b } * side
+        });
+        places.collect()
     }
 
     fn height(&self, p: Vec2) -> f32 {

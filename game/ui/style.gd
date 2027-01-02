@@ -224,6 +224,8 @@ static func entry(text: String, size: int, action: Callable) -> Button:
 		var empty := StyleBoxEmpty.new()
 		# The entry under the mouse steps forward.
 		empty.content_margin_left = 0.0 if state in ["normal", "disabled"] else 10.0
+		# All states have the same width, or the button would cut off the last letter.
+		empty.content_margin_right = 10.0 - empty.content_margin_left
 		result.add_theme_stylebox_override(state, empty)
 	return result
 

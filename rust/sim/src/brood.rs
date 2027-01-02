@@ -96,7 +96,7 @@ impl World {
     }
 
     pub(crate) fn update_broods(&mut self) {
-        self.eat_infested();
+        self.poison();
         for player in 0..self.players.len() {
             if self.players[player].hero.kind != Kind::Brood {
                 continue;
@@ -218,7 +218,7 @@ impl World {
         hosts.sort_by(|&a, &b| self.units[b].health.total_cmp(&self.units[a].health));
         let until = self.tick + (INFEST_SECONDS * TICK_RATE as f32) as u32;
         for &k in hosts.iter().take(INFEST_MOST) {
-            self.units[k].status.give(Status::Infested, until);
+            self.units[k].status.give(Status::Poisoned, until);
             self.effect(EffectKind::Hatch, self.position[k], 1.0, 1.4, team);
         }
         self.effect(EffectKind::Swarm, at, 0.2, radius, team);
@@ -230,9 +230,9 @@ impl World {
         self.players.iter().position(is_mother)
     }
 
-    fn eat_infested(&mut self) {
+    fn poison(&mut self) {
         for k in 0..self.units.len() {
-            if !self.units[k].status.has(Status::Infested, self.tick) {
+            if !self.units[k].status.has(Status::Poisoned, self.tick) {
                 continue;
             }
             let Some(mother) = self.mother_against(self.bodies[k].team) else {
@@ -257,7 +257,7 @@ impl World {
 
     /// A unit falls. If it is a host, its drones come out.
     pub(crate) fn open_host(&mut self, k: usize) {
-        if self.units[k].status.has(Status::Infested, self.tick)
+        if self.units[k].status.has(Status::Poisoned, self.tick)
             && let Some(mother) = self.mother_against(self.bodies[k].team)
         {
             self.hosts.push((mother, self.position[k]));

@@ -250,7 +250,8 @@ impl World {
         if status.has(Status::Stunned, self.tick)
             || status.has(Status::Rooted, self.tick)
             || self.is_rooted(i)
-            || self.bodies[i].kind.is_commander() && unit.gun.windup > 0.0
+            || self.bodies[i].kind.is_commander()
+                && (unit.gun.windup > 0.0 || unit.gun.promised > self.tick)
         {
             return Decision::go(Vec2::ZERO);
         }
@@ -386,7 +387,13 @@ impl World {
         let (p, q) = (self.position[i], self.position[target]);
         let distance = p.distance(q);
         let crowded = unit.gun.blocked >= PATIENT_SHOTS && distance > weapon.range * 0.15;
-        if unit.gun.in_range && !crowded {
+        // A commander stops in the tick in which the enemy comes into range, not one later.
+        let edge = distance - self.bodies[target].radius;
+        let is_there = kind.is_commander()
+            && unit.gun.in_sight
+            && edge <= self.weapon_range(i, weapon)
+            && distance >= weapon.min_range;
+        if (unit.gun.in_range || is_there) && !crowded {
             return Fight::Hold;
         }
         if unit.orders.is_empty() && unit.anchor.distance(q) > weapon.range + LEASH {

@@ -120,6 +120,7 @@ for language in po.LANGUAGES:
         "index.html": written(pages, "index.html", scripts=["downloads.js"]),
         "lore.html": written(pages, "lore.html", "lore"),
         "technology.html": written(pages, "technology.html", "technology", ["swarm.js"]),
+        "effects.html": written(pages, "effects.html", "units"),
         "privacy.html": written(pages, "privacy.html"),
         "units.html": pages.units_page(),
     }

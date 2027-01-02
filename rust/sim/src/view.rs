@@ -4,12 +4,12 @@
 use crate::combat::{EffectKind, Look};
 use crate::fountain::RECALL_SECONDS;
 use crate::game::Match;
+use crate::healing_fire::HealingFireView;
 use crate::hero::{Ability, ZoneKind};
 use crate::kills::Kill;
 use crate::kinds::Kind;
 use crate::mission::MissionView;
 use crate::progress::Progress;
-use crate::sleeper::SleeperView;
 use crate::stats::Tally;
 use crate::status::Status;
 use crate::tree::FORKS;
@@ -90,7 +90,7 @@ pub enum Condition {
     Slowed,
     Rooted,
     Stunned,
-    Infested,
+    Poisoned,
 }
 
 impl Condition {
@@ -102,7 +102,7 @@ impl Condition {
         Condition::Slowed,
         Condition::Rooted,
         Condition::Stunned,
-        Condition::Infested,
+        Condition::Poisoned,
     ];
 
     /// Seconds until the unit at this index has another one.
@@ -110,7 +110,7 @@ impl Condition {
         let status = match Self::of(world, i) {
             Condition::Stunned => Status::Stunned,
             Condition::Rooted => Status::Rooted,
-            Condition::Infested => Status::Infested,
+            Condition::Poisoned => Status::Poisoned,
             Condition::Walled => Status::Plated,
             Condition::Branded => Status::Branded,
             Condition::Slowed => Status::Slowed,
@@ -128,8 +128,8 @@ impl Condition {
             Condition::Stunned
         } else if has(Status::Rooted) {
             Condition::Rooted
-        } else if has(Status::Infested) {
-            Condition::Infested
+        } else if has(Status::Poisoned) {
+            Condition::Poisoned
         } else if has(Status::Plated) {
             Condition::Walled
         } else if has(Status::Branded) {
@@ -385,7 +385,7 @@ pub struct TeamUpdate {
     pub is_core_guarded: [bool; 2],
     pub guard_return: [Option<f32>; 2],
     pub is_broken: [bool; 2],
-    pub sleeper: Option<SleeperView>,
+    pub healing_fires: Vec<HealingFireView>,
     pub mission: Option<MissionView>,
     /// Since the last update.
     pub kills: Vec<Kill>,
@@ -593,7 +593,7 @@ impl Observer {
             is_core_guarded: [0, 1].map(|team| world.is_core_guarded(team)),
             guard_return: [0, 1].map(|team| game.guard_return(team)),
             is_broken: [0, 1].map(|team| world.is_broken(team)),
-            sleeper: world.sleeper(),
+            healing_fires: world.healing_fires().collect(),
             mission: game.mission(),
             kills: world.kills()[self.kills..].to_vec(),
             ..TeamUpdate::default()

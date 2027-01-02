@@ -144,6 +144,10 @@ impl Bot {
         let me = &world.players[self.player];
         let caution = me.hero.skill.habits().caution * me.plan.caution;
         self.is_retreating = health < if self.is_retreating { 0.85 } else { caution };
+        if let Some(fire) = self.healing_fire(world, id) {
+            world.order_move(&[id], fire, false);
+            return;
+        }
         if self.is_retreating {
             // Take the short way if nobody is near.
             let is_far = p.distance(world.home(team)) > 60.0;
@@ -152,20 +156,6 @@ impl Bot {
             }
             if world.recall_seconds(self.player) <= 0.0 {
                 world.order_move(&[id], world.home(team), false);
-            }
-            return;
-        }
-        if self.wants_sleeper(world, id)
-            && let Some(sleeper) = world.sleeper()
-        {
-            let at = sleeper.position;
-            let is_contested = !seen_enemies(world, team, at, 22.0).is_empty();
-            if p.distance(at) > 4.0 {
-                if is_contested && p.distance(at) < 26.0 {
-                    world.order_attack_move(&[id], at, false);
-                } else {
-                    world.order_move(&[id], at, false);
-                }
             }
             return;
         }
@@ -208,19 +198,20 @@ impl Bot {
         }
     }
 
-    /// The closest healthy commander of the team goes for the Sleeper.
-    fn wants_sleeper(&self, world: &World, id: UnitId) -> bool {
-        let Some(sleeper) = world.sleeper().filter(|sleeper| sleeper.wait < 6.0) else {
-            return false;
-        };
-        let way = |id: UnitId| world.position(id).distance(sleeper.position);
-        let team = world.team(id);
-        let own = (0..world.players.len()).filter(|&k| world.players[k].team == team);
-        let closest = own
-            .filter_map(|k| world.commander(k))
-            .filter(|&id| world.health(id) > 0.6)
-            .min_by(|&a, &b| way(a).total_cmp(&way(b)));
-        closest == Some(id) && way(id) < 130.0
+    /// A healing fire that is worth the way, where no enemy stands.
+    fn healing_fire(&self, world: &World, id: UnitId) -> Option<Vec2> {
+        const WORTH: f32 = 0.7;
+        let (p, team) = (world.position(id), world.team(id));
+        if world.health(id) > WORTH {
+            return None;
+        }
+        let fires = world.healing_fires();
+        let fires = fires.filter(|fire| fire.team == team && fire.wait <= 2.0);
+        fires
+            .map(|fire| fire.position)
+            .filter(|at| at.distance(p) < 55.0)
+            .filter(|&at| seen_enemies(world, team as usize, at, 20.0).is_empty())
+            .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)))
     }
 
     /// Learn abilities, and choose in the tree.

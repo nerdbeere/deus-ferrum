@@ -8,6 +8,8 @@ enum Mode { NONE, AIM, ATTACK, BUILD }
 const MIN_AREA := 1.5
 const DRAG_THRESHOLD := 6.0
 const CLICK_REACH := 26.0
+## The same for a right click. Next to an enemy, it usually means the ground.
+const CLOSE_REACH := 12.0
 ## Holding the right button keeps steering the commander at this interval.
 const STEER_INTERVAL := 1.0 / 30.0
 const STEER_DELAY := 0.15
@@ -81,7 +83,6 @@ var _hunters := 0
 var _kills := 0
 var _ultimate_wait := 0.0
 var _level := 1
-var _sleeper := { "wait": 1.0, "claim": 0.0, "side": 0 }
 var _is_burning_out := false
 var _has_begun := false
 var _has_looked := false
@@ -223,7 +224,7 @@ func _friend_names(alpha: float) -> Array:
 
 func _after_tick() -> void:
 	_scenery.update_cores(sim)
-	_scenery.update_sleeper(sim)
+	_scenery.update_healing_fires(sim)
 	_scenery.land.lamps.update(sim)
 	_fog_image.set_data(_fog_image.get_width(), _fog_image.get_height(), false, Image.FORMAT_RG8, sim.fog_data())
 	_fog_texture.update(_fog_image)
@@ -383,33 +384,12 @@ func _report_changes() -> void:
 		_level = sim.commander_level()
 		_hud.say(tr("Level %d: learn or improve an ability") % _level, "level_up")
 	if sim.has_works():
-		_report_sleeper()
 		if not _is_burning_out and sim.seconds() >= sim.burnout_minute() * 60.0:
 			_is_burning_out = true
 			_hud.announce("The fires go out", "Both Cores burn down. Faster for whoever lost more bastions.", "alarm", Style.EMBER)
 
 
 ## The giant away from the lanes: when it can be woken, and who does so.
-func _report_sleeper() -> void:
-	var sleeper := sim.sleeper()
-	if sleeper.is_empty():
-		return
-	var is_awake: bool = sleeper.wait <= 0.0
-	var is_claimed: bool = sleeper.claim > 0.0 and sleeper.side == 1
-	if is_awake and _sleeper.wait > 0.0:
-		_hud.announce("The Sleeper stirs", "Stand next to it for 8 seconds, and it marches for you.", "horn")
-		_hud.alarm(sleeper.place)
-	elif is_claimed and not (_sleeper.claim > 0.0 and _sleeper.side == 1):
-		_hud.announce("The enemy wakes the Sleeper", "Your commander has to stop them.", "alarm", Style.EMBER)
-		_hud.alarm(sleeper.place)
-	elif not is_awake and _sleeper.wait <= 0.0:
-		if _sleeper.side == 0:
-			_hud.announce("The Sleeper marches for us", "", "triumph", Style.WHITE_HEAT)
-		else:
-			_hud.announce("The Sleeper marches against us", "", "toll", Style.EMBER)
-	_sleeper = sleeper
-
-
 # ----------------------------------------------------------------------- input
 
 
@@ -745,7 +725,7 @@ func _update_cursor() -> void:
 	var is_attack := _mode == Mode.ATTACK
 	if _mode == Mode.NONE and not selection.is_empty():
 		var screen := get_viewport().get_visible_rect().size
-		is_attack = sim.unit_at(_camera.view_projection(), screen, _mouse(), CLICK_REACH, GameSim.ENEMY) >= 0
+		is_attack = sim.unit_at(_camera.view_projection(), screen, _mouse(), CLOSE_REACH, GameSim.ENEMY) >= 0
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_attack else Input.CURSOR_ARROW)
 
 
@@ -941,7 +921,7 @@ func _right_click(point: Vector2, queue: bool) -> void:
 	if (is_core or _is_building_selected()) and sim.commander() >= 0:
 		selection = [sim.commander()]
 	var screen := get_viewport().get_visible_rect().size
-	var enemy := sim.unit_at(_camera.view_projection(), screen, point, CLICK_REACH, GameSim.ENEMY)
+	var enemy := sim.unit_at(_camera.view_projection(), screen, point, CLOSE_REACH, GameSim.ENEMY)
 	if enemy >= 0 and sim.unit_kind(enemy) == GameSim.CORE and sim.is_core_guarded(1):
 		_hud.say("Its bastions protect it")
 	elif enemy >= 0 and not queue:

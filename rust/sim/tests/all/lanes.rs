@@ -291,40 +291,21 @@ fn go(game: &mut Match, player: usize, to: Vec2) {
 }
 
 #[test]
-fn a_commander_wakes_the_sleeper_unless_an_enemy_stands_there() {
-    let mut game = game(Mode::Lanes, false);
-    game.apply(0, Command::AutoAttack(false));
-    let place = game.world.sleeper().unwrap().position;
-    let lane = game.world.map().size().y * 0.5;
-    assert!((place.y - lane).abs() > 50.0, "away from the lane");
-    let id = game.world.commander(0).unwrap();
-    go(&mut game, 0, place);
-    run(&mut game, 60.0);
-    assert!(game.world.position(id).distance(place) < 3.0, "reachable");
-    assert_eq!(game.world.sleeper().unwrap().claim, 0.0, "still asleep");
-    go(&mut game, 1, place + vec2(4.0, 0.0));
-    run(&mut game, 125.0);
-    assert_eq!(game.world.sleeper().unwrap().claim, 0.0, "contested");
-    assert_eq!(game.world.sleeper().unwrap().wait, 0.0);
-
-    let far = game.world.map().base(1);
-    go(&mut game, 1, far);
-    run(&mut game, 6.0);
-    let sleeper = game.world.sleeper().unwrap();
-    assert!(sleeper.claim > 0.1 && sleeper.team == 0);
-    let metal = game.world.metal(0);
-    run(&mut game, 6.0);
-    let next = game.world.sleeper().unwrap();
-    assert!(next.wait > 100.0 && next.position != place, "it moves on");
-    assert!(game.world.metal(0) > metal + 50.0);
-    assert_eq!(game.world.tally(0).sleepers, 1);
-    let giants = units(&game.world, Kind::Colossus, 0);
-    assert_eq!(giants.len(), 1);
-    // It joins the waves on the lane.
-    run(&mut game, 40.0);
-    if game.world.is_alive(giants[0]) {
-        let y = game.world.position(giants[0]).y;
-        assert!((y - lane).abs() < 40.0, "{y}");
+fn every_lane_has_a_healing_fire_that_a_commander_can_reach() {
+    for map in [MapId::OneLane, MapId::TwoLanes] {
+        let layout = map.layout();
+        let built = layout.build();
+        for team in 0..2 {
+            let fires = layout.healing_fires(team);
+            assert_eq!(fires.len() * 2, layout.bastions(team).len());
+            for (fire, pair) in fires.iter().zip(layout.bastions(team).chunks(2)) {
+                let way = fire.distance(pair[0]);
+                assert!((6.0..18.0).contains(&way), "{map:?}: {way}");
+                assert!(built.clear_line(*fire, *fire + vec2(0.1, 0.0), 1.9));
+                let base = built.base(team);
+                assert!(fire.distance(base) < pair[0].distance(base), "behind it");
+            }
+        }
     }
 }
 
@@ -554,15 +535,15 @@ fn with_rounds_a_wave_waits_for_the_end_of_the_fight() {
     // Without rounds, the next wave would be there after 20 s.
     run(&mut game, 24.0);
     assert_eq!((game.round(), game.next_wave()), (Some(1), None));
-    // The longest fight takes 100 s, and there are 12 s after it.
-    let mut left = 100.0;
+    // The longest fight takes 120 s, and there are 30 s after it.
+    let mut left = 120.0;
     while game.next_wave().is_none() {
         run(&mut game, 1.0);
         left -= 1.0;
         assert!(left > 0.0, "no fight lasts forever");
     }
-    assert!(game.next_wave().unwrap() > 10.0);
-    run(&mut game, 12.5);
+    assert!(game.next_wave().unwrap() > 28.0);
+    run(&mut game, 30.5);
     assert_eq!((game.round(), game.next_wave()), (Some(2), None));
 }
 

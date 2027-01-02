@@ -334,13 +334,13 @@ Reclaiming takes 12 metal per second from each of the 5 closest wrecks. How far 
 
 **Rounds:** the host can choose this slower pace for a match. The numbers are in `rust/sim/src/game.rs`.
 
-- The next wave comes 12 s after the end of a fight.
-- A fight ends when each team has lost three quarters of its wave.
-- A fight takes at least 25 s and at most 100 s.
-- The basic wave is 60% larger than the same wave without rounds.
+- The next wave comes 30 s after the end of a fight.
+- A fight ends when each team has lost 85% of its wave.
+- A fight takes at least 35 s and at most 120 s.
+- The basic wave is 90% larger than the same wave without rounds.
 - The Cores burn out from minute 30 on, not from minute 20 on.
 
-In matches between bots, a wave comes every 37 to 65 s. A match takes about 13 minutes, as long as one without rounds. Barrow and Paragon win much less in this mode (about 25%), and Tempest and Shrike win more (about 70%). Measure it with `--example balance -- rounds`.
+In matches between bots, a match with rounds takes about 17.5 minutes, 2 minutes longer than one without rounds. Barrow wins only 12% and Paragon 23% in this mode. Tempest wins 82%, Toll 75% and Shrike 62%. Measure it with `--example balance -- rounds`.
 
 ### Metal in the waves
 
@@ -390,11 +390,12 @@ Every level of the team makes all units of its waves 3.5% stronger: they do more
 
 Everyone in a match can stop it for 15 s, twice per match. Everyone else can end the pause at once. Alone against bots, the pause has no limit.
 
-### The Sleeper
+### Healing fires
 
-- Can be woken from minute 3 on, and again 2.5 minutes after each time, in the next passage.
-- One commander needs 8 s within 7 m; each further one makes it 35% faster. An enemy commander there stops it.
-- Wakes a Colossus with 35% health that joins the closest lane. Everyone in the team gets 60 metal, and the team gets 200 experience.
+- One burns behind the first bastion of each lane, for each team. Numbers: `rust/sim/src/healing_fire.rs`.
+- A commander of the team who has less than 95% health takes it within 3 m, and gets 25% of the full health at once.
+- It burns again after 60 s.
+- When the bastion falls, the fire is gone for the rest of the match.
 
 ### Bounties and catching up
 

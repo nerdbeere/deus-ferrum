@@ -4,7 +4,7 @@ extends Control
 ## attacker, and a red number counts it.
 
 ## Pixels from the commander to the wedges.
-const RADIUS := 92.0
+const RADIUS := 84.0
 const SECONDS := 0.9
 ## Hits within this time become one number.
 const MERGE := 0.7
@@ -99,9 +99,9 @@ func _draw_wedge(wedge: Dictionary) -> void:
 	var color := HOT if wedge.source == BASTION else RED
 	var fade := 1.0 - t * t
 	var angle: float = wedge.way.angle()
-	var half := lerpf(0.30, 0.62, strength)
+	var half := lerpf(0.16, 0.32, strength)
 	var inner := RADIUS + 10.0 * (1.0 - minf(wedge.age / 0.08, 1.0))
-	var thick := lerpf(13.0, 30.0, strength)
+	var thick := lerpf(5.0, 11.0, strength)
 	const STEPS := 12
 	var outer := PackedVector2Array()
 	var back := PackedVector2Array()
@@ -109,11 +109,11 @@ func _draw_wedge(wedge: Dictionary) -> void:
 		var part := float(i) / STEPS * 2.0 - 1.0
 		var way := Vector2.from_angle(angle + part * half)
 		# Thick in the middle, with a tip that points at the attacker.
-		var thickness := thick * (1.0 - part * part) + (9.0 if i * 2 == STEPS else 0.0)
+		var thickness := thick * (1.0 - part * part) + (5.0 if i * 2 == STEPS else 0.0)
 		outer.append(_middle + way * (inner + thickness + 1.0))
 		back.append(_middle + way * inner)
 	back.reverse()
 	outer.append_array(back)
-	draw_colored_polygon(outer, Color(color, (0.72 + 0.28 * strength) * fade))
+	draw_colored_polygon(outer, Color(color, (0.50 + 0.30 * strength) * fade))
 	outer.append(outer[0])
-	draw_polyline(outer, Color(OUTLINE, 0.6 * fade), 2.0, true)
+	draw_polyline(outer, Color(OUTLINE, 0.4 * fade), 1.0, true)

@@ -173,14 +173,14 @@ const WAVE_SECONDS: u32 = 20;
 const FIRST_WAVE: u32 = 30;
 const FIRST_MISSION_WAVE: u32 = 10;
 /// In a match with rounds, seconds between the end of a fight and the next wave.
-const ROUND_BREAK: u32 = 12;
+const ROUND_BREAK: u32 = 30;
 /// A fight is over when each team has lost all but this part of its wave.
-const ROUND_REST: f32 = 0.25;
+const ROUND_REST: f32 = 0.15;
 /// But it takes at least and at most so many seconds.
-const SHORTEST_ROUND: u32 = 25;
-const LONGEST_ROUND: u32 = 100;
+const SHORTEST_ROUND: u32 = 35;
+const LONGEST_ROUND: u32 = 120;
 /// Waves come less often, so they are larger.
-const ROUND_SIZE: f32 = 1.6;
+const ROUND_SIZE: f32 = 1.9;
 /// Metal worth of units per lane in the first wave, and how much it grows each time.
 const WAVE_METAL: f32 = 70.0;
 const WAVE_GROWTH: f32 = 2.0;
@@ -294,8 +294,16 @@ impl Match {
                 let crew = (players + team) as u8;
                 world.spawn(Kind::Core, crew, world.map().core(team));
                 if setup.mode == Mode::Lanes {
-                    for at in layout.bastions(team) {
-                        world.spawn(Kind::Bastion, crew, at);
+                    let bastions: Vec<_> = layout
+                        .bastions(team)
+                        .into_iter()
+                        .map(|at| world.spawn(Kind::Bastion, crew, at))
+                        .collect();
+                    // Two bastions for each lane. The first one stands closer to the enemy.
+                    for (pair, place) in bastions.chunks(2).zip(layout.healing_fires(team)) {
+                        if let Some(first) = pair[0] {
+                            world.light_healing_fire(first, place);
+                        }
                     }
                     if team == 1 && setup.mission.is_some_and(|m| m.id == MissionId::Ford) {
                         // Paragon has sent every guard across the river.
@@ -333,9 +341,6 @@ impl Match {
         let bots =
             (0..players).filter(|&i| setup.seats[i].bot.is_some() && setup.mode != Mode::Defense);
         let bastion = Kind::Bastion.stats().radius;
-        if setup.mode == Mode::Lanes {
-            world.place_sleeper(layout.side_gaps());
-        }
         world.reserved = guards.iter().map(|guard| (guard.place, bastion)).collect();
         if setup.mode != Mode::Battle {
             let places = [0, 1].map(|team| (world.map().fountain(team), SANCTUARY_RADIUS));
@@ -431,7 +436,7 @@ impl Match {
                 Mode::Lanes => {
                     self.run_guards();
                     self.burn_out();
-                    self.world.update_sleeper();
+                    self.world.update_healing_fires();
                     self.run_waves();
                 }
                 Mode::Battle => {
@@ -723,7 +728,13 @@ impl Match {
                 let ids = own(ids);
                 match inside(target) {
                     Some(target) if attack => world.order_attack_at(&ids, target, queue),
-                    Some(target) => world.order_move(&ids, target, queue),
+                    Some(target) => {
+                        let commander = world.commander(player).filter(|id| ids.contains(id));
+                        if let Some(id) = commander.filter(|_| !queue) {
+                            world.finish_attack_first(id);
+                        }
+                        world.order_move(&ids, target, queue);
+                    }
                     None => {}
                 }
             }

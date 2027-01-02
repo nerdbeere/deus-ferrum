@@ -136,8 +136,8 @@ impl World {
         hero.siege = 0.0;
         let (from, team) = (self.position[i], self.bodies[i].team);
         let to = self.landing_place(i, self.spawn_place(player));
-        self.effect(EffectKind::Repair, from, 0.4, 5.0, team);
-        self.effect(EffectKind::Repair, to, 0.4, 5.0, team);
+        self.effect(EffectKind::Home, from, 0.2, 4.0, team);
+        self.effect(EffectKind::Home, to, 0.2, 4.0, team);
         self.position[i] = to;
         self.previous[i] = to;
         self.velocity[i] = Vec2::ZERO;

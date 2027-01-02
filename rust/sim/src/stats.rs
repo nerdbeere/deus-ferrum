@@ -78,8 +78,6 @@ pub struct Tally {
     /// Units, and bastions, that it destroyed.
     pub units: u16,
     pub bastions: u8,
-    /// How often it helped to wake the Sleeper.
-    pub sleepers: u8,
     pub casts: [u16; 4],
     /// Damage to enemies by part, without what was more than needed.
     pub damage: [f32; PARTS],

@@ -8,7 +8,7 @@ signal pace_chosen(has_rounds: bool)
 const PICTURE_SIZE := Vector2(166, 104)
 const PACES := [
 	["Nonstop", "A new wave every 20 seconds."],
-	["Rounds", "Slower: a new wave only after the fight."],
+	["Rounds", "Slower: 30 seconds without a wave after each fight."],
 ]
 
 var _session: Session

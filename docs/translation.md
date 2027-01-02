@@ -81,12 +81,13 @@ Use only these words. They are the same in the game, on the website and in the c
 | meltdown | Kernschmelze |
 | metal | Metall |
 | range | Reichweite |
+| to poison | vergiften |
 | to reclaim | sammeln |
 | to root | festhalten |
 | sanctuary, fountain | Heiligtum |
+| healing fire | Heilfeuer |
 | shield | Schild |
 | slag, slag glass | Schlacke, Schlackenglas |
-| Sleeper | Schläfer |
 | specialization | Spezialisierung |
 | speed | Tempo |
 | squad | Trupp |
@@ -99,7 +100,7 @@ Use only these words. They are the same in the game, on the website and in the c
 | wave | Welle |
 | wreck | Wrack |
 
-Names of commanders and maps stay as they are. Their titles and the names of abilities are translated.
+Names of commanders and maps stay as they are. The titles of the commanders also stay in English: "Kiln, the Walking Foundry". The names of abilities are translated.
 
 ### Units of the saints and giants
 

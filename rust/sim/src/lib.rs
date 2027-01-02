@@ -17,6 +17,7 @@ mod fountain;
 mod game;
 mod giants;
 mod grid;
+mod healing_fire;
 mod hero;
 mod kills;
 mod kinds;
@@ -28,7 +29,6 @@ mod paragon;
 mod progress;
 mod saint_units;
 mod shrike;
-mod sleeper;
 mod stats;
 mod status;
 mod tactics;
@@ -55,6 +55,9 @@ pub use formation::{Spot, along_line};
 pub use fountain::{FOUNTAIN_RADIUS, RECALL_SECONDS};
 pub use game::{Command, Match, Mode, Rules, Seat, Setup};
 pub use glam;
+pub use healing_fire::{
+    HEALING_FIRE_RADIUS, HEALING_FIRE_SECONDS, HEALING_FIRE_SHARE, HealingFireView,
+};
 pub use hero::{
     Ability, Aim, BASE_RADIUS, BUILD_RANGE, FULL_HEAT, REPAIR_RADIUS, Zone, ZoneKind,
     building_distance,
@@ -65,7 +68,6 @@ pub use map::{Ground, HEIGHT_STEP, MARGIN, Map, Terrain};
 pub use maps::MapId;
 pub use mission::{Company, FRIENDS, Gift, Gifts, MOST_SAVED, Mission, MissionId, MissionView};
 pub use progress::{LEVELS_PER_RANK, MAX_LEVEL, MAX_RANKS, Progress, ULTIMATE_LEVELS, level_for};
-pub use sleeper::{SLEEPER_RADIUS, SleeperView};
 pub use stats::{ARMY, ATTACK, DRONES, PARTS, Tally, withstands_abilities};
 pub use status::Status;
 pub use team_rule::TeamRule;

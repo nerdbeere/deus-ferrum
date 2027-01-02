@@ -130,7 +130,7 @@ fn infested_enemies_lose_health_and_burst_into_drones() {
     w.cast(c, Ability::Infest, vec2(65.0, 41.0));
     let hosts = bots
         .iter()
-        .filter(|&&id| w.has_status(id, Status::Infested));
+        .filter(|&&id| w.has_status(id, Status::Poisoned));
     assert_eq!(hosts.count(), 6, "not more than it can");
     w.order_move(&bots, vec2(155.0, 40.0), false);
     run(&mut w, 2.0);

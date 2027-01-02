@@ -54,7 +54,7 @@ The rest of this document describes the Factories mode, unless it says otherwise
 - **Pause:** everyone can stop a match for a moment, and everyone else can end that.
 - **Chat:** people write to their team or to all players of the match. Each player can turn off both chats, one by one.
 - **Whom units attack:** like minions in League of Legends. A wave fights the other wave and leaves commanders alone, until one of them attacks a commander next to it.
-- **The Sleeper:** a giant in a side passage, where no wave goes. A commander who stands next to it for 8 s, without an enemy commander there, wakes it for the own team. It is the way to contribute for those who fight commanders instead of waves.
+- **Healing fires:** one burns behind the first bastion of each lane. A hurt commander of the team takes it and gets a quarter of the health back. So a lost trade early in the match costs less. When the bastion falls, the fire is gone.
 - **Bounties:** a fallen commander pays its killer and helpers. The stronger the victim, the more.
 - **Kills:** everyone sees each kill in the feed and as an announcement. The last player who hurt the victim in the previous 10 s gets the kill, also if a bastion finished it. The others are helpers. A kill within 12 s after the previous one continues a combo. A streak lasts until the own death. Code: `rust/sim/src/kills.rs`.
 - **Catching up:** metal and experience are worth more to whoever is behind. For metal, this bonus is small, because a lead must count.

@@ -195,7 +195,7 @@ class Pages:
         github = "https://github.com/nerdbeere/deus-ferrum"
         columns = [
             ("The game", [("index.html#trailer", "Trailer"), ("index.html#lanes", "How a lane is won"), ("index.html#install", "Install"), ("index.html#changelog", "Changelog")]),
-            ("The war", [("lore.html", "The world"), ("index.html#commanders", "Commanders"), ("units.html", "All units")]),
+            ("The war", [("lore.html", "The world"), ("index.html#commanders", "Commanders"), ("units.html", "All units"), ("effects.html", "Effects")]),
             ("Behind it", [("technology.html", "Technology"), (github, "Source code"), (f"{github}/releases", "All versions"), (f"{github}/issues", "Report a problem"), ("privacy.html", "Performance data")]),
         ]
         lists = "".join(

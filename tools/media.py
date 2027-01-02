@@ -201,7 +201,7 @@ def film_everything():
     godot_scenes()
     print("Places in the game ...")
     with ThreadPoolExecutor(3) as pool:
-        battle, core, sleeper, base, bastion = pool.map(film, ["battle", "core", "sleeper", "base", "bastion"])
+        battle, core, base, bastion = pool.map(film, ["battle", "core", "base", "bastion"])
 
     print("Loops ...")
     names = names_of_saints()
@@ -209,7 +209,7 @@ def film_everything():
         jobs = [pool.submit(loop, name.lower(), staged(name.lower()), "1280:720", "2600k", 6.4) for name in names]
         jobs.append(pool.submit(loop, "loop_march", staged("host"), "1920:1080", "4600k", 7.9))
         jobs.append(pool.submit(loop, "loop_battle", ["-ss", battle[1]["slide"][0], "-i", battle[0]], "1920:1080", "4500k", battle[1]["slide"][1]))
-        for name, (movie, takes) in [("core", core), ("sleeper", sleeper), ("bastion", bastion)]:
+        for name, (movie, takes) in [("core", core), ("bastion", bastion)]:
             start, length = takes["all"]
             jobs.append(pool.submit(loop, f"loop_{name}", ["-ss", start, "-i", movie], "1280:720", "2600k", length))
         for job in jobs:
@@ -219,7 +219,6 @@ def film_everything():
     still("battle", battle[0], start_of(battle, "dive") + 9.5, "1600:900")
     still("works", base[0], start_of(base) + 5.0, "1110:624")
     still("tower", bastion[0], start_of(bastion) + 3.0, "1110:624")
-    still("sleeper", sleeper[0], start_of(sleeper) + 5.0, "1110:624")
 
     print("Trailer ...")
     parts = [(staged(name), 0, length, card) for name, length, card in
@@ -228,7 +227,6 @@ def film_everything():
     parts.append((["-i", battle[0]], start_of(battle, "dive") + 8.0, 3.6, None))
     parts.append((["-i", core[0]], start_of(core) + 1.0, 2.6, None))
     parts += [(staged(name.lower()), 1.9, 2.0, f"name_{name}") for name in names]
-    parts.append((["-i", sleeper[0]], start_of(sleeper) + 1.0, 2.6, None))
     parts.append((staged("host"), 1.0, 3.6, None))
     parts.append((["-f", "lavfi", "-t", 5.0, "-i", f"color=0x0c0a0a:s=1920x1080:r={FPS}"], 0, 5.0, "card_end"))
     cut_trailer(parts)
