@@ -230,7 +230,7 @@ def film_everything():
     parts += [(staged(name.lower()), 1.9, 2.0, f"name_{name}") for name in names]
     parts.append((["-i", sleeper[0]], start_of(sleeper) + 1.0, 2.6, None))
     parts.append((staged("host"), 1.0, 3.6, None))
-    parts.append((["-f", "lavfi", "-t", 5.0, "-i", f"color=0x0b0a0c:s=1920x1080:r={FPS}"], 0, 5.0, "card_end"))
+    parts.append((["-f", "lavfi", "-t", 5.0, "-i", f"color=0x0c0a0a:s=1920x1080:r={FPS}"], 0, 5.0, "card_end"))
     cut_trailer(parts)
     # Without text on it.
     ffmpeg("-i", RAW / "cinema/rise/0080.jpg", "-vf", "scale=1920:-1", RAW / "poster.png")

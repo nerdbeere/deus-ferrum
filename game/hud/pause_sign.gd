@@ -10,7 +10,7 @@ var _text: Label
 
 func _init() -> void:
 	theme = Style.theme()
-	add_theme_stylebox_override("panel", Style.box(Color(Style.SOOT, 0.9), Style.BRASS, 2, 0))
+	add_theme_stylebox_override("panel", Style.panel(0))
 	hide()
 
 

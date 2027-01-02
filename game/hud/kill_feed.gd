@@ -66,7 +66,6 @@ func _row(kill: Dictionary) -> Control:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var box := Style.box(Color(Style.SOOT.lerp(_color(kill.slayer), 0.16), 0.92), Color(Style.WHITE_HEAT if is_mine else Style.BRASS, 0.95 if is_mine else 0.4), 2 if is_mine else 1, 6)
-	box.corner_detail = 1
 	box.content_margin_left = 10
 	box.content_margin_right = 10
 	box.content_margin_top = 3

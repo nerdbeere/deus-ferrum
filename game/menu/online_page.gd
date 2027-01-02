@@ -68,7 +68,6 @@ func _ready() -> void:
 
 	row = _row(8)
 	_light.custom_minimum_size = Vector2(9, 9)
-	_light_box.corner_detail = 1
 	_light.add_theme_stylebox_override("panel", _light_box)
 	_light.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_light)

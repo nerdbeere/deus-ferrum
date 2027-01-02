@@ -4,6 +4,28 @@ What changes for players. Each release on GitHub shows its part of this file, an
 
 ## Next
 
+### New
+
+- **All seven commanders have new models:** they burnt with the god, and each one shows it in its own way. Each has its own shape, its own two colors and its own light.
+- **All abilities look new:** they break the ground open and throw real things, such as slag, scrap, thorns or a great bell. Each has the colors of its commander.
+- **All units and buildings match them:** they have burns, broken parts and repairs. The units of a specialization have the second color and the light of their commander.
+- **Dead units leave their own wreck:** each one breaks into the pieces of its own model, and its embers burn out on the ground. A fallen bastion leaves a ruin.
+- **The maps look new:** fire glows in cracks of the ground and of the rocks, and iron plates mend the broken places. The dead foundries, the pipes and the relics in the melt have torn edges, clamps and blistered paint. The Sleeper is now a fallen Colossus with a split roof.
+- **The menus and the display in a match are new:** each plate is cracked iron, and embers glow in its broken corner. What you choose is red clay with an edge of copper. Cards and names have the color of their commander.
+- **The crests have new colors:** Tempest is violet, Toll is green copper, and Barrow shows a bucket wheel. The website has the same look.
+
+### Changed
+
+- **The logo matches the new Kiln:** the head has a brow of red clay, a copper ridge and curved horns. Black slag runs down its burnt side.
+- **Commanders do not wear the color of their team any more:** look at the health bar. Green is a friend, and red is an enemy.
+- **The health bar of an enemy always stays red:** before, it became orange at low health, as the bar of a friend does.
+
+### Fixed
+
+- **The menu in a match is always on top:** the cards of the specializations covered its entries.
+- **A short loss of the connection has less effect:** after it, the game keeps its protection against late updates. Before, the next late update stopped the picture again. This helps most on Wi-Fi.
+- **The first wave does not slow the server down:** the server prepares the paths of the waves before they start.
+
 ## 0.21.0 (2 January 2027)
 
 ### Changed

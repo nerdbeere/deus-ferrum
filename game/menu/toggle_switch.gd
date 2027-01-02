@@ -45,8 +45,8 @@ func _draw() -> void:
 		_slide()
 	var strength := 0.45 if disabled else 1.0
 	var place := Rect2(Vector2(0, (size.y - TRACK.y) * 0.5), TRACK)
-	_track_box.bg_color = Color(Style.SOOT.lerp(Style.BRASS.darkened(0.25), _at).lerp(Style.WHITE_HEAT, _heat * _at * 0.7), strength)
-	_track_box.border_color = Color(Style.WHITE_HEAT if is_hovered() and not disabled else Style.BRASS, strength)
+	_track_box.bg_color = Color(Style.SOOT.lerp(Style.CLAY.lightened(0.12), _at).lerp(Style.WHITE_HEAT, _heat * _at * 0.7), strength)
+	_track_box.border_color = Color(Style.WHITE_HEAT if is_hovered() and not disabled else Style.BRASS.lerp(Style.COPPER, _at), strength)
 	draw_style_box(_track_box, place)
 	_block_box.bg_color = Color(Style.IRON.lightened(0.3).lerp(Style.WHITE_HEAT, _at), strength)
 	_block_box.border_color = Color(Style.SOOT, strength)
@@ -72,7 +72,6 @@ func _cool(heat: float) -> void:
 	queue_redraw()
 
 
-static func _box() -> StyleBoxFlat:
+static func _box() -> IronBox:
 	var box := Style.box(Style.SOOT, Style.BRASS, 1, 4)
-	box.corner_detail = 1
 	return box

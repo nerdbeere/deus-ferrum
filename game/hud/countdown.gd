@@ -54,8 +54,7 @@ func _draw() -> void:
 	var age := 1.0 if is_waiting else ceilf(_left) - _left
 	var glow := clampf(1.0 - (age - FALL) / GLOW, 0.0, 1.0) if age > FALL else 0.0
 	# The rest of the second burns down along a broken halo.
-	draw_circle(middle, RADIUS, Color(Style.SOOT, 0.82), true, -1.0, true)
-	draw_circle(middle, RADIUS, Color(Style.EMBER, 0.3 * glow), true, -1.0, true)
+	_draw_plate(middle, glow)
 	draw_arc(middle, RADIUS, 0.0, TAU, 96, Color(Style.BRASS, 0.5), 2.0, true)
 	draw_arc(middle, RADIUS, -PI / 2.0, -PI / 2.0 + TAU * (1.0 if is_waiting else 1.0 - age), 96, Style.EMBER, 6.0, true)
 	for i in SPIKES:
@@ -70,6 +69,18 @@ func _draw() -> void:
 	var width := Style.TITLE_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	draw_set_transform(middle, 0.0, Vector2.ONE * lerpf(2.3, 1.0, fallen))
 	draw_string(Style.TITLE_FONT, Vector2(-width / 2.0, FONT_SIZE * 0.33), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color(Style.WHITE_HEAT.lerp(Color.WHITE, glow), fallen))
+
+
+## Cracked iron. Each blow makes the embers in its cracks glow.
+func _draw_plate(middle: Vector2, glow: float) -> void:
+	var rim: PackedVector2Array = []
+	var places: PackedVector2Array = []
+	for i in 48:
+		var way := Vector2.from_angle(TAU * i / 48.0)
+		rim.append(middle + way * RADIUS)
+		places.append(Vector2(0.44, 0.58) + way * 0.16)
+	draw_colored_polygon(rim, Color(Style.IRON, 0.92), places, IronBox.SURFACE)
+	draw_colored_polygon(rim, Color(1, 1, 1, 0.25 + 0.75 * glow), places, IronBox.EMBERS)
 
 
 ## The halo breaks, and its pieces fly over the map.

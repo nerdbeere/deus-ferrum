@@ -262,7 +262,7 @@ func _add_row(text: String, control: Control, tip := "") -> PanelContainer:
 	return panel
 
 
-static func _row_box(is_bright: bool) -> StyleBoxFlat:
+static func _row_box(is_bright: bool) -> IronBox:
 	var box := Style.box(Color(Style.BONE, 0.07 if is_bright else 0.0), Style.BRASS, 0, 0)
 	box.border_width_left = 2 if is_bright else 0
 	box.content_margin_left = 12

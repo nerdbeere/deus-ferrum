@@ -1,10 +1,12 @@
 class_name GiantsMesh
 ## The two experimentals that are not the Colossus. Both are made in a hurry, from what the
-## works had: the Breaker is a ram on wheels, the Warden a shrine that walks.
+## works had: the Breaker is a ram on wheels, the Warden a shrine that walks. Both have been
+## through the fire, and what broke was patched or left as it is.
 
 
 static func breaker() -> Rig:
 	var rig := Rig.new(1.25)
+	rig.hidden = [Vector3.DOWN]
 	var body := rig.bone(0, Vector3(0, 1.0, 0), { "attack": 0.06, "jolt": -0.04, "idle": 0.01, "rate": 9.0 })
 	for side: float in [-1.0, 1.0]:
 		for x: float in [-1.15, 0.0, 1.15]:
@@ -38,6 +40,8 @@ static func _hull(rig: Rig, body: int) -> void:
 		# A plate above each wheel, and a rail that holds them.
 		rig.on(body, Rig.TEAM)
 		for x: float in [-1.15, 0.0, 1.15]:
+			if side > 0.0 and x == 0.0:
+				continue
 			rig.plate(LowPoly.at(Vector3(x, 1.25, side * 1.02), Vector3(side * 9, 0, 0)), Vector3(0.98, 0.14, 0.56), 0.05)
 			rig.beam(Vector3(x, 1.22, side * 1.29), Vector3(x, 0.92, side * 1.34), Vector2(0.62, 0.06), Vector2(0.3, 1))
 		rig.on(body, Rig.BRASS)
@@ -47,6 +51,11 @@ static func _hull(rig: Rig, body: int) -> void:
 			rig.box(LowPoly.at(Vector3(x, 1.34, side * 0.90)), Vector3(0.09, 0.09, 0.09))
 		# Hooks at the back, for the chain that it drags along.
 		rig.beam(Vector3(-1.62, 0.98, side * 0.52), Vector3(-1.92, 0.72, side * 0.52), Vector2(0.18, 0.16), Vector2(0.4, 0.8))
+	# The middle plate on the right is lost: half of another one and a girder stand in for it.
+	rig.on(body, Rig.TEAM)
+	rig.box(LowPoly.at(Vector3(-0.24, 1.27, 1.04), Vector3(14, -11, 0)), Vector3(0.52, 0.10, 0.60))
+	rig.on(body, Rig.STEEL)
+	rig.beam(Vector3(-0.48, 1.34, 0.80), Vector3(0.62, 1.22, 1.36), Vector2(0.11, 0.11))
 	rig.chain(Vector3(-1.84, 0.78, -0.52), Vector3(-1.94, 0.52, 0), 0.20)
 	rig.chain(Vector3(-1.94, 0.52, 0), Vector3(-1.84, 0.78, 0.52), 0.20)
 	# What it drives over does not come out behind it.
@@ -63,8 +72,6 @@ static func _boiler(rig: Rig, body: int) -> void:
 	for x: float in [-1.34, -0.49, 0.36]:
 		rig.on(body, Rig.BRASS)
 		rig.tube(Vector3(x, 1.62, 0), Vector3(x + 0.15, 1.62, 0), 0.81, -1.0, 12)
-		rig.on(body, Rig.STEEL)
-		rig.rivets(LowPoly.at(Vector3(x + 0.075, 1.62, 0), Rig.FORWARD), 0.82, 12, 0.08)
 	rig.on(body, Rig.TEAM)
 	rig.loft([
 		UnitMeshes.arch(0.96, 0.46, 2.04, 2.20, 2.46), UnitMeshes.arch(0.10, 0.66, 2.00, 2.30, 2.70),
@@ -78,8 +85,11 @@ static func _boiler(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.COLD)
 	for side: float in [-1.0, 1.0]:
 		for x: float in [0.10, -0.55, -1.20]:
+			if side > 0.0 and x == -0.55:
+				continue
 			rig.beam(Vector3(x, 2.00, side * 0.67), Vector3(x, 2.33, side * 0.545), Vector2(0.09, 0.07))
 			rig.beam(Vector3(x, 2.32, side * 0.55), Vector3(x, 2.74, side * 0.03), Vector2(0.08, 0.07))
+	_split(rig, body)
 	# The fire shows behind, through a grate.
 	rig.on(body, Rig.BRASS)
 	rig.hoop(LowPoly.at(Vector3(-1.60, 1.60, 0), Rig.FORWARD), 0.54, Vector2(0.15, 0.14), 12)
@@ -89,10 +99,21 @@ static func _boiler(rig: Rig, body: int) -> void:
 	for z: float in [-0.30, -0.10, 0.10, 0.30]:
 		rig.box(LowPoly.at(Vector3(-1.65, 1.60, z)), Vector3(0.07, 0.98 - absf(z) * 0.7, 0.075))
 	rig.box(LowPoly.at(Vector3(-1.66, 1.60, 0)), Vector3(0.07, 0.08, 0.96))
-	# Chimneys that lean back with the speed.
+	# Chimneys that lean back with the speed. The right one is snapped off.
 	for side: float in [-1.0, 1.0]:
 		var low := Vector3(-0.92, 1.95, side * 0.72)
 		var top := Vector3(-1.58, 3.34, side * 0.84)
+		if side > 0.0:
+			var stub := low.lerp(top, 0.48)
+			rig.on(body, Rig.COLD)
+			rig.tube(low, stub, 0.19, 0.17)
+			rig.on(body, Rig.BRASS)
+			rig.ring(low, top, 0.35, 0.215, 0.10)
+			rig.on(body, Rig.FIRE)
+			rig.tube(stub - Vector3(0.01, -0.01, 0), stub + Vector3(-0.012, 0.035, 0), 0.12, -1.0, 6)
+			rig.on(body, Rig.BURNT)
+			rig.beam(stub + Vector3(-0.13, -0.08, 0), stub + Vector3(-0.30, 0.34, 0.08), Vector2(0.08, 0.17), Vector2.ZERO)
+			continue
 		rig.on(body, Rig.COLD)
 		rig.tube(low, top, 0.19, 0.15)
 		rig.tube(top - Vector3(-0.02, 0.05, 0), top + Vector3(-0.09, 0.19, side * 0.01), 0.16, 0.25)
@@ -101,6 +122,24 @@ static func _boiler(rig: Rig, body: int) -> void:
 			rig.ring(low, top, share, 0.215, 0.10)
 		rig.on(body, Rig.FIRE)
 		rig.tube(top + Vector3(-0.085, 0.18, side * 0.01), top + Vector3(-0.095, 0.205, side * 0.01), 0.13, 0.12)
+
+
+## The furnace split along its right flank. Two clamps hold it shut, as far as they can.
+static func _split(rig: Rig, body: int) -> void:
+	var slope := LowPoly.at(Vector3(-0.55, 2.56, 0.31), Vector3(39, 0, 0))
+	ColossusMesh.gash(rig, body, slope, Vector2(1.55, 0.86))
+	# The plate that tore off still stands up at one end.
+	rig.on(body, Rig.TEAM)
+	rig.box(slope * LowPoly.at(Vector3(0.74, 0.22, -0.04), Vector3(0, -14, 50)), Vector3(0.44, 0.07, 0.60), Vector2(0.6, 0.7))
+	ColossusMesh.gash(rig, body, LowPoly.at(Vector3(-0.40, 2.18, 0.61), Vector3(68, 0, 0)), Vector2(0.95, 0.44))
+	rig.on(body, Rig.POLISHED)
+	for x: float in [-1.02, -0.06]:
+		var ridge := Vector3(x, 2.82, 0.02)
+		var shoulder := Vector3(x + 0.04, 2.44, 0.57)
+		var hem := Vector3(x + 0.04, 1.96, 0.76)
+		rig.beam(ridge, shoulder, Vector2(0.16, 0.10))
+		rig.beam(shoulder, hem, Vector2(0.16, 0.10))
+		rig.box(LowPoly.at(hem), Vector3(0.24, 0.16, 0.14))
 
 
 ## A slice through the head of the ram, seen from above: wide behind, and sharp in front.
@@ -146,7 +185,16 @@ static func _ram(rig: Rig, body: int) -> void:
 			rig.box(LowPoly.at(Vector3(2.02, y, side * 0.95)), Vector3(0.12, 0.12, 0.12))
 		rig.on(ram, Rig.BRASS)
 		rig.tube(Vector3(2.0, 2.02, side * 0.72), Vector3(2.02, 2.16, side * 0.90), 0.25, 0.21, 7)
-		rig.horn(Vector3(2.0, 2.06, side * 0.76), Vector3(2.05, 2.75, side * 1.95), Vector3(3.35, 2.95, side * 1.30), 0.40)
+		if side < 0.0:
+			rig.horn(Vector3(2.0, 2.06, side * 0.76), Vector3(2.05, 2.75, side * 1.95), Vector3(3.35, 2.95, side * 1.30), 0.40)
+		else:
+			# The right horn is broken off short.
+			var end := Vector3(2.16, 2.50, 1.36)
+			rig.beam(Vector3(2.0, 2.06, 0.76), end, Vector2(0.38, 0.38), Vector2(0.7, 0.7))
+			rig.on(ram, Rig.EMBER)
+			rig.beam(end - Vector3(0.02, 0.06, 0.08), end + Vector3(0.02, 0.06, 0.08), Vector2(0.20, 0.20), Vector2(0.6, 0.6))
+			rig.on(ram, Rig.BRASS)
+			rig.beam(end + Vector3(-0.06, 0, 0), end + Vector3(0.02, 0.34, 0.16), Vector2(0.14, 0.12), Vector2.ZERO)
 
 
 # ------------------------------------------------------------------------- warden
@@ -154,6 +202,7 @@ static func _ram(rig: Rig, body: int) -> void:
 
 static func warden() -> Rig:
 	var rig := Rig.new(1.15)
+	rig.hidden = [Vector3.DOWN]
 	rig.gait = Vector4(0.9, 0.62, 0.45, 0.08)
 	rig.weight = Vector4(0.10, 0.04, 0.02, 0.05)
 	var body := rig.bone(0, Vector3(0, 2.0, 0), { "attack": 0.02 })
@@ -238,7 +287,11 @@ static func _walls(rig: Rig, body: int) -> void:
 			rig.on(body, Rig.COLD)
 			rig.prism(LowPoly.at(corner, Vector3(0, 45, 0)), 4, 0.19, 0.21, 0.40)
 			rig.on(body, Rig.TEAM)
-			rig.prism(LowPoly.at(corner + Vector3(0, 0.40, 0), Vector3(0, 45, 0)), 4, 0.25, 0.0, 0.82)
+			if x > 0.0 and z > 0.0:
+				# One of the four has lost its roof.
+				ColossusMesh.stump(rig, body, corner + Vector3(0, 0.40, 0), 0.25, [0.42, 0.14, 0.24, 0.10], 45.0)
+			else:
+				rig.prism(LowPoly.at(corner + Vector3(0, 0.40, 0), Vector3(0, 45, 0)), 4, 0.25, 0.0, 0.82)
 	for face in 4:
 		var place := LowPoly.at(Vector3.ZERO, Vector3(0, face * 90.0, 0))
 		rig.on(body, Rig.BRASS)
@@ -261,19 +314,26 @@ static func _walls(rig: Rig, body: int) -> void:
 			rig.box(place * LowPoly.at(Vector3(0.975, 4.10, 0)), Vector3(0.05, 0.36, 0.13), Vector2(1, 0.3))
 
 
-## A roof that gets steeper up to its point, with thorns along its edges.
+## A roof that gets steeper up to its point, with thorns along its edges. It leans since the
+## fire cracked it.
 static func _spire(rig: Rig, body: int) -> void:
 	var levels: Array[Vector2] = [Vector2(3.84, 1.10), Vector2(4.10, 0.82), Vector2(4.72, 0.44), Vector2(5.50, 0.10)]
+	var way := Vector3(-0.3, 0, 1).normalized()
+	var lean: Array[Vector3] = [Vector3.ZERO, way * 0.12, way * 0.48, way * 1.10]
 	var rings: Array[PackedVector3Array] = []
-	for level in levels:
-		rings.append(PackedVector3Array([Vector3(-level.y, level.x, -level.y), Vector3(level.y, level.x, -level.y), Vector3(level.y, level.x, level.y), Vector3(-level.y, level.x, level.y)]))
+	for k in levels.size():
+		var level := levels[k]
+		var ring := PackedVector3Array([Vector3(-level.y, level.x, -level.y), Vector3(level.y, level.x, -level.y), Vector3(level.y, level.x, level.y), Vector3(-level.y, level.x, level.y)])
+		for i in 4:
+			ring[i] += lean[k]
+		rings.append(ring)
 	rig.on(body, Rig.TEAM)
 	rig.loft(rings)
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
 			for k in 3:
-				var a := Vector3(x * levels[k].y, levels[k].x, z * levels[k].y)
-				var b := Vector3(x * levels[k + 1].y, levels[k + 1].x, z * levels[k + 1].y)
+				var a := Vector3(x * levels[k].y, levels[k].x, z * levels[k].y) + lean[k]
+				var b := Vector3(x * levels[k + 1].y, levels[k + 1].x, z * levels[k + 1].y) + lean[k + 1]
 				rig.on(body, Rig.COLD)
 				rig.beam(a, b, Vector2(0.10, 0.10))
 				if k > 0:
@@ -281,8 +341,12 @@ static func _spire(rig: Rig, body: int) -> void:
 					var at := a.lerp(b, 0.35)
 					rig.beam(at, at + Vector3(x * 0.17, 0.20, z * 0.17), Vector2(0.10, 0.10), Vector2.ZERO)
 	rig.on(body, Rig.BRASS)
-	rig.prism(LowPoly.at(Vector3(0, 5.42, 0)), 6, 0.15, 0.17, 0.12)
-	rig.prism(LowPoly.at(Vector3(0, 5.54, 0)), 6, 0.12, 0.0, 0.66)
+	# The point leans further than what carries it.
+	var tip := LowPoly.at(Vector3(0, 5.42, 0) + lean[3], Vector3(32, 0, 9))
+	rig.prism(tip, 6, 0.15, 0.17, 0.12)
+	rig.prism(tip * LowPoly.at(Vector3(0, 0.12, 0)), 6, 0.12, 0.0, 0.66)
+	# The crack that it bends around, on the side that was torn.
+	ColossusMesh.gash(rig, body, LowPoly.at(Vector3(-0.07, 4.42, -0.35), Vector3(-40, 0, 0)), Vector2(1.05, 0.76))
 
 
 ## The fire that it carries, and lamps that swing below the roof.
@@ -316,13 +380,27 @@ static func _ward(rig: Rig, body: int, i: int) -> void:
 	var middle := Vector3(0, 3.1, 0)
 	var ring := rig.bone(body, middle, { "axis": Vector3(0.25 - 0.5 * i, 1, 0.15), "spin": 0.9 - 1.6 * i })
 	var radius := 1.78 + 0.34 * i
+	var snapped := i == 1
 	for k in 24:
-		if k % 12 == 11:
+		# The outer ring is snapped: a piece is gone, and the end before the gap hangs down.
+		if k % 12 == 11 or (snapped and k in [4, 5, 6, 7, 8]):
 			continue
 		var a := Vector3(cos(TAU * k / 24.0), 0, sin(TAU * k / 24.0))
 		var b := Vector3(cos(TAU * (k + 1) / 24.0), 0, sin(TAU * (k + 1) / 24.0))
 		rig.on(ring, Rig.BRASS)
-		rig.beam(middle + a * radius, middle + b * radius, Vector2(0.09, 0.15))
+		if snapped and k == 3:
+			var end := middle + b * (radius + 0.20) + Vector3(0, -0.74, 0)
+			rig.beam(middle + a * radius, end, Vector2(0.09, 0.15))
+			rig.on(ring, Rig.EMBER)
+			rig.beam(end, end + (b - a) * 0.22 + Vector3(0, -0.07, 0), Vector2(0.13, 0.17), Vector2(0.3, 0.3))
+			continue
+		# Only the ends at a gap can be seen.
+		var open := k % 12 not in [0, 10] and not (snapped and k == 9)
+		rig.beam(middle + a * radius, middle + b * radius, Vector2(0.09, 0.15), Vector2.ONE, 0.0, not open)
+		if snapped and k == 9:
+			rig.on(ring, Rig.EMBER)
+			rig.beam(middle + a * radius, middle + a * radius - (b - a) * 0.22 + Vector3(0, 0.05, 0), Vector2(0.13, 0.17), Vector2(0.3, 0.3))
+			rig.on(ring, Rig.BRASS)
 		if k % 6 == 2:
 			rig.beam(middle + a * radius, middle + a * (radius + 0.34), Vector2(0.11, 0.15), Vector2.ZERO)
 		if k % 6 in [4, 5]:

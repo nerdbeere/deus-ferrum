@@ -129,11 +129,13 @@ void fragment() {
 	ALBEDO = albedo;
 	// The tint is on the outline, because it must not hide the color of the team.
 	float outline = 1.0 - abs(dot(NORMAL, VIEW));
-	EMISSION = glow + tint * (0.12 + 0.8 * outline * outline);
+	EMISSION = glow + tint * (0.06 + 0.8 * outline * outline * outline);
 	vec3 color = ALBEDO;
 	vec3 light = EMISSION;
-	finish_paint(paint, local, color, light);
-	wear_paint(paint, local, color);
+	float saint = floor(paint / 16.0);
+	float kind = paint - saint * 16.0;
+	finish_paint(kind, local, int(saint), color, light);
+	wear_paint(kind, local, int(saint), color, light);
 	ALBEDO = color;
 	EMISSION = light;
 	METALLIC = shine;

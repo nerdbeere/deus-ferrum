@@ -33,6 +33,6 @@ void fragment() {
 	// UV.x is the distance from the middle. The mesh itself has the ragged edge, because
 	// thousands of these overlap and each pixel has to be cheap.
 	float body = 1.0 - UV.x * UV.x;
-	ALBEDO = mix(smoke, mix(vec3(0.85, 0.16, 0.02), vec3(1.9, 0.85, 0.22), burning * body), burning);
+	ALBEDO = mix(smoke, mix(vec3(0.75, 0.12, 0.01), vec3(1.7, 0.58, 0.10), burning * body), burning);
 	ALPHA = min(body * 1.5, 1.0) * strength;
 }

@@ -3,8 +3,8 @@ class_name SlagGlass
 ## blades stand close together and lean away from the break.
 
 const STEP := 2.9
-const DARK := Color(0.092, 0.085, 0.100)
-const LIGHT := Color(0.180, 0.166, 0.190)
+const DARK := Color(0.098, 0.081, 0.075)
+const LIGHT := Color(0.188, 0.156, 0.146)
 
 
 ## `clearings` stay free, for what stands between the blades.
@@ -45,4 +45,8 @@ static func _add_blade(mesh: LowPoly, land: Land, random: RandomNumberGenerator,
 	mesh.prism(place, 5, width, width * 0.86, height * 0.66)
 	mesh.color = paint.lightened(0.13)
 	var top := place * Transform3D(Basis.IDENTITY, Vector3(0, height * 0.66, 0))
-	mesh.prism(top, 5, width * 0.86, width * 0.16, height * 0.40)
+	if random.randf() < 0.24:
+		# Snapped: a flat break that looks to one side.
+		mesh.prism(top * LowPoly.at(Vector3.ZERO, Vector3(random.randf_range(-16, 16), 0, random.randf_range(10, 20))), 5, width * 0.80, width * 0.56, height * 0.13)
+		return
+	mesh.prism(top, 5, width * 0.86, width * 0.10, height * 0.40)

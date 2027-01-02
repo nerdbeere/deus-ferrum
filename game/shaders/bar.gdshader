@@ -24,7 +24,8 @@ void vertex() {
 	shield = float(packed >> 1) / 100.0;
 	health = COLOR.g;
 	vec3 fine = is_mine ? vec3(0.15, 0.75, 0.25) : vec3(0.85, 0.12, 0.08);
-	color = health > 0.35 ? fine : vec3(0.95, 0.55, 0.05);
+	// Enemies stay red, because only the bar shows the team of a commander.
+	color = health > 0.35 || !is_mine ? fine : vec3(0.95, 0.55, 0.05);
 	// Like in League of Legends: when both do not fit, the whole bar gets denser.
 	float total = max(1.0, health + shield);
 	health /= total;

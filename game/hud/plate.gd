@@ -13,9 +13,10 @@ var _tween: Tween
 static func create(margin := 14.0) -> Plate:
 	var plate := Plate.new()
 	plate.theme = Style.theme()
-	var iron := Style.box(Color("131216", 0.94), Color(Style.BRASS, 0.9), 2, int(CUT))
-	iron.corner_detail = 1
-	iron.set_content_margin_all(margin)
+	var iron := Style.panel(margin)
+	iron.bg_color.a = 0.95
+	iron.cut = CUT
+	iron.set_border_width_all(2)
 	iron.shadow_color = Color(0, 0, 0, 0.35)
 	iron.shadow_size = 5
 	plate.add_theme_stylebox_override("panel", iron)
@@ -39,11 +40,7 @@ func _draw() -> void:
 		draw_circle(corner, 2.6, Style.SOOT)
 		draw_circle(corner, 1.8, Color(Style.BRASS, 0.9))
 	if _heat > 0.0:
-		var a := Vector2.ONE
-		var b := size - Vector2.ONE
-		var frame: PackedVector2Array = [
-			Vector2(a.x + CUT, a.y), Vector2(b.x - CUT, a.y), Vector2(b.x, a.y + CUT), Vector2(b.x, b.y - CUT),
-			Vector2(b.x - CUT, b.y), Vector2(a.x + CUT, b.y), Vector2(a.x, b.y - CUT), Vector2(a.x, a.y + CUT), Vector2(a.x + CUT, a.y),
-		]
+		var frame := IronBox.outline(Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), CUT)
+		frame.append(frame[0])
 		draw_polyline(frame, Color(_heat_color, _heat * 0.25), 8.0, true)
 		draw_polyline(frame, Color(_heat_color, _heat), 2.5, true)

@@ -42,7 +42,7 @@ func _ready() -> void:
 	_plate.bg_color.a = 0.95
 	_plate.content_margin_top = MARGIN_ABOVE
 	_plate.content_margin_bottom = MARGIN_ABOVE
-	_plate.set_corner_radius_all(14)
+	_plate.cut = 14.0
 	_plate.shadow_color = Color(0, 0, 0, 0.45)
 	_plate.shadow_size = 14
 	add_theme_stylebox_override("panel", _plate)

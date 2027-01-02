@@ -32,7 +32,6 @@ static func create(session: Session) -> LobbyPlace:
 func _init() -> void:
 	custom_minimum_size = Vector2(0, HEIGHT)
 	# Cut corners, as all panels have them.
-	_box.corner_detail = 1
 	_box.set_content_margin_all(8)
 	_box.content_margin_left = 12
 	add_theme_stylebox_override("panel", _box)

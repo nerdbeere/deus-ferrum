@@ -29,6 +29,8 @@ const FOOT := 2
 const BONES := 32
 const LEGS := 8
 const FORWARD := Vector3(0, 0, -90)
+## Saints are larger than their footprint, so that they stand out in a crowd.
+const SAINT := 1.2
 
 ## Half a step, share of the time on the ground, height of a step, bobbing.
 var gait := Vector4(1.1, 0.6, 0.5, 0.1)

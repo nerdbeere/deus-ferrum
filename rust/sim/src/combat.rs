@@ -284,6 +284,10 @@ pub enum EffectKind {
     TempestHit,
     TollHit,
     BroodHit,
+    // Kiln's hammer hits the ground.
+    Slam,
+    // Tempest leaves a place, or arrives.
+    Flicker,
 }
 
 impl Look {
@@ -341,13 +345,14 @@ impl EffectKind {
             | EffectKind::Piston => 0.5,
             EffectKind::Dust | EffectKind::Hatch | EffectKind::Bind => 0.6,
             EffectKind::Flame => 0.35,
-            EffectKind::Discharge | EffectKind::Swarm => 0.7,
+            EffectKind::Discharge | EffectKind::Flicker | EffectKind::Swarm => 0.7,
             EffectKind::Slag | EffectKind::Devour | EffectKind::Dive | EffectKind::Skitter => 0.9,
             EffectKind::Forge
             | EffectKind::Hunt
             | EffectKind::Advance
             | EffectKind::Raise
-            | EffectKind::Static => 1.0,
+            | EffectKind::Static
+            | EffectKind::Slam => 1.0,
             EffectKind::Pounce | EffectKind::Peal | EffectKind::Miracle | EffectKind::Clutch => 1.2,
             EffectKind::Verdict => 1.3,
             EffectKind::Avalanche | EffectKind::Knell | EffectKind::Plant => 1.5,

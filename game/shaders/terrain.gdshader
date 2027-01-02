@@ -61,8 +61,12 @@ float line(float d, float width, float pixel) {
 vec3 iron(vec2 p, float side, float front, vec2 dice, float pixel) {
 	float edge = min(side, front);
 	vec4 stain = texture(clouds, p / 13.0 + dice * 0.5);
-	vec3 plate = vec3(0.041, 0.039, 0.045) * mix(0.78, 1.26, dice.x);
-	plate = mix(plate, vec3(0.066, 0.036, 0.024), smoothstep(0.50, 0.68, stain.r) * 0.55);
+	vec3 plate = vec3(0.045, 0.039, 0.037) * mix(0.74, 1.26, dice.x);
+	// Some were enameled once. It blistered, and black iron shows below.
+	vec4 blister = texture(clouds, p / 4.3 + dice.yx);
+	float left = smoothstep(0.49, 0.55, stain.g * 0.5 + blister.r * 0.5) * step(0.58, dice.y);
+	plate = mix(plate, vec3(0.098, 0.031, 0.0175) * mix(0.55, 1.1, smoothstep(0.52, 0.64, blister.r)), left * 0.85);
+	plate = mix(plate, vec3(0.016, 0.0135, 0.013), smoothstep(0.54, 0.68, stain.r) * 0.75);
 	plate *= 0.86 + 0.32 * smoothstep(0.3, 1.5, edge) * stain.b;
 	// A tread of small ridges, as long as they are larger than a pixel.
 	vec2 ridge = abs(fract(vec2(p.x + p.y, p.x - p.y) * 1.15) - 0.5);
@@ -73,7 +77,10 @@ vec3 iron(vec2 p, float side, float front, vec2 dice, float pixel) {
 	plate = mix(plate, plate * 1.7, bevel * (1.0 - joint));
 	float rivet = length(vec2(side, front) - 0.46);
 	plate = mix(plate, vec3(0.016), (1.0 - smoothstep(0.15, 0.19 + pixel, rivet)) * 0.8);
-	plate = mix(plate, vec3(0.115, 0.105, 0.108), 1.0 - smoothstep(0.09, 0.11 + pixel, rivet));
+	plate = mix(plate, vec3(0.150, 0.082, 0.046), 1.0 - smoothstep(0.09, 0.11 + pixel, rivet));
+	// A few plates burst.
+	float burst = texture(plates, p / (plates_scale.x * 0.21) + dice).r * plates_scale.y;
+	plate *= 1.0 - 0.80 * step(0.66, fract(dice.x * 5.3)) * (1.0 - smoothstep(0.06, 0.14 + pixel, burst));
 	return mix(plate, vec3(0.006, 0.005, 0.006), joint);
 }
 
@@ -122,7 +129,7 @@ vec3 pave(vec3 ground, vec2 p, float pixel, out vec3 glow, inout float metal) {
 		metal = max(metal, is_there);
 
 		// Brass marks where the healing ends: a halo with rays that point outward.
-		vec3 brass = vec3(0.215, 0.108, 0.030) * (0.7 + 0.5 * texture(clouds, p / 7.0).g);
+		vec3 brass = vec3(0.235, 0.104, 0.038) * (0.7 + 0.5 * texture(clouds, p / 7.0).g);
 		float rays = abs(fract(turn * 40.0) - 0.5) * 2.0;
 		float ray = step(heals, r) * (1.0 - smoothstep(0.0, max(pixel, 0.05), r - heals - 0.3 - 1.3 * rays * rays * rays));
 		float halo = max(line(r - heals, 0.42, pixel), ray);
@@ -150,7 +157,7 @@ vec3 pave(vec3 ground, vec2 p, float pixel, out vec3 glow, inout float metal) {
 		if (r < HEARTH + 1.5) {
 			float rim = 1.0 - smoothstep(HEARTH, HEARTH + max(pixel, 0.05), r);
 			float bolts = length(vec2((fract(turn * 16.0) - 0.5) / 16.0 * TAU * r, r - 4.65));
-			vec3 cast = vec3(0.060, 0.054, 0.058) * (0.8 + 0.5 * smoothstep(5.2, 4.2, r));
+			vec3 cast = vec3(0.064, 0.054, 0.050) * (0.8 + 0.5 * smoothstep(5.2, 4.2, r));
 			cast = mix(cast, vec3(0.16, 0.145, 0.145), 1.0 - smoothstep(0.17, 0.21 + pixel, bolts));
 			ground = mix(ground * mix(0.4, 1.0, smoothstep(HEARTH, HEARTH + 1.4, r)), cast, rim);
 			ground = mix(ground, brass, line(r - HEARTH, 0.22, pixel));
@@ -190,7 +197,7 @@ vec3 pave_core(vec3 ground, vec2 p, float pixel, inout float metal) {
 		vec2 dice = scatter(vec2(mod(floor(along), count) + 5.0, row * 5.0 + 2.0));
 		float is_there = 1.0 - smoothstep(edge, edge + max(pixel, 0.05), r);
 		ground = mix(ground * mix(0.45, 1.0, smoothstep(edge, edge + 1.4, r)), iron(q, side, front, dice, pixel), is_there);
-		ground = mix(ground, vec3(0.215, 0.108, 0.030), line(r - edge, 0.34, pixel));
+		ground = mix(ground, vec3(0.235, 0.104, 0.038), line(r - edge, 0.34, pixel));
 		metal = max(metal, is_there);
 	}
 	return ground;
@@ -218,6 +225,37 @@ vec3 crater(vec3 ground, vec2 p, float uneven) {
 	return ground * mix(0.66, 1.0, smoothstep(1.0, 2.3, r));
 }
 
+/// A plate of iron that somebody riveted over a broken place. It is flat and dark, so that nobody takes
+/// it for a wreck. Each cell has one at most, and it never reaches the border of its cell.
+vec3 mend(vec3 ground, vec2 p, vec4 grain, float amount, float pixel) {
+	const float CELL = 16.0;
+	vec2 cell = floor(p / CELL);
+	vec2 dice = scatter(cell + 31.0);
+	vec2 more = scatter(cell + 83.0);
+	if (more.x > 0.48 || amount <= 0.0) {
+		return ground;
+	}
+	vec2 q = p - (cell + 0.5 + (dice - 0.5) * 0.4) * CELL;
+	float angle = more.y * TAU;
+	q = vec2(q.x * cos(angle) - q.y * sin(angle), q.x * sin(angle) + q.y * cos(angle));
+	vec2 size = vec2(mix(1.1, 2.3, dice.x), mix(0.8, 1.35, dice.y));
+	vec2 inner = size - abs(q);
+	float edge = min(inner.x, inner.y);
+	// One corner has burst.
+	edge = min(edge, (size.x + size.y - 0.75 - q.x - q.y) * 0.707 + (grain.r - 0.5) * 0.9);
+	float is_there = smoothstep(0.0, max(pixel, 0.04), edge) * amount;
+	ground *= mix(1.0, 0.45, smoothstep(-0.55, 0.0, edge) * amount);
+	vec3 plate = mix(vec3(0.030, 0.026, 0.025), vec3(0.052, 0.043, 0.040), grain.b);
+	plate = mix(plate, vec3(0.066, 0.0285, 0.0190), smoothstep(0.50, 0.58, grain.g) * step(0.45, dice.y) * 0.85);
+	// The sun catches two of its edges.
+	float bevel = 1.0 - smoothstep(0.04, 0.16 + pixel, edge);
+	plate *= 1.0 + bevel * (q.x + q.y < 0.0 ? 1.7 : -0.35);
+	float rivet = length(vec2(inner.x - 0.26, inner.y - 0.26));
+	rivet = min(rivet, length(vec2(abs(q.x), inner.y - 0.26)));
+	plate = mix(plate, vec3(0.145, 0.078, 0.044), 1.0 - smoothstep(0.07, 0.09 + pixel, rivet));
+	return mix(ground, plate, is_there);
+}
+
 /// Matt plates of cold slag. Only here and there is it still warm below; `glow` tells.
 vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	float road = land.r;
@@ -226,7 +264,9 @@ vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	vec4 plate = texture(plates, (p + (fine.rg - 0.5) * 1.6) / plates_scale.x);
 	float border = plate.r * plates_scale.y;
 
-	vec3 base = mix(vec3(0.032, 0.0265, 0.030), vec3(0.060, 0.050, 0.051), smoothstep(0.35, 0.65, wide.r));
+	vec3 base = mix(vec3(0.0335, 0.0262, 0.0248), vec3(0.0640, 0.0505, 0.0468), smoothstep(0.35, 0.65, wide.r));
+	// Here and there it burnt to clay.
+	base = mix(base, vec3(0.072, 0.0345, 0.0245), smoothstep(0.54, 0.70, texture(clouds, p / 83.0 + 0.41).g) * 0.55);
 	base *= 0.90 + 0.20 * fine.b;
 	// Each plate has its own shade and leans a little.
 	vec2 lean = vec2(plate.g - 0.5, fract(plate.g * 7.3) - 0.5);
@@ -260,9 +300,10 @@ vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	color *= mix(1.0, 0.50, smoothstep(0.50, 0.66, stain.r + (grain.g - 0.5) * 0.16));
 	// It gathers in flakes along the gaps, where the wind leaves it.
 	float ash = smoothstep(0.60, 0.68, stain.g + (grain.r - 0.5) * 0.75 - 0.05 * min(border, 2.0)) * (1.0 - joint);
-	color = mix(color, vec3(0.074, 0.071, 0.075), ash * 0.40);
+	color = mix(color, vec3(0.090, 0.080, 0.074), ash * 0.44);
 	color *= 0.70 + 0.60 * grain.b;
 	color = crater(color, p, fine.r * 0.6 + grain.a * 0.4);
+	color = mend(color, p, grain, smoothstep(3.0, 5.0, road) * smoothstep(-1.6, -3.0, land.b) * smoothstep(-0.8, -2.2, land.g), pixel);
 
 	float calm = smoothstep(5.5, 10.0, road) * smoothstep(-1.5, -5.0, land.b) * smoothstep(0.0, -2.0, land.g);
 	for (int i = 0; i < 2; i++) {
@@ -272,6 +313,9 @@ vec3 crust(vec2 p, vec4 land, float pixel, out float glow) {
 	float warm = smoothstep(0.60, 0.70, wide.g) * calm;
 	float pulse = 0.78 + 0.22 * sin(TIME * 0.8 + p.x * 0.15 + p.y * 0.11);
 	glow = ((1.0 - smoothstep(0.05, 0.05 + max(0.16, pixel), border)) * 0.85 + 0.075 * exp(-border * 1.5)) * warm * pulse;
+	// The fire branches into the finer cracks of the plates beside it.
+	float twig = (1.0 - smoothstep(0.03, 0.05 + max(0.09, pixel), shards)) * smoothstep(0.42, 0.60, fine.a) * exp(-border * 1.1);
+	glow += twig * 0.60 * warm * pulse * (1.0 - smoothstep(0.12, 0.35, pixel));
 	return color;
 }
 

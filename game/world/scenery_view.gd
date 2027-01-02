@@ -2,12 +2,6 @@ class_name SceneryView
 extends Node3D
 ## Everything that does not move: the crust, the melt, slag glass, dead foundries and the main buildings.
 
-const CHAR := Color(0.15, 0.13, 0.135)
-const IRON := Color(0.235, 0.215, 0.225)
-const RUST := Color(0.31, 0.215, 0.175)
-const BRASS := Color(0.50, 0.35, 0.14)
-const HOT := Color(1.0, 0.42, 0.10)
-
 var land: Land
 
 var _fogged: Array[ShaderMaterial] = []
@@ -64,6 +58,8 @@ func build(sim: GameSim, fog: Texture2D, fog_extent: Vector2) -> void:
 
 	for material: ShaderMaterial in [_ground, _melt]:
 		material.set_shader_parameter("clouds", Land.clouds())
+	for material: ShaderMaterial in [glass, plants]:
+		material.set_shader_parameter("noise_map", preload("res://game/shaders/noise.res"))
 	for material: ShaderMaterial in [_ground, _melt, glass, plants]:
 		land.share(material)
 	_fogged = [_ground, plants, glass]
@@ -202,169 +198,229 @@ func _add_scatter(buffer: PackedFloat32Array, mesh: Mesh, material: Material, sh
 	add_child(node)
 
 
-## A pipe that was torn out of a wall, bent, with flanges and an open end.
+## A pipe that was torn out of a wall, bent, with flanges and a torn end.
 static func _pipe() -> ArrayMesh:
-	var mesh := LowPoly.new()
-	var foot := Vector3(0, -0.2, 0)
+	var mesh := Salvage.new()
+	var stand := LowPoly.at(Vector3(0, -0.2, 0), Vector3(3, 0, -6))
 	var knee := Vector3(0.25, 2.3, 0.1)
-	var tip := Vector3(1.35, 3.2, 0.35)
-	mesh.color = IRON
-	mesh.prism(LowPoly.at(foot, Vector3(3, 0, -6)), 6, 0.30, 0.28, 2.5)
-	mesh.beam(knee, tip, Vector2(0.48, 0.48), Vector2.ONE)
-	mesh.color = RUST
-	mesh.prism(LowPoly.at(Vector3(0.07, 0.75, 0.03), Vector3(3, 0, -6)), 6, 0.42, 0.42, 0.16)
-	mesh.prism(LowPoly.at(Vector3(0.23, 2.05, 0.09), Vector3(3, 0, -6)), 6, 0.42, 0.40, 0.42)
-	mesh.beam(tip, tip.lerp(knee, -0.14), Vector2(0.68, 0.68))
-	mesh.color = CHAR
-	mesh.prism(LowPoly.at(Vector3(-0.55, -0.2, 0.4), Vector3(-9, 0, 12)), 6, 0.17, 0.16, 1.7)
+	var tip := Vector3(1.25, 3.0, 0.32)
+	mesh.metal(Salvage.COPPER)
+	mesh.prism(stand, 7, 0.31, 0.29, 2.5)
+	mesh.enamel(Salvage.PATINA)
+	mesh.prism(stand * LowPoly.at(Vector3(0, 0.3, 0)), 7, 0.34, 0.33, 0.7)
+	mesh.tube(knee, tip, 0.27, -1.0, 7)
+	mesh.metal(Salvage.CHAR)
+	for height: float in [0.98, 1.95]:
+		mesh.prism(stand * LowPoly.at(Vector3(0, height, 0)), 7, 0.44, 0.44, 0.15)
+	mesh.joint(knee, 0.38, 0.5)
+	var along := (tip - knee).normalized()
+	mesh.metal(Salvage.COPPER)
+	mesh.torn(Transform3D(Basis(Quaternion(Vector3.UP, along)), tip), 0.28, 0.45, 7, 3)
+	# A thin one beside it, held by a clamp.
+	mesh.metal(Salvage.IRON)
+	mesh.prism(LowPoly.at(Vector3(-0.48, -0.2, 0.3), Vector3(-5, 0, 6)), 6, 0.15, 0.14, 1.9)
+	mesh.torn(LowPoly.at(Vector3(-0.67, 1.68, 0.14), Vector3(-5, 0, 6)), 0.14, 0.3, 6, 2)
+	mesh.metal(Salvage.CHAR)
+	mesh.beam(Vector3(-0.7, 0.95, 0.24), Vector3(0.35, 1.05, 0.10), Vector2(0.13, 0.20))
 	return mesh.commit()
 
 
 ## Twisted girders that still hold each other up.
 static func _girder() -> ArrayMesh:
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
 	var a := Vector3(-0.8, -0.2, 0.2)
 	var b := Vector3(0.75, 3.5, -0.1)
 	var c := Vector3(0.9, -0.2, -0.5)
 	var d := Vector3(-0.6, 2.7, 0.35)
-	mesh.color = IRON
+	mesh.enamel(Salvage.CLAY)
 	mesh.beam(a, b, Vector2(0.34, 0.12))
-	mesh.beam(a + Vector3(0, 0, 0.36), b + Vector3(0, 0, 0.36), Vector2(0.34, 0.12))
-	mesh.color = CHAR
+	mesh.beam(a + Vector3(0, 0, 0.36), b.lerp(a, 0.18) + Vector3(0, 0, 0.36), Vector2(0.34, 0.12))
+	mesh.metal(Salvage.CHAR)
 	for k in 5:
 		# The lattice between its two sides.
 		var from := a.lerp(b, k / 5.0) + Vector3(0, 0, 0.36 * (k % 2))
 		mesh.beam(from, a.lerp(b, (k + 1) / 5.0) + Vector3(0, 0, 0.36 * ((k + 1) % 2)), Vector2(0.09, 0.09))
-	mesh.color = RUST
+	# One side is torn, and its end bent down.
+	mesh.beam(b, b + Vector3(0.45, 0.10, 0.1), Vector2(0.30, 0.10), Vector2(0.7, 1))
+	mesh.beam(b + Vector3(0.42, 0.12, 0.1), b + Vector3(0.72, -0.55, 0.2), Vector2(0.20, 0.10), Vector2(0.2, 1))
+	mesh.metal(Salvage.IRON)
 	mesh.beam(c, d, Vector2(0.30, 0.30), Vector2(0.9, 0.9))
 	mesh.beam(d, d + Vector3(-0.9, -0.5, 0.3), Vector2(0.26, 0.26), Vector2(0.4, 0.4))
+	# Where they cross, somebody bound them.
+	mesh.metal(Salvage.COPPER)
+	var cross := c.lerp(d, 0.52)
+	for turn: float in [-20.0, 25.0]:
+		mesh.hoop(LowPoly.at(cross, Vector3(turn, 30, 70)), 0.30, Vector2(0.10, 0.10), 6)
 	return mesh.commit()
 
 
-## Coils of cable with loose ends.
+## Coils of cable with frayed ends.
 static func _cable() -> ArrayMesh:
-	var mesh := LowPoly.new()
-	mesh.color = CHAR
-	mesh.hoop(LowPoly.at(Vector3(0, 0.18, 0), Vector3(8, 0, 5)), 0.62, Vector2(0.16, 0.16), 8)
-	mesh.color = IRON
-	mesh.hoop(LowPoly.at(Vector3(0.12, 0.36, 0.05), Vector3(-12, 40, 9)), 0.52, Vector2(0.14, 0.14), 8)
-	mesh.color = RUST
-	mesh.beam(Vector3(0.5, 0.3, 0), Vector3(0.95, 0.95, 0.35), Vector2(0.11, 0.11), Vector2(0.5, 0.5))
-	mesh.beam(Vector3(-0.45, 0.3, 0.2), Vector3(-0.6, 0.8, 0.7), Vector2(0.10, 0.10), Vector2(0.5, 0.5))
+	var mesh := Salvage.new()
+	mesh.metal(Salvage.CHAR)
+	mesh.hoop(LowPoly.at(Vector3(0, 0.18, 0), Vector3(8, 0, 5)), 0.62, Vector2(0.17, 0.17), 9)
+	mesh.hoop(LowPoly.at(Vector3(0.12, 0.36, 0.05), Vector3(-12, 40, 9)), 0.52, Vector2(0.15, 0.15), 9)
+	mesh.beam(Vector3(0.5, 0.3, 0), Vector3(0.85, 0.80, 0.30), Vector2(0.14, 0.14))
+	mesh.metal(Salvage.COPPER)
+	for to: Vector3 in [Vector3(1.10, 1.12, 0.30), Vector3(1.02, 1.02, 0.60), Vector3(0.88, 1.20, 0.42)]:
+		mesh.beam(Vector3(0.84, 0.78, 0.30), to, Vector2(0.05, 0.05), Vector2(0.4, 0.4))
 	return mesh.commit()
 
 
 ## Flat chips of slag glass. They lie still and dark, so that they do not look like units.
 static func _chips() -> ArrayMesh:
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
+	mesh.metal(Color(0.225, 0.200, 0.192))
 	for chip: Array in [[Vector3(0, 0, 0), Vector3(7, 20, 4), 0.62, 0.42], [Vector3(0.95, 0, 0.35), Vector3(-14, 75, 9), 0.40, 0.30], [Vector3(-0.45, 0, 0.85), Vector3(9, 140, -16), 0.28, 0.22]]:
-		mesh.color = Color(0.255, 0.238, 0.268)
 		mesh.prism(LowPoly.at(chip[0], chip[1]) * Transform3D(Basis.from_scale(Vector3(1.35, 1, 0.8)), Vector3.ZERO), 5, chip[2], chip[2] * 0.72, chip[3])
 	return mesh.commit()
 
 
-## Embers that grew into the rock. They mark the chokes.
+## Embers that grew into the rock, between claws of black slag that close around them. They mark the
+## chokes.
 static func _crystal() -> ArrayMesh:
-	var mesh := LowPoly.new()
-	mesh.uv = Vector2(0, 1)
+	var mesh := Salvage.new()
 	for shard: Array in [[Vector3.ZERO, Vector3(6, 0, 8), 0.34, 2.2], [Vector3(0.4, 0, 0.2), Vector3(-18, 30, -20), 0.22, 1.4], [Vector3(-0.35, 0, 0.25), Vector3(20, 70, 22), 0.2, 1.2]]:
-		mesh.color = Color(0.80, 0.24, 0.05)
+		mesh.fire(1.0, Color(0.80, 0.24, 0.05))
 		var place := LowPoly.at(shard[0], shard[1])
 		mesh.prism(place, 5, shard[2] * 0.8, shard[2], shard[3] * 0.7)
-		mesh.color = Color(1.0, 0.52, 0.16)
+		mesh.fire(1.0, Color(1.0, 0.52, 0.16))
 		mesh.prism(place * Transform3D(Basis.IDENTITY, Vector3(0, shard[3] * 0.7, 0)), 5, shard[2], 0.0, shard[3] * 0.4)
+	mesh.metal(Salvage.CHAR)
+	for i in 5:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 5.0 + 0.4)
+		var tall := 1.05 + 0.45 * sin(i * 2.6)
+		mesh.horn(out * 0.72 - Vector3(0, 0.2, 0), out * 0.80 + Vector3(0, tall * 0.55, 0), out * 0.42 + Vector3(0, tall, 0), 0.26)
 	return mesh.commit()
 
 
 ## The rock below a foundry, so that it stands on something between the blades.
-static func _add_mound(mesh: LowPoly) -> void:
-	mesh.color = Color(0.185, 0.171, 0.193)
+static func _add_mound(mesh: Salvage) -> void:
+	mesh.metal(Color(0.175, 0.155, 0.150))
 	mesh.prism(LowPoly.at(Vector3(0, -6.5, 0), Vector3(0, 15, 0)), 7, 3.3, 2.7, 5.9)
 
 
-## A blast furnace that went cold, except for what still glows behind its tap hole.
+## A blast furnace that burst when the god died. Its clay shell has come off in plates, and clamps
+## hold what is left. Something still glows behind the crack.
 static func _furnace() -> ArrayMesh:
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
 	_add_mound(mesh)
-	mesh.color = CHAR
+	mesh.metal(Salvage.CHAR)
 	mesh.prism(LowPoly.at(Vector3(0, -1.0, 0)), 8, 1.9, 1.75, 1.8)
-	mesh.color = IRON
-	mesh.prism(LowPoly.at(Vector3(0, 0.8, 0)), 8, 1.35, 1.65, 1.3)
-	mesh.prism(LowPoly.at(Vector3(0, 2.1, 0)), 8, 1.65, 0.95, 3.1)
-	mesh.color = RUST
-	for band: Array in [[1.95, 1.74, 1.72], [3.2, 1.38, 1.33], [4.35, 1.14, 1.08]]:
-		mesh.prism(LowPoly.at(Vector3(0, band[0], 0)), 8, band[1], band[2], 0.22)
-	mesh.color = CHAR
-	mesh.prism(LowPoly.at(Vector3(0, 5.2, 0)), 8, 1.2, 0.8, 0.7)
-	# The pipe that fed it with air, and its stack.
-	mesh.color = IRON
-	mesh.prism(LowPoly.at(Vector3(-2.1, -1.0, -0.9)), 7, 0.62, 0.50, 7.6)
-	mesh.color = RUST
-	mesh.prism(LowPoly.at(Vector3(-2.1, 5.9, -0.9)), 7, 0.64, 0.64, 0.35)
-	mesh.beam(Vector3(-2.1, 4.6, -0.9), Vector3(-0.4, 5.5, -0.1), Vector2(0.6, 0.6))
-	mesh.color = BRASS
-	mesh.hoop(LowPoly.at(Vector3(0, 1.15, 0)), 1.95, Vector2(0.24, 0.24), 8)
+	mesh.prism(LowPoly.at(Vector3(0, 0.8, 0)), 8, 1.25, 1.55, 1.3)
+	mesh.prism(LowPoly.at(Vector3(0, 2.1, 0)), 8, 1.55, 0.90, 3.0)
+	mesh.enamel(Salvage.CLAY)
+	mesh.plates(LowPoly.at(Vector3(0, 0.75, 0)), 9, 1.28, 1.58, 1.3, 4, 0.12)
+	mesh.plates(LowPoly.at(Vector3(0, 2.15, 0)), 9, 1.58, 1.26, 1.35, 12, 0.18)
+	mesh.plates(LowPoly.at(Vector3(0, 3.55, 0), Vector3(0, 20, 0)), 8, 1.22, 0.96, 1.25, 7, 0.34)
+	mesh.metal(Salvage.COPPER)
+	for band: Array in [[2.0, 1.72, 1.70], [3.42, 1.38, 1.34]]:
+		mesh.prism(LowPoly.at(Vector3(0, band[0], 0)), 9, band[1], band[2], 0.20)
+	mesh.metal(Salvage.IRON)
+	mesh.prism(LowPoly.at(Vector3(0, 4.95, 0), Vector3(2, 0, -3)), 8, 1.10, 0.92, 0.35)
+	mesh.torn(LowPoly.at(Vector3(0, 5.28, 0), Vector3(2, 0, -3)), 0.90, 1.05, 8, 5, true)
+	# The pipe that fed it with air, and its broken stack.
+	mesh.metal(Salvage.IRON)
+	mesh.prism(LowPoly.at(Vector3(-2.1, -1.0, -0.9)), 7, 0.62, 0.50, 7.0)
+	mesh.enamel(Salvage.CLAY)
+	mesh.prism(LowPoly.at(Vector3(-2.1, 2.2, -0.9)), 7, 0.60, 0.57, 1.6)
+	mesh.metal(Salvage.IRON)
+	mesh.torn(LowPoly.at(Vector3(-2.1, 6.0, -0.9)), 0.50, 1.3, 7, 9)
+	mesh.metal(Salvage.COPPER)
+	mesh.tube(Vector3(-2.1, 4.4, -0.9), Vector3(-0.5, 4.9, -0.2), 0.30, -1.0, 7)
+	# The crack in front, with the fire behind it, and two clamps across.
+	mesh.wound(LowPoly.at(Vector3(0.28, 2.85, 1.48), Vector3(78, 0, 72)), 2.1, 0.46)
+	mesh.clamp_at(LowPoly.at(Vector3(0.24, 2.45, 1.62), Vector3(82, 0, 8)), 1.25, 0.20)
+	mesh.clamp_at(LowPoly.at(Vector3(0.34, 3.30, 1.44), Vector3(76, 0, -12)), 1.05, 0.18)
 	# The tap hole, and the channel in front of it.
-	mesh.color = CHAR
+	mesh.metal(Salvage.CHAR)
 	mesh.box(LowPoly.at(Vector3(0, 0.55, 1.75), Vector3(12, 0, 0)), Vector3(1.0, 0.3, 1.9))
-	mesh.uv = Vector2(0, 1)
-	mesh.color = HOT
-	mesh.box(LowPoly.at(Vector3(0, 1.15, 1.40)), Vector3(0.62, 0.62, 0.35))
-	mesh.box(LowPoly.at(Vector3(0, 0.70, 1.80), Vector3(12, 0, 0)), Vector3(0.30, 0.10, 1.7))
+	for side: float in [-1.0, 1.0]:
+		mesh.horn(Vector3(side * 0.42, 0.9, 1.45), Vector3(side * 0.72, 1.5, 1.85), Vector3(side * 0.20, 1.95, 1.95), 0.22)
+	mesh.fire()
+	mesh.box(LowPoly.at(Vector3(0, 1.15, 1.40)), Vector3(0.55, 0.55, 0.35))
+	mesh.box(LowPoly.at(Vector3(0, 0.70, 1.80), Vector3(12, 0, 0)), Vector3(0.28, 0.10, 1.7))
 	return mesh.commit()
 
 
-## What is left of a row of smokestacks.
+## What is left of a row of smokestacks. One of them snapped, and its top hangs from a chain.
 static func _stacks() -> ArrayMesh:
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
 	_add_mound(mesh)
-	mesh.color = CHAR
+	mesh.metal(Salvage.CHAR)
 	mesh.box(LowPoly.at(Vector3(0, 0.3, 0)), Vector3(4.6, 2.6, 2.0), Vector2(0.94, 0.85))
-	for stack: Array in [[-1.5, 7.4, 0.0], [0.05, 5.0, 3.0], [1.55, 2.6, -5.0]]:
+	mesh.enamel(Salvage.IVORY)
+	for x: float in [-1.7, -0.1, 1.5]:
+		mesh.box(LowPoly.at(Vector3(x, 0.45, 0.98), Vector3(8, 0, x * 2.0)), Vector3(1.35, 1.7, 0.12), Vector2(0.95, 1))
+	for stack: Array in [[-1.5, 7.2, 0.0, 3], [0.05, 4.6, 3.0, 6], [1.55, 2.3, -5.0, 10]]:
 		var place := LowPoly.at(Vector3(stack[0], 1.3, 0), Vector3(0, 0, stack[2]))
 		var height: float = stack[1]
-		mesh.color = IRON
-		mesh.prism(place, 8, 0.66, 0.50, height)
-		mesh.color = RUST
-		mesh.prism(place * LowPoly.at(Vector3(0, height * 0.45, 0)), 8, 0.66, 0.64, 0.24)
-		mesh.prism(place * LowPoly.at(Vector3(0, height - 0.1, 0)), 8, 0.60, 0.66, 0.4)
-		mesh.color = Color(0.05, 0.04, 0.045)
-		mesh.prism(place * LowPoly.at(Vector3(0, height + 0.3, 0)), 8, 0.46, 0.46, 0.03)
-	mesh.color = IRON
-	mesh.beam(Vector3(-2.2, 1.1, 1.05), Vector3(2.3, 0.7, 1.15), Vector2(0.42, 0.42))
-	mesh.uv = Vector2(0, 1)
-	mesh.color = HOT
-	mesh.box(LowPoly.at(Vector3(-0.75, 0.75, 0.94)), Vector3(0.75, 0.42, 0.16))
+		mesh.metal(Salvage.IRON)
+		mesh.prism(place, 8, 0.64, 0.50, height)
+		mesh.enamel(Salvage.IVORY)
+		mesh.plates(place * LowPoly.at(Vector3(0, 0.25, 0)), 8, 0.64, 0.60, height * 0.34, stack[3], 0.2)
+		mesh.plates(place * LowPoly.at(Vector3(0, height * 0.50, 0)), 8, 0.57, 0.52, height * 0.30, stack[3] + 1, 0.45)
+		mesh.metal(Salvage.COPPER)
+		mesh.prism(place * LowPoly.at(Vector3(0, height * 0.43, 0)), 8, 0.70, 0.68, 0.22)
+		mesh.metal(Salvage.CHAR)
+		mesh.torn(place * LowPoly.at(Vector3(0, height, 0)), 0.50, 0.85, 8, stack[3], stack[3] == 3)
+	# The piece that broke off.
+	mesh.metal(Salvage.IRON)
+	var fallen := LowPoly.at(Vector3(1.35, 3.55, 0.95), Vector3(28, 0, -66))
+	mesh.prism(fallen, 8, 0.50, 0.46, 1.9)
+	mesh.torn(fallen * LowPoly.at(Vector3(0, 1.9, 0)), 0.46, 0.5, 8, 4)
+	mesh.chain(Vector3(0.15, 5.4, 0.35), Vector3(1.9, 4.0, 1.25), 0.36, 0.25)
+	mesh.enamel(Salvage.CLAY)
+	mesh.tube(Vector3(-2.2, 1.1, 1.10), Vector3(2.3, 0.7, 1.20), 0.20, -1.0, 7)
+	mesh.wound(LowPoly.at(Vector3(-0.75, 0.55, 1.10), Vector3(86, 0, 4)), 1.1, 0.42)
+	mesh.clamp_at(LowPoly.at(Vector3(-0.95, 0.55, 1.14), Vector3(86, 0, 80)), 0.95, 0.16)
 	return mesh.commit()
 
 
-## A crane that still holds its ladle.
+## A crane that still holds its ladle. What was in it froze while it ran out.
 static func _crane() -> ArrayMesh:
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
 	_add_mound(mesh)
-	mesh.color = CHAR
+	mesh.metal(Salvage.CHAR)
 	mesh.box(LowPoly.at(Vector3(-1.2, 0.0, 0)), Vector3(2.0, 2.2, 2.0), Vector2(0.85, 0.85))
-	mesh.color = IRON
+	mesh.enamel(Salvage.PATINA)
+	mesh.box(LowPoly.at(Vector3(-1.2, 0.15, 0.98), Vector3(7, 0, 3)), Vector3(1.5, 1.5, 0.12), Vector2(0.85, 1))
+	mesh.metal(Salvage.IRON)
 	var top := Vector3(-1.2, 6.4, 0)
 	for x: float in [-0.5, 0.5]:
 		for z: float in [-0.5, 0.5]:
 			mesh.beam(Vector3(-1.2 + x, 1.0, z), top + Vector3(x, 0, z) * 0.6, Vector2(0.17, 0.17))
+	mesh.metal(Salvage.CHAR)
 	for k in 5:
 		var y := 1.3 + k * 1.0
 		var side := 1.0 if k % 2 == 0 else -1.0
 		mesh.beam(Vector3(-1.2 - 0.45 * side, y, 0.48), Vector3(-1.2 + 0.42 * side, y + 1.0, 0.44), Vector2(0.10, 0.10))
-	mesh.color = RUST
-	mesh.beam(top + Vector3(-1.7, -0.1, 0), top + Vector3(3.6, 0.35, 0), Vector2(0.42, 0.42), Vector2(0.7, 0.7))
-	mesh.box(LowPoly.at(top + Vector3(-1.7, -0.2, 0)), Vector3(0.9, 0.9, 1.0))
-	mesh.color = CHAR
-	mesh.beam(top + Vector3(3.2, 0.2, 0), top + Vector3(3.2, -2.5, 0), Vector2(0.10, 0.10))
-	mesh.color = IRON
-	mesh.prism(LowPoly.at(top + Vector3(3.2, -4.0, 0), Vector3(6, 0, 9)), 8, 0.62, 0.90, 1.4)
-	mesh.color = BRASS
-	mesh.prism(LowPoly.at(top + Vector3(3.05, -2.85, 0.05), Vector3(6, 0, 9)), 8, 0.96, 0.98, 0.2)
-	mesh.uv = Vector2(0, 0.8)
-	mesh.color = HOT
-	mesh.prism(LowPoly.at(top + Vector3(3.02, -2.68, 0.06), Vector3(6, 0, 9)), 8, 0.72, 0.72, 0.05)
+	mesh.enamel(Salvage.PATINA)
+	mesh.beam(top + Vector3(-1.7, -0.1, 0), top + Vector3(3.6, 0.35, 0), Vector2(0.44, 0.40), Vector2(0.7, 0.7))
+	mesh.metal(Salvage.CHAR)
+	mesh.box(LowPoly.at(top + Vector3(-1.7, -0.3, 0), Vector3(0, 0, 6)), Vector3(1.0, 1.1, 1.1), Vector2(0.8, 0.9))
+	# The spike on its head, and the rope that still holds the arm.
+	mesh.metal(Salvage.COPPER)
+	mesh.beam(top + Vector3(0, 0.1, 0), top + Vector3(0.1, 1.7, 0), Vector2(0.36, 0.36), Vector2(0.1, 0.1))
+	mesh.metal(Salvage.CHAR)
+	mesh.beam(top + Vector3(0.1, 1.5, 0), top + Vector3(3.1, 0.5, 0), Vector2(0.07, 0.07))
+	mesh.beam(top + Vector3(0.1, 1.5, 0), top + Vector3(-1.6, 0.2, 0), Vector2(0.07, 0.07))
+	mesh.clamp_at(LowPoly.at(top + Vector3(1.35, 0.36, 0.0), Vector3(0, 0, 5)), 1.1, 0.22)
+	mesh.metal(Salvage.IRON)
+	mesh.chain(top + Vector3(3.2, 0.2, 0), top + Vector3(3.2, -2.4, 0), 0.42)
+	var ladle := LowPoly.at(top + Vector3(3.2, -4.0, 0), Vector3(6, 0, 16))
+	mesh.metal(Salvage.COPPER)
+	mesh.prism(ladle, 9, 0.60, 0.92, 1.4)
+	mesh.metal(Salvage.CHAR)
+	mesh.prism(ladle * LowPoly.at(Vector3(0, 0.45, 0)), 9, 0.80, 0.84, 0.16)
+	mesh.torn(ladle * LowPoly.at(Vector3(0, 1.38, 0)), 0.92, 0.34, 9, 2)
+	mesh.fire(0.8)
+	mesh.prism(ladle * LowPoly.at(Vector3(0, 1.30, 0)), 9, 0.70, 0.70, 0.12)
+	# The last pour.
+	mesh.metal(Color(0.205, 0.180, 0.172))
+	mesh.horn(top + Vector3(2.45, -2.75, 0.1), top + Vector3(2.0, -3.1, 0.15), top + Vector3(1.9, -5.3, 0.1), 0.42)
+	mesh.fire(0.7)
+	mesh.beam(top + Vector3(2.02, -3.0, 0.36), top + Vector3(1.92, -4.4, 0.24), Vector2(0.10, 0.12), Vector2(0.4, 0.4))
 	return mesh.commit()
 
 
@@ -415,11 +471,8 @@ func _add_sanctuary(sim: GameSim, side: int) -> void:
 	var at := sim.fountain(side)
 	var ahead := signf(sim.core(side).x - at.x)
 	var team: Color = WorldView.TEAM_COLORS[side]
-	var stone := Color(0.265, 0.245, 0.262)
-	var dark := Color(0.145, 0.133, 0.147)
-	var brass := Color(0.50, 0.35, 0.14)
 	var ring: float = sim.sanctuary_size().x + 1.7
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
 	var random := RandomNumberGenerator.new()
 	random.seed = 11
 	var joints: Array[Vector3] = []
@@ -430,69 +483,87 @@ func _add_sanctuary(sim: GameSim, side: int) -> void:
 		var place := Vector3(cos(angle) * ahead, 0, sin(angle)) * ring
 		var north := smoothstep(-0.35, 0.75, -sin(angle))
 		var turn := Transform3D(Basis(Vector3.UP, -atan2(place.z, place.x)), place)
-		var is_broken := i == 9
+		var is_broken := i in [4, 9]
 		var height := lerpf(0.9, 6.6, north) * (0.5 if is_broken else random.randf_range(0.86, 1.12))
 		joints.append(Vector3.INF)
-		mesh.uv = Vector2.ZERO
-		mesh.color = dark
+		mesh.metal(Salvage.CHAR)
 		mesh.prism(turn * LowPoly.at(Vector3(0, -0.4, 0)), 8, 1.55, 1.3, 1.15)
 		if i == 0 or i == STACKS - 1:
-			# Bowls of the team's fire at the entrance.
-			mesh.color = stone
+			# Bowls of the team's fire at the entrance, held by claws.
+			mesh.metal(Salvage.IRON)
 			mesh.prism(turn * LowPoly.at(Vector3(0, 0.6, 0)), 8, 0.6, 0.46, 1.2)
-			mesh.color = brass
+			mesh.metal(Salvage.COPPER)
 			mesh.prism(turn * LowPoly.at(Vector3(0, 1.75, 0)), 8, 0.55, 1.3, 0.8)
-			mesh.uv = Vector2(0, 1)
-			mesh.color = team.darkened(0.15)
+			mesh.metal(Salvage.CHAR)
+			for k in 5:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 5.0)
+				mesh.horn(turn * (out * 1.05 + Vector3(0, 2.1, 0)), turn * (out * 1.5 + Vector3(0, 2.9, 0)), turn * (out * 1.05 + Vector3(0, 3.6, 0)), 0.24)
+			mesh.fire(1.0, team.darkened(0.15))
 			mesh.prism(turn * LowPoly.at(Vector3(0, 2.45, 0)), 8, 1.05, 0.95, 0.14)
 			mesh.prism(turn * LowPoly.at(Vector3(0.1, 2.5, 0), Vector3(6, 0, -5)), 5, 0.55, 0.0, 1.5)
 			continue
-		mesh.color = stone.lerp(Color(0.31, 0.215, 0.175), random.randf() * 0.3)
-		mesh.prism(turn * LowPoly.at(Vector3(0, 0.7, 0)), 8, 0.92, 0.70, height)
-		mesh.color = brass
+		mesh.metal(Salvage.IRON)
+		mesh.prism(turn * LowPoly.at(Vector3(0, 0.7, 0)), 8, 0.88, 0.68, height)
+		# The color of the team has blistered off most of it.
+		mesh.enamel(team.lerp(Salvage.CHAR, 0.45))
+		mesh.plates(turn * LowPoly.at(Vector3(0, 1.1, 0), Vector3(0, 22, 0)), 8, 0.88, 0.84, minf(height * 0.34, 1.7), 20 + i, 0.25)
+		mesh.metal(Salvage.COPPER)
 		mesh.prism(turn * LowPoly.at(Vector3(0, 0.95, 0)), 8, 1.0, 0.98, 0.26)
+		if height > 2.5:
+			mesh.prism(turn * LowPoly.at(Vector3(0, 0.7 + height * 0.62, 0)), 8, 0.80, 0.79, 0.18)
 		# The mouth: a dark hole, in which the team's fire still burns.
 		var top := turn * LowPoly.at(Vector3(0, 0.7 + height, 0), Vector3(9, 0, -7) if is_broken else Vector3.ZERO)
-		mesh.color = dark
-		mesh.prism(top, 8, 0.78, 0.98, 0.55)
-		mesh.color = Color(0.035, 0.03, 0.035)
-		mesh.prism(top * LowPoly.at(Vector3(0, 0.55, 0)), 8, 0.74, 0.74, 0.03)
-		mesh.uv = Vector2(0, 0.9)
-		mesh.color = team.darkened(0.1)
-		mesh.prism(top * LowPoly.at(Vector3(0, 0.58, 0)), 8, 0.50, 0.40, 0.05)
+		mesh.metal(Salvage.CHAR)
+		if is_broken:
+			mesh.torn(top, 0.70, 1.1, 8, i)
+		else:
+			mesh.prism(top, 8, 0.76, 0.94, 0.5)
+			mesh.torn(top * LowPoly.at(Vector3(0, 0.5, 0)), 0.92, 0.42, 8, i)
+		mesh.fire(0.9, team.darkened(0.1))
+		mesh.prism(top * LowPoly.at(Vector3(0, 0.06 if is_broken else 0.56, 0)), 8, 0.50, 0.40, 0.05)
 		if north > 0.5 and not is_broken:
 			joints[i] = place + Vector3(0, 0.7 + height * 0.72, 0)
 	# Pipes between those that still stand next to each other.
-	mesh.uv = Vector2.ZERO
 	for i in STACKS - 1:
 		if joints[i].is_finite() and joints[i + 1].is_finite():
-			mesh.color = stone.lerp(dark, 0.4)
-			mesh.beam(joints[i], joints[i + 1], Vector2(0.62, 0.62), Vector2.ONE, 45.0)
-			mesh.color = brass
+			mesh.metal(Salvage.IRON)
+			mesh.tube(joints[i], joints[i + 1], 0.31, -1.0, 7)
 			for share: float in [0.24, 0.76]:
 				var middle := joints[i].lerp(joints[i + 1], share)
 				var along := (joints[i + 1] - joints[i]).normalized() * 0.16
-				mesh.beam(middle - along, middle + along, Vector2(0.86, 0.86), Vector2.ONE, 45.0)
+				mesh.metal(Salvage.COPPER)
+				mesh.tube(middle - along, middle + along, 0.43, -1.0, 7)
 
 	# The halo of the god, broken, on an altar. Turned a little towards the camera.
 	var altar := Transform3D(Basis(Vector3.UP, 0.0), Vector3(-ahead * (ring + 0.6), 0, 0))
-	mesh.color = dark
+	mesh.metal(Salvage.CHAR)
 	mesh.prism(altar * LowPoly.at(Vector3(0, -0.4, 0)), 8, 4.0, 3.6, 1.2)
-	mesh.color = stone
+	mesh.metal(Salvage.IRON)
 	mesh.prism(altar * LowPoly.at(Vector3(0, 0.8, 0)), 8, 3.0, 2.7, 0.7)
 	mesh.prism(altar * LowPoly.at(Vector3(0, 1.5, 0)), 6, 1.5, 1.0, 1.6)
+	mesh.enamel(Salvage.CLAY)
+	mesh.plates(altar * LowPoly.at(Vector3(0, 0.78, 0)), 8, 3.0, 2.72, 0.7, 5, 0.25)
 	var halo := altar * Transform3D(Basis(Vector3.UP, ahead * deg_to_rad(38.0)), Vector3(0, 6.6, 0))
-	mesh.color = brass
 	for i in 14:
 		if i in [2, 3]:
 			continue
 		var angle := TAU * i / 14.0
 		var from := Vector3(sin(angle), cos(angle), 0) * 3.3
 		var to := Vector3(sin(angle + TAU / 14.0), cos(angle + TAU / 14.0), 0) * 3.3
+		mesh.metal(Salvage.CHAR if i in [1, 4, 8] else Salvage.BRASS)
 		mesh.beam(halo * from, halo * to, Vector2(0.5, 0.5))
+		mesh.metal(Salvage.BRASS)
 		mesh.beam(halo * (from * 1.05), halo * (from * (1.5 if i % 2 == 0 else 1.28)), Vector2(0.34, 0.34), Vector2.ZERO)
-	mesh.uv = Vector2(0, 1)
-	mesh.color = team.lightened(0.3)
+	# Where it broke a second time, it was mended.
+	for i: int in [6, 10]:
+		var angle := TAU * (i + 0.5) / 14.0
+		mesh.metal(Salvage.COPPER)
+		mesh.box(halo * Transform3D(Basis(Vector3.BACK, -angle), Vector3(sin(angle), cos(angle), 0) * 3.26), Vector3(0.95, 0.70, 0.70))
+	# It hangs from its altar.
+	mesh.metal(Salvage.CHAR)
+	for way: float in [-1.0, 1.0]:
+		mesh.chain(halo * Vector3(way * 3.2, -0.9, 0), altar * Vector3(way * 1.9, 1.5, way * 1.2), 0.5, 0.35)
+	mesh.fire(1.0, team.lightened(0.3))
 	mesh.prism(halo * LowPoly.at(Vector3(0, -2.1, 0)), 6, 0.0, 1.15, 1.7)
 	mesh.prism(halo * LowPoly.at(Vector3(0, -0.4, 0)), 6, 1.15, 0.0, 2.6)
 
@@ -511,6 +582,7 @@ func _add_sanctuary(sim: GameSim, side: int) -> void:
 func _always_lit() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://game/shaders/scenery.gdshader")
+	material.set_shader_parameter("noise_map", preload("res://game/shaders/noise.res"))
 	# Everybody knows where the bases are.
 	var white := Image.create_empty(1, 1, false, Image.FORMAT_R8)
 	white.fill(Color.WHITE)
@@ -519,60 +591,78 @@ func _always_lit() -> ShaderMaterial:
 	return material
 
 
-## A giant that kneels half in the ground: a domed back with cooling fins, a horned skull
-## bowed forward, and both arms propped on the ground. It is mostly seen from above.
+## A Colossus that kneels half in the ground: its steep roof split open, one spire broken, both arms
+## propped on the crust, and chains over its back. It is mostly seen from above.
 static func _sleeping_giant() -> ArrayMesh:
-	var stone := Color(0.30, 0.275, 0.28)
-	var dark := Color(0.14, 0.13, 0.145)
-	var brass := Color(0.50, 0.35, 0.14)
-	var bone := Color(0.62, 0.57, 0.48)
-	var mesh := LowPoly.new()
-	mesh.color = dark
-	mesh.prism(LowPoly.at(Vector3(-0.6, -0.6, 0)), 8, 3.0, 2.6, 2.6)
-	# The back, in three steps.
-	mesh.color = stone
-	mesh.prism(LowPoly.at(Vector3(-0.6, 1.9, 0), Vector3(0, 0, -12)), 8, 2.5, 2.7, 1.1)
-	mesh.color = brass
-	mesh.prism(LowPoly.at(Vector3(-0.4, 3.0, 0), Vector3(0, 0, -12)), 8, 2.8, 2.7, 0.22)
-	mesh.color = stone
-	mesh.prism(LowPoly.at(Vector3(-0.35, 3.2, 0), Vector3(0, 0, -12)), 8, 2.5, 1.5, 1.2)
-	mesh.color = dark
-	for k in 4:
-		# Fins along the spine, with a dying glow in between.
-		var x := -2.0 + k * 0.85
-		mesh.box(LowPoly.at(Vector3(x, 3.7 + 0.32 * sin(k * 1.0), 0), Vector3(0, 0, -20)), Vector3(0.26, 1.3, 2.3 - absf(k - 1.5) * 0.5), Vector2(0.8, 0.45))
+	var mesh := Salvage.new()
+	mesh.metal(Salvage.CHAR)
+	mesh.prism(LowPoly.at(Vector3(-0.6, -0.6, 0)), 8, 3.1, 2.6, 2.6)
+	var back := LowPoly.at(Vector3(-0.5, 2.0, 0), Vector3(0, 0, -14))
+	mesh.metal(Salvage.IRON)
+	mesh.box(back * LowPoly.at(Vector3(0, 0.45, 0)), Vector3(4.6, 1.1, 4.0), Vector2(0.96, 0.96))
+	mesh.metal(Salvage.COPPER)
+	mesh.box(back * LowPoly.at(Vector3(0, 1.08, 0)), Vector3(4.9, 0.20, 4.3))
+	# The roof: plates on both sides, and the fire between them where it split.
+	mesh.metal(Salvage.CHAR)
+	mesh.box(back * LowPoly.at(Vector3(0, 1.95, 0)), Vector3(4.3, 1.6, 3.5), Vector2(0.95, 0.10))
+	mesh.fire(0.75)
+	mesh.box(back * LowPoly.at(Vector3(-0.2, 2.45, 0)), Vector3(3.3, 0.75, 0.8), Vector2(0.9, 0.3))
 	for side: float in [-1.0, 1.0]:
-		# Shoulders, upper arms, forearms and fists.
-		mesh.color = stone
+		for i in 5:
+			if side > 0.0 and i == 3:
+				continue
+			# One of them was replaced.
+			mesh.enamel(Salvage.CLAY if side < 0.0 and i == 1 else Salvage.IVORY.darkened(0.10 * (i % 3)))
+			var x := -1.85 + i * 0.90
+			var low := back * Vector3(x, 1.15, side * 2.10)
+			var high := back * Vector3(x + 0.04, 2.95 - 0.16 * float(i % 3), side * (0.34 + 0.10 * float(i % 2)))
+			# Flat on the slope of the roof.
+			var up := (high - low).normalized()
+			var along := back.basis.x
+			mesh.box(Transform3D(Basis(along, up, along.cross(up)), (low + high) * 0.5), Vector3(0.84, low.distance_to(high), 0.15), Vector2(0.92, 1))
+		mesh.metal(Salvage.CHAR)
+		for i in 3:
+			mesh.beam(back * Vector3(-1.4 + i * 1.35, 3.0, side * 0.3), back * Vector3(-1.45 + i * 1.35, 3.62 - 0.2 * i, side * 0.5), Vector2(0.14, 0.14), Vector2(0.2, 0.2))
+	# Clamps across the split, as if somebody had tried to close it.
+	mesh.clamp_at(back * LowPoly.at(Vector3(-1.0, 2.86, 0), Vector3(0, 90, 0)), 1.7, 0.26)
+	mesh.clamp_at(back * LowPoly.at(Vector3(0.9, 2.80, 0), Vector3(0, 84, 0)), 1.6, 0.26)
+	for side: float in [-1.0, 1.0]:
+		# Shoulders with a spire each, upper arms, forearms and fists.
+		mesh.enamel(Salvage.CLAY)
 		mesh.box(LowPoly.at(Vector3(0.5, 2.7, side * 3.2), Vector3(side * 16, 0, -12)), Vector3(2.5, 1.9, 1.9), Vector2(0.7, 0.65))
-		mesh.color = brass
-		mesh.beam(Vector3(0.3, 4.2, side * 3.3), Vector3(-0.4, 6.0, side * 4.2), Vector2(0.5, 0.5), Vector2.ZERO)
-		mesh.color = dark
+		var spire := LowPoly.at(Vector3(0.2, 3.5, side * 3.45), Vector3(side * 20, 0, 12))
+		mesh.metal(Salvage.IRON)
+		mesh.prism(spire, 6, 0.62, 0.48, 0.9)
+		if side > 0.0:
+			mesh.torn(spire * LowPoly.at(Vector3(0, 0.9, 0)), 0.46, 0.8, 6, 3, true)
+		else:
+			mesh.metal(Salvage.COPPER)
+			mesh.prism(spire * LowPoly.at(Vector3(0, 0.9, 0)), 6, 0.58, 0.0, 2.1)
+		mesh.metal(Salvage.CHAR)
 		mesh.beam(Vector3(1.2, 2.9, side * 3.5), Vector3(3.6, 1.5, side * 3.9), Vector2(1.0, 1.0), Vector2(0.9, 0.9))
-		mesh.color = stone
+		mesh.metal(Salvage.IRON)
 		mesh.beam(Vector3(3.2, 1.7, side * 3.9), Vector3(5.2, 0.5, side * 2.5), Vector2(1.25, 1.25), Vector2(1.05, 1.05))
-		mesh.color = brass
-		mesh.beam(Vector3(4.2, 1.1, side * 3.2), Vector3(4.6, 0.86, side * 2.92), Vector2(1.4, 1.4), Vector2(1.4, 1.4))
-		mesh.color = dark
+		mesh.metal(Salvage.COPPER)
+		mesh.beam(Vector3(4.2, 1.1, side * 3.2), Vector3(4.6, 0.86, side * 2.92), Vector2(1.4, 1.4))
+		mesh.metal(Salvage.CHAR)
 		mesh.box(LowPoly.at(Vector3(5.5, -0.1, side * 2.2), Vector3(0, side * 30, 0)), Vector3(1.5, 1.1, 1.3), Vector2(0.8, 0.8))
-		# Horns that sweep out and back.
-		mesh.color = bone
-		mesh.beam(Vector3(2.7, 3.7, side * 0.9), Vector3(2.4, 4.5, side * 2.0), Vector2(0.6, 0.6), Vector2(0.45, 0.45))
-		mesh.beam(Vector3(2.4, 4.45, side * 1.95), Vector3(3.6, 5.4, side * 2.5), Vector2(0.45, 0.45), Vector2.ZERO)
-	# The neck and the skull.
-	mesh.color = dark
+		# A chain from the crust over its back, which did not hold it the last time either.
+		mesh.metal(Salvage.IRON)
+		mesh.chain(back * Vector3(side * 1.55, 2.7, 0.3), Vector3(side * 2.2 - 1.1, -0.1, side * 5.4), 0.62, 0.15)
+	# The head under its hood: a gate with a slit, in which the light is almost out.
+	mesh.metal(Salvage.CHAR)
 	mesh.beam(Vector3(1.2, 3.2, 0), Vector3(2.4, 2.9, 0), Vector2(1.4, 1.5), Vector2(1.2, 1.3))
-	mesh.color = bone
-	mesh.box(LowPoly.at(Vector3(2.9, 2.3, 0), Vector3(0, 0, -38)), Vector3(1.9, 1.7, 2.0), Vector2(0.75, 0.8))
-	mesh.beam(Vector3(3.6, 2.9, 0), Vector3(4.7, 1.7, 0), Vector2(1.0, 1.2), Vector2(0.55, 0.8))
-	mesh.color = dark
-	mesh.beam(Vector3(3.2, 2.3, 0), Vector3(4.3, 1.2, 0), Vector2(0.8, 1.0), Vector2(0.5, 0.7))
-	mesh.uv = Vector2(0, 1)
-	mesh.color = Color(1.0, 0.42, 0.10)
+	var head := LowPoly.at(Vector3(3.0, 2.5, 0), Vector3(0, 0, -34))
+	mesh.metal(Salvage.IRON)
+	mesh.box(head, Vector3(1.8, 1.7, 1.9), Vector2(0.8, 0.5))
+	mesh.enamel(Salvage.IVORY)
 	for side: float in [-1.0, 1.0]:
-		mesh.box(LowPoly.at(Vector3(3.72, 2.95, side * 0.62), Vector3(0, side * -12, -42)), Vector3(0.5, 0.2, 0.34))
-	for k in 3:
-		mesh.box(LowPoly.at(Vector3(-1.58 + k * 0.85, 3.75 + 0.2 * sin(k * 1.0), 0), Vector3(0, 0, -20)), Vector3(0.28, 0.5, 0.7))
+		mesh.box(head * LowPoly.at(Vector3(0.05, 0.55, side * 0.66), Vector3(side * 38, 0, 0)), Vector3(2.0, 0.14, 1.25), Vector2(0.95, 0.9))
+		mesh.box(head * LowPoly.at(Vector3(0.93, -0.12, side * 0.55), Vector3(0, side * 8, -4)), Vector3(0.14, 1.35, 0.72), Vector2(1, 0.7))
+	mesh.metal(Salvage.COPPER)
+	mesh.beam(head * Vector3(-0.95, 1.02, 0), head * Vector3(1.35, 1.10, 0), Vector2(0.22, 0.26), Vector2(0.5, 0.5))
+	mesh.fire()
+	mesh.box(head * LowPoly.at(Vector3(0.98, 0.0, 0)), Vector3(0.10, 1.0, 0.14))
 	return mesh.commit()
 
 

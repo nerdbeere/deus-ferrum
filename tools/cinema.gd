@@ -26,11 +26,11 @@ const GESTURE_ENDS := 158
 ## the camera looks.
 const SAINTS := {
 	"kiln": [GameSim.KILN, 3, Color(1.0, 0.42, 0.1), 1.15, 4.3],
-	"barrow": [GameSim.BARROW, 3, Color(0.95, 0.68, 0.3), 1.15, 3.5],
+	"barrow": [GameSim.BARROW, 3, Color(0.56, 0.78, 0.16), 1.15, 3.5],
 	"shrike": [GameSim.SHRIKE, 3, Color(1.0, 0.16, 0.12), 1.15, 4.3],
 	"paragon": [GameSim.PARAGON, 3, Color(1.0, 0.8, 0.4), 1.15, 4.6],
-	"tempest": [GameSim.TEMPEST, 3, Color(0.4, 0.68, 1.0), 1.15, 4.4],
-	"toll": [GameSim.TOLL, 3, Color(0.75, 0.86, 1.0), 1.05, 4.3],
+	"tempest": [GameSim.TEMPEST, 3, Color(0.60, 0.40, 1.0), 1.15, 4.4],
+	"toll": [GameSim.TOLL, 3, Color(0.20, 0.72, 0.52), 1.05, 4.3],
 	"brood": [GameSim.BROOD, 3, Color(1.0, 0.66, 0.16), 1.05, 3.0],
 }
 

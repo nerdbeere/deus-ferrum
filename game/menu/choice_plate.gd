@@ -22,7 +22,6 @@ static func create(is_own: bool, may_change: bool) -> ChoicePlate:
 
 
 func _ready() -> void:
-	_box.corner_detail = 1
 	_box.set_content_margin_all(5)
 	add_theme_stylebox_override("panel", _box)
 	var column := VBoxContainer.new()

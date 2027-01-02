@@ -104,10 +104,9 @@ func _ready() -> void:
 	_confirm.custom_minimum_size = Vector2(360, 64)
 	_confirm.add_theme_font_override("font", Style.TITLE_FONT)
 	_confirm.add_theme_font_size_override("font_size", 34)
-	_confirm.add_theme_stylebox_override("normal", Style.box(Style.DRIED_BLOOD, Style.EMBER, 2, 3))
-	_confirm.add_theme_stylebox_override("hover", Style.box(Style.DRIED_BLOOD.lightened(0.15), Style.WHITE_HEAT, 2, 3))
+	Style.make_primary(_confirm)
 	# The seal on the decision.
-	_confirm.add_theme_stylebox_override("disabled", Style.box(Color(Style.SOOT, 0.85), Style.BRASS, 2, 3))
+	_confirm.add_theme_stylebox_override("disabled", Style.box(Color(Style.SOOT, 0.85), Style.BRASS, 2, 8))
 	_confirm.add_theme_color_override("font_disabled_color", Style.WHITE_HEAT)
 	bottom.add_child(_confirm)
 	# The arrow keys choose a commander, whatever was clicked before.
@@ -146,10 +145,12 @@ func _build_list() -> Control:
 		card.custom_minimum_size = Vector2(0, 66)
 		var plain := Style.box(Color(Style.SOOT, 0.6), Color(Style.BRASS, 0.22), 1, 6)
 		var hover := Style.box(Color(Style.IRON.lightened(0.06), 0.95), Style.BRASS.lightened(0.2), 1, 6)
-		var chosen := Style.box(Color(Style.DRIED_BLOOD, 0.8), Style.EMBER, 2, 6)
-		chosen.border_width_left = 7
-		for box: StyleBoxFlat in [plain, hover, chosen]:
-			box.corner_detail = 1
+		# In the colors of the saint.
+		var own := Commanders.color(kind)
+		var chosen := Style.chosen(8)
+		chosen.bg_color = Color(own.darkened(0.72), 0.94)
+		chosen.border_color = own
+		chosen.ember = own.lerp(Color.WHITE, 0.25)
 		for state: String in ["normal", "disabled"]:
 			card.add_theme_stylebox_override(state, plain)
 		card.add_theme_stylebox_override("hover", hover)
@@ -442,6 +443,7 @@ func _show(kind: int) -> void:
 	_stage.display(kind)
 	_voice.say(kind, "chosen")
 	_name.text = commander.title
+	_name.add_theme_color_override("font_color", Commanders.color(_kind).lerp(Style.WHITE_HEAT, 0.3).lightened(0.15))
 	_role.text = "%s   ·   %s" % [tr(commander.role), tr(DIFFICULTIES[commander.difficulty])]
 	_summary.text = commander.summary
 	for what in _strengths:

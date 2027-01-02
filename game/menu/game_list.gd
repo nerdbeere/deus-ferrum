@@ -16,7 +16,6 @@ func _init() -> void:
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll_hint_mode = SCROLL_HINT_MODE_ALL
 	var well := Style.box(Color(Style.SOOT, 0.55), Color(Style.BRASS, 0.25), 1, 8)
-	well.corner_detail = 1
 	well.set_content_margin_all(8)
 	# The rest of it is between the games and the bar.
 	well.content_margin_right = 2
@@ -78,7 +77,6 @@ func show_games(games: Array, id: String, around: Array, build: Callable) -> voi
 static func panel(parts: Array[Control], end: Control, is_dim := false) -> PanelContainer:
 	var result := PanelContainer.new()
 	var box := Style.box(Color(Style.IRON, 0.75), Color(Style.BRASS, 0.4), 1, 6)
-	box.corner_detail = 1
 	box.set_content_margin_all(7)
 	result.add_theme_stylebox_override("panel", box)
 	var row := HBoxContainer.new()

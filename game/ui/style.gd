@@ -1,13 +1,16 @@
 class_name Style
 ## Colors, fonts and boxes of the interface. See `docs/identity.md`.
 
-const SOOT := Color("0b0a0c")
-const IRON := Color("2a292e")
+const SOOT := Color("0c0a0a")
+const IRON := Color("2d2827")
 const BONE := Color("d9cdb8")
 const BRASS := Color("a9792f")
 const EMBER := Color("ff6a1a")
 const WHITE_HEAT := Color("ffc46b")
 const DRIED_BLOOD := Color("6e1414")
+## Fired clay and beaten copper: what is chosen, and what is important. The same as on Kiln.
+const CLAY := Color("672617")
+const COPPER := Color("c87a46")
 const DIM := Color("a3937a")
 
 ## Teko sits high in its line, so the resource moves it down a little.
@@ -30,12 +33,12 @@ static func theme() -> Theme:
 		_theme.set_font("font", type, BOLD_FONT)
 		_theme.set_color("font_color", type, BONE)
 		_theme.set_color("font_hover_color", type, WHITE_HEAT)
-		_theme.set_color("font_pressed_color", type, SOOT)
-		_theme.set_color("font_hover_pressed_color", type, SOOT)
+		_theme.set_color("font_pressed_color", type, WHITE_HEAT)
+		_theme.set_color("font_hover_pressed_color", type, WHITE_HEAT)
 		_theme.set_color("font_disabled_color", type, Color(BONE, 0.35))
 		_theme.set_stylebox("normal", type, _button(IRON, Color(BRASS, 0.6)))
 		_theme.set_stylebox("hover", type, _button(IRON.lightened(0.08), BRASS))
-		_theme.set_stylebox("pressed", type, _button(BRASS, WHITE_HEAT))
+		_theme.set_stylebox("pressed", type, _chosen_button())
 		_theme.set_stylebox("disabled", type, _button(Color(IRON, 0.5), Color(BRASS, 0.2)))
 		_theme.set_stylebox("focus", type, StyleBoxEmpty.new())
 	_theme.set_stylebox("normal", "LineEdit", _button(SOOT, Color(BRASS, 0.6)))
@@ -73,37 +76,76 @@ static func theme() -> Theme:
 	return _theme
 
 
-static func panel(margin: float) -> StyleBoxFlat:
-	var style := box(Color(SOOT, 0.9), Color(BRASS, 0.8), 1, 8)
-	# Cut corners instead of round ones.
-	style.corner_detail = 1
+static func panel(margin: float) -> IronBox:
+	var style := box(Color(Color("171312"), 0.93), Color(BRASS, 0.8), 1, 9)
+	style.heat = 0.55
 	style.set_content_margin_all(margin)
 	return style
 
 
-static func _track(color: Color) -> StyleBoxFlat:
+static func _track(color: Color) -> IronBox:
 	var style := box(color, Color(BRASS, 0.5), 1, 2)
 	style.content_margin_top = 4
 	style.content_margin_bottom = 4
 	return style
 
 
-static func box(fill: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
+## `cut` is how far the corners are cut.
+static func box(fill: Color, border: Color, width: int, cut: float) -> IronBox:
+	var style := IronBox.new()
 	style.bg_color = fill
 	style.border_color = border
 	style.set_border_width_all(width)
-	style.set_corner_radius_all(radius)
+	style.cut = cut
 	return style
 
 
-static func _button(fill: Color, border: Color) -> StyleBoxFlat:
-	var style := box(fill, border, 1, 2)
+## For what is chosen: clay with a frame of copper, and embers in its cracks.
+static func chosen(cut: float, width := 2) -> IronBox:
+	var style := box(Color(CLAY, 0.94), COPPER.lightened(0.15), width, cut)
+	style.heat = 1.0
+	return style
+
+
+static func _button(fill: Color, border: Color) -> IronBox:
+	return _with_room(box(fill, border, 1, 5))
+
+
+static func _chosen_button() -> IronBox:
+	return _with_room(chosen(5, 1))
+
+
+static func _with_room(style: IronBox) -> IronBox:
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	style.content_margin_top = 5
 	style.content_margin_bottom = 5
 	return style
+
+
+static var _channel: IronBox
+
+
+## The groove of a bar, for what flows in it. See `draw_flow`.
+static func draw_channel(on: CanvasItem, place: Rect2, frame := Color(BRASS, 0.7), width := 1) -> void:
+	if not _channel:
+		_channel = box(Color("080606"), BRASS, 1, 4)
+	_channel.border_color = frame
+	_channel.set_border_width_all(width)
+	on.draw_style_box(_channel, place)
+
+
+## What is in a bar: metal that is still hot where it ends. `way` is 1 if it ends on the right.
+static func draw_flow(on: CanvasItem, place: Rect2, color: Color, way := 1.0) -> void:
+	if place.size.x < 0.5:
+		return
+	var high := place.size.y
+	on.draw_rect(place, color)
+	on.draw_texture_rect_region(IronBox.SURFACE, place, Rect2(Vector2(60, 300), place.size * 0.9), Color(color.lightened(0.25), 0.55))
+	on.draw_rect(Rect2(place.position, Vector2(place.size.x, high * 0.34)), Color(1, 1, 1, 0.20))
+	on.draw_rect(Rect2(place.position + Vector2(0, high * 0.74), Vector2(place.size.x, high * 0.26)), Color(0, 0, 0, 0.26))
+	var end := minf(3.0, place.size.x)
+	on.draw_rect(Rect2(place.end.x - end if way > 0.0 else place.position.x, place.position.y, end, high), color.lerp(Color(1.0, 0.95, 0.82), 0.6))
 
 
 static func label(text: String, size: int, color := BONE) -> Label:
@@ -143,12 +185,20 @@ static func primary(text: String, action: Callable) -> Button:
 	var result := button(text, action)
 	result.custom_minimum_size = Vector2(240, 52)
 	result.add_theme_font_size_override("font_size", 24)
-	result.add_theme_color_override("font_color", SOOT)
-	result.add_theme_color_override("font_hover_color", SOOT)
-	for state: String in ["normal", "hover", "pressed"]:
-		var fill := EMBER if state == "normal" else WHITE_HEAT
-		result.add_theme_stylebox_override(state, box(fill, WHITE_HEAT, 1, 2))
+	make_primary(result)
 	return result
+
+
+## The hottest plate on the page.
+static func make_primary(button_: Button) -> void:
+	button_.add_theme_color_override("font_color", Color("ffe2b0"))
+	for state: String in ["font_hover_color", "font_pressed_color"]:
+		button_.add_theme_color_override(state, Color.WHITE)
+	for state: String in ["normal", "hover", "pressed"]:
+		var plate := chosen(8)
+		plate.bg_color = Color("a8401c") if state == "normal" else Color("d4581f")
+		plate.border_color = WHITE_HEAT if state != "normal" else Color("f0a160")
+		button_.add_theme_stylebox_override(state, plate)
 
 
 static func _bring_to_life(button: BaseButton) -> void:

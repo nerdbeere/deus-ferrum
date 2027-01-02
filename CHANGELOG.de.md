@@ -4,6 +4,28 @@ Was sich für Spieler ändert. Diese Datei sagt dasselbe wie `CHANGELOG.md`, mit
 
 ## Next
 
+### Neu
+
+- **Alle sieben Kommandanten haben neue Modelle:** Sie sind mit dem Gott verbrannt, und jeder zeigt es auf seine Art. Jeder hat seine eigene Form, seine zwei eigenen Farben und sein eigenes Licht.
+- **Alle Fähigkeiten sehen neu aus:** Sie brechen den Boden auf und werfen echte Dinge, zum Beispiel Schlacke, Schrott, Dornen oder eine große Glocke. Jede hat die Farben ihres Kommandanten.
+- **Alle Einheiten und Gebäude passen dazu:** Sie haben Brandspuren, zerbrochene Teile und Flicken. Die Einheiten einer Spezialisierung haben die zweite Farbe und das Licht ihres Kommandanten.
+- **Tote Einheiten hinterlassen ihr eigenes Wrack:** Jede zerbricht in die Teile ihres eigenen Modells, und ihre Glut erlischt am Boden. Eine gefallene Bastion hinterlässt eine Ruine.
+- **Die Karten sehen neu aus:** In Rissen im Boden und in den Felsen glüht Feuer, und Eisenplatten flicken die kaputten Stellen. Die toten Gießereien, die Rohre und die Relikte in der Schmelze haben zerrissene Ränder, Klammern und abgeplatzte Farbe. Der Schläfer ist jetzt ein gefallener Koloss mit aufgerissenem Dach.
+- **Die Menüs und die Anzeigen im Match sind neu:** Jede Platte ist rissiges Eisen, und in ihrer gebrochenen Ecke glimmt Glut. Was du auswählst, ist roter Ton mit einem Rand aus Kupfer. Karten und Namen haben die Farbe ihres Kommandanten.
+- **Die Wappen haben neue Farben:** Tempest ist violett, Toll ist grünes Kupfer, und Barrow zeigt ein Schaufelrad. Die Website sieht genauso aus.
+
+### Geändert
+
+- **Das Logo passt zum neuen Kiln:** Der Kopf hat eine Stirn aus rotem Ton, einen Grat aus Kupfer und gebogene Hörner. Schwarze Schlacke läuft über seine verbrannte Seite.
+- **Kommandanten tragen nicht mehr die Farbe ihres Teams:** Achte auf den Lebensbalken. Grün ist ein Freund, und Rot ist ein Gegner.
+- **Der Lebensbalken eines Gegners bleibt immer rot:** Bisher wurde er bei wenig Leben orange, so wie der Balken eines Freundes.
+
+### Behoben
+
+- **Das Menü im Match liegt immer oben:** Die Karten der Spezialisierungen verdeckten seine Einträge.
+- **Kurze Aussetzer der Verbindung stören weniger:** Das Spiel behält danach seinen Schutz vor verspäteten Updates. Bisher hielt das nächste verspätete Update das Bild wieder an. Das hilft vor allem im WLAN.
+- **Die erste Welle bremst den Server nicht mehr:** Der Server bereitet die Wege der Wellen vor, bevor sie starten.
+
 ## 0.21.0 (2. Januar 2027)
 
 ### Geändert

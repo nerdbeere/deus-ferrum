@@ -1045,8 +1045,7 @@ impl World {
         let heat = self.players[zone.owner as usize].hero.heat / FULL_HEAT;
         self.blast(at, zone.radius, zone.damage, zone.cause(), 0.0);
         self.stun_all(at, zone.radius, team, HAMMER_STUN + HOT_STUN * heat);
-        self.effect(EffectKind::Slag, at, 0.3, zone.radius, team);
-        self.effect(EffectKind::Plant, at, 0.1, zone.radius, team);
+        self.effect(EffectKind::Slam, at, 0.2, zone.radius, team);
     }
 
     /// Damage all enemies of a player in a circle. Returns how many.

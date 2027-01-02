@@ -3,11 +3,6 @@ class_name Relics
 ## open ground, where players would take it for a wreck. Everything points down and to the
 ## middle of the map, and nothing says why.
 
-const IRON := Color(0.225, 0.205, 0.215)
-const DARK := Color(0.135, 0.122, 0.132)
-const RUST := Color(0.30, 0.205, 0.165)
-const BRASS := Color(0.50, 0.35, 0.14)
-const HOT := Color(1.0, 0.36, 0.07)
 ## Surface of the melt, a little below so that nothing floats.
 const SUNK := -0.4
 ## They were built for giants. In a small pool they are smaller, so that none reaches ashore.
@@ -16,7 +11,7 @@ const PER_DEPTH := 0.105
 
 
 static func build(land: Land, level: float) -> ArrayMesh:
-	var mesh := LowPoly.new()
+	var mesh := Salvage.new()
 	var middle := land.size * 0.5
 	var pools := land.pools()
 	pools.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(middle) < b.distance_squared_to(middle))
@@ -42,7 +37,7 @@ static func _facing(land: Land, at: Vector2, middle: Vector2, level: float) -> T
 
 
 ## Off the long coasts in the north and south, where the camera sees them.
-static func _coast(mesh: LowPoly, land: Land, middle: Vector2, level: float) -> void:
+static func _coast(mesh: Salvage, land: Land, middle: Vector2, level: float) -> void:
 	var stops := [[0.30, 0, 2], [0.70, 1, 3], [0.43, 1, 1], [0.60, 0, 3], [0.17, 1, 3], [0.84, 0, 2]]
 	for stop: Array in stops:
 		var x: float = land.size.x * stop[0]
@@ -66,8 +61,7 @@ static func _coast(mesh: LowPoly, land: Land, middle: Vector2, level: float) -> 
 
 
 ## Pulled tight, from below the crust into the melt.
-static func _chains(mesh: LowPoly, land: Land, at: Vector2, middle: Vector2, level: float) -> void:
-	mesh.uv = Vector2.ZERO
+static func _chains(mesh: Salvage, land: Land, at: Vector2, middle: Vector2, level: float) -> void:
 	var way := (middle - at).normalized()
 	for side: float in [-0.42, 0.30]:
 		var direction := way.rotated(side)
@@ -83,7 +77,7 @@ static func _chains(mesh: LowPoly, land: Land, at: Vector2, middle: Vector2, lev
 		for i in count:
 			var a := start.lerp(end, (i + 0.02) / count)
 			var b := start.lerp(end, (i + 1.12) / count)
-			mesh.color = IRON.lerp(RUST, 0.7 * (1.0 - float(i) / count))
+			mesh.metal(Salvage.IRON.lerp(Salvage.COPPER, 0.35 * (1.0 - float(i) / count)))
 			# Every other link is turned.
 			var along := (b - a).normalized()
 			var across := along.cross(Vector3.UP).normalized() if i % 2 == 0 else along.cross(along.cross(Vector3.UP)).normalized()
@@ -95,30 +89,32 @@ static func _chains(mesh: LowPoly, land: Land, at: Vector2, middle: Vector2, lev
 
 
 ## A broken halo of brass, half sunk. One per map.
-static func _halo(mesh: LowPoly, place: Transform3D) -> void:
-	mesh.uv = Vector2.ZERO
+static func _halo(mesh: Salvage, place: Transform3D) -> void:
 	const PARTS := 18
 	const RADIUS := 5.4
 	var leaning := place * Transform3D(Basis(Vector3.FORWARD, deg_to_rad(28.0)) * Basis(Vector3.RIGHT, deg_to_rad(62.0)), Vector3(0, 0.9, 0))
 	for i in PARTS:
 		if i in [4, 5, 11]:
 			continue
-		mesh.color = BRASS.lerp(RUST, 0.25 + 0.25 * sin(i * 2.1))
+		mesh.metal(Salvage.CHAR if i in [3, 10, 12] else Salvage.BRASS)
 		var angle := TAU * i / PARTS
 		var from := Vector3(sin(angle), cos(angle), 0) * RADIUS
 		var to := Vector3(sin(angle + TAU / PARTS), cos(angle + TAU / PARTS), 0) * RADIUS
 		mesh.beam(leaning * from, leaning * to, Vector2(0.8, 0.8), Vector2.ONE)
+		mesh.metal(Salvage.BRASS)
 		mesh.beam(leaning * (from * 1.04), leaning * (from * (1.42 if i % 2 == 0 else 1.22)), Vector2(0.5, 0.5), Vector2.ZERO)
+		if i in [1, 8, 14]:
+			mesh.metal(Salvage.COPPER)
+			mesh.beam(leaning * from.lerp(to, 0.25), leaning * from.lerp(to, 0.75), Vector2(1.12, 1.12))
 
 
 ## An arm of a giant that went under. Clearly a machine.
-static func _hand(mesh: LowPoly, place: Transform3D) -> void:
-	mesh.uv = Vector2.ZERO
-	mesh.color = DARK
+static func _hand(mesh: Salvage, place: Transform3D) -> void:
+	mesh.metal(Salvage.CHAR)
 	mesh.prism(place * LowPoly.at(Vector3(-2.6, SUNK - 1.0, 0), Vector3(0, 0, -24)), 8, 1.5, 1.3, 4.2)
-	mesh.color = BRASS.lerp(RUST, 0.4)
+	mesh.metal(Salvage.COPPER)
 	mesh.prism(place * LowPoly.at(Vector3(-1.35, 1.7, 0), Vector3(0, 0, -24)), 8, 1.62, 1.62, 0.5)
-	mesh.color = IRON
+	mesh.metal(Salvage.IRON)
 	mesh.box(place * LowPoly.at(Vector3(-0.2, 3.5, 0), Vector3(0, 0, -52)), Vector3(3.0, 1.3, 3.2), Vector2(0.85, 0.9))
 	for i in 4:
 		# Fingers with a joint, spread; one is gone.
@@ -128,60 +124,61 @@ static func _hand(mesh: LowPoly, place: Transform3D) -> void:
 		var knuckle := Vector3(0.9, 4.2, z)
 		var joint := knuckle + Vector3(1.7, 0.7 - 0.2 * i, z * 0.35)
 		var tip := joint + Vector3(1.0, -1.5, z * 0.15)
-		mesh.color = IRON
+		mesh.metal(Salvage.IRON)
 		mesh.beam(place * knuckle, place * joint, Vector2(0.72, 0.72), Vector2(0.9, 0.9))
-		mesh.color = DARK
+		mesh.metal(Salvage.CHAR)
 		mesh.beam(place * joint, place * tip, Vector2(0.62, 0.62), Vector2(0.45, 0.45))
-	mesh.color = IRON
+	mesh.metal(Salvage.IRON)
 	mesh.beam(place * Vector3(-0.6, 3.0, 1.7), place * Vector3(0.9, 2.6, 3.0), Vector2(0.8, 0.8), Vector2(0.6, 0.6))
+	mesh.wound(place * LowPoly.at(Vector3(-1.55, 0.35, 1.30), Vector3(84, 0, 62)), 1.7, 0.5)
+	mesh.clamp_at(place * LowPoly.at(Vector3(-1.45, 0.45, 1.42), Vector3(84, 0, -26)), 1.5, 0.24)
 	# The shoulder looks out behind it.
-	mesh.color = DARK
+	mesh.metal(Salvage.CHAR)
 	mesh.prism(place * LowPoly.at(Vector3(-6.4, SUNK - 1.2, 1.0), Vector3(8, 0, 12)), 8, 3.0, 2.3, 1.7)
-	mesh.color = BRASS.lerp(RUST, 0.5)
+	mesh.metal(Salvage.COPPER)
 	mesh.prism(place * LowPoly.at(Vector3(-6.52, SUNK + 0.42, 1.05), Vector3(8, 0, 12)), 8, 2.42, 2.36, 0.3)
-	mesh.color = DARK
+	mesh.metal(Salvage.CHAR)
 	mesh.prism(place * LowPoly.at(Vector3(-6.58, SUNK + 0.7, 1.1), Vector3(8, 0, 12)), 8, 2.25, 1.1, 0.95)
-	mesh.color = IRON
+	mesh.metal(Salvage.IRON)
 	mesh.prism(place * LowPoly.at(Vector3(-6.75, SUNK + 1.6, 1.2), Vector3(8, 0, 12)), 8, 1.1, 0.35, 0.4)
 
 
 ## As large as a house, tipped over, with its last pour in front of it.
-static func _ladle(mesh: LowPoly, place: Transform3D) -> void:
-	mesh.uv = Vector2.ZERO
+static func _ladle(mesh: Salvage, place: Transform3D) -> void:
 	var tipped := place * LowPoly.at(Vector3(-2.4, 1.4, 0), Vector3(0, 0, -78))
-	mesh.color = IRON
+	mesh.metal(Salvage.IRON)
 	mesh.prism(tipped * LowPoly.at(Vector3(0, -2.4, 0)), 10, 2.3, 3.0, 4.6)
-	mesh.color = BRASS.lerp(RUST, 0.55)
+	mesh.metal(Salvage.COPPER)
 	mesh.prism(tipped * LowPoly.at(Vector3(0, -1.2, 0)), 10, 2.62, 2.68, 0.4)
 	mesh.prism(tipped * LowPoly.at(Vector3(0, 1.9, 0)), 10, 3.2, 3.25, 0.5)
-	mesh.color = DARK
+	mesh.metal(Salvage.CHAR)
 	mesh.prism(tipped * LowPoly.at(Vector3(0, 2.38, 0)), 10, 2.6, 2.6, 0.06)
+	mesh.metal(Salvage.IRON)
+	mesh.torn(tipped * LowPoly.at(Vector3(0, 2.4, 0)), 3.1, 1.1, 10, 7)
+	mesh.clamp_at(tipped * LowPoly.at(Vector3(-2.62, 0.5, 0.5), Vector3(0, 0, 92)), 2.2, 0.34)
 	for side: float in [-1.0, 1.0]:
-		mesh.color = IRON
+		mesh.metal(Salvage.IRON)
 		mesh.beam(tipped * Vector3(0, 0.3, side * 2.7), tipped * Vector3(0, 0.3, side * 3.9), Vector2(0.9, 0.9), Vector2.ONE)
 	# The pour froze where it ran.
-	mesh.color = Color(0.215, 0.195, 0.215)
+	mesh.metal(Color(0.205, 0.180, 0.172))
 	mesh.prism(place * LowPoly.at(Vector3(2.6, SUNK - 0.3, 0), Vector3(0, 20, -4)), 7, 2.3, 1.7, 1.3)
 	mesh.prism(place * LowPoly.at(Vector3(5.0, SUNK - 0.3, 0.9), Vector3(0, 50, -3)), 7, 1.7, 1.2, 0.95)
-	mesh.uv = Vector2(0, 0.55)
-	mesh.color = HOT
+	mesh.fire(0.6)
 	mesh.beam(place * Vector3(1.2, 1.02, 0), place * Vector3(4.6, 0.60, 0.7), Vector2(0.30, 0.10), Vector2(0.5, 1))
-	mesh.uv = Vector2.ZERO
 
 
 ## Rows of empty moulds in the shape of engines, on a raft that still holds.
-static func _moulds(mesh: LowPoly, place: Transform3D) -> void:
-	mesh.uv = Vector2.ZERO
+static func _moulds(mesh: Salvage, place: Transform3D) -> void:
 	var raft := place * LowPoly.at(Vector3(0, SUNK, 0), Vector3(3, 0, -5))
 	for row in 2:
 		for column in 4:
 			if row == 1 and column == 3:
 				continue
 			var at := raft * LowPoly.at(Vector3((column - 1.5) * 3.1, 0.12 * column, (row - 0.5) * 4.2))
-			mesh.color = IRON.lerp(RUST, 0.18 * ((row + column) % 3))
+			mesh.enamel([Salvage.CLAY, Salvage.IVORY, Salvage.CLAY.lerp(Salvage.CHAR, 0.5)][(row + column) % 3])
 			mesh.box(at * LowPoly.at(Vector3(0, 0.35, 0)), Vector3(2.7, 0.9, 3.8), Vector2(0.95, 0.97))
 			# The hollow: two tracks, a hull, a turret and a long gun.
-			mesh.color = Color(0.045, 0.036, 0.040)
+			mesh.metal(Salvage.HOLE)
 			for side: float in [-0.78, 0.78]:
 				mesh.box(at * LowPoly.at(Vector3(side, 0.80, 0.35)), Vector3(0.42, 0.05, 2.5))
 			mesh.box(at * LowPoly.at(Vector3(0, 0.80, 0.35)), Vector3(0.95, 0.05, 1.9))

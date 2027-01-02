@@ -2,6 +2,7 @@ class_name WorksMesh
 ## The three works that add units to the waves: small foundries, darker than the Core. One
 ## sees from above what they cast. Every step makes them larger and adds two stacks that smoke. The
 ## second brings banners, the third a fire on each corner, and the last a crown of flames.
+## All of them burnt once: part of the roof fell in on the right, and girders prop it.
 
 ## Bigger than their footprint, as saints are.
 const SIZE := 1.6
@@ -16,6 +17,8 @@ const STACKS: Array[float] = [-0.37, 0.37, -1.11, 1.11, -1.85, 1.85]
 static func build(kind: int) -> Rig:
 	var rig := Rig.new(SIZE)
 	var body := rig.bone(0, Vector3.ZERO)
+	# The camera never sees a face that looks down. Wheels and rollers clear this.
+	rig.hidden = [Vector3.DOWN]
 	_floor(rig, body)
 	match kind:
 		GameSim.BOT_WORKS:
@@ -54,22 +57,28 @@ static func _corner_fires(rig: Rig, body: int) -> void:
 			rig.on(body, Rig.BRASS, THIRD)
 			rig.prism(LowPoly.at(at + Vector3(0, 1.2, 0)), 6, 0.34, 0.60, 0.32)
 			rig.on(body, Rig.FIRE, THIRD)
-			rig.prism(LowPoly.at(at + Vector3(0, 1.45, 0)), 6, 0.48, 0.05, 1.05)
+			rig.prism(LowPoly.at(at + Vector3(0, 1.45, 0)), 6, 0.40, 0.05, 0.85)
 
 
-## A broken halo over the whole works, as the saints have it.
+## A broken halo over the whole works, as the saints have it. It is thin and in pieces, or
+## it would outshine what stands below.
 static func _crown(rig: Rig, body: int) -> void:
 	var middle := Vector3(-0.2, 6.3, 0)
 	var ring := rig.bone(body, middle, { "axis": Vector3.UP, "spin": 0.35, "pump": 0.10, "rate": 1.1 })
-	for i in 14:
+	for i: int in [0, 1, 2, 3, 4, 7, 8, 9, 10, 11]:
 		var angle := TAU * i / 16.0
 		var out := Vector3(cos(angle), 0, sin(angle))
 		var next := Vector3(cos(angle + TAU / 16.0), 0, sin(angle + TAU / 16.0))
-		rig.on(ring, Rig.EMBER, LAST)
-		rig.beam(middle + out * 1.9, middle + next * 1.9, Vector2(0.22, 0.26))
-		if i % 2 == 0:
+		# Only single pieces still glow. A longer arc would look like a smile when it turns.
+		rig.on(ring, Rig.EMBER if i in [1, 4, 9] else Rig.BRASS, LAST)
+		rig.beam(middle + out * 1.9, middle + next * 1.9, Vector2(0.12, 0.14))
+		if i in [0, 2, 8, 10]:
 			rig.on(ring, Rig.BRASS, LAST)
-			rig.beam(middle + out * 1.95, middle + out * 2.75 + Vector3(0, 0.35, 0), Vector2(0.26, 0.20), Vector2.ZERO)
+			rig.beam(middle + out * 1.95, middle + out * 2.75 + Vector3(0, 0.35, 0), Vector2(0.24, 0.18), Vector2.ZERO)
+	# A dead piece of it sags from one end.
+	var from := Vector3(cos(TAU * 5 / 16.0), 0, sin(TAU * 5 / 16.0)) * 1.9
+	rig.on(ring, Rig.BRASS, LAST)
+	rig.beam(middle + from, middle + from + Vector3(-0.65, -0.55, 0.15), Vector2(0.12, 0.14))
 
 
 static func _floor(rig: Rig, body: int) -> void:
@@ -81,12 +90,20 @@ static func _floor(rig: Rig, body: int) -> void:
 	rig.box(LowPoly.at(Vector3(0, 0.33, 0)), Vector3(4.40, 0.11, 4.10))
 
 
+## A girder that holds up what would fall.
+static func _prop(rig: Rig, body: int, from: Vector3, to: Vector3) -> void:
+	rig.on(body, Rig.RUST)
+	rig.beam(from, to, Vector2(0.22, 0.22))
+	rig.on(body, Rig.STEEL)
+	rig.box(LowPoly.at(to), Vector3(0.40, 0.14, 0.40))
+
+
 static func _stack(rig: Rig, body: int, at: Vector3, top: float, level: float) -> void:
 	rig.on(body, Rig.COLD, level)
 	rig.prism(LowPoly.at(at + Vector3(0, 0.3, 0)), 8, 0.35, 0.22, top - 0.3)
 	rig.prism(LowPoly.at(at + Vector3(0, top - 0.05, 0)), 8, 0.23, 0.34, 0.30)
 	rig.on(body, Rig.RUST, level)
-	rig.prism(LowPoly.at(at + Vector3(0, top * 0.55, 0)), 8, 0.32, 0.31, 0.16)
+	rig.prism(LowPoly.at(at + Vector3(0, top * 0.55, 0)), 8, 0.32, 0.31, 0.16, false)
 	rig.on(body, Rig.TEAM, level)
 	rig.prism(LowPoly.at(at + Vector3(0, top * 0.78, 0)), 8, 0.30, 0.28, 0.34)
 	rig.on(body, Rig.FIRE, level)
@@ -102,8 +119,18 @@ static func _bot_foundry(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.COLD)
 	_wall(rig, body, -0.95, 0.0, Vector3(1.5, 1.9, 4.0), Vector2(0.85, 0.92))
 	rig.on(body, Rig.TEAM)
-	for side: float in [-1.0, 1.0]:
-		rig.beam(Vector3(-0.95, 2.25, side * 1.85), Vector3(-0.95, 2.95, side * 0.35), Vector2(1.5, 0.16))
+	rig.beam(Vector3(-0.95, 2.25, -1.85), Vector3(-0.95, 2.95, -0.35), Vector2(1.5, 0.16))
+	# The right half of the roof: the back of it holds, the front broke and slid down.
+	rig.beam(Vector3(-1.38, 2.25, 1.85), Vector3(-1.38, 2.95, 0.35), Vector2(0.64, 0.16))
+	rig.beam(Vector3(-0.44, 2.05, 2.42), Vector3(-0.60, 2.40, 1.05), Vector2(0.84, 0.16), Vector2(0.75, 1))
+	rig.on(body, Rig.HOLE)
+	rig.box(LowPoly.at(Vector3(-0.62, 2.28, 0.9)), Vector3(0.85, 0.06, 1.25))
+	rig.on(body, Rig.EMBER)
+	rig.box(LowPoly.at(Vector3(-0.70, 2.32, 0.85)), Vector3(0.36, 0.05, 0.7), Vector2(0.5, 0.7))
+	# A bare rafter over the hole.
+	rig.on(body, Rig.STEEL)
+	rig.beam(Vector3(-0.72, 2.20, 1.80), Vector3(-0.80, 3.02, 0.28), Vector2(0.10, 0.12))
+	_prop(rig, body, Vector3(0.35, 0.35, 2.25), Vector3(-0.30, 2.0, 2.3))
 	rig.on(body, Rig.MELT)
 	rig.box(LowPoly.at(Vector3(-0.95, 2.62, 0)), Vector3(0.95, 0.10, 0.60))
 	# Moulds, in which small heads and legs cool.
@@ -138,7 +165,16 @@ static func _tank_foundry(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.COLD)
 	_wall(rig, body, -0.55, 0.0, Vector3(2.2, 2.3, 4.2), Vector2(0.90, 0.88))
 	rig.on(body, Rig.TEAM)
-	rig.box(LowPoly.at(Vector3(-0.55, 2.80, 0)), Vector3(1.9, 0.34, 3.6), Vector2(0.72, 0.84))
+	rig.box(LowPoly.at(Vector3(-0.55, 2.80, -0.47)), Vector3(1.9, 0.34, 2.66), Vector2(0.75, 0.92))
+	# The right end of the roof broke off and hangs over the wall.
+	rig.box(LowPoly.at(Vector3(-0.45, 2.58, 2.0), Vector3(30, -8, 0)), Vector3(1.5, 0.24, 1.0), Vector2(0.8, 0.9))
+	rig.on(body, Rig.HOLE)
+	rig.box(LowPoly.at(Vector3(-0.55, 2.68, 1.28)), Vector3(1.45, 0.04, 0.95))
+	rig.on(body, Rig.EMBER)
+	rig.box(LowPoly.at(Vector3(-0.75, 2.71, 1.2)), Vector3(0.6, 0.04, 0.45), Vector2(0.5, 0.6))
+	rig.on(body, Rig.STEEL)
+	rig.beam(Vector3(-0.35, 2.80, 0.75), Vector3(-0.15, 2.72, 1.85), Vector2(0.12, 0.16))
+	_prop(rig, body, Vector3(0.75, 0.35, 2.3), Vector3(-0.05, 2.35, 2.25))
 	# The gate.
 	rig.on(body, Rig.STEEL)
 	for side: float in [-1.0, 1.0]:
@@ -157,7 +193,9 @@ static func _tank_foundry(rig: Rig, body: int) -> void:
 		var at := Vector3(0.95 + i * 0.42, 0.60, 0)
 		var roller := rig.bone(body, at, { "spin": -1.6 })
 		rig.on(roller, Rig.POLISHED if i % 2 == 0 else Rig.STEEL)
+		rig.hidden = []
 		rig.tube(at - Vector3(0, 0, 1.15), at + Vector3(0, 0, 1.15), 0.19, -1.0, 6)
+		rig.hidden = [Vector3.DOWN]
 	# The press on its roof, with a flywheel on each side.
 	var press := rig.bone(body, Vector3(-0.55, 3.4, 0), { "pump": 0.20, "rate": 1.7 })
 	rig.on(body, Rig.COLD)
@@ -171,10 +209,12 @@ static func _tank_foundry(rig: Rig, body: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		var hub := Vector3(-0.55, 1.75, side * 2.12)
 		var wheel := rig.bone(body, hub, { "spin": -1.7 })
+		rig.hidden = []
 		rig.on(wheel, Rig.BRASS)
-		rig.gear(LowPoly.at(hub - Vector3(0, 0, 0.10), Vector3(90, 0, 0)), 0.85, 0.20, 12)
+		rig.gear(LowPoly.at(hub - Vector3(0, 0, 0.10), Vector3(90, 0, 0)), 0.85, 0.20, 10)
 		rig.on(wheel, Rig.RUST)
 		rig.box(LowPoly.at(hub + Vector3(0, 0, side * 0.10)), Vector3(1.25, 0.18, 0.18))
+		rig.hidden = [Vector3.DOWN]
 
 
 ## No roof: a ramp that points at the sky, and wasps that hang on hooks.
@@ -182,10 +222,22 @@ static func _air_foundry(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.COLD)
 	for x: float in [-1.35, 1.45]:
 		for side: float in [-1.0, 1.0]:
+			if x > 0.0 and side > 0.0:
+				continue
 			rig.beam(Vector3(x, 0.3, side * 1.95), Vector3(x, 3.4, side * 1.75), Vector2(0.32, 0.32), Vector2(0.8, 0.8))
 	rig.on(body, Rig.RUST)
-	for side: float in [-1.0, 1.0]:
-		rig.beam(Vector3(-1.6, 3.4, side * 1.75), Vector3(1.7, 3.4, side * 1.75), Vector2(0.26, 0.24))
+	rig.beam(Vector3(-1.6, 3.4, -1.75), Vector3(1.7, 3.4, -1.75), Vector2(0.26, 0.24))
+	# The right rail broke, and its front end fell onto the stump of a post.
+	rig.beam(Vector3(-1.6, 3.4, 1.75), Vector3(0.25, 3.4, 1.75), Vector2(0.26, 0.24))
+	rig.beam(Vector3(0.40, 3.05, 1.80), Vector3(1.90, 1.75, 2.15), Vector2(0.26, 0.24))
+	rig.on(body, Rig.BURNT)
+	rig.beam(Vector3(1.45, 0.3, 1.95), Vector3(1.45, 1.9, 1.88), Vector2(0.32, 0.32), Vector2(0.75, 0.75))
+	rig.beam(Vector3(1.45, 1.85, 1.88), Vector3(1.35, 2.55, 1.75), Vector2(0.18, 0.18), Vector2.ZERO)
+	_prop(rig, body, Vector3(-0.35, 0.35, 2.3), Vector3(0.75, 2.6, 1.9))
+	rig.on(body, Rig.BURNT)
+	# The roof plate that came down with it.
+	rig.on(body, Rig.TEAM)
+	rig.box(LowPoly.at(Vector3(1.15, 2.40, 2.0), Vector3(22, -10, -40)), Vector3(1.1, 0.12, 0.75), Vector2(0.75, 0.8))
 	# A basin of melt below the ramp.
 	rig.on(body, Rig.STEEL)
 	rig.prism(LowPoly.at(Vector3(-0.75, 0.3, 0)), 8, 0.95, 1.05, 0.55)

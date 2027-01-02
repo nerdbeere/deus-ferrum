@@ -152,7 +152,7 @@
 	land.height = HEIGHT;
 	const paintLand = () => {
 		const brush = land.getContext("2d");
-		brush.fillStyle = "#17131a";
+		brush.fillStyle = "#171210";
 		brush.fillRect(0, 0, WIDTH, HEIGHT);
 		for (let cell = 0; cell < CELLS; cell++) {
 			if (!wall[cell]) continue;
@@ -162,13 +162,13 @@
 			const chance = Math.sin(cell * 127.1) * 0.5 + 0.5;
 			const tip = left + CELL * (0.25 + chance * 0.5);
 			const peak = top - 5 - chance * 11;
-			brush.fillStyle = "#3b3742";
+			brush.fillStyle = "#3d3532";
 			brush.beginPath();
 			brush.moveTo(left - 1, top + CELL);
 			brush.lineTo(tip, peak);
 			brush.lineTo(tip, top + CELL + 1);
 			brush.fill();
-			brush.fillStyle = "#25222b";
+			brush.fillStyle = "#272120";
 			brush.beginPath();
 			brush.moveTo(tip, peak);
 			brush.lineTo(left + CELL + 1, top + CELL);

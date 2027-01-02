@@ -128,10 +128,7 @@ static func card(action: Callable) -> Button:
 	card.toggle_mode = true
 	var plain := Style.box(Color(Style.IRON, 0.55), Color(Style.BRASS, 0.35), 1, 6)
 	var hover := Style.box(Color(Style.IRON, 0.9), Style.BRASS, 1, 6)
-	var chosen := Style.box(Color(Style.DRIED_BLOOD, 0.75), Style.WHITE_HEAT, 2, 6)
-	chosen.border_width_bottom = 4
-	for box: StyleBoxFlat in [plain, hover, chosen]:
-		box.corner_detail = 1
+	var chosen := Style.chosen(8)
 	card.add_theme_stylebox_override("normal", plain)
 	card.add_theme_stylebox_override("disabled", plain)
 	card.add_theme_stylebox_override("hover", hover)

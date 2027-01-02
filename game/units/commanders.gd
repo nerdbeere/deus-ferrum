@@ -1,11 +1,11 @@
 class_name Commanders
 ## Everything the interface shows about each commander. A new one only needs an entry here.
 
-const BONE := Color(0.88, 0.72, 0.46)
+const MOSS := Color(0.70, 0.82, 0.30)
 const BLOOD := Color(0.86, 0.33, 0.36)
 const GOLD := Color(0.95, 0.80, 0.42)
-const STORM := Color(0.45, 0.68, 1.0)
-const STEEL := Color(0.68, 0.74, 0.80)
+const STORM := Color(0.72, 0.58, 1.0)
+const VERDIGRIS := Color(0.38, 0.80, 0.64)
 const AMBER := Color(0.93, 0.66, 0.18)
 
 const LIST := {
@@ -61,7 +61,7 @@ const LIST := {
 		"clears": [],
 		"title": "Barrow, the Wreck Eater",
 		"summary": "Catches enemies and throws them around. Lives off wrecks.",
-		"charge_colors": [Color(0.42, 0.36, 0.30), BONE],
+		"charge_colors": [Color(0.25, 0.29, 0.13), MOSS],
 		## Copy of `brand/crests/barrow.svg`.
 		"crest": preload("res://game/ui/crest_barrow.svg"),
 		"passive": {
@@ -72,17 +72,17 @@ const LIST := {
 			{
 				"symbol": SkillButton.Symbol.HOOK,
 				"tip": "Hook\nA claw on a chain. Pulls the first enemy it meets to Barrow,\nexcept giants and buildings.",
-				"accent": BONE,
+				"accent": MOSS,
 			},
 			{
 				"symbol": SkillButton.Symbol.SCRAP_WALL,
 				"tip": "Scrap Wall\nHeaps up a wall that stops enemies, and every shot hits it. Your team\nwalks through it. It costs eaten scrap: the more, the longer it stands.",
-				"accent": BONE,
+				"accent": MOSS,
 			},
 			{
 				"symbol": SkillButton.Symbol.MAW,
 				"tip": "Maw\nGrabs an enemy right next to Barrow and throws it far over its\nback, stunned. Not giants.",
-				"accent": BONE,
+				"accent": MOSS,
 			},
 			{
 				"symbol": SkillButton.Symbol.AVALANCHE,
@@ -184,7 +184,7 @@ const LIST := {
 		"clears": [0],
 		"title": "Tempest, the Caged Storm",
 		"summary": "Ties enemies down and bursts lightning among them. Never stands still.",
-		"charge_colors": [Color(0.16, 0.22, 0.42), STORM],
+		"charge_colors": [Color(0.23, 0.17, 0.42), STORM],
 		## Copy of `brand/crests/tempest.svg`.
 		"crest": preload("res://game/ui/crest_tempest.svg"),
 		"passive": {
@@ -227,7 +227,7 @@ const LIST := {
 		## What its bar shows, if not the passive ability.
 		"charge": "Siege mode",
 		"summary": "In siege mode, it outranges everything. Slow, and helpless on the move.",
-		"charge_colors": [Color(0.26, 0.29, 0.32), STEEL],
+		"charge_colors": [Color(0.13, 0.28, 0.24), VERDIGRIS],
 		## Copy of `brand/crests/toll.svg`.
 		"crest": preload("res://game/ui/crest_toll.svg"),
 		"passive": {
@@ -238,17 +238,17 @@ const LIST := {
 			{
 				"symbol": SkillButton.Symbol.KNELL,
 				"tip": "Knell\nA heavy shell with a long way to fall. Hits harder in siege mode.",
-				"accent": STEEL,
+				"accent": VERDIGRIS,
 			},
 			{
 				"symbol": SkillButton.Symbol.PEAL,
 				"tip": "Peal\nRings its bell twice. The first ring throws everyone back. The\nsecond one reaches further and stuns.",
-				"accent": STEEL,
+				"accent": VERDIGRIS,
 			},
 			{
 				"symbol": SkillButton.Symbol.SIEGE,
 				"tip": "Siege\nStarts or ends the siege mode. Toll cannot move then, but it attacks on its own,\nreaches almost twice as far, hits harder and takes less damage.\nThe spades throw back enemies who are close.",
-				"accent": STEEL,
+				"accent": VERDIGRIS,
 			},
 			{
 				"symbol": SkillButton.Symbol.LAST_HOUR,
@@ -303,6 +303,11 @@ const LIST := {
 
 static func of(kind: int) -> Dictionary:
 	return LIST[kind]
+
+
+## The light of its ember, for the interface.
+static func color(kind: int) -> Color:
+	return LIST[kind].abilities[0].accent
 
 
 static func find(name: String) -> int:

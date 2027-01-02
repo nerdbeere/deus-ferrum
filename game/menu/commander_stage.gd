@@ -1,7 +1,7 @@
 class_name CommanderStage
 extends SubViewportContainer
 ## The hall behind the selection. A commander stands on a pedestal under a broken halo, in the
-## light of its crest. It turns slowly, and dragging turns it by hand.
+## light of its ember. It turns slowly, and dragging turns it by hand.
 
 const TURN_SPEED := 0.35
 ## From here one sees its front.
@@ -22,14 +22,14 @@ const HALO_IRON := Color(0.30, 0.22, 0.13)
 ## Bits of `VisualInstance3D.layers`: the light on the commander does not reach the hall.
 const ON_STAGE := 1
 const IN_HALL := 2
-## The field of the crest as light.
+## The light of its ember, a little calmer where that would be too much for a hall.
 const LIGHTS := {
 	GameSim.KILN: Color(1.0, 0.34, 0.09),
 	GameSim.BARROW: Color(0.56, 0.72, 0.26),
 	GameSim.SHRIKE: Color(0.95, 0.10, 0.12),
 	GameSim.PARAGON: Color(0.92, 0.80, 0.56),
-	GameSim.TEMPEST: Color(0.30, 0.42, 1.0),
-	GameSim.TOLL: Color(0.52, 0.68, 0.80),
+	GameSim.TEMPEST: Color(0.52, 0.34, 1.0),
+	GameSim.TOLL: Color(0.34, 0.74, 0.62),
 	GameSim.BROOD: Color(1.0, 0.60, 0.10),
 }
 
@@ -123,7 +123,7 @@ static func _new_model() -> MultiMeshInstance3D:
 
 
 func _build_lights() -> void:
-	# Warm from the front, and a rim in the color of the crest from behind.
+	# Warm from the front, and a rim in the color of its ember from behind.
 	var front := DirectionalLight3D.new()
 	front.rotation_degrees = Vector3(-38, 35, 0)
 	front.light_color = Color(1.0, 0.88, 0.72)
@@ -169,7 +169,7 @@ func _build_hall() -> void:
 			stone.beam(top, middle, Vector2(1.3, 1.1))
 			stone.beam(middle, peak, Vector2(1.3, 1.1))
 	# The wall at the end.
-	stone.color = Color(0.13, 0.115, 0.12)
+	stone.color = Color(0.13, 0.110, 0.10)
 	stone.box(LowPoly.at(Vector3(0, 12, -46)), Vector3(70, 32, 1))
 	_add(stone.commit(), _matte(), IN_HALL)
 	var windows := LowPoly.new()
@@ -196,11 +196,11 @@ func _build_hall() -> void:
 
 func _build_pedestal() -> void:
 	var stone := LowPoly.new()
-	stone.color = Color(0.105, 0.098, 0.105)
+	stone.color = Color(0.105, 0.092, 0.086)
 	stone.prism(LowPoly.at(Vector3(0, -2.0, 0)), 10, 6.3, 6.0, 0.55)
-	stone.color = Color(0.13, 0.12, 0.13)
+	stone.color = Color(0.13, 0.114, 0.106)
 	stone.prism(LowPoly.at(Vector3(0, -1.45, 0)), 10, 5.3, 4.8, 0.85)
-	stone.color = Color(0.17, 0.158, 0.17)
+	stone.color = Color(0.17, 0.150, 0.140)
 	stone.prism(LowPoly.at(Vector3(0, -0.5, 0)), 10, 4.6, 4.4, 0.5)
 	# Nails hold it.
 	stone.color = Color(0.42, 0.30, 0.13)

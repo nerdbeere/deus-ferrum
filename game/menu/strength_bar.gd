@@ -42,3 +42,7 @@ func _draw() -> void:
 		draw_rect(block, Color(Style.IRON, 0.9))
 		block.size.x *= clampf(_shown - i, 0.0, 1.0)
 		draw_rect(block, color)
+		if block.size.x > 2.0:
+			# Light from above, as on all iron.
+			draw_rect(Rect2(block.position, Vector2(block.size.x, 2)), Color(1, 1, 1, 0.22))
+			draw_rect(Rect2(block.position + Vector2(0, 7), Vector2(block.size.x, 2)), Color(0, 0, 0, 0.3))

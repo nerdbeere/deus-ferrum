@@ -57,8 +57,10 @@ Epic, dark and solemn. The machines mean every word they say. Everything is at s
 
 | Name | Hex | Use |
 |---|---|---|
-| Soot | `#0B0A0C` | Backgrounds |
-| Iron | `#2A292E` | Panels, machine bodies |
+| Soot | `#0C0A0A` | Backgrounds |
+| Iron | `#2D2827` | Panels, machine bodies |
+| Clay | `#672617` | What is chosen, and the main button |
+| Copper | `#C87A46` | The edge of clay |
 | Bone | `#D9CDB8` | Text, masks |
 | Brass | `#A9792F` | Borders, halos, ornaments |
 | Ember | `#FF6A1A` | The one accent: eyes, fire, what needs attention |
@@ -75,28 +77,32 @@ The map is what the fire left behind. Every part of it also tells the player som
 
 | Place | Look | Meaning |
 |---|---|---|
-| Open ground | The crust: matt plates of cold slag, broken, with soot, ash and shell holes, still warm below in a few places | Free to walk; gaps, cracks and holes are only decoration |
+| Open ground | The crust: matt plates of cold slag, broken, burnt to clay in places, with soot, ash and shell holes. In a few places fire still branches through its cracks. Here and there a flat plate of iron is riveted over a break | Free to walk; gaps, cracks, holes and plates are only decoration |
 | Roads | Trodden bone dust with ruts | The way between the Cores |
-| Sanctuary | A hearth: riveted iron around a crucible, in which the melt burns in the color of the team, with smokestacks and a broken halo | Heals its own and burns enemies, up to the ring of brass |
+| Sanctuary | A hearth: riveted iron with blistered enamel around a crucible, in which the melt burns in the color of the team, with torn smokestacks and a broken halo that was mended | Heals its own and burns enemies, up to the ring of brass |
 | Melt | Liquid metal that flows slowly, brightest at the shore, below the broken edge of the crust | Stops units, not shots |
-| Thickets | Tangles of torn pipes, girders and cable | Stop units and shots |
-| Rocks | Black slag glass that burst through the crust, with dead foundries between the blades | Stop units and shots |
-| Chokes | Ember crystals | Worth fighting for |
+| Thickets | Tangles of torn copper pipes with verdigris, clay girders and cable | Stop units and shots |
+| Rocks | Black slag glass that burst through the crust, with fire in its deepest cracks. Burst foundries stand between the blades | Stop units and shots |
+| Chokes | Ember crystals between claws of black slag | Worth fighting for |
 | Core | A foundry with four smokestacks between blades in the team color; the ember burns small and bright between eight claws | Defend it; claws break off as it takes damage |
 | Bastion | Horned mask of iron with one eye, on a pillar | The eye is brighter the more it has shot at a commander |
 | Works | Small foundries, open above, so that one sees what they cast | Scenery. They grow with the level of the team, and nobody can use or hurt them |
 
-Saints are black iron, burnt on the side that faced the furnace, with one place where their ember burns. Each has one relic that no other has, and one can see it from above:
+Saints are martyrs: engines that burnt with the god and walked on. Each one comes from another trade of the foundry, and the furnace did something different to each. So no two share a shape, a color or a kind of decay. Their ember burns in one place, and its light has their own color.
 
-| Saint | Relic |
-|---|---|
-| Kiln | Open crucible full of melt on the back |
-| Shrike | Thorns on the back that carry pieces of its victims |
-| Paragon | Halo of thorns, and a banner that shows the furnace burning |
-| Barrow | Open maw with the parts it has devoured; the heap shows its load |
-| Tempest | Storm in a cracked cage, above four torn chains |
-| Toll | Cracked bell in an open tower, and a gun as wide as the bell |
-| Brood | Two rows of casting moulds, some of them open |
+Saints do not wear the color of their team. They are known by their two own colors. Their health bar shows the team: green for friends, red for enemies.
+
+| Saint | Trade and relic | First color and its decay | Second color | Ember |
+|---|---|---|---|---|
+| Kiln | Blast furnace; an open crucible full of melt | Red clay, cracked and black with soot | Copper | Orange |
+| Shrike | Hunter; thorns that carry pieces of its victims | Blood red lacquer, charred where it came off | Ash gray steel | Red |
+| Paragon | Gilding hall; an empty armor with a broken halo and a burnt banner | Ivory enamel, cracked | Dull gold | Gold |
+| Barrow | Wreck yard; a bucket wheel, a hook and an open hopper | Moss green, overgrown, with a little rust | Ochre | Green |
+| Tempest | Power house; a storm in a cracked cage, above torn chains | Violet enamel, burnt by lightning | Copper | Violet |
+| Toll | Bell foundry; a great cracked bell | Turquoise verdigris over black bronze | Pale bronze | Warm yellow |
+| Brood | Mould shop; casting moulds on a body between spider and wasp | Honey amber, burnt off in the hollows | Gold | Amber |
+
+Only Barrow has rust. If all of them had it, all of them would be brown.
 
 Common engines were cast in great numbers, so they carry no relic. They are iron with plates in the color of the team, and each has a shape that one knows from above:
 
@@ -111,9 +117,18 @@ Common engines were cast in great numbers, so they carry no relic. They are iron
 | Warden | Shrine on four legs: a steep spire, lamps at its corners, a fire inside and two rings around it |
 | Colossus | Cathedral that walks: steep roof, burning windows, a spire on each shoulder |
 
-The units of a specialization belong to one saint. Each of them takes a shape from that saint, for example a furnace for the Stoker of Kiln, or a bell for the Bombard of Toll. They still have the plates in the color of their player. What they do must show in their shape: a dome, a crane, a hammer, mines.
+The units of a specialization belong to one saint. Each of them takes a shape from that saint, for example a furnace for the Stoker of Kiln, or a bell for the Bombard of Toll. They have its second color and the light of its ember. They still have the plates in the color of their player. What they do must show in their shape: a dome, a crane, a hammer, mines.
 
-The color of the team has come off in some places, on engines, saints and buildings. It must always cover most of what one sees from above.
+An ability looks as if a part of its saint came loose. It has the same metals, the same decay and the light of the same ember:
+
+- It breaks the ground instead of drawing on it: the cracks between the plates of the crust open, and they glow.
+- What flies, falls or stands is a real thing of its trade: slag, scrap, thorns, a banner, a cage, a bell, drones. It has wounds like all else.
+- The edge of an area is exact. A worn seam in the color of the team shows it, brighter for enemies. Inside, the ground stays dark, so that one sees who stands there.
+- It is strong in the first moment, and then calm.
+
+Engines and buildings went through the same fire as the saints. The color of the team has blistered and come off in some places. Below it they are charred, and in the deepest places an ember still burns. It must always cover most of what one sees from above.
+
+Each model has a few wounds on one side: a broken horn, a torn plate with fire behind it, or a clamp across a crack. Use two to four of them. More makes the shape hard to read.
 
 Nails, bolts and chains belong to all of them. They follow the shape of the model and never hide its relic. Nothing on a model may look like a smile or a toy.
 
@@ -121,13 +136,23 @@ Gaps never run across roads, bases or shores, so that they are not mistaken for 
 
 The sun is low and weak, and smoke drifts across it. The fires in towers and works light up the ground and the units around them, in the same warm color for both teams. This light does not show the range of a tower. Only the ground and the rocks are dark: units keep their bright team colors.
 
+Whatever dies leaves its husk: its own model in pieces, flat and black, so that one can tell what it was. It never has the color of a team, and no husk is higher than 1.5 m, or it would look like a unit. Its embers burn out in half a minute. It lies there as long as its metal does. A bastion leaves a ruin until it is back.
+
+Dead foundries, pipes and relics have the metals of the saints: clay, ivory and verdigris as enamel, copper and brass as bare metal. They have the same wounds: torn rims, clamps, and cracks with fire behind them. Their colors are duller than those of units.
+
+The Sleeper is a Colossus that kneels: its roof is split open, clamps hold it, and chains lie over its back.
+
 Relics of the furnace lie in the melt: a broken halo, a ladle, moulds, the arm of a giant, and chains that go under the crust. They are never on open ground, where they would look like wrecks or units. They show no body of the god, no human figure and no bones.
 
 ## Interface in a match
 
 A player must understand it at first sight. That is more important than how it looks.
 
-- Plates of dark iron with a rivet in each corner. No texture behind text.
+- Plates of cracked iron with a worn edge. The lower left corner has burst, and embers glow in its cracks. The menus and the website have the same plates.
+- The cracks behind a text stay dark and faint. Each text must be easy to read.
+- Clay with an edge of copper shows what is chosen. The main button of a page has the same look.
+- What belongs to one saint has the color of this saint: cards, names, specializations.
+- A bar is hot metal in a groove. It is brightest where it ends.
 - Things stand where they are used: metal next to what it buys, the state of a Core next to its health.
 - A button that can be used now has a bright frame. Everything else is gray. A lock means "comes at a later level".
 - Every button shows its name. The tooltip only adds details.
@@ -148,14 +173,16 @@ Both are under the SIL Open Font License and are in `brand/fonts` with their lic
 
 The head of Kiln in a broken halo. The halo is broken because the god is dead. The fire behind the mask is the ember that Kiln carries.
 
-The head follows the model in `game/units/kiln_mesh.gd`:
+The head follows the model in `tools/saints/kiln.gd`, but it is simpler:
 
 - One slit burns across the whole mask. It is never two eyes.
-- A ridge of brass divides the brow, and four nails are the crown.
+- The brow is red clay, in plates that are nailed to a cap of iron. This is the first color of Kiln, not the color of a team.
+- A ridge of copper divides the brow. Four curved horns are the crown, and one of them is broken.
 - Kiln breathes through three slits in the iron below.
-- The brow is bare iron with old cuts, not the color of a team. On the right it is burnt, on the side where the halo is broken.
-- On the burnt side, embers glow in cracks, and melt runs from the slit down the cheek.
+- On the right the brow is burnt black, on the side where the halo is broken. Embers glow in its cracks.
+- On the burnt side, black slag runs over the end of the slit and down the cheek. Melt glows in it.
 - The jaw ends in spikes. Nothing floats free below the head.
+- The halo is brass. Only the ridge is copper.
 
 The app icon shows the head larger, so that it stays clear at 32 px.
 
@@ -184,13 +211,15 @@ Every commander has a shield with three nails on top and one sign in the middle.
 
 | Commander | Sign | Field |
 |---|---|---|
-| Kiln | Burning crucible | Rust |
+| Kiln | Burning crucible | Red clay |
 | Shrike | Beak between six blades | Dried blood |
 | Paragon | War banner | Dark bone |
-| Barrow | Glowing maw | Moss |
-| Tempest | Crystal in a broken ring | Night blue |
-| Toll | Bell with a burning clapper | Slate |
+| Barrow | Bucket wheel with a green ember | Moss |
+| Tempest | Crystal in a broken ring | Violet |
+| Toll | Bell with a burning clapper | Verdigris |
 | Brood | Ribbed brood chamber between eight legs | Amber brown |
+
+Each shield has one crack. The ember of its saint glows in it.
 
 A crest shows who the commander is, never which team it is on. Teams are shown by blue and red alone.
 

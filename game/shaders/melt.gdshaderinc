@@ -31,7 +31,11 @@ vec3 melt_surface(vec2 p, float depth, out vec3 color, out vec3 up) {
 	float rim = smoothstep(0.545, 0.57, slag) * (1.0 - skin) * smoothstep(0.8, 3.0, depth);
 	glow = mix(glow, vec3(0.012, 0.003, 0.002), skin * 0.94) + vec3(0.17, 0.027, 0.004) * rim;
 
-	color = mix(vec3(0.030, 0.012, 0.010), vec3(0.020, 0.017, 0.020), skin);
+	// The skins crack again and again.
+	float split = 1.0 - smoothstep(0.0, 0.016, abs(fast.b - 0.5 + (slow.r - 0.5) * 0.4));
+	glow += vec3(0.40, 0.065, 0.007) * split * skin;
+
+	color = mix(vec3(0.030, 0.012, 0.010), vec3(0.024, 0.0185, 0.0175), skin);
 	float fade = exp(-max(depth - 1.0, 0.0) * melt_fade);
 	glow *= fade;
 	color *= fade;

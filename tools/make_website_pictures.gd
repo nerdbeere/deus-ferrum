@@ -205,7 +205,7 @@ func _keeper() -> void:
 
 func _hunter() -> void:
 	_ember_look()
-	_unit(GameSim.SHRIKE, Vector3(5.2, 0, 0.2), -150, 1.0)
+	_unit(GameSim.SHRIKE, Vector3(5.2, 0, 0.2), -150, 0.86)
 
 
 func _ember_look() -> void:

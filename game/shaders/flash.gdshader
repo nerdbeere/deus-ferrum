@@ -7,7 +7,7 @@ render_mode unshaded, shadows_disabled, blend_add, depth_draw_never, cull_disabl
 //                  duration of the effect
 // INSTANCE_CUSTOM: age in w
 
-#include "spells.gdshaderinc"
+#include "spells/colors.gdshaderinc"
 
 const float TICK = 1.0 / 30.0;
 const float SAINTS = 3.0;

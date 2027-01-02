@@ -13,12 +13,12 @@ void vertex() {
 	int part = int(UV.x + 0.5);
 	light = vec3(0.0);
 	if (part == 0) {
-		color = vec3(0.11, 0.11, 0.12);
+		color = vec3(0.046, 0.039, 0.036);
 	} else if (part == 1) {
 		color = COLOR.rgb * 0.4;
 		light = COLOR.rgb * 0.8;
 	} else if (part == 2) {
-		color = vec3(0.46, 0.235, 0.062);
+		color = vec3(0.40, 0.165, 0.070);
 	} else {
 		float flicker = 0.75 + 0.35 * sin(TIME * 71.0 + MODEL_MATRIX[3].x * 9.0) * sin(TIME * 43.0);
 		VERTEX.x = -1.0 + (VERTEX.x + 1.0) * flicker;

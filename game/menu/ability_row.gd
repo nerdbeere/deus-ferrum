@@ -22,8 +22,7 @@ static func create(action: String) -> AbilityRow:
 
 func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for box: StyleBoxFlat in [_plain, _lit]:
-		box.corner_detail = 1
+	for box: IronBox in [_plain, _lit]:
 		box.content_margin_left = 10
 		box.content_margin_right = 8
 		box.content_margin_top = 3

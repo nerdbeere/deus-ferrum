@@ -39,7 +39,7 @@ var _uploaded := Rect2()
 ## the camera moves.
 var _crowds: Array[int] = []
 var _layers: Dictionary[int, MultiMesh] = {}
-## Simple shapes that cast the shadows of common units.
+## Simple shapes that cast the shadows of saints and common units.
 var _shadows: Dictionary[int, MultiMesh] = {}
 var _materials: Array[ShaderMaterial] = []
 var _icons: ShaderMaterial
@@ -63,7 +63,7 @@ func _ready() -> void:
 		if not UnitLook.has_joints(kind):
 			_crowds.append(kind)
 		var node := _add_layer(kind, UnitLook.mesh(kind), material)
-		var shadow := UnitMeshes.build_shadow(kind)
+		var shadow := UnitLook.shadow(kind)
 		if shadow:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var caster := _add_node(shadow, material)
@@ -79,10 +79,15 @@ func _ready() -> void:
 	ring.ring_segments = 3
 	_add_layer(GameSim.RINGS, ring, _material(preload("res://game/shaders/ring.gdshader")))
 
-	var wreck := StandardMaterial3D.new()
-	wreck.vertex_color_use_as_albedo = true
-	wreck.roughness = 0.8
-	_add_layer(GameSim.WRECKS, EffectMeshes.wreck(), wreck)
+	var husk := _material(preload("res://game/shaders/husk.gdshader"))
+	husk.set_shader_parameter("noise_map", preload("res://game/shaders/noise.res"))
+	lit.append(husk)
+	_add_layer(GameSim.WRECKS, HuskMesh.scrap(), husk)
+	for kind in UNIT_KINDS + [GameSim.CORE]:
+		if kind != GameSim.DRONE:
+			_add_layer(GameSim.HUSKS + kind, HuskMesh.of(kind), husk)
+			# After a battle there are hundreds.
+			_crowds.append(GameSim.HUSKS + kind)
 
 	var scorch := _material(preload("res://game/shaders/scorch.gdshader"))
 	scorch.render_priority = -1
@@ -92,6 +97,8 @@ func _ready() -> void:
 	var shock := _material(preload("res://game/shaders/shock.gdshader"))
 	_add_layer(GameSim.SHOCKS, EffectMeshes.shock(), shock)
 	var zone := _material(preload("res://game/shaders/zone.gdshader"))
+	zone.set_shader_parameter("plates", Land.plates())
+	zone.set_shader_parameter("clouds", Land.clouds())
 	_add_layer(GameSim.ZONES, EffectMeshes.disc(), zone)
 	var wall := _material(preload("res://game/shaders/light_wall.gdshader"))
 	_add_layer(GameSim.WALLS, EffectMeshes.light_wall(), wall)
@@ -101,8 +108,12 @@ func _ready() -> void:
 	_add_layer(GameSim.MISSILES, EffectMeshes.missile(), _material(preload("res://game/shaders/missile.gdshader")))
 	_add_layer(GameSim.TRACERS, EffectMeshes.strip(), _material(preload("res://game/shaders/tracer.gdshader")))
 	_add_layer(GameSim.FLASHES, EffectMeshes.strip(), _material(preload("res://game/shaders/flash.gdshader")))
-	_add_layer(GameSim.SPELLS, EffectMeshes.spell(), _material(preload("res://game/shaders/spell.gdshader")))
-	_add_layer(GameSim.SHIELDS, EffectMeshes.bubble(), _material(preload("res://game/shaders/shield.gdshader")))
+	var spell := _material(preload("res://game/shaders/spell.gdshader"))
+	spell.set_shader_parameter("noise_map", preload("res://game/shaders/noise.res"))
+	_add_layer(GameSim.SPELLS, EffectMeshes.spell(), spell)
+	var shield := _material(preload("res://game/shaders/shield.gdshader"))
+	shield.set_shader_parameter("noise_map", preload("res://game/shaders/noise.res"))
+	_add_layer(GameSim.SHIELDS, EffectMeshes.bubble(), shield)
 
 	var bars := _material(preload("res://game/shaders/bar.gdshader"))
 	bars.render_priority = 1
@@ -123,8 +134,12 @@ func upload(sim: GameSim, is_new_tick: bool, seen: Rect2) -> void:
 		for buffer in _layers:
 			if buffer not in _crowds:
 				var count := sim.buffer_size(buffer)
-				if _make_room(buffer, count):
-					_layers[buffer].buffer = sim.buffer(buffer, _layers[buffer].instance_count)
+				var is_any := _make_room(buffer, count)
+				var data: PackedFloat32Array
+				if is_any:
+					data = sim.buffer(buffer, _layers[buffer].instance_count)
+					_layers[buffer].buffer = data
+				_follow(buffer, is_any, data)
 	elif _uploaded.encloses(needed):
 		return
 	_uploaded = needed.grow(SPARE)
@@ -135,13 +150,20 @@ func upload(sim: GameSim, is_new_tick: bool, seen: Rect2) -> void:
 		if is_any:
 			data = sim.buffer_in(kind, _uploaded, layer.instance_count)
 			layer.buffer = data
-		if kind in _shadows:
-			var shadow := _shadows[kind]
-			if shadow.instance_count != layer.instance_count:
-				shadow.instance_count = layer.instance_count
-			shadow.visible_instance_count = layer.visible_instance_count
-			if is_any:
-				shadow.buffer = data
+		_follow(kind, is_any, data)
+
+
+## What casts the shadows of a kind stands where the kind stands.
+func _follow(kind: int, is_any: bool, data: PackedFloat32Array) -> void:
+	if kind not in _shadows:
+		return
+	var layer := _layers[kind]
+	var shadow := _shadows[kind]
+	if shadow.instance_count != layer.instance_count:
+		shadow.instance_count = layer.instance_count
+	shadow.visible_instance_count = layer.visible_instance_count
+	if is_any:
+		shadow.buffer = data
 
 
 ## Returns whether there is anything to upload.

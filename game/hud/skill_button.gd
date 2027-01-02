@@ -11,6 +11,7 @@ enum Symbol { HEAT, SLAG, STOKE, DASH, ERUPTION, ATTACK, AREA, STOP, BUILD, RADA
 const INK := Color(0.96, 0.90, 0.82)
 const FLASH := 0.5
 const GLINT := 0.45
+const CUT := 6.0
 
 var symbol: Symbol
 ## Action in `Settings` that does the same, or empty.
@@ -95,6 +96,8 @@ var picture := 0:
 		if value != picture:
 			queue_redraw()
 		picture = value
+
+static var _iron := Style.box(Color.BLACK, Color.WHITE, 2, CUT)
 
 var _hovered := false
 ## Light that cools down, from 1 to 0.
@@ -212,8 +215,8 @@ func _draw() -> void:
 	var ready := cooldown <= 0.0 and not is_disabled and not is_locked
 	# What can be learned now keeps its colors, but not the bright frame.
 	var is_offered := is_locked and is_learnable
-	var back := accent.darkened(0.68) if ready else accent.darkened(0.82) if is_offered else Color("1d1c21")
-	draw_plate(area, back.lightened(0.10) if _hovered else back, Color.TRANSPARENT, 0.0)
+	var back := accent.darkened(0.68) if ready else accent.darkened(0.82) if is_offered else Color("211d1c")
+	draw_plate(area, back.lightened(0.10) if _hovered else back, Color.TRANSPARENT, 0.0, 0.8 if ready else 0.0)
 	draw_set_transform(size * 0.5, 0.0, size / 68.0)
 	if ready:
 		_draw_symbol(INK, accent)
@@ -274,28 +277,18 @@ func _draw_light(area: Rect2) -> void:
 		const LEAN := 14.0
 		var x := lerpf(-LEAN * 2.0, area.size.x + LEAN, _glint)
 		var band: PackedVector2Array = [Vector2(x + LEAN, 0), Vector2(x + LEAN * 2.0, 0), Vector2(x, area.size.y), Vector2(x - LEAN, area.size.y)]
-		for part in Geometry2D.intersect_polygons(band, _outline(area.grow(-2.0))):
+		for part in Geometry2D.intersect_polygons(band, IronBox.outline(area.grow(-2.0), CUT)):
 			draw_colored_polygon(part, Color(1.0, 0.95, 0.85, 0.55))
 
 
-## Iron with cut corners.
-func draw_plate(area: Rect2, fill: Color, border: Color, width: float) -> void:
-	var points := _outline(area.grow(-width * 0.5))
-	if fill.a > 0.0:
-		draw_colored_polygon(points, fill)
-	if width > 0.0:
-		points.append(points[0])
-		draw_polyline(points, border, width, true)
-
-
-static func _outline(area: Rect2) -> PackedVector2Array:
-	const CUT := 6.0
-	var a := area.position
-	var b := area.end
-	return [
-		Vector2(a.x + CUT, a.y), Vector2(b.x - CUT, a.y), Vector2(b.x, a.y + CUT), Vector2(b.x, b.y - CUT),
-		Vector2(b.x - CUT, b.y), Vector2(a.x + CUT, b.y), Vector2(a.x, b.y - CUT), Vector2(a.x, a.y + CUT),
-	]
+## Iron with cut corners. What is ready to use has embers at its burst corner.
+func draw_plate(area: Rect2, fill: Color, border: Color, width: float, heat := 0.0) -> void:
+	_iron.bg_color = fill
+	_iron.border_color = border
+	_iron.set_border_width_all(int(width))
+	_iron.heat = heat
+	_iron.ember = accent.lerp(Color.WHITE, 0.2)
+	draw_style_box(_iron, area.grow(-width * 0.5))
 
 
 ## A bar of metal: its sign everywhere.

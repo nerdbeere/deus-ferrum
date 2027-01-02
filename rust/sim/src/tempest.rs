@@ -323,10 +323,10 @@ impl World {
         let radius = Ability::Flicker.radius();
         let damage = FLICKER_DAMAGE * self.ability_power(player, 2);
         self.blast(from, radius, damage, Cause::ability(player as u8, 2), 6.0);
-        self.effect(EffectKind::Discharge, from, 0.2, radius, team);
+        self.effect(EffectKind::Flicker, from, 0.2, radius, team);
         self.step_to(i, self.far_landing_place(i, to));
         let to = self.position[i];
-        self.effect(EffectKind::Discharge, to, 0.2, 2.4, team);
+        self.effect(EffectKind::Flicker, to, 0.2, 2.4, team);
         let hero = &mut self.players[player].hero;
         hero.plan = None;
         hero.current = (hero.current + FLICKER_CHARGE).min(1.0);

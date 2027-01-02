@@ -1,10 +1,13 @@
 class_name ColossusMesh
 ## The giant of the waves: a cathedral that walks. Its legs have knees, the fire burns behind
 ## tall windows, and two long guns stand out in front. It has no relic, because it is no saint.
+## It walked through the fire: on its right a spire is broken, the roof torn and a shin splinted.
 
 
 static func build() -> Rig:
 	var rig := Rig.new()
+	# The camera never looks from below, and the triangles go into the wounds.
+	rig.hidden = [Vector3.DOWN]
 	rig.gait = Vector4(1.2, 0.56, 0.75, 0.14)
 	rig.weight = Vector4(0.18, 0.05, 0.03, 0.06)
 	var body := rig.bone(0, Vector3(0, 2.5, 0), { "attack": 0.03, "jolt": -0.02 })
@@ -36,7 +39,10 @@ static func _leg(rig: Rig, side: float) -> void:
 	rig.beam(knee, foot, Vector2(0.52, 0.54), Vector2(0.85, 0.9))
 	rig.on_leg(leg, Rig.SHIN, Rig.STEEL)
 	# A shin like a buttress, with a point above the knee.
-	rig.beam(foot + Vector3(0.36, 0.05, 0), knee + Vector3(0.34, 0.62, 0), Vector2(0.26, 0.70), Vector2(0.5, 0.2))
+	if side < 0.0:
+		rig.beam(foot + Vector3(0.36, 0.05, 0), knee + Vector3(0.34, 0.62, 0), Vector2(0.26, 0.70), Vector2(0.5, 0.2))
+	else:
+		_splint(rig, knee, foot)
 	rig.on_leg(leg, Rig.FOOT, Rig.COLD)
 	rig.box(LowPoly.at(foot + Vector3(0.05, -0.20, 0)), Vector3(1.30, 0.32, 0.98), Vector2(0.7, 0.75))
 	rig.on_leg(leg, Rig.FOOT, Rig.STEEL)
@@ -54,16 +60,66 @@ static func _leg(rig: Rig, side: float) -> void:
 	rig.on_leg(leg, Rig.SHIN, Rig.HOLE)
 	for z: float in [-0.09, 0.09]:
 		rig.box(LowPoly.at(knee + Vector3(0.53, 0.10, z), Vector3(signf(z) * 18, 0, 10)), Vector3(0.06, 0.06, 0.12))
-	rig.on_leg(leg, Rig.THIGH, Rig.STEEL)
-	for k in 3:
-		rig.box(LowPoly.at(hip.lerp(knee, 0.18 + k * 0.28) + Vector3(0.40, 0.10, side * 0.40)), Vector3(0.10, 0.10, 0.10))
+
+
+## The lost buttress of a shin, replaced by two girders of unequal length and two clamps.
+static func _splint(rig: Rig, knee: Vector3, foot: Vector3) -> void:
+	var low := foot + Vector3(0.40, 0.05, 0)
+	var high := knee + Vector3(0.40, 0.62, 0)
+	rig.beam(low + Vector3(0, 0, 0.24), high + Vector3(-0.06, 0, 0.30), Vector2(0.14, 0.14))
+	rig.beam(low + Vector3(0, 0, -0.20), low.lerp(high, 0.62) + Vector3(0.08, 0, -0.34), Vector2(0.14, 0.14))
+	for share: float in [0.22, 0.55]:
+		rig.box(LowPoly.at(foot.lerp(knee, share) + Vector3(0.14, 0, 0), Vector3(0, 0, -25)), Vector3(0.70, 0.14, 0.78))
+
+
+## A tear in a plate that lies in the x-z plane of `place`: the dark inside, the fire deep in it,
+## and ribs that still cross it.
+static func gash(rig: Rig, bone: int, place: Transform3D, size: Vector2) -> void:
+	var outline: Array[Vector2] = [Vector2(-0.50, -0.08), Vector2(-0.20, -0.52), Vector2(0.06, -0.30), Vector2(0.52, -0.40), Vector2(0.30, 0.10), Vector2(0.46, 0.50), Vector2(-0.24, 0.34)]
+	for layer: Array in [[Rig.HOLE, 1.0, 0.030], [Rig.FIRE, 0.44, 0.045]]:
+		var rings: Array[PackedVector3Array] = []
+		for y: float in [-0.02, layer[2]]:
+			var ring := PackedVector3Array()
+			for point in outline:
+				ring.append(place * Vector3(point.x * size.x * layer[1], y, point.y * size.y * layer[1]))
+			rings.append(ring)
+		rig.on(bone, layer[0])
+		rig.loft(rings)
+	rig.on(bone, Rig.BURNT)
+	for x: float in [-0.14, 0.18]:
+		rig.beam(place * Vector3((x - 0.05) * size.x, 0.07, -0.46 * size.y), place * Vector3((x + 0.07) * size.x, 0.07, 0.40 * size.y), Vector2(0.06, 0.07))
+	# The torn edge stands up.
+	for i: int in [1, 3, 5]:
+		var root := place * Vector3(outline[i].x * size.x * 0.85, 0.02, outline[i].y * size.y * 0.85)
+		var tip := place * Vector3(outline[i].x * size.x * 1.15, 0.24, outline[i].y * size.y * 1.15)
+		rig.beam(root, tip, Vector2(0.16, 0.10), Vector2.ZERO)
+
+
+## What is left of a four sided spire: its walls, torn off at unequal `heights`, and the fire
+## that it held. `turn` is the turn of its square around the way up.
+static func stump(rig: Rig, bone: int, base: Vector3, radius: float, heights: Array[float], turn := 0.0) -> void:
+	var low := PackedVector3Array()
+	var high := PackedVector3Array()
+	var least := heights[0]
+	for i in 4:
+		var angle := TAU * (i + 0.5) / 4.0 + deg_to_rad(turn)
+		var out := Vector3(cos(angle), 0, sin(angle)) * radius
+		low.append(base + out)
+		high.append(base + out * (1.0 - heights[i] * 0.4) + Vector3(0, heights[i], 0))
+		least = minf(least, heights[i])
+	rig.on(bone, Rig.TEAM)
+	rig.loft([low, high], false)
+	rig.on(bone, Rig.HOLE)
+	rig.prism(LowPoly.at(base, Vector3(0, -turn, 0)), 4, radius * 0.9, radius * 0.75, least * 0.9)
+	rig.on(bone, Rig.FIRE)
+	rig.prism(LowPoly.at(base + Vector3(0, least * 0.9, 0)), 5, radius * 0.45, 0.0, radius * 0.9)
 
 
 static func _hips(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.COLD)
 	rig.box(LowPoly.at(Vector3(-0.05, 2.45, 0)), Vector3(0.95, 0.66, 1.70), Vector2(1.05, 0.85))
 	rig.on(body, Rig.BRASS)
-	rig.gear(LowPoly.at(Vector3(0, 2.76, 0)), 1.02, 0.12, 16)
+	rig.gear(LowPoly.at(Vector3(0, 2.76, 0)), 1.02, 0.12, 12)
 	# Torn banners hang beside the aprons, and chains between the legs.
 	rig.on(body, Rig.CLOTH)
 	for side: float in [-1.0, 1.0]:
@@ -102,12 +158,17 @@ static func _nave(rig: Rig, torso: int) -> void:
 		rig.on(torso, Rig.STEEL)
 		for z: float in [-0.22, 0.22, -0.68, 0.68]:
 			rig.beam(place * Vector3(1.06, 2.86, z), place * Vector3(0.98, 4.12, z), Vector2(0.16, 0.12), Vector2(0.5, 0.8))
-	# Chimneys on the back.
+	# Chimneys on the back. The right one is snapped off, and its fire comes out low.
 	for side: float in [-1.0, 1.0]:
+		var low := Vector3(-1.10, 3.30, side * 0.62)
+		var top := Vector3(-1.34, 5.05, side * 0.70) if side < 0.0 else Vector3(-1.23, 4.28, 0.66)
 		rig.on(torso, Rig.BURNT)
-		rig.tube(Vector3(-1.10, 3.30, side * 0.62), Vector3(-1.34, 5.05, side * 0.70), 0.22, 0.17, 6)
+		rig.tube(low, top, 0.22, 0.17 if side < 0.0 else 0.20, 6)
 		rig.on(torso, Rig.FIRE)
-		rig.prism(LowPoly.at(Vector3(-1.34, 5.04, side * 0.70)), 6, 0.13, 0.13, 0.03)
+		rig.prism(LowPoly.at(top - Vector3(0, 0.01, 0)), 6, 0.13, 0.13, 0.03)
+		if side > 0.0:
+			rig.on(torso, Rig.BURNT)
+			rig.beam(top + Vector3(-0.14, -0.05, 0), top + Vector3(-0.24, 0.36, 0.04), Vector2(0.09, 0.18), Vector2.ZERO)
 
 
 ## What stands around the nave: arches that hold it, a round window above the doors, and rivets.
@@ -137,18 +198,20 @@ static func _choir(rig: Rig, torso: int) -> void:
 		rig.on(torso, Rig.FIRE)
 		rig.prism(rose, 8, 0.19, 0.19, 0.04)
 		rig.on(torso, Rig.COLD)
-		for k in 4:
-			rig.box(rose * LowPoly.at(Vector3(0, 0.05, 0), Vector3(0, k * 45, 0)), Vector3(0.40, 0.04, 0.035))
+		for k in 2:
+			rig.box(rose * LowPoly.at(Vector3(0, 0.05, 0), Vector3(0, 45 + k * 90, 0)), Vector3(0.40, 0.04, 0.035))
 		rig.on(torso, Rig.BRASS)
-	rig.on(torso, Rig.STEEL)
-	for side: float in [-1.0, 1.0]:
-		for k in 5:
-			rig.box(LowPoly.at(Vector3(0.66 - k * 0.38, 2.94, side * 1.03)), Vector3(0.09, 0.09, 0.07))
 	# Tiles of iron across the roof.
 	rig.on(torso, Rig.COLD)
 	for side: float in [-1.0, 1.0]:
 		for x: float in [0.44, -0.12, -0.68]:
-			rig.beam(Vector3(x, 4.07, side * 1.00), Vector3(x - 0.01, 4.79, side * 0.07), Vector2(0.07, 0.06))
+			if side < 0.0 or x != -0.12:
+				rig.beam(Vector3(x, 4.07, side * 1.00), Vector3(x - 0.01, 4.79, side * 0.07), Vector2(0.07, 0.06), Vector2.ONE, 0.0, false)
+	# The roof is torn open on the right, and a plate of it is bent up.
+	var slope := LowPoly.at(Vector3(-0.30, 4.40, 0.54), Vector3(37.2, 0, 0))
+	gash(rig, torso, slope, Vector2(1.36, 1.10))
+	rig.on(torso, Rig.TEAM)
+	rig.box(slope * LowPoly.at(Vector3(-0.66, 0.24, 0.10), Vector3(0, 14, -48)), Vector3(0.46, 0.07, 0.62), Vector2(0.6, 0.7))
 
 
 static func _mask(rig: Rig, torso: int) -> void:
@@ -175,16 +238,23 @@ static func _tower(rig: Rig, torso: int, side: float) -> void:
 	rig.on(torso, Rig.STEEL)
 	rig.prism(LowPoly.at(Vector3(-0.22, 4.52, z)), 4, 0.60, 0.52, 0.16)
 	rig.on(torso, Rig.TEAM)
-	rig.prism(LowPoly.at(Vector3(-0.22, 4.66, z)), 4, 0.46, 0.0, 1.42)
+	if side < 0.0:
+		rig.prism(LowPoly.at(Vector3(-0.22, 4.66, z)), 4, 0.46, 0.0, 1.42)
+	else:
+		# The right spire broke off. Its point lies where it fell, on the shoulder.
+		stump(rig, torso, Vector3(-0.22, 4.66, z), 0.46, [0.80, 0.24, 0.50, 0.16])
+		rig.on(torso, Rig.TEAM)
+		rig.beam(Vector3(0.20, 4.50, side * 2.02), Vector3(-0.72, 4.28, side * 2.36), Vector2(0.34, 0.34), Vector2.ZERO)
 	rig.on(torso, Rig.STEEL)
 	for x: float in [-0.62, 0.18]:
 		rig.beam(Vector3(x, 4.58, side * 1.90), Vector3(x, 5.12, side * 1.98), Vector2(0.13, 0.13), Vector2.ZERO)
 	for x: float in [-0.62, 0.18]:
 		rig.beam(Vector3(x, 4.58, side * 1.14), Vector3(x, 5.00, side * 1.10), Vector2(0.12, 0.12), Vector2.ZERO)
-	# A nail on the spire, and narrow windows below it.
+	# A nail on the spire that still stands, and narrow windows below it.
 	rig.on(torso, Rig.BRASS)
-	rig.beam(Vector3(-0.22, 5.98, z), Vector3(-0.22, 6.40, z), Vector2(0.09, 0.09), Vector2.ZERO)
-	rig.prism(LowPoly.at(Vector3(-0.22, 5.90, z)), 6, 0.11, 0.07, 0.10)
+	if side < 0.0:
+		rig.beam(Vector3(-0.22, 5.98, z), Vector3(-0.22, 6.40, z), Vector2(0.09, 0.09), Vector2.ZERO)
+		rig.prism(LowPoly.at(Vector3(-0.22, 5.90, z)), 6, 0.11, 0.07, 0.10)
 	for y: float in [3.92, 3.72]:
 		rig.box(LowPoly.at(Vector3(0.05 + (3.92 - y) * 0.1, y + 0.42, side * (1.60 + (3.92 - y) * 1.1)), Vector3(side * 43, 0, 0)), Vector3(1.10, 0.06, 0.05))
 	for x: float in [-0.36, 0.0]:

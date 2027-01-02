@@ -4,7 +4,8 @@ class_name EffectMeshes
 const SHARDS := 12
 const PUFFS := 4
 ## Parts of the mesh for abilities.
-const PIECES := 24
+## The same number as in `spells/pieces.gdshaderinc`.
+const PIECES := 36
 const DUST := 6
 
 
@@ -105,7 +106,10 @@ static func spell() -> ArrayMesh:
 		tool.set_normal(Vector3(cos(angle), random.randf(), sin(angle)))
 		tool.set_uv(Vector2((fmod(i * 0.618, 1.0) + random.randf() * 0.1) / 1.1, part))
 		tool.set_uv2(Vector2(float(i) / PIECES if i < PIECES else random.randf(), random.randf()))
-		_octahedron(tool)
+		if i < PIECES:
+			_broken_block(tool, random)
+		else:
+			_octahedron(tool)
 	return tool.commit()
 
 
@@ -126,20 +130,6 @@ static func scorch() -> ArrayMesh:
 		tool.add_vertex(edge[i])
 		tool.add_vertex(edge[(i + 1) % SIDES])
 	return tool.commit()
-
-
-## Torn plates and a broken barrel, about 2 m wide.
-static func wreck() -> ArrayMesh:
-	var mesh := LowPoly.new()
-	mesh.color = Color(0.13, 0.12, 0.13)
-	mesh.box(LowPoly.at(Vector3(0, 0.22, 0), Vector3(8, 20, 14)), Vector3(1.3, 0.5, 0.9), Vector2(0.7, 0.6))
-	mesh.box(LowPoly.at(Vector3(0.55, 0.3, 0.45), Vector3(35, 60, 20)), Vector3(0.8, 0.12, 0.6), Vector2(0.6, 0.8))
-	mesh.color = Color(0.32, 0.30, 0.29)
-	mesh.box(LowPoly.at(Vector3(-0.6, 0.28, -0.3), Vector3(-30, 15, 40)), Vector3(0.7, 0.1, 0.55), Vector2(0.8, 0.5))
-	mesh.prism(LowPoly.at(Vector3(-0.1, 0.35, 0.2), Vector3(20, 0, -65)), 5, 0.12, 0.1, 1.1)
-	mesh.color = Color(0.45, 0.28, 0.12)
-	mesh.box(LowPoly.at(Vector3(0.2, 0.5, -0.35), Vector3(20, 45, -25)), Vector3(0.45, 0.1, 0.4))
-	return mesh.commit()
 
 
 ## Coarse sphere with radius 1.
@@ -239,6 +229,17 @@ static func shock() -> ArrayMesh:
 				tool.set_uv(Vector2(corner[1], 0))
 				tool.add_vertex(corner[0] * lerpf(0.55, 1.0, corner[1]))
 	return tool.commit()
+
+
+## A block from -1 to 1 with corners that broke off unevenly. X is its long axis.
+static func _broken_block(tool: SurfaceTool, random: RandomNumberGenerator) -> void:
+	var corners: Array[Vector3] = []
+	for i in 8:
+		var corner := Vector3(i & 1, i >> 1 & 1, i >> 2 & 1) * 2.0 - Vector3.ONE
+		corners.append(corner * Vector3(random.randf_range(0.72, 1.0), random.randf_range(0.66, 1.0), random.randf_range(0.8, 1.0)))
+	for face: Array in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			tool.add_vertex(corners[face[k]])
 
 
 static func _octahedron(tool: SurfaceTool) -> void:

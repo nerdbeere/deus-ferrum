@@ -244,6 +244,9 @@ impl GameSim {
     const WALLS: i64 = snapshot::WALLS as i64;
     #[constant]
     const WRECKS: i64 = snapshot::WRECKS as i64;
+    /// Plus the kind of the unit.
+    #[constant]
+    const HUSKS: i64 = snapshot::HUSKS as i64;
     #[constant]
     const SPELLS: i64 = snapshot::SPELLS as i64;
     #[constant]

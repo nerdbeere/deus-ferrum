@@ -225,7 +225,7 @@ class Pages:
 {self.alternates(path)}
 <script src="{up}{self.changed('language.js')}"></script>
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b0a0c">
+<meta name="theme-color" content="#0c0a0a">
 <link rel="icon" href="{up}images/icon.svg" type="image/svg+xml">
 <link rel="preload" href="{up}fonts/Teko-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="{up}fonts/BarlowCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>

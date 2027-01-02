@@ -525,4 +525,6 @@ class Rule extends Control:
 			var near := middle + Vector2(12.0 * way, 0)
 			var far := middle + Vector2(middle.x * way, 0)
 			draw_polyline_colors([near, far], [Style.BRASS, Color(Style.BRASS, 0.0)], 2.0)
-		draw_colored_polygon([middle + Vector2(-6, 0), middle + Vector2(0, -6), middle + Vector2(6, 0), middle + Vector2(0, 6)], Style.BRASS)
+		# The ember in the middle.
+		draw_colored_polygon([middle + Vector2(-8, 0), middle + Vector2(0, -8), middle + Vector2(8, 0), middle + Vector2(0, 8)], Style.BRASS.darkened(0.35))
+		draw_colored_polygon([middle + Vector2(-4, 0), middle + Vector2(0, -5), middle + Vector2(4, 0), middle + Vector2(0, 5)], Style.EMBER)

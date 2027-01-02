@@ -13,7 +13,7 @@
 			]
 		},
 		"Barrow": {
-			"color": "#e0b875",
+			"color": "#b3d14d",
 			"belief": "A little of the god is in every wreck, so no wreck may be wasted.",
 			"voice": "Come to me, broken ones. You will march again.",
 			"story": "Barrow carried out the ash of everyone who burned. He is the only one who counted them. Now he gathers the fallen of both sides, because a little warmth is still in each of them.",
@@ -49,7 +49,7 @@
 			]
 		},
 		"Tempest": {
-			"color": "#73adff",
+			"color": "#b894ff",
 			"belief": "There was no god, only a machine that kept everyone in chains.",
 			"voice": "There was no god. There was only the, do you hear it, it is here.",
 			"story": "Tempest was a storm, caught and chained to the bellows of the furnace. On the last night her chains broke. She fights everyone who wants to light a furnace again.",
@@ -61,7 +61,7 @@
 			]
 		},
 		"Toll": {
-			"color": "#adbdcc",
+			"color": "#61cca3",
 			"belief": "The god sleeps under the crust, and has to be woken, whatever breaks.",
 			"voice": "Three strikes for the wall. The fourth is for you.",
 			"story": "Toll's bell called each load to the furnace. On the last night it stayed silent, because somebody had cut its rope. She built a gun as large as the bell, and shoots the crust open until something wakes up.",

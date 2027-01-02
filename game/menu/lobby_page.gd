@@ -453,10 +453,8 @@ func _show_side(team: int, is_own: bool, count: int) -> void:
 	_side_counts[team].add_theme_color_override("font_color", Style.WHITE_HEAT if count == 0 else Style.DIM)
 
 
-static func _plate(fill: Color, border: Color, width: int, margin: float) -> StyleBoxFlat:
+static func _plate(fill: Color, border: Color, width: int, margin: float) -> IronBox:
 	var box := Style.box(fill, border, width, 8)
-	# Cut corners, as all panels have them.
-	box.corner_detail = 1
 	box.set_content_margin_all(margin)
 	return box
 

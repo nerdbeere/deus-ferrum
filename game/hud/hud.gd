@@ -69,7 +69,6 @@ const UPGRADES := {
 const FIRE := Color(1.0, 0.52, 0.14)
 const COOL := Color(0.35, 0.62, 1.0)
 const GREEN := Color(0.35, 0.80, 0.45)
-const DARK := Color(0.04, 0.04, 0.05)
 ## The wave timer gets hot in the last seconds.
 const WAVE_WARNING := 5
 ## No time of a wave is on the screen yet.
@@ -263,6 +262,8 @@ func build(sim: GameSim, is_host: bool) -> void:
 		_tree.picked.connect(specialization_picked.emit)
 		_tree.chosen.connect(choice_taken.emit)
 		add_child(_tree)
+		# Below the menu, or its cards would hide the entries and take the clicks.
+		move_child(_tree, _menu.get_index())
 	_pause.resumed.connect(pause_clicked.emit)
 	add_child(_pause)
 	if _director:
@@ -1162,6 +1163,9 @@ func show_statistics(shown: bool) -> void:
 	if _result:
 		return
 	_statistics.visible = shown
+	# The cards of the choice are larger than the table and would stand out below it.
+	if _tree:
+		_tree.visible = not shown
 	if shown:
 		_statistics.move_to_front()
 
@@ -1311,57 +1315,51 @@ static func _bar(height: float, draw: Callable) -> Control:
 
 func _draw_health() -> void:
 	var size := _health.size
-	_health.draw_rect(Rect2(Vector2.ZERO, size), DARK)
+	Style.draw_channel(_health, Rect2(Vector2.ZERO, size))
 	# When health and shield do not fit, both get narrower.
 	var total := maxf(1.0, _health_share + _shield_share)
 	var health := size.x * _health_share / total
 	var shield := size.x * _shield_share / total
 	var color := GREEN if _health_share > 0.35 else Color(0.95, 0.35, 0.2)
 	var lost := minf(size.x * (_health_trail.share - _health_share) / total, size.x - health - shield)
-	_health.draw_rect(Rect2(health + shield, 0, lost, size.y), Trail.COLOR)
-	_health.draw_rect(Rect2(0, 0, health, size.y), color)
-	_health.draw_rect(Rect2(0, 0, health, size.y * 0.4), color.lightened(0.18))
-	_health.draw_rect(Rect2(health, 0, shield, size.y), Color(0.82, 0.86, 0.96))
-	_health.draw_rect(Rect2(health, 0, shield, size.y * 0.4), Color(0.95, 0.97, 1.0))
+	_health.draw_rect(Rect2(health + shield - 2, 2, lost, size.y - 4), Trail.COLOR)
+	Style.draw_flow(_health, Rect2(2, 2, health - 4, size.y - 4), color)
+	Style.draw_flow(_health, Rect2(health, 2, shield - 2, size.y - 4), Color(0.82, 0.86, 0.96))
 	# One notch per 1,000.
 	var notches := floori(_full_health * total / 1000.0)
 	for i in range(1, notches + 1):
 		var x := size.x * i * 1000.0 / (_full_health * total)
-		_health.draw_line(Vector2(x, 0), Vector2(x, size.y * 0.4), Color(0, 0, 0, 0.5), 1.0)
+		_health.draw_line(Vector2(x, 2), Vector2(x, size.y * 0.4), Color(0, 0, 0, 0.5), 1.0)
 	var text := "%d / %d" % [roundi(_health_share * _full_health), roundi(_full_health)]
 	if _shield_share > 0.0:
 		text += "   +%d" % roundi(_shield_share * _full_health)
-	_health.draw_rect(Rect2(Vector2.ZERO, size), Color(Style.BRASS, 0.7), false)
 	_draw_centered(_health, text, Vector2(0, size.y - 6), size.x, 17)
 
 
 func _draw_return() -> void:
 	var size := _return.size
-	_return.draw_rect(Rect2(Vector2.ZERO, size), Color(DARK, 0.9))
-	_return.draw_rect(Rect2(0, 0, size.x * _return_share, size.y), COOL.darkened(0.2))
-	_return.draw_rect(Rect2(Vector2.ZERO, size), Color(Style.BRASS, 0.7), false)
+	Style.draw_channel(_return, Rect2(Vector2.ZERO, size))
+	Style.draw_flow(_return, Rect2(2, 2, (size.x - 4) * _return_share, size.y - 4), COOL.darkened(0.2))
 	_draw_centered(_return, tr("Returning  %s") % Language.decimal(_return_left), Vector2(0, size.y - 4), size.x, 15)
 
 
 func _draw_experience() -> void:
 	var area := Rect2(Vector2.ZERO, _experience.size)
-	_experience.draw_rect(area, DARK)
-	_experience.draw_rect(Rect2(0, 0, area.size.x * _experience_share, area.size.y), Style.WHITE_HEAT)
-	_experience.draw_rect(area, Color(Style.BRASS, 0.7), false)
+	Style.draw_channel(_experience, area)
+	Style.draw_flow(_experience, Rect2(1, 1, (area.size.x - 2) * _experience_share, area.size.y - 2), Style.WHITE_HEAT)
 
 
 ## The name on the left, and how much of it there is on the right.
 func _draw_charge() -> void:
 	var size := _charge.size
-	_charge.draw_rect(Rect2(Vector2.ZERO, size), DARK)
+	Style.draw_channel(_charge, Rect2(Vector2.ZERO, size), Color(Style.BRASS, 0.5))
 	var color: Color = _commander.charge_colors[0].lerp(_commander.charge_colors[1], _charge_share)
 	if _is_hot:
 		color = Color(1.0, 0.85, 0.5).lerp(FIRE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02))
-	_charge.draw_rect(Rect2(0, 0, size.x * _charge_share, size.y), color.darkened(0.25))
+	Style.draw_flow(_charge, Rect2(2, 2, (size.x - 4) * _charge_share, size.y - 4), color.darkened(0.25))
 	for i in range(1, 4):
 		var x := size.x * i / 4.0
-		_charge.draw_line(Vector2(x, 0), Vector2(x, size.y), Color(Style.BONE, 0.12), 1.0)
-	_charge.draw_rect(Rect2(Vector2.ZERO, size), Color(Style.BRASS, 0.5), false)
+		_charge.draw_line(Vector2(x, 2), Vector2(x, size.y - 2), Color(Style.BONE, 0.12), 1.0)
 	var ink := Style.DIM.lerp(Color.WHITE, minf(_charge_share * 4.0, 1.0))
 	for part: Array in [[_passive_name, HORIZONTAL_ALIGNMENT_LEFT], ["%d%%" % roundi(_charge_share * 100.0), HORIZONTAL_ALIGNMENT_RIGHT]]:
 		_charge.draw_string_outline(Style.BOLD_FONT, Vector2(7, size.y - 4), part[0], part[1], size.x - 14, 14, 4, Style.SOOT)
@@ -1466,13 +1464,12 @@ class CoreBar extends Control:
 			draw_string(Style.TEXT_FONT if is_protected else Style.BOLD_FONT, Vector2(0, 15), state, far, width, 16, (Style.BONE if is_protected else Style.EMBER).lerp(Color.WHITE, _flash))
 
 		var back := Rect2(0, TOP, width, HEIGHT)
-		draw_rect(back, Style.SOOT)
+		# A frame of light while it is protected.
+		Style.draw_channel(self, back, Style.BONE if is_protected else Color(Style.BRASS, 0.7), 2 if is_protected else 1)
 		# Both shrink towards the clock.
 		for part: Array in [[_trail.share, Trail.COLOR], [_health, color.darkened(0.2)]]:
-			var filled: float = width * part[0]
-			draw_rect(Rect2(width - filled if _side == 0 else 0.0, TOP, filled, HEIGHT), part[1])
-		# A frame of light while it is protected.
-		draw_rect(back, Style.BONE if is_protected else Color(Style.BRASS, 0.7), false, 2.0 if is_protected else 1.0)
+			var filled: float = (width - 4.0) * part[0]
+			Style.draw_flow(self, Rect2(width - 2.0 - filled if _side == 0 else 2.0, TOP + 2.0, filled, HEIGHT - 4.0), part[1], 1.0 if _side == 1 else -1.0)
 		if _flash > 0.0:
 			draw_rect(back.grow(5.0 * (1.0 - _flash)), Color(Style.WHITE_HEAT, _flash), false, 3.0)
 		Hud._draw_centered(self, "%d%%" % ceili(_health * 100.0), Vector2(0, TOP + 14), width, 15)
@@ -1520,11 +1517,13 @@ class LearnTab extends Button:
 		tab.focus_mode = Control.FOCUS_NONE
 		tab.add_theme_font_size_override("font_size", 24)
 		for state: String in ["normal", "hover", "pressed"]:
-			var box := Style.box(Color("4a230d") if state == "normal" else Style.EMBER, Style.EMBER if state == "normal" else Style.WHITE_HEAT, 2, 4)
-			box.corner_detail = 1
+			var box := Style.chosen(5)
+			if state != "normal":
+				box.bg_color = Color("d4581f")
+				box.border_color = Style.WHITE_HEAT
 			tab.add_theme_stylebox_override(state, box)
 		tab.add_theme_color_override("font_color", Style.WHITE_HEAT)
-		tab.add_theme_color_override("font_hover_color", Style.SOOT)
+		tab.add_theme_color_override("font_hover_color", Color.WHITE)
 		tab.position = Vector2(0, -37)
 		tab.size = Vector2(64, 28)
 		tab.tooltip_text = ability.tooltip_text
@@ -1532,7 +1531,7 @@ class LearnTab extends Button:
 		return tab
 
 	func _draw() -> void:
-		draw_colored_polygon([Vector2(25, 28), Vector2(39, 28), Vector2(32, 34)], Style.EMBER)
+		draw_colored_polygon([Vector2(25, 28), Vector2(39, 28), Vector2(32, 34)], Style.COPPER)
 
 	func _make_custom_tooltip(text: String) -> Object:
 		return _ability._make_custom_tooltip(text)

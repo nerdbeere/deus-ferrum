@@ -63,7 +63,9 @@ pub const PUFFS: usize = SHOTS + 13;
 pub const FLASHES: usize = SHOTS + 14;
 /// Walls of light.
 pub const WALLS: usize = SHOTS + 15;
-pub const BUFFERS: usize = SHOTS + 16;
+/// What is left of dead units: one buffer for each kind, in the order of `Kind`.
+pub const HUSKS: usize = SHOTS + 16;
+pub const BUFFERS: usize = HUSKS + Kind::ALL.len();
 
 const NOWHERE: u32 = u32::MAX;
 /// `SIZE` and `STACKS` in works_mesh.gd: two stacks for each step.
@@ -75,6 +77,12 @@ const STEPS_TO_WRECK: f32 = 10.0;
 
 const GESTURE_TICKS: u8 = 30;
 const MAX_SCORCHES: usize = 700;
+/// The oldest husks go first if there are more.
+const MAX_HUSKS: usize = 420;
+/// Seconds that a husk takes to sink into the crust, once its metal is gone.
+const SINKING: f32 = 1.8;
+/// A husk belongs to a wreck this close to it. Wrecks that are close together become one pile.
+const HUSK_REACH: f32 = 4.5;
 const SCORCH_SECONDS: f32 = 30.0;
 /// Marks of abilities on the ground.
 const MAX_MARKS: usize = 60;
@@ -85,7 +93,7 @@ const SLEEPER: f32 = 21.0;
 const SIEGE: f32 = 22.0;
 const BALL_LIGHT: f32 = 31.0;
 const WAVES: f32 = 32.0;
-const MARKS: f32 = 256.0;
+const MARKS: f32 = 512.0;
 
 /// One shot of an artillery is shown as this many rockets.
 const SALVO: usize = 5;
@@ -210,6 +218,8 @@ struct Scorch {
 /// The mark of an ability on the ground.
 struct Mark {
     saint: Kind,
+    /// Left by an ultimate ability or something as heavy.
+    is_great: bool,
     place: Vec3,
     size: f32,
     seed: f32,
@@ -227,7 +237,7 @@ struct Puff {
     seed: f32,
 }
 
-/// How the pieces of an ability move. See `spell.gdshader`.
+/// How the pieces of an ability move. `spells/colors.gdshaderinc` has the same numbers.
 #[derive(Clone, Copy, PartialEq)]
 #[repr(u8)]
 pub(crate) enum Motion {
@@ -251,32 +261,51 @@ pub(crate) enum Motion {
     Storm,
     /// An attack hits: the pieces fly on in the direction of the shot.
     Strike,
+    /// A blow that runs through the ground to the edge.
+    Ring,
+    /// The hit of an ultimate ability, or of something as heavy.
+    Great,
+    /// Something stands or lies in the area for the full duration: a banner, a trap, a web.
+    Stand,
+    /// A shot in flight. The first axis is its direction.
+    Fly,
+    /// Fire licks over this place.
+    Fire,
 }
 
 /// The commander of an ability, and how its pieces move.
 fn spell(kind: EffectKind) -> Option<(Kind, Motion)> {
     Some(match kind {
-        EffectKind::Slag | EffectKind::Eruption => (Kind::Kiln, Motion::Burst),
+        EffectKind::Slag => (Kind::Kiln, Motion::Burst),
+        EffectKind::Eruption => (Kind::Kiln, Motion::Great),
+        EffectKind::Slam => (Kind::Kiln, Motion::Ring),
         EffectKind::Forge => (Kind::Kiln, Motion::Bless),
         EffectKind::Piston => (Kind::Kiln, Motion::Trail),
         EffectKind::Bite => (Kind::Barrow, Motion::Hit),
         EffectKind::Devour => (Kind::Barrow, Motion::Inward),
-        EffectKind::Dust => (Kind::Barrow, Motion::Trail),
-        EffectKind::Trample | EffectKind::Avalanche => (Kind::Barrow, Motion::Burst),
+        EffectKind::Dust | EffectKind::Crash => (Kind::Barrow, Motion::Trail),
+        EffectKind::Trample => (Kind::Barrow, Motion::Burst),
+        EffectKind::Avalanche => (Kind::Barrow, Motion::Great),
         EffectKind::Pierce => (Kind::Shrike, Motion::Hit),
         EffectKind::Hunt => (Kind::Shrike, Motion::Bless),
-        EffectKind::Pounce | EffectKind::Verdict => (Kind::Shrike, Motion::Burst),
+        EffectKind::Pounce => (Kind::Shrike, Motion::Burst),
+        EffectKind::Verdict => (Kind::Shrike, Motion::Great),
         EffectKind::Brand => (Kind::Paragon, Motion::Hit),
         EffectKind::Wall => (Kind::Paragon, Motion::Wall),
-        EffectKind::Advance | EffectKind::Miracle => (Kind::Paragon, Motion::Bless),
+        EffectKind::Advance => (Kind::Paragon, Motion::Bless),
+        EffectKind::Miracle => (Kind::Paragon, Motion::Great),
         EffectKind::Stride => (Kind::Paragon, Motion::Trail),
         EffectKind::Spark => (Kind::Tempest, Motion::Hit),
-        EffectKind::Static | EffectKind::Discharge => (Kind::Tempest, Motion::Burst),
-        EffectKind::Knell | EffectKind::Peal => (Kind::Toll, Motion::Burst),
+        EffectKind::Flicker => (Kind::Tempest, Motion::Burst),
+        EffectKind::Static => (Kind::Tempest, Motion::Ring),
+        EffectKind::Discharge => (Kind::Tempest, Motion::Great),
+        EffectKind::Knell => (Kind::Toll, Motion::Great),
+        EffectKind::Peal => (Kind::Toll, Motion::Ring),
         EffectKind::Drag => (Kind::Toll, Motion::Trail),
         EffectKind::Plant => (Kind::Toll, Motion::Burst),
         EffectKind::Swarm => (Kind::Brood, Motion::Inward),
-        EffectKind::Dive | EffectKind::Skitter => (Kind::Brood, Motion::Burst),
+        EffectKind::Dive => (Kind::Brood, Motion::Burst),
+        EffectKind::Skitter => (Kind::Brood, Motion::Ring),
         EffectKind::Hatch => (Kind::Brood, Motion::Hit),
         EffectKind::Clutch => (Kind::Brood, Motion::Bless),
         _ => return None,
@@ -302,15 +331,17 @@ fn helps(kind: EffectKind) -> bool {
 /// has its own sound, see `COMMANDER_CAST`.
 fn noise(kind: EffectKind) -> (EffectKind, f32) {
     match kind {
-        EffectKind::Slag => (EffectKind::Explosion, 0.8),
-        EffectKind::Verdict | EffectKind::Discharge => (EffectKind::Explosion, 0.5),
+        EffectKind::Slag | EffectKind::Slam => (EffectKind::Explosion, 0.8),
+        EffectKind::Verdict | EffectKind::Discharge | EffectKind::Flicker => {
+            (EffectKind::Explosion, 0.5)
+        }
         EffectKind::Avalanche | EffectKind::Dive => (EffectKind::Crash, 1.0),
         EffectKind::Pounce | EffectKind::Skitter | EffectKind::Knell => (EffectKind::Crash, 0.7),
         _ => (kind, 1.0),
     }
 }
 
-/// Number of a commander in `spells.gdshaderinc`.
+/// Number of a commander in `spells/colors.gdshaderinc`.
 pub(crate) fn saint_index(saint: Kind) -> f32 {
     match saint {
         Kind::Barrow => 1.0,
@@ -323,15 +354,15 @@ pub(crate) fn saint_index(saint: Kind) -> f32 {
     }
 }
 
-/// The colors of `spells.gdshaderinc`, brighter for thin lines.
+/// The colors of the embers in `spells/colors.gdshaderinc`, for thin lines.
 pub(crate) fn saint_glow(saint: Kind) -> Vec3 {
     match saint {
-        Kind::Barrow => Vec3::new(1.1, 0.8, 0.48),
-        Kind::Shrike => Vec3::new(1.7, 0.08, 0.12),
-        Kind::Paragon => Vec3::new(1.7, 1.2, 0.4),
-        Kind::Tempest => Vec3::new(0.4, 0.8, 2.3),
-        Kind::Toll => Vec3::new(0.9, 1.1, 1.35),
-        Kind::Brood => Vec3::new(1.6, 0.85, 0.07),
+        Kind::Barrow => Vec3::new(0.75, 1.5, 0.12),
+        Kind::Shrike => Vec3::new(1.7, 0.12, 0.06),
+        Kind::Paragon => Vec3::new(1.7, 1.0, 0.32),
+        Kind::Tempest => Vec3::new(1.15, 0.7, 2.2),
+        Kind::Toll => Vec3::new(1.65, 0.95, 0.24),
+        Kind::Brood => Vec3::new(1.65, 0.85, 0.06),
         _ => FIRE,
     }
 }
@@ -373,6 +404,18 @@ struct Look3d {
     last: Option<UnitView>,
 }
 
+/// A dead unit that still lies there.
+struct Husk {
+    kind: Kind,
+    place: Vec3,
+    heading: f32,
+    /// Height above the ground at which it died.
+    fall: f32,
+    born: u32,
+    /// Since when its metal is gone.
+    gone: Option<u32>,
+}
+
 pub struct SnapshotMaker {
     ground: Arc<Ground>,
     team: u8,
@@ -386,6 +429,7 @@ pub struct SnapshotMaker {
     sight: Vec<f32>,
     radar: Vec<f32>,
     scorches: VecDeque<Scorch>,
+    husks: VecDeque<Husk>,
     marks: VecDeque<Mark>,
     puffs: VecDeque<Puff>,
     /// Muzzles that flash in this tick, by square meter.
@@ -395,6 +439,22 @@ pub struct SnapshotMaker {
     attacks: Attacks,
     /// At the first look, everything is there at once. Nothing fades in.
     is_first: bool,
+}
+
+/// Whether a unit that is not there any more died in sight, and is made of metal.
+fn leaves_husk(known: &Known, unit: &UnitView) -> bool {
+    // Everybody knows where these are, so they can only have fallen.
+    if unit.kind.is_landmark() {
+        return true;
+    }
+    let p = unit.position.get();
+    unit.kind.wreck_metal() > 0.0
+        && known.now.effects.iter().any(|effect| {
+            let q = effect.position.get();
+            effect.kind == EffectKind::Death
+                && effect.age() < 0.3
+                && Vec2::new(q.x, q.z).distance(p) < 1.5
+        })
 }
 
 /// How much larger a unit looks than its model.
@@ -574,6 +634,7 @@ impl SnapshotMaker {
             sight: vec![0.0; cells],
             radar: vec![0.0; cells],
             scorches: VecDeque::new(),
+            husks: VecDeque::new(),
             marks: VecDeque::new(),
             puffs: VecDeque::new(),
             muzzles: HashSet::new(),
@@ -621,7 +682,12 @@ impl SnapshotMaker {
 
         let gone = self.visible.iter();
         let gone = gone.filter(|unit| known.unit(unit.id).is_none()).copied();
-        self.fading.extend(gone);
+        // Whoever died breaks apart. Whoever only went out of sight fades.
+        let (dead, hidden): (Vec<_>, Vec<_>) = gone.partition(|unit| leaves_husk(known, unit));
+        self.fading.extend(hidden);
+        for unit in &dead {
+            self.leave_husk(known, unit);
+        }
         self.fading.retain(|unit| known.unit(unit.id).is_none());
         let mut fading = std::mem::take(&mut self.fading);
         fading.retain(|unit| {
@@ -678,6 +744,7 @@ impl SnapshotMaker {
         self.reaches(known, me, &mut buffers[ZONES]);
         self.locks(known, &mut buffers[SHOTS]);
         self.recalls(known, &mut buffers[SHOTS]);
+        self.husks(known, &mut buffers);
         self.wrecks(known, &mut buffers);
 
         let team = self.team as usize;
@@ -1086,10 +1153,68 @@ impl SnapshotMaker {
         }
     }
 
+    fn leave_husk(&mut self, known: &Known, unit: &UnitView) {
+        let p = unit.position.get();
+        let ground = self.ground.height(p);
+        self.husks.push_back(Husk {
+            kind: unit.kind,
+            place: Vec3::new(p.x, ground, p.y),
+            heading: unit.heading(),
+            fall: self.looks[unit.id as usize].lift,
+            born: known.now.tick,
+            gone: None,
+        });
+        if self.husks.len() > MAX_HUSKS {
+            self.husks.pop_front();
+        }
+    }
+
+    /// Dead units lie there as long as their metal does. Ruins of bastions and Cores stay, until
+    /// the building is back.
+    fn husks(&mut self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
+        let now = known.now.tick;
+        let since = |tick: u32| now.saturating_sub(tick) as f32 * DT;
+        self.husks.retain_mut(|husk| {
+            let at = Vec2::new(husk.place.x, husk.place.z);
+            let stays = if husk.kind.is_landmark() {
+                let mut units = known.units.iter();
+                !units.any(|unit| unit.kind == husk.kind && unit.position.get().distance(at) < 1.0)
+            } else {
+                // The list of wrecks comes only now and then.
+                let mut wrecks = known.wrecks.iter();
+                since(husk.born) < 2.0
+                    || wrecks.any(|wreck| wreck.position.get().distance(at) < HUSK_REACH)
+            };
+            husk.gone = if stays { None } else { husk.gone.or(Some(now)) };
+            husk.gone.is_none_or(|tick| since(tick) < SINKING)
+        });
+        for husk in &self.husks {
+            let size = enlarged(husk.kind);
+            let (sin, cos) = husk.heading.sin_cos();
+            let axes = [
+                Vec3::new(cos, 0.0, sin) * size,
+                Vec3::Y * size,
+                Vec3::new(-sin, 0.0, cos) * size,
+            ];
+            let sunk = husk.gone.map_or(0.0, |tick| since(tick) / SINKING);
+            let seed = (husk.place.x * 0.37 + husk.place.z * 0.71).fract().abs();
+            let color = [since(husk.born), seed, husk.fall / size, sunk];
+            let out = &mut buffers[HUSKS + husk.kind as usize];
+            push(out, axes, husk.place, color, Vec3::ZERO, 0.0);
+        }
+    }
+
     /// Debris, and the metal that flows from it to a commander.
     fn wrecks(&self, known: &Known, buffers: &mut [Vec<f32>; BUFFERS]) {
         for wreck in &known.wrecks {
             let p = wreck.position.get();
+            let is_husk = |husk: &Husk| {
+                husk.gone.is_none()
+                    && Vec2::new(husk.place.x, husk.place.z).distance(p) < HUSK_REACH * 0.6
+            };
+            if self.husks.iter().any(is_husk) {
+                continue;
+            }
             let place = Vec3::new(p.x, self.ground.height(p), p.y);
             let size = 0.45 + (wreck.metal as f32).sqrt() * 0.11;
             let (sin, cos) = (p.x * 7.3 + p.y * 3.1).sin_cos();
@@ -1098,7 +1223,10 @@ impl SnapshotMaker {
                 Vec3::Y * size,
                 Vec3::new(-sin, 0.0, cos) * size,
             ];
-            push(&mut buffers[WRECKS], axes, place, [1.0; 4], Vec3::ZERO, 0.0);
+            let seed = (p.x * 0.37 + p.y * 0.71).fract().abs();
+            // Cold since long ago.
+            let color = [60.0, seed, 0.0, 0.0];
+            push(&mut buffers[WRECKS], axes, place, color, Vec3::ZERO, 0.0);
         }
         const SPARKS: usize = 3;
         let time = known.now.tick as f32 * DT * 1.6;
@@ -1178,9 +1306,12 @@ impl SnapshotMaker {
     fn marks(&mut self, known: &Known, out: &mut Vec<f32>) {
         let now = known.now.tick;
         for effect in &known.now.effects {
-            let Some((saint, Motion::Burst)) = spell(effect.kind) else {
+            let Some((saint, motion)) = spell(effect.kind) else {
                 continue;
             };
+            if !matches!(motion, Motion::Burst | Motion::Ring | Motion::Great) {
+                continue;
+            }
             // Each effect counts once, in its first tick. The bell makes no mark.
             if effect.size() < 3.0 || effect.age() > DT * 1.5 || effect.kind == EffectKind::Peal {
                 continue;
@@ -1189,6 +1320,7 @@ impl SnapshotMaker {
             let height = self.ground.height(Vec2::new(position.x, position.z));
             self.marks.push_back(Mark {
                 saint,
+                is_great: motion == Motion::Great,
                 place: Vec3::new(position.x, height, position.z),
                 size: effect.size() * 0.9,
                 seed: seed(position),
@@ -1202,7 +1334,7 @@ impl SnapshotMaker {
             .retain(|mark| (now - mark.born) as f32 * DT < MARK_SECONDS);
         for mark in &self.marks {
             let age = (now - mark.born) as f32 * DT;
-            let kind = MARKS + saint_index(mark.saint);
+            let kind = MARKS + saint_index(mark.saint) + if mark.is_great { 16.0 } else { 0.0 };
             let color = [kind, mark.seed, 0.0, MARK_SECONDS];
             push(out, flat(mark.size), mark.place, color, Vec3::ZERO, age);
         }
@@ -1250,16 +1382,6 @@ impl SnapshotMaker {
                         age,
                     );
                 }
-                if effect.kind == EffectKind::Eruption {
-                    push(
-                        &mut buffers[BURSTS],
-                        uniform(size),
-                        position,
-                        color,
-                        Vec3::ZERO,
-                        age,
-                    );
-                }
                 if helps(effect.kind) {
                     let place = Vec2::new(position.x, position.z);
                     let area = (place, size);
@@ -1280,7 +1402,14 @@ impl SnapshotMaker {
                 // Only smoke, see `trails`.
                 EffectKind::Ember => continue,
                 EffectKind::Flame => {
-                    flash(size * 1.5, FLASH_GLOW);
+                    flash(size * 1.3, FLASH_GLOW);
+                    let code = spell_code(Kind::Kiln, Motion::Fire);
+                    let piece = [code, seed, is_enemy, duration];
+                    let axes = uniform(size);
+                    push(&mut buffers[SPELLS], axes, position, piece, Vec3::ZERO, age);
+                    let wave = [WAVES + code, seed, is_enemy, duration];
+                    let axes = flat(size * 1.5);
+                    push(&mut buffers[ZONES], axes, position, wave, Vec3::ZERO, age);
                     continue;
                 }
                 EffectKind::Bind => {
@@ -1293,7 +1422,6 @@ impl SnapshotMaker {
                 _ => {}
             }
             let is_ring = matches!(effect.kind, EffectKind::Stoke | EffectKind::Repair);
-            let is_shock = is_ring || effect.kind == EffectKind::Crash;
             if !is_ring {
                 push(
                     &mut buffers[BURSTS],
@@ -1304,8 +1432,8 @@ impl SnapshotMaker {
                     age,
                 );
             }
-            if is_shock || size > 2.4 && age < 0.4 {
-                let axes = uniform(if is_shock { size } else { size * 1.5 });
+            if is_ring || size > 2.4 && age < 0.4 {
+                let axes = uniform(if is_ring { size } else { size * 1.5 });
                 push(&mut buffers[SHOCKS], axes, position, color, Vec3::ZERO, age);
             }
         }
@@ -1328,7 +1456,7 @@ impl SnapshotMaker {
             if unit.team != effect.team || share >= 1.0 {
                 continue;
             }
-            // The inverse of `wave_front` in `spells.gdshaderinc`.
+            // The inverse of `wave_front` in `spells/colors.gdshaderinc`.
             let reached = effect.kind.duration() * 0.8 * (1.0 - (1.0 - share).powf(0.4));
             let t = (effect.age() - reached) / SECONDS;
             if !(0.0..1.0).contains(&t) {
@@ -1429,9 +1557,8 @@ impl SnapshotMaker {
                 }
                 EffectKind::Ember => puff(place, size * 0.36, 0.55, 1.0),
                 EffectKind::Flame => {
-                    for k in 0..2 {
-                        puff(place + spread(k) * size * 0.4, size * 0.42, 0.5, 1.0);
-                    }
+                    // The flames are pieces, see `FIRE` of Kiln. This is their smoke.
+                    puff(place + spread(0) * size * 0.4, size * 0.24, 0.5, 0.5);
                 }
                 EffectKind::Explosion if size > 1.4 => {
                     for k in 0..(size * 1.6) as u32 {
@@ -1511,20 +1638,26 @@ impl SnapshotMaker {
             let out = &mut buffers[ZONES];
             push(out, flat(zone.radius), place, color, Vec3::ZERO, zone.age);
 
-            let motion = match zone.kind {
-                ZoneKind::Warning | ZoneKind::Falling | ZoneKind::Mark | ZoneKind::Hammer => {
-                    Motion::Fall
-                }
-                ZoneKind::Storm => Motion::Storm,
-                // Each shell has its own zone.
-                ZoneKind::LastHour
-                | ZoneKind::Trap
-                | ZoneKind::Chain
-                | ZoneKind::Mine
-                | ZoneKind::Web => continue,
-                _ => Motion::Hover,
+            let (saint, motion) = match zone.kind {
+                ZoneKind::Warning => (Kind::Kiln, Motion::Fall),
+                ZoneKind::Hammer => (Kind::Kiln, Motion::Stand),
+                ZoneKind::Lava => (Kind::Kiln, Motion::Hover),
+                ZoneKind::Falling => (zone.by, Motion::Fall),
+                ZoneKind::Mark => (Kind::Shrike, Motion::Fall),
+                ZoneKind::Trap | ZoneKind::Mine => (Kind::Shrike, Motion::Stand),
+                ZoneKind::Miracle => (Kind::Paragon, Motion::Hover),
+                ZoneKind::Banner => (Kind::Paragon, Motion::Stand),
+                ZoneKind::LightWall => continue,
+                ZoneKind::Storm => (Kind::Tempest, Motion::Storm),
+                ZoneKind::Ball => (Kind::Tempest, Motion::Hover),
+                ZoneKind::Chain => (Kind::Tempest, Motion::Stand),
+                // Each shell has its own zone too.
+                ZoneKind::LastHour => (Kind::Toll, Motion::Stand),
+                ZoneKind::Echo => (Kind::Toll, Motion::Hover),
+                ZoneKind::Hive => (Kind::Brood, Motion::Hover),
+                ZoneKind::Web => (Kind::Brood, Motion::Stand),
             };
-            let code = spell_code(zone.by, motion);
+            let code = spell_code(saint, motion);
             let color = [code, seed(place), is_enemy, zone.duration];
             let is_ball = zone.kind == ZoneKind::Ball;
             let middle = place + Vec3::Y * if is_ball { BALL_HEIGHT } else { 0.0 };
@@ -1595,45 +1728,25 @@ impl SnapshotMaker {
                     }
                     continue;
                 }
-                Look::Slag => {
-                    // Drops behind the shot.
-                    for (k, color) in [(1.0, 1.3), (2.0, 0.8), (3.0, 0.45)] {
-                        let drift = side * (0.5 * (tick as f32 * 0.9 + k * 2.0).sin());
-                        let tail = ahead * (-1.3 - 1.25 * k) + drift - Vec3::Y * 0.12 * k;
-                        let size = 0.85 - 0.18 * k;
-                        piece(
-                            tail - ahead * size,
-                            tail + ahead * size,
-                            size * 0.8,
-                            FIRE * color,
-                        );
-                    }
-                    (2.0, 1.15, FIRE * 2.0)
-                }
-                Look::Hook => {
-                    // Three claws. They are open at the front.
-                    for (way, lift) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)] {
-                        let bent = side * way + Vec3::Y * lift;
-                        let knuckle = bent * 1.0 + ahead * 0.5;
-                        piece(-ahead * 0.5, knuckle, 0.24, STEEL * 0.7);
-                        piece(
-                            knuckle,
-                            bent * 0.45 + ahead * 2.0,
-                            0.2,
-                            STEEL * 1.3 + glow * 0.4,
-                        );
-                    }
-                    (0.7, 0.4, STEEL * 0.6)
-                }
-                Look::Lance => {
-                    // The barbs show the width of the hit. A long shaft is behind them.
-                    let red = saint_glow(Kind::Shrike);
-                    for way in [side, -side] {
-                        piece(ahead * 3.2, ahead * -0.6 + way * 1.7, 0.2, glow * 1.6);
-                        piece(ahead * 0.4, ahead * -3.4 + way * 1.1, 0.12, red * 0.8);
-                    }
-                    piece(ahead * -10.0, ahead * -2.0, 0.13, red * 0.6);
-                    (4.5, 0.36, glow * 1.2 + red * 0.9)
+                Look::Slag | Look::Hook | Look::Lance => {
+                    // Solid things, see `FLY` in the file of each saint. A light follows them.
+                    let (saint, size, trail) = match shot.look {
+                        Look::Slag => (Kind::Kiln, 1.25, (7.0, 1.0)),
+                        Look::Hook => (Kind::Barrow, 1.2, (3.0, 0.5)),
+                        _ => (Kind::Shrike, 1.3, (15.0, 1.1)),
+                    };
+                    let axes = [ahead, side.cross(ahead), side].map(|axis| axis * size);
+                    let code = spell_code(saint, Motion::Fly);
+                    let age = tick as f32 % 900.0 * DT;
+                    let color = [code, seed(velocity), (!is_friendly) as u8 as f32, 0.0];
+                    push(&mut buffers[SPELLS], axes, place, color, back, age);
+                    let light = saint_glow(saint) * 0.4;
+                    tracer(&mut lights, place, velocity, trail, light);
+                    // The team is around it.
+                    let (length, width) = trail;
+                    let size = (length * 0.7, width * 1.5);
+                    tracer(&mut lights, place, velocity, size, glow * 0.2);
+                    continue;
                 }
                 Look::Judgement => (1.7, 0.42, glow * 1.2 + FIRE * 1.4),
                 Look::Decree => {
@@ -1707,7 +1820,9 @@ impl SnapshotMaker {
                     for k in 0..count as u32 {
                         let start = from + link * k as f32;
                         let is_flat = k % 2 == 0;
-                        let color = STEEL * if is_flat { 0.75 } else { 0.35 } + glow * 0.25;
+                        // Ochre iron, and dark where a link stands upright.
+                        let iron = Vec3::new(0.15, 0.095, 0.025);
+                        let color = iron * if is_flat { 1.0 } else { 0.35 } + glow * 0.03;
                         let width = if is_flat { 0.19 } else { 0.12 };
                         streak(
                             out,
@@ -1740,13 +1855,22 @@ impl SnapshotMaker {
                 _ => {
                     // A bright thread in a wide glow, and it stings where it ends.
                     let way = to - from;
+                    // The order of Paragon is golden, and the color of the team is only around it.
+                    let core = match beam.look {
+                        Look::Decree => saint_glow(Kind::Paragon) * 1.2,
+                        _ => Vec3::splat(1.6),
+                    };
                     let mut line = |width: f32, color: Vec3| {
                         let axes = along(way, way.length() * 0.5, width);
                         let color = [color.x, color.y, color.z, 1.0];
                         push(&mut lights, axes, from + way * 0.5, color, Vec3::ZERO, 0.0);
                     };
-                    line(beam.width * (0.6 + 1.6 * strength), glow * 1.8 * strength);
-                    line(beam.width * 0.45, Vec3::splat(1.6) * strength + glow);
+                    let around = match beam.look {
+                        Look::Decree => core + glow * 0.4,
+                        _ => glow * 1.8,
+                    };
+                    line(beam.width * (0.6 + 1.6 * strength), around * strength);
+                    line(beam.width * 0.45, core * strength + glow * 0.6);
                 }
             }
         }
@@ -2005,9 +2129,9 @@ pub(crate) fn bolt(out: &mut Vec<f32>, from: Vec3, to: Vec3, width: f32, color: 
 /// The color of lightning for each team.
 fn lightning(is_friendly: bool) -> Vec3 {
     if is_friendly {
-        Vec3::new(0.55, 1.25, 2.6)
+        Vec3::new(1.2, 0.95, 2.6)
     } else {
-        Vec3::new(2.0, 0.55, 1.3)
+        Vec3::new(2.2, 0.55, 1.5)
     }
 }
 

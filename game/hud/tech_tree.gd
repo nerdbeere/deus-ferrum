@@ -254,6 +254,8 @@ class ChoiceCard extends Control:
 			if value != is_marked:
 				queue_redraw()
 			is_marked = value
+	static var _iron := Style.box(Color.BLACK, Color.WHITE, 2, 10)
+
 	var _hovered := false
 
 	static func create(saint: int) -> ChoiceCard:
@@ -291,12 +293,15 @@ class ChoiceCard extends Control:
 	func _draw() -> void:
 		var area := Rect2(Vector2.ZERO, size)
 		var is_lit := state in [State.OPEN, State.TAKEN]
-		var fill := Color("4a2410") if state == State.TAKEN else Color("33200f") if state == State.OPEN else Color("1a191d")
+		var own := Commanders.color(_saint)
+		_iron.bg_color = Color(Style.CLAY if state == State.TAKEN else own.darkened(0.84) if state == State.OPEN else Color("1c1817"), 0.96)
 		if _hovered and state == State.OPEN:
-			fill = fill.lightened(0.12)
-		draw_rect(area, Color(fill, 0.96))
-		var border := Style.EMBER if state == State.TAKEN else Style.WHITE_HEAT if state == State.OPEN and (fork >= 0 or is_marked or action != "") else Color("4a4745")
-		draw_rect(area.grow(-1.0), border, false, 4.0 if is_marked else 3.0 if is_lit else 2.0)
+			_iron.bg_color = _iron.bg_color.lightened(0.10)
+		_iron.border_color = Style.COPPER.lightened(0.2) if state == State.TAKEN else own if state == State.OPEN and (fork >= 0 or is_marked or action != "") else Color("4d4643")
+		_iron.set_border_width_all(3 if is_marked or is_lit else 2)
+		_iron.heat = 1.0 if state == State.TAKEN else 0.7 if state == State.OPEN else 0.0
+		_iron.ember = Color(1.0, 0.62, 0.34) if state == State.TAKEN else own.lerp(Color.WHITE, 0.2)
+		draw_style_box(_iron, area.grow(-1.0))
 		var ink := Color(Style.BONE, 1.0 if is_lit else 0.35 if state == State.LOST else 0.65)
 		var is_root := fork < 0
 		var picture := Techs.unit_of(_saint, specialization) if is_root else Techs.picture_of(_saint, specialization, fork, option)

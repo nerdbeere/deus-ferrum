@@ -225,7 +225,7 @@ func _brood() -> void:
 	_ground(Color(0.06, 0.05, 0.05))
 	_light(Vector3(-16, 165, 0), Color(1.0, 0.6, 0.22), 2.4)
 	_light(Vector3(-28, 24, 0), Color(0.75, 0.62, 0.55), 0.8)
-	_unit(GameSim.BROOD, Vector3(0, 0, 2), -90, 1.9)
+	_unit(GameSim.BROOD, Vector3(0, 0, 1), -66, 1.42)
 	_crowd(GameSim.BOT, 0.7, 26, 14, 2.9, Vector2(0, -8), -90)
 	var swarm: Array[Transform3D] = []
 	for i in 150:

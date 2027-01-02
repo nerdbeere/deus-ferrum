@@ -1,7 +1,8 @@
 class_name BastionMesh
 ## Bastion: a pillar with a furnace in it, and on it a mask of iron with horns and one eye.
 ## It looks down at whoever comes near and turns after them. The eye gets brighter with
-## every shot at a commander.
+## every shot at a commander. Its right side has suffered: a horn is gone, and clamps hold
+## the split brow together.
 
 const HEAD := Vector3(0, 6.9, 0)
 
@@ -11,6 +12,8 @@ static func build() -> Rig:
 	var body := rig.bone(0, Vector3.ZERO)
 	var neck := rig.bone(body, Vector3(0, 5.8, 0), { "axis": Vector3.UP, "aims": true })
 	var head := rig.bone(neck, HEAD, { "idle": 0.03, "rate": 0.6, "attack": 0.14, "loose": 0.35 })
+	# The camera never sees a face that looks down.
+	rig.hidden = [Vector3.DOWN]
 	_pillar(rig, body)
 	_neck(rig, neck)
 	_mask(rig, head)
@@ -26,7 +29,7 @@ static func _pillar(rig: Rig, body: int) -> void:
 	rig.on(body, Rig.RUST)
 	for y: float in [2.1, 3.5]:
 		var radius := lerpf(1.95, 1.05, (y - 0.5) / 4.7) + 0.08
-		rig.prism(LowPoly.at(Vector3(0, y, 0)), 8, radius, radius - 0.05, 0.24)
+		rig.prism(LowPoly.at(Vector3(0, y, 0)), 8, radius, radius - 0.05, 0.24, false)
 	for i in 4:
 		var place := LowPoly.at(Vector3.ZERO, Vector3(0, i * 90.0, 0))
 		# Its grate, and the slag that ran out of it.
@@ -65,6 +68,11 @@ static func _neck(rig: Rig, neck: int) -> void:
 	for i in 7:
 		var angle := deg_to_rad(-66.0 + i * 22.0)
 		var out := Vector3(-0.12, cos(angle), sin(angle)).normalized()
+		if i == 5:
+			# One blade broke off short.
+			rig.on(neck, Rig.BURNT)
+			rig.beam(Vector3(-1.05, 7.0, 0) + out * 1.25, Vector3(-1.15, 7.0, 0) + out * 1.8, Vector2(0.18, 0.50), Vector2(1, 0.6))
+			continue
 		rig.on(neck, Rig.TEAM if i % 2 == 0 else Rig.STEEL)
 		rig.beam(Vector3(-1.05, 7.0, 0) + out * 1.25, Vector3(-1.25, 7.0, 0) + out * (3.25 if i % 2 == 0 else 2.45), Vector2(0.18, 0.50), Vector2.ZERO)
 	rig.on(neck, Rig.COLD)
@@ -104,8 +112,27 @@ static func _mask(rig: Rig, head: int) -> void:
 		rig.on(head, Rig.BRASS)
 		rig.beam(Vector3(-0.13, 0.90, side * 1.20), Vector3(-0.10, 1.00, side * 1.42), Vector2(0.48, 0.46))
 		rig.on(head, Rig.STEEL)
+		if side > 0.0:
+			# Broken: a jagged stump, still hot inside.
+			rig.beam(Vector3(-0.10, 0.98, 1.40), Vector3(0.04, 1.40, 1.56), Vector2(0.48, 0.44), Vector2(0.85, 0.85))
+			rig.on(head, Rig.EMBER)
+			rig.box(LowPoly.at(Vector3(0.04, 1.43, 1.57), Vector3(20, 0, -20)), Vector3(0.32, 0.08, 0.30))
+			rig.on(head, Rig.BURNT)
+			rig.beam(Vector3(-0.14, 1.28, 1.44), Vector3(-0.12, 1.92, 1.52), Vector2(0.24, 0.22), Vector2.ZERO)
+			rig.beam(Vector3(0.14, 1.32, 1.66), Vector3(0.34, 1.70, 1.76), Vector2(0.20, 0.20), Vector2.ZERO)
+			continue
 		rig.beam(Vector3(-0.10, 0.98, side * 1.40), Vector3(0.20, 1.85, side * 1.72), Vector2(0.38, 0.34), Vector2(0.7, 0.7))
 		rig.beam(Vector3(0.18, 1.78, side * 1.70), Vector3(0.95, 2.35, side * 1.55), Vector2(0.28, 0.25), Vector2.ZERO)
+	# A split across the brow, and two clamps over it.
+	var split: Array[Vector3] = [Vector3(0.99, 0.70, 0.42), Vector3(0.62, 0.95, 0.60), Vector3(0.20, 1.09, 0.38), Vector3(-0.36, 1.33, 0.52)]
+	for i in 3:
+		rig.on(head, Rig.HOLE)
+		rig.beam(split[i], split[i + 1], Vector2(0.32, 0.08), Vector2.ONE, 0.0, false)
+		rig.on(head, Rig.EMBER)
+		rig.beam(split[i] + Vector3(0.02, 0.04, 0), split[i + 1] + Vector3(0.02, 0.04, 0), Vector2(0.15, 0.05), Vector2.ONE, 0.0, false)
+	rig.on(head, Rig.BRASS)
+	for clamp: Vector3 in [Vector3(0.76, 0.93, 0.52), Vector3(0.02, 1.25, 0.45)]:
+		rig.beam(clamp - Vector3(0, 0, 0.27), clamp + Vector3(0, 0, 0.24), Vector2(0.13, 0.15))
 	rig.on(head, Rig.BURNT)
 	rig.drips([Vector3(0.50, -0.40, 0.62), Vector3(0.20, -0.62, 0.66), Vector3(-0.2, -0.65, 0.66), Vector3(0.1, -0.62, -0.68)], 0.7, 0.18)
 	rig.frame = whole

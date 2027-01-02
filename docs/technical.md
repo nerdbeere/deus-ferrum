@@ -48,6 +48,8 @@ After changing Rust code, run `cargo build` in `rust`. Tests: `cargo test`. Whil
 ### Interface
 
 - `game/ui/style.gd` has the colors, fonts and boxes. `game/ui/motion.gd` has the movements. Use both, so that all screens look and move alike.
+- `game/ui/iron_box.gd` draws each plate, card and button as cracked iron. `Style.box`, `Style.panel` and `Style.chosen` make one. Do not use `StyleBoxFlat`. `heat` sets how much the embers in its cracks glow. `Style.draw_channel` and `Style.draw_flow` draw a bar.
+- `tools/make_iron.gd` makes the texture of the iron and of its embers, for the game and for the website. In `site/style.css`, one rule gives this iron to all plates.
 - `Motion` moves `offset_transform_*` of a control, never its position. So it also works inside of containers.
 - A movement never blocks the input. If something interrupts a movement, the control must still end at its place.
 - `tools/ui_tour.gd` opens each screen of the real game and saves a picture, or a strip of pictures of its first second. Use it after each change of the interface, in English and German.
@@ -77,7 +79,7 @@ All need the same version, so the easiest way is the published one: see the READ
 
 ### Movement
 
-- **Paths:** one flow field per destination and unit size, shared by the whole group. Short moves only solve the part of the map they need.
+- **Paths:** one flow field per destination and unit size, shared by the whole group. Short moves only solve the part of the map they need. A Lanes match solves the paths of its waves before the first wave, one in each tick, and keeps them.
 - **Clear way:** a unit that can see its destination walks straight to it. The path of a single unit is only solved when it needs a way around something, because a player who steers sends 30 orders per second.
 - **Formation:** a group lines up in rows facing its direction of travel, with tanks in front and artillery behind. Every unit gets its own place.
 - **Arrival:** in a crowd, a unit that no longer makes progress settles where it is.
@@ -90,9 +92,16 @@ All need the same version, so the easiest way is the published one: see the READ
 
 ### Commanders and map
 
-- `rust/sim/src/hero.rs` holds what commanders share, Kiln's abilities and structures; every other commander has a file with its name. `status.rs` holds what they do to ordinary units for a while. Each commander is a unit kind of its own. The models are in `game/units/<name>_mesh.gd`, built from boxes and prisms by `game/low_poly.gd`; names, texts and symbols in `game/units/commanders.gd`.
+- `rust/sim/src/hero.rs` holds what commanders share, Kiln's abilities and structures; every other commander has a file with its name. `status.rs` holds what they do to ordinary units for a while. Each commander is a unit kind of its own. Their models are in `game/units/saints`, see below; names, texts and symbols in `game/units/commanders.gd`.
 - Previews of abilities, areas and building sites are drawn by the terrain shader, so they follow the ground exactly.
+- **Effects of abilities:** `game/shaders/spells` has two files for each saint. `<name>_ground.gdshaderinc` draws on the ground, for `zone.gdshader`. `<name>_pieces.gdshaderinc` moves the pieces, for `spell.gdshader`.
+  - `colors.gdshaderinc` has the colors, `ground.gdshaderinc` and `pieces.gdshaderinc` have what all of them use. `ground.gdshaderinc` reads the patterns of the terrain, so it knows where the real cracks are.
+  - `Motion` in `rust/godot/src/snapshot.rs` says what the pieces do. `spell` and `zones` in the same file give each effect and each area its motion. The numbers in `colors.gdshaderinc` must be the same.
+  - One effect has 36 blocks, 6 clouds of dust and a flash. They are one mesh, `EffectMeshes.spell`.
 - `rust/sim/src/maps.rs` describes each map as a landscape of cliffs, water, forests and roads. The simulation, the terrain colors and the placement of plants all use it.
+- `game/world/salvage.gd` builds ruins, relics and scrap from the metals of the saints, with torn rims, clamps, wounds and chains. `scenery.gdshader` wears them. Use it for everything new on the map.
+- **Husks:** `game/units/husk_mesh.gd` breaks the model of each kind into pieces and lays them flat, so a new unit needs no extra model. `SnapshotMaker::husks` remembers which unit died where. The server does not know about husks, only about the metal of wrecks. `husk.gdshader` lets the pieces fall and the embers go out.
+- The values of `noise.res` are spread evenly from 0 to 1. So `smoothstep(0.1, 0.0, noise)` covers less than 10% of a surface.
 - When testing, use a small window or run headless, never fullscreen.
 
 ### Interface and sound
@@ -112,7 +121,14 @@ All need the same version, so the easiest way is the published one: see the READ
 - Common units have two meshes, and `UnitMeshes.build` makes both with the same code. They have no joints. They have no faces that look down, because the camera never sees them.
   - **Close:** up to `DETAIL_UNTIL` in `game/match.gd`, a unit shows all its detail. The limits are 200 triangles (drone), 800 (bot, anti-armor, Wasp) and 1,800 (tank, artillery).
   - **Far:** thousands of units are on the screen, so the limits are 250 triangles (bot, drone), 300 (anti-armor, Wasp) and 700 (tank, artillery). Keep the shape and the colors the same as in the close mesh. Otherwise players see the change.
-- Saints and giants are few, so they have one mesh, with at most 5,500 triangles.
+- Giants and buildings are few, so they have one mesh, with at most 5,500 triangles.
+- Saints have one mesh with at most 15,000 triangles. `tools/saints/<name>.gd` builds it from boxes and prisms with `game/low_poly.gd`. That takes more than a second for all of them, so the game loads finished files from `game/units/saints`.
+  - If you change a file in `tools/saints`, run `godot --path . --windowed --script tools/make_saints.gd -- kiln`. Without a name, it makes all saints. It does not work headless.
+  - `<name>_shadow.res` is the same shape with fewer corners and without colors. Only it casts the shadow.
+  - `game/shaders/saints/<name>.gdshader` has the colors of a saint, and `<name>.gdshaderinc` has its surface.
+- All surfaces take random numbers from `game/shaders/noise.res`, a small 3D texture. To calculate them for each pixel is about three times as slow.
+- `unit.gdshader` draws thousands of units. Each pixel reads the texture at most twice. Add no value that goes from the corners to the pixels, and no table that each corner reads.
+- `UnitMeshes.OF_SAINT` says which units have the second color and the ember of a saint. `SECOND` and `EMBER` in `paint.gdshaderinc` have these colors. They need no material of their own, so they cost no draw call.
 - `UnitMeshes.build_shadow` makes a simple shape for each common unit, and only this shape casts a shadow. If you change a model, change its shadow too. Before this, the shadows were a fifth of the time of the graphics card.
 - Do not use `discard` in `unit.gdshader`. It makes each frame of a large battle about 5% slower.
 - `tools/make_sounds.py` computes all sounds. The sounds of a commander have its name, `kiln_shot` and `kiln_1` to `kiln_4`; a new commander needs all five. A sound can have more versions with the endings `_2` and `_3`. The music and all voices come from ElevenLabs, and `tools/make_voices.py` adds the effects for the saints. [soundtrack.md](soundtrack.md) has the rights and the rules for new pieces and lines. `game/audio/saint_voice.gd` has the lines of the saints and shows them. `game/audio/sounds.gd` plays them: of the same sound, only the one closest to the middle of the screen in each tick.

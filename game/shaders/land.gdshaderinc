@@ -1,3 +1,5 @@
+#ifndef LAND_INCLUDED
+#define LAND_INCLUDED
 // What the land is made of, and the patterns that ground and melt share.
 
 /// Distance to the road, depth inside of rocks and of the melt, all in meters, and how much
@@ -32,3 +34,4 @@ vec3 lamp_light(vec2 at) {
 vec3 fire_light(vec2 at) {
 	return MELT_LIGHT * land_at(at).a * melt_flicker(at) + lamp_light(at);
 }
+#endif
