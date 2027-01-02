@@ -32,10 +32,10 @@ impl TeamRule {
     pub fn of(kind: Kind) -> Self {
         let (dealt, taken) = match kind {
             Kind::Kiln => (1.2, 0.72),
-            Kind::Barrow => (0.75, 1.2),
-            Kind::Paragon => (0.72, 1.35),
-            Kind::Toll => (0.92, 0.92),
-            Kind::Shrike => (1.15, 0.9),
+            Kind::Barrow => (0.95, 0.98),
+            Kind::Paragon => (0.65, 1.48),
+            Kind::Toll => (1.0, 0.86),
+            Kind::Shrike => (1.18, 0.87),
             Kind::Tempest => (1.15, 0.9),
             Kind::Brood => (1.25, 0.75),
             _ => (1.0, 1.0),

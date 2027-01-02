@@ -3271,6 +3271,9 @@ msgstr "Reparatur für jedes gefressene Metall"
 msgid "Repair per second"
 msgstr "Reparatur pro Sekunde"
 
+msgid "For commanders"
+msgstr "Für Kommandanten"
+
 msgid "Repair radius"
 msgstr "Reparaturradius"
 

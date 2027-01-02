@@ -50,7 +50,7 @@ pub const SQUADS: [Squad; 27] = [
     own(Kind::Gravedigger, 1, 90.0),
     own(Kind::Stalker, 3, 65.0),
     own(Kind::Falcon, 2, 90.0),
-    own(Kind::Cherub, 2, 70.0),
+    own(Kind::Cherub, 1, 50.0),
     own(Kind::Templar, 2, 80.0),
     own(Kind::Coil, 1, 80.0),
     own(Kind::Thunderhead, 1, 110.0),

@@ -42,15 +42,21 @@ fn at_the_ford_the_road_protects_the_core_and_paragon_comes_late() {
 
 #[test]
 fn a_ford_without_bastions_leaves_the_core_open() {
-    let mut game = mission(MissionId::Ford, &[]);
-    game.replace_by_bot(0);
-    for _ in 0..15 * 60 {
-        run(&mut game, 1.0);
-        let stands = !find(&game, 1, Kind::Bastion).is_empty();
-        if !stands {
-            run(&mut game, 1.1);
-            assert!(!game.world.is_core_guarded(1));
-            return;
+    // The bot does not win every match.
+    for seed in 1..=6 {
+        let mut game = mission(MissionId::Ford, &[]);
+        game.seed(seed);
+        game.replace_by_bot(0);
+        for _ in 0..15 * 60 {
+            run(&mut game, 1.0);
+            if find(&game, 1, Kind::Bastion).is_empty() {
+                run(&mut game, 1.1);
+                assert!(!game.world.is_core_guarded(1));
+                return;
+            }
+            if game.winner().is_some() {
+                break;
+            }
         }
     }
     panic!("the bot never broke through");

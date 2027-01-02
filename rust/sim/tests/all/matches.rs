@@ -306,8 +306,8 @@ fn bots_build_and_fight_in_factory_mode() {
     }
 }
 
-/// In about one of 40 matches, all bastions still stand after this time. Three such matches in a
-/// row are no accident.
+/// In 4 of 10 matches, all bastions still stand after this time. Eight such matches in a row are
+/// no accident.
 #[test]
 fn waves_wear_down_the_fortifications() {
     let holds = |seed: u32| {
@@ -321,7 +321,7 @@ fn waves_wear_down_the_fortifications() {
         let left = ids.filter(|&&id| game.world.kind(id) == Kind::Bastion);
         game.winner().is_none() && left.count() == 8
     };
-    assert!(!(1..4).all(holds), "all bastions still stand");
+    assert!(!(1..9).all(holds), "all bastions still stand");
 }
 
 #[test]

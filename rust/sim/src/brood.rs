@@ -41,7 +41,7 @@ const INFEST_BURST: f32 = 150.0;
 const INFEST_RADIUS: f32 = 3.5;
 /// The swarm dives onto the place it is sent to.
 const DIVE_DELAY: f32 = 0.8;
-const DIVE_DAMAGE: f32 = 140.0;
+const DIVE_DAMAGE: f32 = 175.0;
 const HIVE_INTERVAL: u32 = 18;
 pub(crate) const HIVE_SECONDS: f32 = 9.0;
 
