@@ -187,6 +187,8 @@ pub struct World {
 
     pub(crate) fields: Vec<Option<Field>>,
     field_users: Vec<usize>,
+    /// Fields that stay, although nobody uses them at the moment.
+    kept_fields: Vec<usize>,
     next_field: usize,
     pub(crate) traffic: Traffic,
     hunts: Vec<Hunt>,
@@ -284,6 +286,7 @@ impl World {
             slots: Vec::new(),
             fields: Vec::new(),
             field_users: Vec::new(),
+            kept_fields: Vec::new(),
             next_field: 0,
             traffic: Traffic::new(&map),
             hunts: Vec::new(),
@@ -1059,7 +1062,9 @@ impl World {
             if let Some(field) = &self.fields[i] {
                 let (goal, class) = (field.goal, field.class);
                 let starts = self.starts_of(i, class);
-                let needed = Some((starts.as_slice(), TRAFFIC_MARGIN));
+                // The next wave needs all of a path that stays.
+                let needed =
+                    (!self.kept_fields.contains(&i)).then_some((starts.as_slice(), TRAFFIC_MARGIN));
                 self.fields[i] = Some(Field::solve(&self.map, goal, class, needed, &self.traffic));
             }
             self.next_field = i + 1;
@@ -1150,14 +1155,45 @@ impl World {
         result
     }
 
+    /// Solves the path from `start` to `target` for all units of one size, and keeps it. A
+    /// wave then finds its paths instead of solving all of them in one tick.
+    pub(crate) fn keep_path(&mut self, class: usize, start: Vec2, target: Vec2) {
+        let Some(cell) = self.map.nearest_passable(class, start, None) else {
+            return;
+        };
+        let component = self.map.component(class, cell);
+        let goal = self
+            .map
+            .nearest_passable(class, target, Some(component))
+            .expect("the start is in this component");
+        let is_it = |f: &Option<Field>| {
+            f.as_ref()
+                .is_some_and(|f| (f.goal, f.class) == (goal, class))
+        };
+        let known = self.fields.iter().position(is_it);
+        let free = || self.fields.iter().position(Option::is_none);
+        let index = known.or_else(free).unwrap_or_else(|| {
+            self.fields.push(None);
+            self.fields.len() - 1
+        });
+        if !self.fields[index].as_ref().is_some_and(|f| f.complete) {
+            let field = Field::solve(&self.map, goal, class, None, &self.traffic);
+            self.fields[index] = Some(field);
+        }
+        if !self.kept_fields.contains(&index) {
+            self.kept_fields.push(index);
+        }
+    }
+
     fn free_unused(&mut self) {
         self.field_users.clear();
         self.field_users.resize(self.fields.len(), 0);
         for order in self.units.iter().flat_map(|u| &u.orders) {
             self.field_users[order.field] += 1;
         }
-        for (field, &users) in self.fields.iter_mut().zip(&self.field_users) {
-            if users == 0 {
+        let fields = self.fields.iter_mut().zip(&self.field_users);
+        for (i, (field, &users)) in fields.enumerate() {
+            if users == 0 && !self.kept_fields.contains(&i) {
                 *field = None;
             }
         }

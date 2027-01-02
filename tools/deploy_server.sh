@@ -79,11 +79,15 @@ sudo install -d /usr/local/lib/deus-ferrum
 sudo install -m 644 update.py /usr/local/lib/deus-ferrum/
 sudo install -m 644 ./*.service ./*.timer /etc/systemd/system/
 cd / && rm -r /tmp/deus-ferrum
-# Copes better with lost packets than the usual way.
+# Copes better with lost packets than the usual way. The system also waits only 50 ms and not
+# 200 ms before it sends a lost packet again. Linux before 6.11 does not know that setting.
 if sudo modprobe tcp_bbr 2> /dev/null; then
 	echo tcp_bbr | sudo tee /etc/modules-load.d/deus-ferrum.conf > /dev/null
 	printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' \
 		| sudo tee /etc/sysctl.d/90-deus-ferrum.conf > /dev/null
+	if sysctl net.ipv4.tcp_rto_min_us > /dev/null 2>&1; then
+		echo 'net.ipv4.tcp_rto_min_us=50000' | sudo tee -a /etc/sysctl.d/90-deus-ferrum.conf > /dev/null
+	fi
 	sudo sysctl -q -p /etc/sysctl.d/90-deus-ferrum.conf
 fi
 # The images of some hosters block everything but SSH, on top of the hoster's own firewall.

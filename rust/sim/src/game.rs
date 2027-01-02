@@ -4,6 +4,7 @@ use crate::battle::Battle;
 use crate::bot::{Bot, Skill, closest_lane, lane_distance};
 use crate::hero::Ability;
 use crate::kinds::Kind;
+use crate::map::CLASS_RADIUS;
 use crate::maps::MapId;
 use crate::maps::SANCTUARY_RADIUS;
 use crate::mission::{Mission, MissionId, MissionView, Script};
@@ -532,8 +533,22 @@ impl Match {
         Some(first.saturating_sub(self.world.tick()) as f32 / TICK_RATE as f32)
     }
 
+    /// Prepares one path of the waves per tick, so that no tick takes long.
+    fn prepare_path(&mut self) {
+        let corners = self.lanes.iter().flatten().flat_map(|lane| {
+            let corners = lane[1..].iter();
+            corners.map(|&corner| (lane[0], corner))
+        });
+        let classes = 0..CLASS_RADIUS.len();
+        let mut paths = corners.flat_map(|path| classes.clone().map(move |class| (class, path)));
+        if let Some((class, (start, corner))) = paths.nth(self.world.tick() as usize) {
+            self.world.keep_path(class, start, corner);
+        }
+    }
+
     fn run_waves(&mut self) {
         let tick = self.world.tick();
+        self.prepare_path();
         match self.waves.next {
             Some(next) if tick >= next => {
                 for team in 0..2 {

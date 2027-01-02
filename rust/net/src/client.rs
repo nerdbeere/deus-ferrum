@@ -106,10 +106,17 @@ pub struct Playout {
     start: Option<Instant>,
     /// How late updates usually are, in seconds.
     delay: f32,
+    /// Since when updates come too late to smooth them.
+    behind_since: Option<Instant>,
 }
 
 /// Longer delays are not smoothed any more.
 const MAX_DELAY: f32 = 0.15;
+/// How much of the delay is left after each update that is on time. Half of it is gone after
+/// about 12 seconds.
+const DELAY_DECAY: f32 = 0.998;
+/// If updates are late for this long, the connection is slower now, and the rhythm moves.
+const LONGEST_BEHIND: Duration = Duration::from_millis(500);
 /// The picture stands still for at least so many seconds before it counts as a stall.
 const STALL: f32 = 0.05;
 
@@ -122,6 +129,7 @@ impl Playout {
         Self {
             start: None,
             delay: 0.0,
+            behind_since: None,
         }
     }
 
@@ -139,14 +147,20 @@ impl Playout {
         let due = *start + time;
         let late = (now - due).as_secs_f32();
         let still = late - self.delay;
-        let stall = (still >= STALL).then(|| Duration::from_secs_f32(still));
-        if late > MAX_DELAY {
-            // A long hitch: go on from here instead of catching up.
-            *start = now - time;
-            self.delay = 0.0;
+        let is_behind = self.behind_since.is_some();
+        // What was held up comes all at once, and is only one stall.
+        let stall = (still >= STALL && !is_behind).then(|| Duration::from_secs_f32(still));
+        if late > MAX_DELAY || is_behind && still > 0.0 {
+            // A long hitch: show what comes at once, and keep the delay for the time after it.
+            let since = *self.behind_since.get_or_insert(now);
+            if now - since >= LONGEST_BEHIND {
+                *start = now - time;
+                self.behind_since = None;
+            }
             return (now, 0.0, stall);
         }
-        self.delay = late.max(self.delay * 0.995);
+        self.behind_since = None;
+        self.delay = late.max(self.delay * DELAY_DECAY);
         (due, self.delay, stall)
     }
 }

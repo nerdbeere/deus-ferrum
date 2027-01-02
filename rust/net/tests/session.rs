@@ -282,6 +282,42 @@ fn a_late_update_is_one_stall_as_long_as_the_picture_stood_still() {
 }
 
 #[test]
+fn a_long_hitch_does_not_make_the_next_late_update_a_stall() {
+    let mut playout = Playout::new();
+    let start = Instant::now();
+    let mut free = 0.0f32;
+    for tick in 0..600u32 {
+        let time = tick as f32 * DT;
+        // Every two seconds an update is late, and once the connection stands still.
+        let mut arrival = time + if tick % 60 == 30 { 0.06 } else { 0.0 };
+        if (300..310).contains(&tick) {
+            arrival = arrival.max(300.0 * DT + 0.33);
+        }
+        free = free.max(arrival);
+        let (_, delay, stall) = playout.arrived(tick, start + Duration::from_secs_f32(free));
+        assert_eq!(stall.is_some(), tick == 30 || tick == 300, "tick {tick}");
+        assert!(delay < 0.07, "tick {tick}: the hitch itself adds no delay");
+    }
+}
+
+#[test]
+fn the_rhythm_moves_when_the_connection_stays_slower() {
+    let mut playout = Playout::new();
+    let start = Instant::now();
+    let mut stalls = 0;
+    for tick in 0..300u32 {
+        let slower = if tick >= 100 { 0.3 } else { 0.0 };
+        let arrival = start + Duration::from_secs_f32(tick as f32 * DT + slower);
+        let (due, _, stall) = playout.arrived(tick, arrival);
+        stalls += stall.is_some() as u32;
+        if tick > 120 {
+            assert!(arrival - due < Duration::from_millis(1), "tick {tick}");
+        }
+    }
+    assert_eq!(stalls, 1);
+}
+
+#[test]
 fn everybody_chooses_after_the_start_and_then_the_match_counts_down() {
     let server = Server::start(false, Mode::Lanes).unwrap();
     let mut host = Player::join(&server, "Host");
