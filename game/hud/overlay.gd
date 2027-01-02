@@ -10,8 +10,6 @@ signal closed
 signal paused
 signal ended
 signal left
-## Try the mission again.
-signal retried
 
 ## Seconds that the menu takes to open.
 const OPENING := 0.14
@@ -42,7 +40,6 @@ var _column := VBoxContainer.new()
 var _entries: BoxContainer
 var _settings: PanelContainer
 var _has_won := false
-var _is_alone := false
 var _shade: TextureRect
 var _embers: CPUParticles2D
 var _header := VBoxContainer.new()
@@ -78,16 +75,6 @@ static func create_menu(is_host: bool) -> Overlay:
 	return overlay
 
 
-## The menu of a level that waits for the player.
-static func create_pause() -> Overlay:
-	var overlay := Overlay.new()
-	overlay._build_menu("Halt", "The fire waits for you.")
-	overlay._add_entry("Walk on", overlay.closed.emit)
-	overlay._add_entry("Settings", overlay._toggle_settings)
-	overlay._add_entry("Leave", overlay.left.emit)
-	return overlay
-
-
 ## `facts` are titles and values. `table` is shown below them, if there is one.
 static func create_result(is_host: bool, has_won: bool, facts: Array, table: Statistics) -> Overlay:
 	var overlay := Overlay.new()
@@ -99,18 +86,6 @@ static func create_result(is_host: bool, has_won: bool, facts: Array, table: Sta
 	overlay._add_numbers(facts, table)
 	overlay._add_entry("Look at the battlefield", overlay.closed.emit)
 	overlay._add_exits("Back to the lobby")
-	return overlay
-
-
-## The end of a mission of the campaign.
-static func create_mission_result(has_won: bool, title: String, text: String) -> Overlay:
-	var overlay := Overlay.new()
-	overlay._build_stage(has_won, title, text, true)
-	if has_won:
-		overlay._add_entry("Continue", overlay.left.emit)
-	else:
-		overlay._add_entry("Try again", overlay.retried.emit)
-		overlay._add_entry("Leave", overlay.left.emit)
 	return overlay
 
 
@@ -211,12 +186,10 @@ func _toggle_settings(tab := 0) -> void:
 # ----------------------------------------------------------------------- result
 
 
-## `is_alone`: nothing comes below the title, so it is larger and stays in the middle.
-func _build_stage(has_won: bool, title: String, text: String, is_alone := false) -> void:
+func _build_stage(has_won: bool, title: String, text: String) -> void:
 	theme = Style.theme()
 	_is_staged = true
 	_has_won = has_won
-	_is_alone = is_alone
 	# One can read the entries from the start, while the battlefield is still visible.
 	var foot := _gradient([Color(Style.SOOT, 0.0), Color(Style.SOOT, 0.95)], Vector2.ZERO, Vector2(0, 1), GradientTexture2D.FILL_LINEAR)
 	add_child(foot)
@@ -240,11 +213,10 @@ func _build_stage(has_won: bool, title: String, text: String, is_alone := false)
 	_column.add_theme_constant_override("separation", 8)
 	_front.add_child(_column)
 
-	var size_ := ALONE if is_alone else 1.0
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header.add_theme_constant_override("separation", -4)
 	_column.add_child(_header)
-	_furnace.custom_minimum_size.y = EMBLEM * size_
+	_furnace.custom_minimum_size.y = EMBLEM
 	_furnace.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header.add_child(_furnace)
 	_glow = _gradient([Color(Style.EMBER, 0.6), Color(Style.DRIED_BLOOD, 0.4), Color(Style.SOOT, 0.0)], Vector2(0.5, 0.5), Vector2(1.0, 0.5))
@@ -254,18 +226,18 @@ func _build_stage(has_won: bool, title: String, text: String, is_alone := false)
 	for part: TextureRect in [_glow, _emblem]:
 		_furnace.add_child(part)
 		part.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		var reach := EMBLEM * size_ * (0.5 if part == _emblem else 1.9)
+		var reach := EMBLEM * (0.5 if part == _emblem else 1.9)
 		part.offset_left = -reach
 		part.offset_top = -reach
 		part.offset_right = reach
 		part.offset_bottom = reach
-	_title = Style.title(title, roundi(TITLE_SIZE * size_), Style.WHITE_HEAT if has_won else Style.BONE.darkened(0.15))
+	_title = Style.title(title, TITLE_SIZE, Style.WHITE_HEAT if has_won else Style.BONE.darkened(0.15))
 	_title.add_theme_color_override("font_outline_color", Style.SOOT)
 	_title.add_theme_constant_override("outline_size", 14)
-	_text = Style.label(text, roundi(20 * size_), Color(Style.BONE, 0.8))
+	_text = Style.label(text, 20, Color(Style.BONE, 0.8))
 	for label: Label in [_title, _text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_rule = Rule.create(560 * size_)
+	_rule = Rule.create(560)
 	for part: Control in [_title, _rule, _text]:
 		_header.add_child(part)
 
@@ -273,10 +245,6 @@ func _build_stage(has_won: bool, title: String, text: String, is_alone := false)
 	_entries.alignment = BoxContainer.ALIGNMENT_CENTER
 	_entries.add_theme_constant_override("separation", 64)
 	_column.add_child(_entries)
-	if is_alone:
-		for place: int in [0, 2]:
-			_column.add_child(_space())
-			_column.move_child(_column.get_child(-1), place)
 
 
 func _add_numbers(facts: Array, table: Statistics) -> void:
@@ -378,26 +346,25 @@ func _run_stage() -> void:
 		plan.tween_property(_emblem, Forged.FIRE, 0.0, 0.9).set_delay(OUT)
 
 	var ends := OUT + 0.9
-	if not _is_alone:
-		var middle := _front.get_theme_constant("margin_top") + _header.get_combined_minimum_size().y * 0.5
-		_header.offset_transform_enabled = true
-		_header.offset_transform_visual_only = true
-		_header.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
-		_header.offset_transform_scale = Vector2.ONE * ALONE
-		_header.offset_transform_position.y = get_viewport_rect().size.y * 0.42 - middle
-		for property: String in ["offset_transform_scale", "offset_transform_position"]:
-			var place := Vector2.ONE if property.ends_with("scale") else Vector2.ZERO
-			plan.tween_property(_header, property, place, 0.5).set_delay(RISE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-		for i in _facts.get_child_count():
-			var column: Control = _facts.get_child(i)
-			var value: Label = column.get_child(0)
-			_moves.append(Motion.enter(column, Motion.FROM_BELOW, FACTS + i * 0.06))
-			plan.tween_method(_count_up.bind(value, value.text), 0.0, 1.0, COUNTING).set_delay(FACTS + i * 0.06).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			value.text = ""
-		if _table:
-			_moves.append(Motion.enter(_table, Motion.FROM_BELOW, TABLE))
-			_moves.append(_table.arrive(TABLE + 0.1, COUNTING))
-		ends = TABLE + COUNTING + 0.1
+	var middle := _front.get_theme_constant("margin_top") + _header.get_combined_minimum_size().y * 0.5
+	_header.offset_transform_enabled = true
+	_header.offset_transform_visual_only = true
+	_header.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	_header.offset_transform_scale = Vector2.ONE * ALONE
+	_header.offset_transform_position.y = get_viewport_rect().size.y * 0.42 - middle
+	for property: String in ["offset_transform_scale", "offset_transform_position"]:
+		var place := Vector2.ONE if property.ends_with("scale") else Vector2.ZERO
+		plan.tween_property(_header, property, place, 0.5).set_delay(RISE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	for i in _facts.get_child_count():
+		var column: Control = _facts.get_child(i)
+		var value: Label = column.get_child(0)
+		_moves.append(Motion.enter(column, Motion.FROM_BELOW, FACTS + i * 0.06))
+		plan.tween_method(_count_up.bind(value, value.text), 0.0, 1.0, COUNTING).set_delay(FACTS + i * 0.06).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		value.text = ""
+	if _table:
+		_moves.append(Motion.enter(_table, Motion.FROM_BELOW, TABLE))
+		_moves.append(_table.arrive(TABLE + 0.1, COUNTING))
+	ends = TABLE + COUNTING + 0.1
 	plan.tween_callback(_end_stage).set_delay(ends)
 
 

@@ -20,7 +20,6 @@ fn game(commander: Kind, start_level: u8) -> Match {
             start_level,
             ..Rules::default()
         },
-        mission: None,
         seats: vec![seat(0, commander), seat(1, Kind::Kiln)],
     })
 }

@@ -8,7 +8,6 @@ use crate::economy::WRECK_SECONDS;
 use crate::grid::Grid;
 use crate::hero::{Ability, ERUPTION_AGAINST_WAVES};
 use crate::kinds::*;
-use crate::mission::{self, Gift};
 use crate::paragon::Fallen;
 use crate::stats::{ARMY, ATTACK, Cause, DRONES, withstands_abilities};
 use crate::status::Status;
@@ -550,7 +549,6 @@ impl World {
     }
 
     fn index_targets(&mut self) {
-        let spared = self.spared_friends();
         let combat = &mut self.combat;
         combat.all.clear();
         for (i, body) in self.bodies.iter().enumerate() {
@@ -582,9 +580,7 @@ impl World {
                 .iter()
                 .zip(&combat.all)
                 .filter(|(known, target)| {
-                    target.team as usize != team
-                        && (known.seen | known.radar) & (1 << team) != 0
-                        && !spared.contains(&Some(self.ids[target.unit as usize]))
+                    target.team as usize != team && (known.seen | known.radar) & (1 << team) != 0
                 })
                 .map(|(_, target)| (target.unit, target.position))
                 .collect();
@@ -911,7 +907,6 @@ impl World {
             self.bodies[k].team != team
                 && (self.bodies[i].kind.hits_air() || !self.bodies[k].kind.flies())
                 && !self.is_untouchable(k)
-                && !self.is_spared(k)
                 && (known.seen & (1 << team) != 0
                     || (radar_is_enough && known.radar & (1 << team) != 0))
         })
@@ -1096,10 +1091,6 @@ impl World {
         let mut power = self.tier_bonus(i, crate::works::TIER_DAMAGE);
         if cause.part == ARMY && self.bodies[i].kind.is_mobile() {
             power *= self.steel[team as usize] * self.blessed_power(i);
-        }
-        if cause.part == ARMY {
-            let gifts = self.teams[team as usize].gifts;
-            power *= gifts.factor(Gift::Obedience, mission::DAMAGE);
         }
         let mut jumps = 0;
         let (velocity, gravity, life, look) = match weapon.flight {
@@ -1537,8 +1528,7 @@ impl World {
                 * self.team_factor(cause, victim)
                 * self.units[unit].status.damage_taken(self.tick)
                 * self.blessed_damage(unit, cause)
-                * self.decay(unit)
-                * self.friend_damage(unit);
+                * self.decay(unit);
             let owner = &mut self.players[self.bodies[unit].owner as usize];
             let amount = if owner.commander == Some(self.ids[unit]) {
                 owner.hero.cloak = 0.0;
@@ -1583,9 +1573,7 @@ impl World {
                 }
                 let owner = &mut self.players[body.owner as usize];
                 let minutes = self.tick as f32 * DT / 60.0;
-                let gifts = self.teams[body.team as usize].gifts;
-                let seconds =
-                    (6.0 + 1.5 * minutes).min(40.0) * gifts.factor(Gift::Undying, mission::RESPAWN);
+                let seconds = (6.0 + 1.5 * minutes).min(40.0);
                 owner.respawn = Some(self.tick + (seconds * TICK_RATE as f32) as u32);
             }
             if body.kind == Kind::Core && self.winner.is_none() {

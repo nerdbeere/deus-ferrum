@@ -7,7 +7,6 @@ use crate::game::Match;
 use crate::hero::{Ability, ZoneKind};
 use crate::kills::Kill;
 use crate::kinds::Kind;
-use crate::mission::MissionView;
 use crate::progress::Progress;
 use crate::sleeper::SleeperView;
 use crate::stats::Tally;
@@ -386,7 +385,6 @@ pub struct TeamUpdate {
     pub guard_return: [Option<f32>; 2],
     pub is_broken: [bool; 2],
     pub sleeper: Option<SleeperView>,
-    pub mission: Option<MissionView>,
     /// Since the last update.
     pub kills: Vec<Kill>,
 }
@@ -594,7 +592,6 @@ impl Observer {
             guard_return: [0, 1].map(|team| game.guard_return(team)),
             is_broken: [0, 1].map(|team| world.is_broken(team)),
             sleeper: world.sleeper(),
-            mission: game.mission(),
             kills: world.kills()[self.kills..].to_vec(),
             ..TeamUpdate::default()
         };

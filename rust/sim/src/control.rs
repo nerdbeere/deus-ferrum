@@ -23,7 +23,7 @@ pub(crate) struct Toss {
 
 impl World {
     fn resists_control(&self, k: usize) -> bool {
-        !self.bodies[k].kind.is_mobile() || self.is_spared(k)
+        !self.bodies[k].kind.is_mobile()
     }
 
     fn control_seconds(&self, k: usize, seconds: f32) -> u32 {
@@ -82,7 +82,6 @@ impl World {
                 body.team != team
                     && body.kind.is_mobile()
                     && self.position[k].distance(at) - body.radius < radius
-                    && !self.is_spared(k)
             })
             .collect()
     }

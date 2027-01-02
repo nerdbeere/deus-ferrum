@@ -22,10 +22,10 @@ impl TeamRule {
         taken: 1.0,
     };
 
-    /// Whether matches with so many players have the rule. It was only measured with lanes, and
-    /// missions have a balance of their own.
-    pub fn counts_in(mode: Mode, players: usize, is_mission: bool) -> bool {
-        mode == Mode::Lanes && players > 2 && !is_mission
+    /// Whether matches with so many players have the rule. It was only measured with
+    /// lanes.
+    pub fn counts_in(mode: Mode, players: usize) -> bool {
+        mode == Mode::Lanes && players > 2
     }
 
     /// Measured with `--example balance -- rules` and `teams`.
@@ -78,7 +78,6 @@ mod tests {
             fog: true,
             rules: Default::default(),
             seats: seats.collect(),
-            mission: None,
         });
         game.world.players.iter().map(|p| p.rule).collect()
     }

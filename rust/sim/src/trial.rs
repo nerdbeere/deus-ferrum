@@ -126,7 +126,6 @@ mod tests {
             fog: true,
             rules: Default::default(),
             seats: seats.collect(),
-            mission: None,
         })
     }
 

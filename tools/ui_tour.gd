@@ -36,7 +36,6 @@ func _initialize() -> void:
 	Settings._values["display/story"] = false
 	Settings._values["controls/edge_pan"] = false
 	Settings._values["online/is_lan"] = true
-	Settings._values["experiments/campaign"] = true
 	if words.size() > 2:
 		Settings._values["display/language"] = words[2]
 	_main = load("res://game/main.tscn").instantiate()

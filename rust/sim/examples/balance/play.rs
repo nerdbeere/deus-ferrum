@@ -125,7 +125,6 @@ pub fn play(job: Job) -> Outcome {
             has_rounds: job.has_rounds,
             ..Rules::default()
         },
-        mission: None,
         seats: seats.collect(),
     });
     game.seed(job.seed);

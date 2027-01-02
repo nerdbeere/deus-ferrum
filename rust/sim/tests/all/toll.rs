@@ -33,7 +33,6 @@ fn bots_use_everything(kind: Kind) {
             map: MapId::OneLane,
             fog: true,
             rules: Default::default(),
-            mission: None,
             seats: seats.collect(),
         });
         game.seed(seed);
@@ -165,7 +164,6 @@ fn it_finds_a_way_around_its_own_core() {
         map: MapId::OneLane,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: vec![seat(0, Kind::Toll), seat(1, Kind::Kiln)],
     });
     let toll = game.world.commander(0).unwrap();

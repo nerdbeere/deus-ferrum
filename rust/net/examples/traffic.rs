@@ -20,7 +20,6 @@ fn main() {
             map,
             fog: true,
             rules: Default::default(),
-            mission: None,
             seats: seats.collect(),
         });
         let mut observer = Observer::new(0);

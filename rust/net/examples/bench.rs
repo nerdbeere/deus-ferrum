@@ -151,7 +151,6 @@ fn game(mode: Mode, map: MapId, per_team: usize, minutes: u32, are_bots: bool) -
         map,
         fog: true,
         rules: Default::default(),
-        mission: None,
         seats: seats.collect(),
     });
     let mut streams = [0, 1].map(|team| {

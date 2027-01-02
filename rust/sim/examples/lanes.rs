@@ -43,7 +43,6 @@ fn main() {
             has_rounds,
             ..Rules::default()
         },
-        mission: None,
         seats: seats.collect(),
     });
     // When each wave set out, and how many units of each team were still there.

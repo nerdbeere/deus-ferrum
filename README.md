@@ -44,6 +44,5 @@ Then open the project in Godot. After changing Rust code, build again and restar
 - [Technical decisions](docs/technical.md)
 - [Identity](docs/identity.md)
 - [Lore](docs/lore.md)
-- [Campaign](docs/campaign.md) (contains the whole story)
 - [Soundtrack](docs/soundtrack.md)
 - [Translation](docs/translation.md)

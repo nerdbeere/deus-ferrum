@@ -204,8 +204,6 @@ pub struct World {
     pub(crate) wrecks: Vec<Wreck>,
     /// Player and wreck position of everything being reclaimed right now.
     pub(crate) reclaiming: Vec<(u8, Vec2)>,
-    /// Part of the reclaimed metal that goes to the team.
-    pub(crate) team_share: f32,
     /// Whether players may build factories.
     pub(crate) has_factories: bool,
     pub(crate) rules: Rules,
@@ -213,10 +211,6 @@ pub struct World {
     pub(crate) is_lanes: bool,
     pub(crate) sleeper: Option<Sleeper>,
     pub(crate) winner: Option<u8>,
-    /// In the campaign: those who stay with Kiln.
-    pub(crate) friends: [Option<UnitId>; 3],
-    /// Nobody on the other side fires at them.
-    pub(crate) spares_friends: bool,
     pub(crate) kills: Vec<Kill>,
     /// Whether each team's Core cannot be hurt right now.
     pub(crate) is_core_guarded: [bool; TEAMS],
@@ -299,14 +293,11 @@ impl World {
             factories: Vec::new(),
             wrecks: Vec::new(),
             reclaiming: Vec::new(),
-            team_share: 0.25,
             has_factories: true,
             rules: Rules::default(),
             is_lanes: false,
             sleeper: None,
             winner: None,
-            friends: [None; 3],
-            spares_friends: false,
             kills: Vec::new(),
             is_core_guarded: [false; TEAMS],
             is_broken: [false; TEAMS],
